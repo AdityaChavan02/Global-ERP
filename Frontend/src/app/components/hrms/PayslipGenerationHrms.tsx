@@ -87,6 +87,8 @@ export default function PayslipGenerationHrms() {
   const [structureMap, setStructureMap] = useState<Record<string, PayStructureMonthly>>({});
   const [leaveMap, setLeaveMap] = useState<Record<string, { earned: number; takenThisMonth: number; balance: number }>>({});
   const [pfPolicy, setPfPolicy] = useState<PfPolicy>(DEFAULT_PF_POLICY);
+  const [payPolicy, setPayPolicy] = useState<any>(undefined);
+  const [esiRates, setEsiRates] = useState<{ employee: number; employer: number } | undefined>(undefined);
   const [periodLoading, setPeriodLoading] = useState(true);
   const [payslipGenerating, setPayslipGenerating] = useState<string | null>(null);
   const [payslipHistory, setPayslipHistory] = useState<PayslipData[]>([]);
@@ -153,6 +155,8 @@ export default function PayslipGenerationHrms() {
         setDayBreakdownMap(res.dayBreakdownByEmpNo ?? {});
         setLeaveMap(res.leaveByEmpNo ?? {});
         setStructureMap((res as any).structureByEmpNo ?? {});
+        setPayPolicy((res as any).payPolicy);
+        setEsiRates((res as any).esiRates);
 
         // Pre-fill worked days from totalDays - lop, or suggestedWorkedDays if employee exited
         const worked: Record<string, number> = {};
@@ -315,6 +319,8 @@ export default function PayslipGenerationHrms() {
     advanceDeduction,
     overtimeEligible: !!otEligibleMap[empId],
     pfPolicy,
+    payPolicy,
+    esiRates,
     dayBreakdown: dayBreakdownMap[empId],
     leave: leaveMap[empId],
     structure: structureMap[empId],
@@ -701,7 +707,9 @@ export default function PayslipGenerationHrms() {
                   <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Days actually worked/payable (e.g. 9 for mid-month exit)">
                     Paid Days
                   </th>
-                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">LOP Days</th>
+                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Weekly-off work (arrears) used first against days lost">Arrears used</th>
+                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Then earned leave: days adjusted from the leave balance">Leave adjusted</th>
+                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Days lost after arrears and leave. Pay is reduced for these only.">LOP Days</th>
                   <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">Net Payable</th>
                   <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">Actions</th>
                 </tr>
@@ -709,7 +717,7 @@ export default function PayslipGenerationHrms() {
               <tbody className="divide-y divide-border">
                 {periodLoading ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
+                    <td colSpan={12} className="px-4 py-12 text-center text-muted-foreground">
                       <div className="flex items-center justify-center gap-2">
                         <RefreshCw className="h-4 w-4 animate-spin text-primary" />
                         <span>Loading payroll period data...</span>
@@ -718,7 +726,7 @@ export default function PayslipGenerationHrms() {
                   </tr>
                 ) : payslipEligibleEmployees.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
+                    <td colSpan={12} className="px-4 py-12 text-center text-muted-foreground">
                       <div className="flex flex-col items-center gap-2">
                         <DollarSign className="w-8 h-8 text-muted" />
                         <p className="font-medium text-body">No employees with CTC set</p>
@@ -785,6 +793,8 @@ export default function PayslipGenerationHrms() {
                             title="Paid days = total days minus LOP. Worked days (present), weekly offs, holidays and leave all count as paid. Set this for employees who left or joined mid-month."
                           />
                         </td>
+                        <td className="px-4 py-3 text-center font-mono text-muted-foreground">{dayBreakdownMap[record.id]?.arrearsAdjusted ?? 0}</td>
+                        <td className="px-4 py-3 text-center font-mono text-muted-foreground">{dayBreakdownMap[record.id]?.leaveAdjusted ?? 0}</td>
                         <td className="px-4 py-3 text-center">
                           <input
                             type="number"

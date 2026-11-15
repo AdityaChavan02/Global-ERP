@@ -1,4 +1,5 @@
 import { payrollLedger } from "../services/payrollLedger.service";
+import { PolicyConfigService } from "../services/policyConfig.service";
 import type { PayStructureMonthly } from "../utils/payroll/payslipCalculator";
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
@@ -364,7 +365,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       },
       select: {
         EMPNO: true, exitDate: true, dateOfJoining: true, employeeClass: true, contractorId: true,
-        overtimeEligible: true, overtimeThresholdHours: true,
+        overtimeEligible: true, overtimeThresholdHours: true, shiftPattern: true,
       },
     });
     const empnos = activeEmployees.map((e) => e.EMPNO);
@@ -416,8 +417,8 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       let totalOT = 0;
       for (const r of empRecords) {
         totalOT += overtimeHoursForDay({
-          eligible: emp.overtimeEligible,
-          thresholdHours: emp.overtimeThresholdHours,
+          eligible: emp.overtimeEligible || emp.shiftPattern === "DOUBLE",
+          thresholdHours: emp.overtimeThresholdHours ?? (emp.shiftPattern === "DOUBLE" ? 8 : null),
           hoursWorked: r.hoursWorked,
         });
       }
@@ -446,7 +447,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       if (totalOT > 0) {
         otHoursByEmpNo[emp.EMPNO] = Math.round(totalOT * 60) / 60; // whole minutes
       }
-      otEligibleByEmpNo[emp.EMPNO] = emp.overtimeEligible;
+      otEligibleByEmpNo[emp.EMPNO] = emp.overtimeEligible || emp.shiftPattern === "DOUBLE";
 
       const weeklyOff = reg?.totals.wo ?? 0;
       const holiday = reg?.totals.ph ?? 0;
@@ -526,11 +527,33 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       };
     }
 
+    const pol = await PolicyConfigService.getMany([
+      "payroll.pf.enabled", "statutory.esi.enabled", "statutory.esi_wage_ceiling_monthly", "payroll.pt.enabled",
+      "payroll.pt.monthly_amount", "payroll.pt.february_amount", "payroll.overtime.enabled", "payroll.overtime_hours_per_day_divisor",
+      "ctc.esi_employee_percent_of_gross", "ctc.esi_employer_percent_of_gross",
+    ]);
+    const payPolicy = {
+      pfEnabled: pol["payroll.pf.enabled"] !== false,
+      esiEnabled: pol["statutory.esi.enabled"] !== false,
+      esiCeiling: Number(pol["statutory.esi_wage_ceiling_monthly"]),
+      ptEnabled: pol["payroll.pt.enabled"] !== false,
+      ptMonthly: Number(pol["payroll.pt.monthly_amount"]),
+      ptFebruary: Number(pol["payroll.pt.february_amount"]),
+      overtimeEnabled: pol["payroll.overtime.enabled"] !== false,
+      overtimeHoursPerDay: Number(pol["payroll.overtime_hours_per_day_divisor"]) || 8,
+    };
+    const esiRates = {
+      employee: Number(pol["ctc.esi_employee_percent_of_gross"]),
+      employer: Number(pol["ctc.esi_employer_percent_of_gross"]),
+    };
+
     return res.status(200).json({
       success: true,
       month,
       year,
       totalDays,
+      payPolicy,
+      esiRates,
       lopByEmpNo,
       otHoursByEmpNo,
       otEligibleByEmpNo,

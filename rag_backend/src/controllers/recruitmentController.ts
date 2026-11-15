@@ -4,6 +4,7 @@ import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { sendEmail, sendCandidateLinks } from "../services/mailService";
+import { titleCaseRole, roleTitleKey } from "../utils/titleCase";
 import { fireAndForget } from "../utils/fireAndForget";
 
 // Recruitment / Interview Tracker. HR-department only (route guard +
@@ -133,7 +134,7 @@ export const createRole = async (req: AuthRequest, res: Response) => {
     const jdNote = String(b.jdRequestNote ?? "").trim() || null;
     const role = await db(req).recruitmentRole.create({
       data: {
-        title: String(b.title).trim(),
+        title: titleCaseRole(String(b.title)),
         department: b.department?.trim() || null,
         headcount: Number.isFinite(+b.headcount) && +b.headcount > 0 ? Math.floor(+b.headcount) : 1,
         status: jdFrom ? "JD Pending" : (b.status || "Open"),
@@ -150,6 +151,12 @@ export const createRole = async (req: AuthRequest, res: Response) => {
           : {}),
       },
     });
+    // A title typed for the first time becomes a dropdown choice for next time.
+    await db(req).recruitmentRoleTitle.upsert({
+      where: { organizationId_titleKey: { organizationId: DEFAULT_ORG_ID, titleKey: roleTitleKey(role.title) } },
+      update: {},
+      create: { title: role.title, titleKey: roleTitleKey(role.title), createdBy: actor(req) },
+    }).catch(() => undefined);
     if (jdFrom) {
       await notifyJdRequest(
         { id: role.id, title: role.title, department: role.department },
@@ -281,9 +288,20 @@ export const createCandidate = async (req: AuthRequest, res: Response) => {
         return res.status(409).json({ success: false, error: "The job description for this role is still pending. Candidates can be added once it is uploaded." });
       }
     }
-    const positionTitle = String(b.positionTitle ?? role?.title ?? "").trim();
+    const positionTitle = titleCaseRole(String(b.positionTitle ?? role?.title ?? ""));
     if (!b.name?.trim() || !b.email?.trim() || !positionTitle) {
       return res.status(400).json({ success: false, error: "name, email and a role (or positionTitle) are required" });
+    }
+    const emailTrim = String(b.email).trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
+      return res.status(400).json({ success: false, error: "That email address does not look right. Please check it." });
+    }
+    const dup = await db(req).recruitmentCandidate.findFirst({
+      where: { email: { equals: emailTrim, mode: "insensitive" }, ...(role?.id ? { roleId: role.id } : {}) },
+      select: { name: true },
+    });
+    if (dup) {
+      return res.status(409).json({ success: false, error: `${dup.name} with this email is already added${role ? " for this role" : ""}.` });
     }
     const candidate = await db(req).recruitmentCandidate.create({
       data: {
@@ -818,6 +836,40 @@ export const getRecruitmentStats = async (req: AuthRequest, res: Response) => {
     });
   } catch (error: any) {
     console.error("[Recruitment] stats error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+// GET /recruitment/role-titles : the role titles HR has saved plus the titles already in use.
+export const listRoleTitles = async (req: AuthRequest, res: Response) => {
+  try {
+    const [saved, used] = await Promise.all([
+      db(req).recruitmentRoleTitle.findMany({ orderBy: { title: "asc" } }),
+      db(req).recruitmentRole.findMany({ select: { title: true }, distinct: ["title"] }),
+    ]);
+    const seen = new Map<string, string>();
+    for (const t of [...saved.map((s) => s.title), ...used.map((u) => titleCaseRole(u.title))]) {
+      seen.set(roleTitleKey(t), titleCaseRole(t));
+    }
+    return res.json({ success: true, titles: [...seen.values()].sort((a, b) => a.localeCompare(b)) });
+  } catch (error: any) {
+    console.error("[Recruitment] listRoleTitles error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+// POST /recruitment/role-titles { title } : save a new role title so it appears in the dropdown.
+export const addRoleTitle = async (req: AuthRequest, res: Response) => {
+  try {
+    const title = titleCaseRole(String(req.body?.title ?? ""));
+    if (!title) return res.status(400).json({ success: false, error: "Type a role title first." });
+    if (title.length > 80) return res.status(400).json({ success: false, error: "That title is too long (80 characters at most)." });
+    const key = roleTitleKey(title);
+    const existing = await db(req).recruitmentRoleTitle.findFirst({ where: { titleKey: key } });
+    const row = existing ?? await db(req).recruitmentRoleTitle.create({ data: { title, titleKey: key, createdBy: actor(req) } });
+    return res.status(existing ? 200 : 201).json({ success: true, title: row.title, existed: !!existing });
+  } catch (error: any) {
+    console.error("[Recruitment] addRoleTitle error:", error);
     return res.status(500).json({ success: false, error: error.message });
   }
 };

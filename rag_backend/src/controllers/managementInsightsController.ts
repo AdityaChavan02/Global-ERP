@@ -133,3 +133,15 @@ export const myPerformanceController = wrap(async (req, res) => {
     const [row] = await computePerformance(period, [me]);
     return res.json({ success: true, period, formula: SCORE_FORMULA, data: row ?? null });
 });
+
+// GET /insights/policy-changes : every Policy Configuration change, newest first. Senior management only.
+export const policyChangesController = async (_req: any, res: any) => {
+    const rows = await prisma.policyChangeLog.findMany({ orderBy: { changedAt: "desc" }, take: 400 });
+    const batches = new Map<string, { batchId: string; changedAt: Date; changedBy: string | null; changes: { key: string; label: string | null; previous: unknown; next: unknown }[] }>();
+    for (const r of rows) {
+        const b = batches.get(r.batchId) ?? { batchId: r.batchId, changedAt: r.changedAt, changedBy: r.changedByName, changes: [] };
+        b.changes.push({ key: r.key, label: r.label, previous: r.previousValue, next: r.newValue });
+        batches.set(r.batchId, b);
+    }
+    return res.json({ success: true, batches: [...batches.values()].slice(0, 60) });
+};

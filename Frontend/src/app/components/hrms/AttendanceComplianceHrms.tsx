@@ -544,6 +544,12 @@ function ComplianceDrawer({
                           {fmtTime(selectedDayData.punchOut)}
                         </span>
                       </div>
+                      {(selectedDayData as any).punchIn2 && (
+                        <div className="p-2 rounded border border-border/60 bg-muted/20 col-span-3">
+                          <span className="text-muted-foreground block">Second shift (night):</span>
+                          <span className="font-mono font-medium text-foreground">{fmtTime((selectedDayData as any).punchIn2)} to {fmtTime((selectedDayData as any).punchOut2 ?? null)}</span>
+                        </div>
+                      )}
                       <div className="p-2 rounded border border-border/60 bg-muted/20">
                         <span className="text-muted-foreground block">Duration:</span>
                         <span className="font-mono font-medium text-foreground">
@@ -794,7 +800,7 @@ export default function AttendanceComplianceHrms() {
                   </span>
                 </TableCell>
                 <TableCell className="text-muted-foreground text-caption font-mono">
-                  {fmtTime(row.punchOutToday)}
+                  {fmtTime(row.punchOutToday)}{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-caption font-mono">
                   {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}
@@ -1096,7 +1102,7 @@ export default function AttendanceComplianceHrms() {
                               </span>
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
-                              {fmtTime(row.punchOutToday)}
+                              {fmtTime(row.punchOutToday)}{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
                               {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}

@@ -103,7 +103,12 @@ export async function accrueMonthlyForEmployee(
         PolicyConfigService.get<number>("leave.el.monthly_accrual"),
     ]);
 
-    if (!alreadyCl) {
+    const [clOn, slOn, elOn] = await Promise.all([
+        PolicyConfigService.get<boolean>("leave.cl.enabled"),
+        PolicyConfigService.get<boolean>("leave.sl.enabled"),
+        PolicyConfigService.get<boolean>("leave.el.enabled"),
+    ]);
+    if (!alreadyCl && clOn !== false) {
         // Casual leave starts after one year of employment, then accrues monthly. No balance cap.
         const joined = employee.dateOfJoining;
         const clCredit = joined
@@ -111,8 +116,8 @@ export async function accrueMonthlyForEmployee(
             : 0;
         await creditBalance(employee.EMPNO, LeaveType.CL, clCredit, `monthly_accrual:${monthKey}`);
     }
-    if (!alreadySl) await creditBalance(employee.EMPNO, LeaveType.SL, round2(slRate * fraction), `monthly_accrual:${monthKey}`);
-    if (!alreadyEl) await creditBalance(employee.EMPNO, LeaveType.EL, round2(elRate * fraction), `monthly_accrual:${monthKey}`);
+    if (!alreadySl && slOn !== false) await creditBalance(employee.EMPNO, LeaveType.SL, round2(slRate * fraction), `monthly_accrual:${monthKey}`);
+    if (!alreadyEl && elOn !== false) await creditBalance(employee.EMPNO, LeaveType.EL, round2(elRate * fraction), `monthly_accrual:${monthKey}`);
 
     // Female PMS Leave: 1/month mandatory, gender-gated, tracked as its own
     // type per spec 5.7.3 rather than folded into CL/SL.

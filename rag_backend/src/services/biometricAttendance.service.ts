@@ -8,6 +8,7 @@ import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService } from "./policyConfig.service";
 import { overtimeHoursForDay } from "../utils/payrollRules";
 import { customShiftOf } from "../utils/customShift";
+import { shiftPunches, PunchMode } from "../utils/punchPairing";
 
 /**
  * Biometric attendance ingestion (eSSL / ZKTeco ADMS "push" protocol).
@@ -296,6 +297,8 @@ async function isDayShiftOnly(employeeId: string, dayStart: Date): Promise<boole
     if (!emp) return false;
     const custom = customShiftOf(emp);
     if (custom) return !custom.crossesMidnight;
+    // Office and housekeeping staff work day shifts whatever department they sit in.
+    if (emp.employeeClass === "OFFICE_STAFF" || emp.employeeClass === "HOUSEKEEPING") return true;
     const nightCapable =
         emp.employeeClass === "OPERATOR" ||
         emp.employmentType === "CONTRACTOR_LABOR" ||
@@ -308,6 +311,16 @@ async function isDayShiftOnly(employeeId: string, dayStart: Date): Promise<boole
         include: { shiftProfile: true },
     });
     return !(roster && roster.shiftProfile.crossesMidnight);
+}
+
+/** Shift times by class from Policy Configuration (24-hour HH:MM). */
+async function classTimes(key: "office" | "housekeeping" | "operator_day" | "operator_night" | "contractor", fallback: [string, string]): Promise<{ start: string; end: string }> {
+    const [s, e] = await Promise.all([
+        PolicyConfigService.get<string>(`attendance.class.${key}.start_time`),
+        PolicyConfigService.get<string>(`attendance.class.${key}.end_time`),
+    ]);
+    const ok = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v ?? "");
+    return { start: ok(s) ? s : fallback[0], end: ok(e) ? e : fallback[1] };
 }
 
 /** The night shift profile used for a day that starts in the evening. */
@@ -323,7 +336,8 @@ async function nightShiftFor(): Promise<EffectiveShift> {
             minDailyHours: p.minDailyHours,
         };
     }
-    return { shiftProfileId: null, startTime: "20:00", endTime: "08:00", crossesMidnight: true, graceMinutes: 15, minDailyHours: 11.75 };
+    const nt = await classTimes("operator_night", ["20:00", "08:00"]);
+    return { shiftProfileId: null, startTime: nt.start, endTime: nt.end, crossesMidnight: true, graceMinutes: 15, minDailyHours: 11.75 };
 }
 
 /** The employee's shift for `date` (calendar day the shift is considered to
@@ -381,10 +395,11 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
                 minDailyHours: nightProfile.minDailyHours,
             };
         }
+        const nt = await classTimes("operator_night", ["20:00", "08:00"]);
         return {
             shiftProfileId: null,
-            startTime: "20:00",
-            endTime: "08:00",
+            startTime: nt.start,
+            endTime: nt.end,
             crossesMidnight: true,
             graceMinutes: 15,
             minDailyHours: 11.75,
@@ -417,10 +432,11 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
                 defaultMinDailyHours: true,
             },
         });
+        const ot = await classTimes("office", [org?.defaultShiftStartTime ?? "09:30", org?.defaultShiftEndTime ?? "18:30"]);
         return {
             shiftProfileId: null,
-            startTime: org?.defaultShiftStartTime ?? "09:30",
-            endTime: org?.defaultShiftEndTime ?? "18:30",
+            startTime: ot.start,
+            endTime: ot.end,
             crossesMidnight: false,
             graceMinutes: org?.defaultGraceMinutes ?? 15,
             minDailyHours: org?.defaultMinDailyHours ?? 8.75,
@@ -429,10 +445,11 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
 
     // 2. Housekeeping: 08:00 - 16:00 (minDailyHours = 8.0)
     if (employeeClass === "HOUSEKEEPING" || designationLower.includes("housekeeping")) {
+        const hk = await classTimes("housekeeping", ["08:00", "16:00"]);
         return {
             shiftProfileId: null,
-            startTime: "08:00",
-            endTime: "16:00",
+            startTime: hk.start,
+            endTime: hk.end,
             crossesMidnight: false,
             graceMinutes: 15,
             minDailyHours: 8.0,
@@ -450,10 +467,11 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
             where: { crossesMidnight: false, isActive: true, startTime: "08:00" },
         });
         const minHours = isCompanyPayroll ? 8.5 : 8.0;
+        const cls = await classTimes(isCompanyPayroll ? "operator_day" : "contractor", ["08:00", "20:00"]);
         return {
             shiftProfileId: dayProfile?.id ?? null,
-            startTime: dayProfile?.startTime ?? "08:00",
-            endTime: dayProfile?.endTime ?? "20:00",
+            startTime: cls.start,
+            endTime: cls.end,
             crossesMidnight: dayProfile?.crossesMidnight ?? false,
             graceMinutes: dayProfile?.graceMinutes ?? 15,
             minDailyHours: minHours,
@@ -470,10 +488,11 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
             defaultMinDailyHours: true,
         },
     });
+    const ot2 = await classTimes("office", [org?.defaultShiftStartTime ?? "09:30", org?.defaultShiftEndTime ?? "18:30"]);
     return {
         shiftProfileId: null,
-        startTime: org?.defaultShiftStartTime ?? "09:30",
-        endTime: org?.defaultShiftEndTime ?? "18:30",
+        startTime: ot2.start,
+        endTime: ot2.end,
         crossesMidnight: false,
         graceMinutes: org?.defaultGraceMinutes ?? 15,
         minDailyHours: org?.defaultMinDailyHours ?? 8.75,
@@ -794,15 +813,20 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     // Punches are paired in time order (in, out, in, out) and a pair belongs to the day
     // of its punch-in. A night shift (in about 20:00, out next morning) belongs to the
     // day it started; a day shift stays on its own day, whatever the roster says.
-    const fromAt = new Date(dayStart.getTime() - 24 * 3_600_000);
+    const fromAt = new Date(dayStart.getTime() - 72 * 3_600_000);
     const toAt = new Date(dayStart.getTime() + 48 * 3_600_000);
     const raw = await prisma.biometricPunch.findMany({
         where: { employeeId, punchAt: { gte: fromAt, lt: toAt } },
         orderBy: { punchAt: "asc" },
     });
-    const dayOnly = await isDayShiftOnly(employeeId, dayStart);
-    const dayPair = dayOnly ? dayShiftPunches(raw, istDateKey(dayStart)) : null;
-    const all = dayPair ? dayPair.all : ownPunchesForDay(raw, istDateKey(dayStart));
+    const patternRow = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { shiftPattern: true } });
+    const isDouble = patternRow?.shiftPattern === "DOUBLE";
+    const dayOnly = !isDouble && (await isDayShiftOnly(employeeId, dayStart));
+    const mode: PunchMode = isDouble ? "DOUBLE" : dayOnly ? "DAY" : "AUTO";
+    const dayRes = shiftPunches(raw, istDateKey(dayStart), mode);
+    const all = dayRes.all;
+    const pair1 = dayRes.pairs[0] ?? { inAt: null, outAt: null };
+    const pair2 = dayRes.pairs[1] ?? null;
     if (all.length === 0) {
         await clearDeviceOnlyRecord(employeeId, dayStart);
         return;
@@ -822,9 +846,9 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const deviceLast = punches[punches.length - 1].punchAt;
     // A day that starts in the evening is a night shift: judge lateness and hours against it.
     // (Never for day-shift staff: their lone evening scan is a way out with no way in.)
-    const shiftForDay = !dayOnly && istMinutesOf(deviceFirst) >= 15 * 60 ? await nightShiftFor() : shift;
+    const shiftForDay = mode === "AUTO" && pair1.inAt && istMinutesOf(pair1.inAt.punchAt) >= 15 * 60 ? await nightShiftFor() : shift;
     // Day-shift staff: the in and out come from the day's own scans; the in is blank when only an evening scan exists.
-    const noMorningScan = !!dayPair && !dayPair.inAt && !!dayPair.outAt;
+    const noMorningScan = !pair1.inAt && !!pair1.outAt;
 
     const [existing, emp] = await Promise.all([
         prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId, date: dayStart } } }),
@@ -837,8 +861,12 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const manualHadData = !!existing && existing.source === "manual" && (!!existing.punchIn || !!existing.punchOut);
     const source = manualHadData ? "mixed" : "device";
 
-    let punchIn: Date | null = noMorningScan ? null : deviceFirst;
-    let punchOut: Date | null = noMorningScan ? deviceLast : (deviceLast > deviceFirst ? deviceLast : null);
+    const futureCut = now + FUTURE_SKEW_MS;
+    const okTime = (p: { punchAt: Date } | null) => (p && p.punchAt.getTime() <= futureCut ? p.punchAt : null);
+    let punchIn: Date | null = okTime(pair1.inAt);
+    let punchOut: Date | null = okTime(pair1.outAt);
+    const punchIn2: Date | null = pair2 ? okTime(pair2.inAt) : null;
+    const punchOut2: Date | null = pair2 ? okTime(pair2.outAt) : null;
     // Keep an existing punch only when a person entered it by hand: a device row
     // is recomputed from the punches on every fold, so an old value from a wrong
     // window must not survive (that stale merge put morning punch-outs on day rows).
@@ -847,14 +875,18 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         if (existing.punchOut && (!punchOut || existing.punchOut > punchOut)) punchOut = existing.punchOut;
     }
 
-    const hoursWorked = punchOut && punchIn ? (punchOut.getTime() - punchIn.getTime()) / 3_600_000 : null;
+    // Hours are the time actually between the way in and the way out of each pair (never first scan to last scan).
+    const span = (a: Date | null, b: Date | null) => (a && b ? (b.getTime() - a.getTime()) / 3_600_000 : 0);
+    const totalHours = span(punchIn, punchOut) + span(punchIn2, punchOut2);
+    const hoursWorked = totalHours > 0 ? totalHours : null;
 
     // Historical day (backlog / import): record it, but never apply a
     // retroactive late / red-day penalty.
     const backfilled = dayStart.getTime() < now - BACKFILL_AGE_MS;
 
     // No way-in scan counts as arriving after the grace time: late.
-    const isLate = backfilled ? false : (punchIn ? isPunchInLateForShift(punchIn, dayStart, shiftForDay) : true);
+    const missingInLate = (await PolicyConfigService.get<boolean>("attendance.missing_punch_in.counts_as_late")) !== false;
+    const isLate = backfilled ? false : (punchIn ? isPunchInLateForShift(punchIn, dayStart, shiftForDay) : missingInLate);
     const isShortHours = backfilled || hoursWorked === null
         ? false
         : hoursWorked < shiftForDay.minDailyHours;
@@ -865,8 +897,8 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     // Overtime is paid only to the employees flagged for it, and only for hours
     // beyond that person's own daily threshold (e.g. 12h or 10h).
     const overtimeHours = overtimeHoursForDay({
-        eligible: !!emp?.overtimeEligible,
-        thresholdHours: emp?.overtimeThresholdHours,
+        eligible: !!emp?.overtimeEligible || isDouble,
+        thresholdHours: emp?.overtimeThresholdHours ?? (isDouble ? 8 : null),
         hoursWorked,
     });
 
@@ -875,7 +907,9 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     if (!punchIn) reasons.push("missing punch-in (counted as arriving after 9:45)");
     else if (!punchOut) reasons.push("missing punch-out");
     else if (punches.length === 1) reasons.push("single scan");
-    if (hoursWorked !== null && hoursWorked > MAX_PLAUSIBLE_HOURS) reasons.push(`implausible span (${hoursWorked.toFixed(1)}h)`);
+    if (all.length > 2 && !isDouble) reasons.push(`${all.length} scans in the day`);
+    if (isDouble && pair2 && (!pair2.inAt || !pair2.outAt)) reasons.push("night shift has a missing scan");
+    if (hoursWorked !== null && hoursWorked > (isDouble ? 25 : MAX_PLAUSIBLE_HOURS)) reasons.push(`implausible span (${hoursWorked.toFixed(1)}h)`);
     if (hadFuturePunch) reasons.push("future-dated punch ignored");
     if (emp?.status === "EXITED" || (emp?.exitDate && deviceFirst.getTime() > emp.exitDate.getTime())) {
         reasons.push("punch after employee exit");
@@ -884,7 +918,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const reviewReason = needsReview ? reasons.join("; ") : null;
 
     const common = {
-        punchIn, punchOut, hoursWorked, isLate, isShortHours, isRedDay, penalty,
+        punchIn, punchOut, punchIn2, punchOut2, hoursWorked, isLate, isShortHours, isRedDay, penalty,
         source, backfilled, needsReview, reviewReason, deviceSyncedAt: new Date(),
         overtimeHours, shiftProfileId: shiftForDay.shiftProfileId,
     };

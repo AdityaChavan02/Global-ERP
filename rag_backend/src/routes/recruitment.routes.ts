@@ -5,6 +5,8 @@ import { requireArea } from "../utils/areaAccess";
 import { attachRlsDb } from "../middleware/rlsContext";
 import {
   listRoles,
+  listRoleTitles,
+  addRoleTitle,
   createRole,
   getRole,
   updateRole,
@@ -32,6 +34,8 @@ const router = Router();
 router.use(authMiddleware, requireAuth, requireArea("recruitment"), attachRlsDb);
 
 router.get("/stats", getRecruitmentStats);
+router.get("/role-titles", listRoleTitles);
+router.post("/role-titles", addRoleTitle);
 router.get("/roles", listRoles);
 router.post("/roles", createRole);
 router.get("/roles/:id", getRole);

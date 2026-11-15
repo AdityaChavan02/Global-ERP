@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
 import { getCurrentPayPeriod } from "../controllers/payslipController";
-import { calculatePayslip, PayStructureMonthly } from "../utils/payroll/payslipCalculator";
+import { calculatePayslip, PayStructureMonthly, PayPolicy } from "../utils/payroll/payslipCalculator";
 import { pfPolicyFromConfig } from "../utils/payroll/pfRule";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { syncLeaveBalancesFromLedger } from "./payrollLedger.service";
@@ -24,6 +24,8 @@ export type PayPeriod = {
     }>;
     leaveByEmpNo: Record<string, { earned: number; takenThisMonth: number; balance: number }>;
     structureByEmpNo: Record<string, PayStructureMonthly>;
+    payPolicy?: PayPolicy;
+    esiRates?: { employee: number; employer: number };
 };
 
 /** The salary page's own period data, produced by the same endpoint the page calls. */
@@ -79,10 +81,11 @@ export async function refreshStoredPayslip(
             advanceDeduction: period.advanceByEmpNo[empNo] ?? 0,
             overtimeEligible: !!period.otEligibleByEmpNo[empNo],
             pfPolicy: pfPolicyFromConfig(pfRows),
-            esiRates: {
+            esiRates: period.esiRates ?? {
                 employee: Number(pfRows.find((r) => r.key === "ctc.esi_employee_percent_of_gross")?.value ?? 0.0075),
                 employer: Number(pfRows.find((r) => r.key === "ctc.esi_employer_percent_of_gross")?.value ?? 0.0325),
             },
+            payPolicy: period.payPolicy,
             dayBreakdown: period.dayBreakdownByEmpNo[empNo],
             leave: period.leaveByEmpNo[empNo],
             structure: period.structureByEmpNo?.[empNo],

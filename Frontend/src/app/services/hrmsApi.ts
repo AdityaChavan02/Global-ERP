@@ -14,6 +14,7 @@ export interface HrmsEmployee {
   employeeClass?: "OFFICE_STAFF" | "OPERATOR" | "HOUSEKEEPING" | string | null;
   customShiftStart?: string | null;
   customShiftEnd?: string | null;
+  shiftPattern?: "SINGLE" | "DOUBLE" | string | null;
   presentEmail?: string | null;
   presentMobile?: string | null;
   reportingManagerId?: string | null;
@@ -249,6 +250,9 @@ export interface AttendanceRecord {
   date: string;
   punchIn: string | null;
   punchOut: string | null;
+  /** Second pair for full-day (day + night shift) workers. */
+  punchIn2?: string | null;
+  punchOut2?: string | null;
   hoursWorked: number | null;
   isLate: boolean;
   isShortHours: boolean;
@@ -414,6 +418,8 @@ export interface OrgAttendanceOverviewRow {
   /** Last day this person was punched in (YYYY-MM-DD), or null if never. */
   lastPunchDate?: string | null;
   punchOutToday: string | null;
+  punchIn2Today?: string | null;
+  punchOut2Today?: string | null;
   hoursWorkedToday?: number | null;
   /** "manual" | "device" | "mixed" | null - how today's punch was recorded. */
   attendanceSourceToday: AttendanceSource | null;
@@ -514,6 +520,8 @@ export interface ExportAttendanceRecord {
   dayOfWeek: string;
   punchIn: string | null;
   punchOut: string | null;
+  punchIn2?: string | null;
+  punchOut2?: string | null;
   hoursWorked: number | null;
   overtimeHours: number;
   isLate: boolean;
@@ -888,6 +896,18 @@ export const hrmsApi = {
 
   updatePolicyConfig: (key: string, value: unknown) =>
     request<ApiResponse>(`/policy-config/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ value }) }),
+
+  // One Save for the whole Policy Configuration screen. Returns per-setting errors when something is not valid.
+  savePolicyChanges: async (changes: { key: string; value: unknown; label?: string }[]) => {
+    const r = await fetch(`${API_BASE}/policy-config`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ changes }),
+    });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok, saved: j.saved as number | undefined, message: j.message as string | undefined, errors: (j.errors ?? {}) as Record<string, string> };
+  },
+  getMailStatus: () => request<{ success: boolean; configured: boolean; provider: string; hrSender: string | null; message: string }>(`/policy-config/mail-status`),
+  // Senior management only.
+  getPolicyChanges: () => request<{ success: boolean; batches: { batchId: string; changedAt: string; changedBy: string | null; changes: { key: string; label: string | null; previous: unknown; next: unknown }[] }[] }>(`/insights/policy-changes`),
 
   // ── Holiday calendar (F10/F3.6) ──────────────────────────────────
   listHolidays: (year?: number) =>

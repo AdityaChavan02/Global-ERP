@@ -102,6 +102,12 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
 
     // Comp-off: validate the specific credit up front (never a pooled
     // balance). No encashment, no partial use - one credit == one day off.
+    // A leave type HR has switched off cannot be applied for.
+    const switchKey = ({ CL: "leave.cl.enabled", SL: "leave.sl.enabled", EL: "leave.el.enabled", COMP_OFF: "leave.comp_off.enabled", PMS: "leave.pms.enabled", MATERNITY: "leave.maternity.enabled", PATERNITY: "leave.paternity.enabled", MISCARRIAGE: "leave.miscarriage.enabled" } as Record<string, string>)[params.leaveType as string];
+    if (switchKey && (await PolicyConfigService.get<boolean>(switchKey)) === false) {
+        throw new LeaveValidationError("This type of leave is switched off at the moment. Please choose another type or ask HR.");
+    }
+
     let compOffCredit: { id: string; expiryDate: Date | null } | null = null;
     if (params.leaveType === LeaveType.COMP_OFF) {
         if (!params.compOffCreditId) {

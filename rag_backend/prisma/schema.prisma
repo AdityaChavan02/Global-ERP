@@ -670,6 +670,8 @@ model Employee {
   // Only for employeeClass CUSTOM: HR sets the shift times (HH:mm). All the usual rules (grace, late cut-off, short day) apply from these.
   customShiftStart    String? @map("custom_shift_start")
   customShiftEnd      String? @map("custom_shift_end")
+  // SINGLE (default) or DOUBLE: full-day workers who do a day shift then a night shift and punch twice a day.
+  shiftPattern        String  @default("SINGLE") @map("shift_pattern")
 
   // Overtime is paid only to employees flagged here (today: two operators).
   // overtimeThresholdHours is the daily hours after which OT starts for that
@@ -1831,6 +1833,9 @@ model AttendanceRecord {
   date           DateTime          @map("date")
   punchIn        DateTime?         @map("punch_in")
   punchOut       DateTime?         @map("punch_out")
+  // Second pair of the day for full-day (day + night) workers.
+  punchIn2       DateTime?         @map("punch_in_2")
+  punchOut2      DateTime?         @map("punch_out_2")
   hoursWorked    Float?            @map("hours_worked")
   isLate         Boolean           @default(false) @map("is_late")
   isShortHours   Boolean           @default(false) @map("is_short_hours")
@@ -3660,4 +3665,35 @@ model LeaveMonthEntry {
   @@unique([employeeId, fyStart, month])
   @@index([organizationId])
   @@map("hr_leave_month_entries")
+}
+
+// Role titles HR has saved, offered as the choices when a role is opened. Titles are stored with each word capitalised.
+model RecruitmentRoleTitle {
+  id             String   @id @default(uuid())
+  title          String
+  titleKey       String   @map("title_key")
+  createdBy      String?  @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@unique([organizationId, titleKey])
+  @@map("recruitment_role_titles")
+}
+
+// Every policy-setting change, kept for senior management only (never shown to HR or anyone else).
+model PolicyChangeLog {
+  id             String   @id @default(uuid())
+  batchId        String   @map("batch_id")
+  key            String
+  label          String?
+  previousValue  Json?    @map("previous_value")
+  newValue       Json?    @map("new_value")
+  changedByName  String?  @map("changed_by_name")
+  changedByEmpno String?  @map("changed_by_empno")
+  changedAt      DateTime @default(now()) @map("changed_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@index([changedAt])
+  @@index([batchId])
+  @@map("hr_policy_change_log")
 }

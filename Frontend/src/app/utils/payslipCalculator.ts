@@ -108,6 +108,18 @@ export interface PayStructureMonthly {
   esiEmployer: number;
 }
 
+export interface PayPolicy {
+  pfEnabled?: boolean;
+  esiEnabled?: boolean;
+  /** ESI applies when the monthly gross is at or below this. */
+  esiCeiling?: number;
+  ptEnabled?: boolean;
+  ptMonthly?: number;
+  ptFebruary?: number;
+  overtimeEnabled?: boolean;
+  overtimeHoursPerDay?: number;
+}
+
 export interface PayslipExtraOptions {
   /** The employee's salary structure (monthly). When present it is the source of the pay components. */
   structure?: PayStructureMonthly;
@@ -132,14 +144,16 @@ export interface PayslipExtraOptions {
   };
   /** ESI percentages of the gross actually earned (Policy Configuration). */
   esiRates?: { employee: number; employer: number };
+  /** Switches and amounts from Policy Configuration. Anything left out keeps the long-standing default. */
+  payPolicy?: PayPolicy;
   /** Casual-leave account at month end (from leave balances). */
   leave?: { earned: number; takenThisMonth: number; balance: number };
 }
 
 export function calculatePayslip(
   annualCtc: number,
-  totalDays: number,
-  lopDays: number,
+  totalDaysIn: number,
+  lopDaysIn: number,
   employee: {
     empNo: string;
     employeeName: string;
@@ -151,6 +165,9 @@ export function calculatePayslip(
   payYear: number,
   opts?: PayslipExtraOptions
 ): PayslipResult {
+  // Bad input (blank, NaN, negative) must never produce a NaN payslip: fall back to a 30-day month with no loss of pay.
+  const totalDays = Number.isFinite(totalDaysIn) && totalDaysIn > 0 ? totalDaysIn : 30;
+  const lopDays = Number.isFinite(lopDaysIn) ? lopDaysIn : 0;
   // Payroll follows the salary structure, which has no income tax line. TDS is 0 unless set.
   const breakdown = calculateCTCBreakdown(annualCtc, {
     employmentType: employee.employmentType,
@@ -188,7 +205,7 @@ export function calculatePayslip(
   const pfPolicy = opts?.pfPolicy ?? DEFAULT_PF_POLICY;
   // PF applies to everyone on the company payroll (12% of basic when basic is under the ceiling).
   // Only contract workers, who are paid through their contractor, are left out when the structure has no PF.
-  const pfOff = !!s && !s.pfEnabled && employee.employmentType === "CONTRACTOR_LABOR";
+  const pfOff = (!!s && !s.pfEnabled && employee.employmentType === "CONTRACTOR_LABOR") || opts?.payPolicy?.pfEnabled === false;
   // PF follows the basic pay actually earned: capped above the ceiling, 12% below it.
   const fullEpf = pfOff ? 0 : computePf(m.basicSalary || 0, pfPolicy);
   const fullPt = m.pt || 0;
@@ -210,10 +227,10 @@ export function calculatePayslip(
   // Overtime (OT) pay: only for employees flagged eligible in Employee Master (the two
   // operators, each with their own daily threshold). One day's gross / days in month /
   // 8 hours, per extra hour. Everyone else earns none, whatever their attendance.
-  const otEligible = opts?.overtimeEligible ?? false;
+  const otEligible = (opts?.overtimeEligible ?? false) && opts?.payPolicy?.overtimeEnabled !== false;
   const otHours = otEligible ? Math.max(0, opts?.otHours ?? 0) : 0;
   const perDayRate = totalDays > 0 ? (fullGross / totalDays) : 0;
-  const hourlyRate = otEligible ? perDayRate / (opts?.overtimeHoursPerDay || 8) : 0;
+  const hourlyRate = otEligible ? perDayRate / (opts?.payPolicy?.overtimeHoursPerDay || opts?.overtimeHoursPerDay || 8) : 0;
   const otPay = Math.round(hourlyRate * otHours);
 
   // Advance deduction (default ₹2,000 if advance given, or custom edited amount)
@@ -221,7 +238,9 @@ export function calculatePayslip(
 
   // Deductions (pro-rated, except PT which is fixed ₹200 if worked at all)
   const adjEpf = pfOff ? 0 : computePf(adjBasic, pfPolicy);
-  const adjPt = paidDays > 0 ? 200 : 0; // PT is fixed ₹200/month if employee worked any day
+  // Professional tax: a fixed amount for the month (February can differ) when the person was paid for any day.
+  const pp = opts?.payPolicy;
+  const adjPt = pp?.ptEnabled === false || paidDays <= 0 || adjGross <= 0 ? 0 : (payMonth === 2 ? (pp?.ptFebruary ?? 200) : (pp?.ptMonthly ?? 200));
   const adjTds = Math.round(fullTds * prorationFactor);
 
   // Final earnings including OT
@@ -232,8 +251,13 @@ export function calculatePayslip(
   // those with a monthly gross at or below the ceiling (21,000).
   const esiRates = opts?.esiRates ?? { employee: 0.0075, employer: 0.0325 };
   const money2 = (n: number) => Math.round(n * 100) / 100;
-  const adjEsi = fullEsi > 0 ? money2(finalGross * esiRates.employee) : 0;
-  const adjEmployerEsi = fullEsi > 0 ? money2(finalGross * esiRates.employer) : 0;
+  // Covered when the monthly gross is within the ceiling (Policy Configuration); contract staff are covered through their contractor.
+  const contractStaff = employee.employmentType === "CONTRACTOR_LABOR" || employee.employmentType === "CONTRACT";
+  const esiCovered = pp?.esiEnabled === false || contractStaff
+    ? false
+    : pp?.esiCeiling != null ? fullGross <= pp.esiCeiling : fullEsi > 0;
+  const adjEsi = esiCovered ? money2(finalGross * esiRates.employee) : 0;
+  const adjEmployerEsi = esiCovered ? money2(finalGross * esiRates.employer) : 0;
   const adjTotalDeductions = money2(adjEpf + adjPt + adjEsi + adjTds + advance);
 
   // Employer contributions

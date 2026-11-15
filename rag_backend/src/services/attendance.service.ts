@@ -414,6 +414,8 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
             lastPunchDate: lastPunchByEmp.get(emp.EMPNO) ? istDateKey(lastPunchByEmp.get(emp.EMPNO)!) : null,
             punchInToday: targetRecord?.punchIn ?? null,
             punchOutToday: targetRecord?.punchOut ?? null,
+            punchIn2Today: (targetRecord as any)?.punchIn2 ?? null,
+            punchOut2Today: (targetRecord as any)?.punchOut2 ?? null,
             hoursWorkedToday: targetRecord?.hoursWorked ?? null,
             attendanceSourceToday: targetRecord?.source ?? null,
             isRedDayToday: targetRecord?.isRedDay ?? false,
@@ -517,7 +519,7 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
 
     const [y, m] = month.split("-").map(Number);
     const daysInMonth = new Date(y, m, 0).getDate();
-    const heatStrip: { date: string; status: string; punchIn?: string | null; punchOut?: string | null; hoursWorked?: number | null; isLate?: boolean }[] = [];
+    const heatStrip: { date: string; status: string; punchIn?: string | null; punchOut?: string | null; punchIn2?: string | null; punchOut2?: string | null; hoursWorked?: number | null; isLate?: boolean }[] = [];
     for (let day = 1; day <= daysInMonth; day++) {
         const d = new Date(y, m - 1, day);
         const iso = toISODateKey(d);
@@ -548,6 +550,8 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
             status,
             punchIn: rec?.punchIn?.toISOString() ?? null,
             punchOut: rec?.punchOut?.toISOString() ?? null,
+            punchIn2: (rec as any)?.punchIn2?.toISOString() ?? null,
+            punchOut2: (rec as any)?.punchOut2?.toISOString() ?? null,
             hoursWorked: rec?.hoursWorked ?? null,
             isLate: rec?.isLate ?? false,
         });
@@ -765,6 +769,8 @@ export async function exportAttendanceRecords(params: {
             dayOfWeek: dayName,
             punchIn: r.punchIn?.toISOString() ?? null,
             punchOut: r.punchOut?.toISOString() ?? null,
+            punchIn2: (r as any).punchIn2?.toISOString() ?? null,
+            punchOut2: (r as any).punchOut2?.toISOString() ?? null,
             hoursWorked: r.hoursWorked,
             overtimeHours: r.overtimeHours,
             isLate: r.isLate,

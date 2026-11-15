@@ -8,6 +8,7 @@ import { generatedHolidaysForYear } from "../utils/holidayRules";
  * holiday HR later edits or deletes is never silently re-created.
  */
 export async function ensureHolidaysForYear(year: number): Promise<void> {
+    if ((await PolicyConfigService.get<boolean>("holiday.auto_add.enabled")) !== true) return;
     const seeded = (await PolicyConfigService.get<number[]>("holiday.auto_seeded_years")) ?? [];
     if (seeded.includes(year)) return;
 

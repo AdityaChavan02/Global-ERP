@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Trash2, ChevronLeft, ChevronRight, Sparkles, CalendarDays, Clock3, Landmark,
-  Wallet, DoorOpen, BellRing, AlertTriangle, SlidersHorizontal, type LucideIcon,
+  Trash2, ChevronLeft, ChevronRight, CalendarDays, Clock3, Landmark, Wallet, DoorOpen, BellRing,
+  AlertTriangle, SlidersHorizontal, Timer, Mail, type LucideIcon,
 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { Combobox } from "../ui/combobox";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
+import { notify } from "../ui/notify";
 import { hrmsApi, PolicyConfigRow, Holiday, HolidayType } from "../../services/hrmsApi";
-import { fieldMeta } from "../../config/policyFieldMeta";
-import { INDIAN_HOLIDAY_SUGGESTIONS, suggestedDateForYear } from "../../config/indianHolidaySuggestions";
+import { fieldMeta, CONTROLLED_BY, isSwitchKey } from "../../config/policyFieldMeta";
 
 const HOLIDAY_TYPE_BADGE: Record<HolidayType, "default" | "secondary" | "success"> = {
   GOVT: "default",
@@ -23,28 +22,33 @@ const HOLIDAY_TYPE_BADGE: Record<HolidayType, "default" | "secondary" | "success
 
 const CATEGORY_LABELS: Record<string, string> = {
   leave: "Leave",
-  attendance: "Attendance",
-  statutory: "Statutory",
-  ctc: "CTC Calculation",
+  attendance: "Attendance Rules",
+  shift: "Shift Timings by Class",
+  statutory: "PF, ESI and Statutory",
+  ctc: "Salary Calculation",
   notice_period: "Notice Period",
-  notification: "Reminder Timing",
+  notification: "Reminders and Notifications",
   grievance: "Issue Resolution",
   payroll: "Payroll",
   bonus: "Diwali Bonus",
-  holiday: "Diwali Holiday",
+  holiday: "Holiday Settings",
+  mail: "Email",
 };
 
 const CATEGORY_ICON: Record<string, LucideIcon> = {
   leave: CalendarDays,
   attendance: Clock3,
+  shift: Timer,
   statutory: Landmark,
   ctc: Wallet,
   notice_period: DoorOpen,
   notification: BellRing,
   grievance: AlertTriangle,
+  mail: Mail,
 };
 
-function categoryPrefixOf(key: string): string {
+function categoryOf(key: string): string {
+  if (key.startsWith("attendance.class.")) return "shift";
   return key.split(".")[0];
 }
 
@@ -52,26 +56,27 @@ function slugify(label: string): string {
   return `cat-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
 
-type EditableValue = string | number | boolean | unknown[];
-
-function valueKind(value: unknown): "boolean" | "number" | "array" | "string" {
+type Kind = "boolean" | "number" | "array" | "string";
+function valueKind(value: unknown): Kind {
   if (typeof value === "boolean") return "boolean";
   if (typeof value === "number") return "number";
   if (Array.isArray(value)) return "array";
   return "string";
 }
 
+const asText = (v: unknown) => (Array.isArray(v) ? v.join(", ") : String(v ?? ""));
+
 export default function PolicyConfigHrms() {
   const [rows, setRows] = useState<PolicyConfigRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useState<string>("holidays");
   const [error, setError] = useState<string | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [savingKey, setSavingKey] = useState<string | null>(null);
-  const [savedKey, setSavedKey] = useState<string | null>(null);
+  // Everything typed or switched since the last save: text as typed (parsed on Save), booleans/choices as chosen.
+  const [edits, setEdits] = useState<Record<string, string | boolean>>({});
   const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
 
-  // F10: holiday calendar
+  // Holiday calendar: HR adds every holiday themselves.
   const [holidayYear, setHolidayYear] = useState(new Date().getFullYear());
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [holidaysLoading, setHolidaysLoading] = useState(true);
@@ -80,7 +85,6 @@ export default function PolicyConfigHrms() {
   const [holidayType, setHolidayType] = useState<HolidayType>("GOVT");
   const [addingHoliday, setAddingHoliday] = useState(false);
   const [holidayError, setHolidayError] = useState<string | null>(null);
-  const [bulkAdding, setBulkAdding] = useState(false);
 
   async function loadHolidays(year: number) {
     setHolidaysLoading(true);
@@ -93,70 +97,24 @@ export default function PolicyConfigHrms() {
       setHolidaysLoading(false);
     }
   }
-
-  useEffect(() => {
-    loadHolidays(holidayYear);
-  }, [holidayYear]);
-
-  // The handful of nationally-fixed holidays (same date every year) not yet
-  // on this year's calendar - one click each, or all of them at once, skips
-  // typing out the whole govt calendar by hand every January.
-  const missingFixedHolidays = useMemo(() => {
-    const existingDates = new Set(holidays.map((h) => h.date));
-    return INDIAN_HOLIDAY_SUGGESTIONS
-      .filter((s) => s.fixedMonthDay)
-      .map((s) => ({ suggestion: s, date: suggestedDateForYear(s, holidayYear)! }))
-      .filter(({ date }) => !existingDates.has(date));
-  }, [holidays, holidayYear]);
-
-  async function quickAddHoliday(name: string, date: string, type: HolidayType) {
-    setHolidayError(null);
-    try {
-      await hrmsApi.createHoliday({ date, name, type });
-      await loadHolidays(holidayYear);
-    } catch (e) {
-      setHolidayError(e instanceof Error ? e.message : `Failed to add ${name}.`);
-    }
-  }
-
-  async function addAllFixedHolidays() {
-    if (missingFixedHolidays.length === 0) return;
-    setBulkAdding(true);
-    setHolidayError(null);
-    try {
-      for (const { suggestion, date } of missingFixedHolidays) {
-        await hrmsApi.createHoliday({ date, name: suggestion.name, type: suggestion.type });
-      }
-      await loadHolidays(holidayYear);
-    } catch (e) {
-      setHolidayError(e instanceof Error ? e.message : "Failed to add the national holidays.");
-    } finally {
-      setBulkAdding(false);
-    }
-  }
-
-  function pickHolidaySuggestion(name: string) {
-    setHolidayName(name);
-    const suggestion = INDIAN_HOLIDAY_SUGGESTIONS.find((s) => s.name === name);
-    if (suggestion) {
-      setHolidayType(suggestion.type);
-      const suggestedDate = suggestedDateForYear(suggestion, holidayYear);
-      if (suggestedDate) setHolidayDate(suggestedDate);
-    }
-  }
+  useEffect(() => { loadHolidays(holidayYear); }, [holidayYear]);
 
   async function addHoliday() {
-    if (!holidayName.trim() || !holidayDate) {
-      setHolidayError("Name and date are required.");
+    const name = holidayName.trim().replace(/\s+/g, " ");
+    if (!name || !holidayDate) { setHolidayError("Type the holiday name and pick a date."); return; }
+    if (new Date(holidayDate).getFullYear() !== holidayYear) {
+      setHolidayError(`That date is not in ${holidayYear}. Change the year above, or pick a date in ${holidayYear}.`);
+      return;
+    }
+    if (holidays.some((h) => h.date.slice(0, 10) === holidayDate)) {
+      setHolidayError("There is already a holiday on that date. Remove it first if you want to replace it.");
       return;
     }
     setAddingHoliday(true);
     setHolidayError(null);
     try {
-      await hrmsApi.createHoliday({ date: holidayDate, name: holidayName.trim(), type: holidayType });
-      setHolidayName("");
-      setHolidayDate("");
-      setHolidayType("GOVT");
+      await hrmsApi.createHoliday({ date: holidayDate, name, type: holidayType });
+      setHolidayName(""); setHolidayDate(""); setHolidayType("GOVT");
       await loadHolidays(holidayYear);
     } catch (e) {
       setHolidayError(e instanceof Error ? e.message : "Failed to add holiday.");
@@ -165,10 +123,11 @@ export default function PolicyConfigHrms() {
     }
   }
 
-  async function removeHoliday(id: string) {
-    setHolidays((prev) => prev.filter((h) => h.id !== id));
+  async function removeHoliday(h: Holiday) {
+    if (!window.confirm(`Remove "${h.name}"? Attendance and payroll for that day will treat it as a working day.`)) return;
+    setHolidays((prev) => prev.filter((x) => x.id !== h.id));
     try {
-      await hrmsApi.deleteHoliday(id);
+      await hrmsApi.deleteHoliday(h.id);
     } catch (e) {
       console.error("Failed to delete holiday", e);
       await loadHolidays(holidayYear);
@@ -187,95 +146,138 @@ export default function PolicyConfigHrms() {
       setLoading(false);
     }
   }
+  useEffect(() => { load(); }, []);
 
-  useEffect(() => {
-    load();
-  }, []);
+  const byKey = useMemo(() => new Map(rows.map((r) => [r.key, r])), [rows]);
+
+  /** The value shown for a setting: what was edited if anything, else the saved one. */
+  function current(row: PolicyConfigRow): unknown {
+    return row.key in edits ? edits[row.key] : row.value;
+  }
+  const switchOn = (switchKey: string): boolean => {
+    const r = byKey.get(switchKey);
+    if (!r) return true;
+    return (switchKey in edits ? edits[switchKey] : r.value) !== false;
+  };
 
   const grouped = useMemo(() => {
-    const map = new Map<string, { label: string; icon: LucideIcon; rows: PolicyConfigRow[] }>();
+    const map = new Map<string, { prefix: string; label: string; icon: LucideIcon; rows: PolicyConfigRow[] }>();
     for (const row of rows) {
-      if (row.key === "holiday.auto_seeded_years") continue; // internal bookkeeping, not a setting
-      const prefix = categoryPrefixOf(row.key);
+      if (row.key === "holiday.auto_seeded_years") continue;
+      const prefix = categoryOf(row.key);
       const label = CATEGORY_LABELS[prefix] ?? prefix;
-      if (!map.has(prefix)) map.set(prefix, { label, icon: CATEGORY_ICON[prefix] ?? SlidersHorizontal, rows: [] });
+      if (!map.has(prefix)) map.set(prefix, { prefix, label, icon: CATEGORY_ICON[prefix] ?? SlidersHorizontal, rows: [] });
       map.get(prefix)!.rows.push(row);
     }
-    for (const group of map.values()) group.rows.sort((a, b) => fieldMeta(a.key).label.localeCompare(fieldMeta(b.key).label));
+    for (const group of map.values()) {
+      // Switches first (they head their group of values), then the rest by name.
+      group.rows.sort((a, b) => {
+        const sa = isSwitchKey(a.key) ? 0 : 1, sb = isSwitchKey(b.key) ? 0 : 1;
+        if (sa !== sb) return sa - sb;
+        return fieldMeta(a.key).label.localeCompare(fieldMeta(b.key).label);
+      });
+    }
     return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
   }, [rows]);
 
-  function draftFor(row: PolicyConfigRow): string {
-    if (row.key in drafts) return drafts[row.key];
-    return Array.isArray(row.value) ? row.value.join(", ") : String(row.value);
+  /** Edits that really differ from what is saved (typing the same value back is not a change). */
+  const pending = useMemo(() => {
+    const out: { row: PolicyConfigRow; raw: string | boolean }[] = [];
+    for (const [key, raw] of Object.entries(edits)) {
+      const row = byKey.get(key);
+      if (!row) continue;
+      const same = typeof raw === "boolean" ? raw === row.value : raw.trim() === asText(row.value).trim();
+      if (!same) out.push({ row, raw });
+    }
+    return out;
+  }, [edits, byKey]);
+
+  function setEdit(key: string, raw: string | boolean) {
+    setEdits((p) => ({ ...p, [key]: raw }));
+    setRowError((p) => (p[key] ? { ...p, [key]: "" } : p));
   }
 
-  async function saveValue(row: PolicyConfigRow, raw: string) {
+  function parseRaw(row: PolicyConfigRow, raw: string | boolean): { value?: unknown; error?: string } {
     const kind = valueKind(row.value);
-    let parsed: EditableValue;
+    if (kind === "boolean") return { value: raw === true };
     if (kind === "number") {
-      const n = Number(raw);
-      if (Number.isNaN(n)) {
-        setRowError((p) => ({ ...p, [row.key]: "Must be a number." }));
+      const t = String(raw).trim().replace(/,/g, "");
+      if (t === "") return { error: "Type a number." };
+      const n = Number(t);
+      if (Number.isNaN(n)) return { error: "Must be a number." };
+      return { value: n };
+    }
+    if (kind === "array") {
+      const parts = String(raw).split(",").map((s) => s.trim()).filter((s) => s !== "");
+      const nums = parts.map(Number);
+      if (nums.some((n) => Number.isNaN(n))) return { error: "Use numbers separated by commas." };
+      return { value: nums };
+    }
+    return { value: String(raw).trim() };
+  }
+
+  async function saveAll() {
+    const changes: { key: string; value: unknown; label: string }[] = [];
+    const errs: Record<string, string> = {};
+    for (const { row, raw } of pending) {
+      const p = parseRaw(row, raw);
+      if (p.error) errs[row.key] = p.error;
+      else changes.push({ key: row.key, value: p.value, label: fieldMeta(row.key).label });
+    }
+    setRowError(errs);
+    if (Object.keys(errs).length > 0) {
+      notify.error("Some values need fixing before saving. They are marked in red.");
+      return;
+    }
+    if (changes.length === 0) return;
+    setSaving(true);
+    try {
+      const res = await hrmsApi.savePolicyChanges(changes);
+      if (!res.ok) {
+        setRowError(res.errors ?? {});
+        notify.error(res.message || "Nothing was saved.");
         return;
       }
-      parsed = n;
-    } else if (kind === "array") {
-      parsed = raw.split(",").map((s) => {
-        const trimmed = s.trim();
-        const n = Number(trimmed);
-        return trimmed !== "" && !Number.isNaN(n) ? n : trimmed;
-      }).filter((s) => s !== "");
-    } else {
-      parsed = raw;
-    }
-
-    setSavingKey(row.key);
-    setRowError((p) => ({ ...p, [row.key]: "" }));
-    try {
-      await hrmsApi.updatePolicyConfig(row.key, parsed);
-      setSavedKey(row.key);
-      setTimeout(() => setSavedKey((k) => (k === row.key ? null : k)), 2000);
+      notify.success(`Saved ${res.saved ?? changes.length} change${(res.saved ?? changes.length) === 1 ? "" : "s"}.`);
+      setEdits({});
+      setRowError({});
       await load(true);
-      setDrafts((p) => {
-        const next = { ...p };
-        delete next[row.key];
-        return next;
-      });
     } catch (e: any) {
-      setRowError((p) => ({ ...p, [row.key]: e?.message ?? "Failed to save." }));
+      notify.error(e?.message ?? "Could not save. Nothing was changed.");
     } finally {
-      setSavingKey(null);
+      setSaving(false);
     }
   }
 
-  async function saveBoolean(row: PolicyConfigRow, next: boolean) {
-    setSavingKey(row.key);
-    setRowError((p) => ({ ...p, [row.key]: "" }));
-    try {
-      await hrmsApi.updatePolicyConfig(row.key, next);
-      setSavedKey(row.key);
-      setTimeout(() => setSavedKey((k) => (k === row.key ? null : k)), 2000);
-      await load(true);
-    } catch (e: any) {
-      setRowError((p) => ({ ...p, [row.key]: e?.message ?? "Failed to save." }));
-    } finally {
-      setSavingKey(null);
-    }
+  function discard() {
+    setEdits({});
+    setRowError({});
   }
+
+  // Warn before leaving with unsaved changes.
+  useEffect(() => {
+    if (pending.length === 0) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [pending.length]);
 
   return (
     <PageContainer title="Policy Configuration">
-      <p className="text-body text-muted-foreground mb-6 max-w-2xl">
-        These settings control how leave, attendance, and payroll rules work across the company. Changes take effect immediately.
-      </p>
+      <div className="sticky top-0 z-20 -mx-1 mb-4 flex flex-wrap items-center gap-3 rounded-card border border-border bg-card/95 px-4 py-3 backdrop-blur">
+        <p className="text-body text-muted-foreground flex-1 min-w-64">
+          Change anything below, then press <span className="font-semibold text-foreground">Save changes</span> once. Everything is checked first, and nothing is saved if a value is not valid.
+        </p>
+        {pending.length > 0 && <Badge variant="warning">{pending.length} unsaved</Badge>}
+        <Button variant="ghost" disabled={saving || pending.length === 0} onClick={discard}>Discard</Button>
+        <Button disabled={saving || pending.length === 0} onClick={saveAll}>{saving ? "Saving..." : "Save changes"}</Button>
+      </div>
       {error && (
         <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr] items-start">
-        {/* Settings nav - jumps to a section; sticky so it stays in view while reading a long list of rules. */}
-        <nav className="flex flex-wrap gap-1 lg:block lg:sticky lg:top-6 lg:space-y-0.5">
+      <div className="grid gap-6 lg:grid-cols-[230px_1fr] items-start">
+        <nav className="flex flex-wrap gap-1 lg:block lg:sticky lg:top-24 lg:space-y-0.5">
           <button
             type="button"
             onClick={() => setActiveSection("holidays")}
@@ -283,148 +285,97 @@ export default function PolicyConfigHrms() {
           >
             <CalendarDays className="h-4 w-4 shrink-0" /> Holiday Calendar
           </button>
-          {grouped.map(({ label, icon: Icon }) => (
-            <button
-              type="button"
-              key={label}
-              onClick={() => setActiveSection(slugify(label))}
-              className={`flex w-full items-center gap-2.5 rounded-field px-2.5 py-2 text-left text-caption font-medium transition-colors hover:bg-muted hover:text-foreground ${activeSection === slugify(label) ? "bg-muted text-foreground" : "text-muted-foreground"}`}
-            >
-              <Icon className="h-4 w-4 shrink-0" /> {label}
-            </button>
-          ))}
+          {grouped.map(({ label, icon: Icon, rows: catRows }) => {
+            const changed = catRows.some((r) => pending.some((p) => p.row.key === r.key));
+            return (
+              <button
+                type="button"
+                key={label}
+                onClick={() => setActiveSection(slugify(label))}
+                className={`flex w-full items-center gap-2.5 rounded-field px-2.5 py-2 text-left text-caption font-medium transition-colors hover:bg-muted hover:text-foreground ${activeSection === slugify(label) ? "bg-muted text-foreground" : "text-muted-foreground"}`}
+              >
+                <Icon className="h-4 w-4 shrink-0" /> <span className="flex-1">{label}</span>
+                {changed && <span className="h-2 w-2 rounded-full bg-primary" aria-label="has unsaved changes" />}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="min-w-0 space-y-6">
           {activeSection === "holidays" && (
-          <Card id="holidays" className="border-border scroll-mt-6">
-            <CardContent className="pt-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
-                    <CalendarDays className="h-4.5 w-4.5" />
+            <Card id="holidays" className="border-border scroll-mt-6">
+              <CardContent className="pt-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
+                      <CalendarDays className="h-4.5 w-4.5" />
+                    </div>
+                    <div>
+                      <div className="text-section font-bold text-foreground">Holiday Calendar</div>
+                      <p className="text-caption text-muted-foreground mt-0.5">
+                        Add each holiday yourself. It updates every employee's leave calendar, attendance and payroll.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 rounded-field border border-border">
+                    <button type="button" onClick={() => setHolidayYear((y) => y - 1)} className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-l-field transition-colors" aria-label="Previous year">
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <span className="w-14 text-center text-body font-semibold tabular text-foreground">{holidayYear}</span>
+                    <button type="button" onClick={() => setHolidayYear((y) => y + 1)} className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-r-field transition-colors" aria-label="Next year">
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-end gap-3 bg-muted rounded-card p-4 border border-border">
+                  <div className="min-w-[14rem] flex-1">
+                    <label className="block text-caption font-bold text-muted-foreground mb-1">Holiday name</label>
+                    <Input value={holidayName} onChange={(e) => setHolidayName(e.target.value)} placeholder="For example Gudi Padwa" maxLength={80} />
                   </div>
                   <div>
-                    <div className="text-section font-bold text-foreground">Holiday Calendar</div>
-                    <p className="text-caption text-muted-foreground mt-0.5">
-                      Updates every employee's leave calendar and the events feed.
-                    </p>
+                    <label className="block text-caption font-bold text-muted-foreground mb-1">Date</label>
+                    <Input type="date" value={holidayDate} onChange={(e) => setHolidayDate(e.target.value)} className="w-40" />
                   </div>
+                  <div>
+                    <label className="block text-caption font-bold text-muted-foreground mb-1">Type</label>
+                    <Select value={holidayType} onValueChange={(v) => setHolidayType(v as HolidayType)}>
+                      <SelectTrigger className="w-36 h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="GOVT">Govt holiday</SelectItem>
+                        <SelectItem value="OPTIONAL">Optional</SelectItem>
+                        <SelectItem value="COMPANY">Company</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button disabled={addingHoliday} onClick={addHoliday}>{addingHoliday ? "Adding..." : "Add holiday"}</Button>
+                  {holidayError && <span className="basis-full text-caption text-destructive">{holidayError}</span>}
                 </div>
-                <div className="flex items-center gap-1 rounded-field border border-border">
-                  <button
-                    type="button"
-                    onClick={() => setHolidayYear((y) => y - 1)}
-                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-l-field transition-colors"
-                    aria-label="Previous year"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <span className="w-14 text-center text-body font-semibold tabular text-foreground">{holidayYear}</span>
-                  <button
-                    type="button"
-                    onClick={() => setHolidayYear((y) => y + 1)}
-                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-r-field transition-colors"
-                    aria-label="Next year"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
 
-              {missingFixedHolidays.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 rounded-card border border-dashed border-primary/30 bg-primary/5 p-3">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span className="text-caption text-muted-foreground">
-                    {missingFixedHolidays.length} fixed national holiday{missingFixedHolidays.length === 1 ? "" : "s"} not on the {holidayYear} calendar yet:
-                  </span>
-                  {missingFixedHolidays.map(({ suggestion, date }) => (
-                    <button
-                      key={suggestion.name}
-                      type="button"
-                      onClick={() => quickAddHoliday(suggestion.name, date, suggestion.type)}
-                      className="rounded-field border border-primary/30 bg-card px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary/10"
-                    >
-                      + {suggestion.name}
-                    </button>
-                  ))}
-                  <Button size="xs" variant="secondary" disabled={bulkAdding} onClick={addAllFixedHolidays} className="ml-auto">
-                    {bulkAdding ? "Adding..." : "Add all"}
-                  </Button>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-end gap-3 bg-muted rounded-card p-4 border border-border">
-                <div className="min-w-[14rem]">
-                  <label className="block text-caption font-bold text-muted-foreground mb-1">Festival / holiday name</label>
-                  <Combobox
-                    value={holidayName}
-                    onChange={pickHolidaySuggestion}
-                    options={INDIAN_HOLIDAY_SUGGESTIONS.map((s) => ({ value: s.name, hint: s.type }))}
-                    placeholder="Select or type a name..."
-                    searchPlaceholder="Search Indian festivals..."
-                    allowCreate
-                  />
-                </div>
-                <div>
-                  <label className="block text-caption font-bold text-muted-foreground mb-1">Date</label>
-                  <Input
-                    type="date"
-                    value={holidayDate}
-                    onChange={(e) => setHolidayDate(e.target.value)}
-                    className="w-40"
-                  />
-                </div>
-                <div>
-                  <label className="block text-caption font-bold text-muted-foreground mb-1">Type</label>
-                  <Select value={holidayType} onValueChange={(v) => setHolidayType(v as HolidayType)}>
-                    <SelectTrigger className="w-36 h-9"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="GOVT">Govt holiday</SelectItem>
-                      <SelectItem value="OPTIONAL">Optional</SelectItem>
-                      <SelectItem value="COMPANY">Company</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button disabled={addingHoliday} onClick={addHoliday}>
-                  {addingHoliday ? "Adding..." : "Add holiday"}
-                </Button>
-                {holidayError && <span className="text-caption text-destructive">{holidayError}</span>}
-              </div>
-
-              {holidaysLoading ? (
-                <div className="text-body text-muted-foreground py-6 text-center">Loading holidays...</div>
-              ) : holidays.length === 0 ? (
-                <div className="text-body text-muted-foreground py-6 text-center">No holidays added for {holidayYear} yet.</div>
-              ) : (
-                <div className="divide-y divide-border border border-border rounded-card overflow-hidden">
-                  {holidays.map((h) => (
-                    <div key={h.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/40 transition-colors">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="text-caption font-mono text-muted-foreground whitespace-nowrap">
-                          {new Date(h.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
-                        </span>
-                        <span className="text-body font-medium text-foreground truncate">{h.name}</span>
-                        <Badge variant={HOLIDAY_TYPE_BADGE[h.type]}>{h.type}</Badge>
+                {holidaysLoading ? (
+                  <div className="text-body text-muted-foreground py-6 text-center">Loading holidays...</div>
+                ) : holidays.length === 0 ? (
+                  <div className="text-body text-muted-foreground py-6 text-center">No holidays added for {holidayYear} yet.</div>
+                ) : (
+                  <div className="divide-y divide-border border border-border rounded-card overflow-hidden">
+                    {holidays.map((h) => (
+                      <div key={h.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/40 transition-colors">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="text-caption font-mono text-muted-foreground whitespace-nowrap">
+                            {new Date(h.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
+                          </span>
+                          <span className="text-body font-medium text-foreground truncate">{h.name}</span>
+                          <Badge variant={HOLIDAY_TYPE_BADGE[h.type]}>{h.type}</Badge>
+                        </div>
+                        <button onClick={() => removeHoliday(h)} className="shrink-0 p-1.5 rounded-field text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" aria-label={`Remove ${h.name}`}>
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                      <button
-                        onClick={() => removeHoliday(h.id)}
-                        className="shrink-0 p-1.5 rounded-field text-muted-foreground hover:text-crit hover:bg-crit-soft transition-colors"
-                        aria-label={`Remove ${h.name}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="text-caption text-muted-foreground border-t border-border pt-3">
-                Payroll working days (F1): computed automatically as the real calendar-day count for the
-                current month (28-31) - not a setting, nothing to configure here.
-              </div>
-            </CardContent>
-          </Card>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           )}
 
           {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
@@ -437,16 +388,26 @@ export default function PolicyConfigHrms() {
                   </div>
                   <div className="text-section font-bold text-foreground">{label}</div>
                 </div>
-                <div className="space-y-4">
+                <div className="space-y-1">
                   {catRows.map((row) => {
                     const meta = fieldMeta(row.key);
                     const kind = valueKind(row.value);
-                    const isSaving = savingKey === row.key;
+                    const val = current(row);
+                    const controller = CONTROLLED_BY[row.key];
+                    const locked = controller ? !switchOn(controller) : false;
+                    const isHead = isSwitchKey(row.key);
+                    const dirty = pending.some((p) => p.row.key === row.key);
                     return (
-                      <div key={row.key} className="flex items-start justify-between gap-4 py-2 border-b border-border last:border-0">
+                      <div
+                        key={row.key}
+                        className={`flex items-start justify-between gap-4 py-3 border-b border-border last:border-0 ${isHead ? "mt-2 bg-muted/40 -mx-2 px-2 rounded-field" : ""} ${locked ? "opacity-50" : ""}`}
+                      >
                         <div className="min-w-0 flex-1">
-                          <div className="text-body font-medium text-foreground">{meta.label}</div>
-                          {meta.description && <div className="text-caption text-muted-foreground mt-0.5">{meta.description}</div>}
+                          <div className={`text-body text-foreground ${isHead ? "font-semibold" : "font-medium"} ${controller ? "pl-3" : ""}`}>
+                            {meta.label} {dirty && <span className="text-caption text-primary font-normal">(changed)</span>}
+                          </div>
+                          {meta.description && <div className={`text-caption text-muted-foreground mt-0.5 ${controller ? "pl-3" : ""}`}>{meta.description}</div>}
+                          {locked && <div className="text-caption text-muted-foreground mt-1 pl-3">Switch on the setting above to edit this.</div>}
                           {rowError[row.key] && <div className="text-caption text-destructive mt-1">{rowError[row.key]}</div>}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -455,44 +416,25 @@ export default function PolicyConfigHrms() {
                               {meta.options?.find((o) => o.value === row.value)?.label ?? String(row.value)}
                             </Badge>
                           ) : kind === "boolean" ? (
-                            <Switch
-                              checked={row.value as boolean}
-                              disabled={isSaving}
-                              onCheckedChange={(checked) => saveBoolean(row, checked)}
-                            />
+                            <Switch checked={val === true} disabled={locked} onCheckedChange={(checked) => setEdit(row.key, checked)} aria-label={meta.label} />
                           ) : meta.options ? (
-                            <Select
-                              value={String(row.value)}
-                              disabled={isSaving}
-                              onValueChange={(v) => saveValue(row, v)}
-                            >
-                              <SelectTrigger className="w-56 h-8 text-body">
-                                <SelectValue />
-                              </SelectTrigger>
+                            <Select value={String(val)} disabled={locked} onValueChange={(v) => setEdit(row.key, v)}>
+                              <SelectTrigger className="w-56 h-8 text-body"><SelectValue /></SelectTrigger>
                               <SelectContent>
-                                {meta.options.map((o) => (
-                                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                                ))}
+                                {meta.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                               </SelectContent>
                             </Select>
                           ) : (
                             <>
                               <Input
-                                className="w-36 h-8 text-body"
-                                value={draftFor(row)}
-                                disabled={isSaving}
-                                onChange={(e) => setDrafts((p) => ({ ...p, [row.key]: e.target.value }))}
+                                className={`w-36 h-8 text-body ${rowError[row.key] ? "border-destructive" : ""}`}
+                                value={asText(val)}
+                                disabled={locked}
+                                inputMode={kind === "number" ? "decimal" : undefined}
+                                onChange={(e) => setEdit(row.key, e.target.value)}
                               />
                               {meta.unit && <span className="text-caption text-muted-foreground whitespace-nowrap">{meta.unit}</span>}
-                              <Button size="sm" disabled={isSaving} onClick={() => saveValue(row, draftFor(row))}>
-                                {isSaving ? "..." : "Save"}
-                              </Button>
                             </>
-                          )}
-                          {savedKey === row.key && (
-                            <Badge variant="outline" className="text-good border-good/20 bg-good-soft/60 dark:bg-good-soft/40">
-                              Saved
-                            </Badge>
                           )}
                         </div>
                       </div>

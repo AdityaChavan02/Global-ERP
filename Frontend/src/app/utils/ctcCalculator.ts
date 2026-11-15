@@ -46,10 +46,12 @@ export function calculateCTCBreakdown(
   const basicSalary = basicPlusDa;
   const da = 0;
   const hra = basicPlusDa * 0.5;
-  const conveyanceAllowance = 19200;
+  // A zero or missing CTC has no fixed allowances either (it must not produce a payslip out of nothing).
+  const hasCtc = safeCTC > 0;
+  const conveyanceAllowance = hasCtc ? 19200 : 0;
   const conveyance = conveyanceAllowance;
-  const medicalAllowance = 1250 * 12;
-  const pt = 2400;
+  const medicalAllowance = hasCtc ? 1250 * 12 : 0;
+  const pt = hasCtc ? 2400 : 0;
   const pf = basicPlusDa * 0.12;
   const pfEmployer = basicPlusDa * 0.12;
   const gratuity = (basicPlusDa / 12) * 0.0481 * 12;

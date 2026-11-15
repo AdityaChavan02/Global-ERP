@@ -1,0 +1,3 @@
+ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "shift_pattern" TEXT NOT NULL DEFAULT 'SINGLE';
+ALTER TABLE "hr_attendance_records" ADD COLUMN IF NOT EXISTS "punch_in_2" TIMESTAMP(3);
+ALTER TABLE "hr_attendance_records" ADD COLUMN IF NOT EXISTS "punch_out_2" TIMESTAMP(3);

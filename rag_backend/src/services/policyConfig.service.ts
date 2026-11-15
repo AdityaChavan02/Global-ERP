@@ -1,6 +1,7 @@
 import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+import crypto from "crypto";
 
 /**
  * Central registry of every policy constant the HRMS business rules read
@@ -122,18 +123,100 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "notification.comp_off_expiry.lead_days": [7],
     "notification.leave_approval_escalation.hours": 48,
     "grievance.sla_days": 5,
+
+    // ── Switches and values added so HR can change how the rules behave ──────────────
+    // Pay
+    "payroll.pf.enabled": true,
+    "statutory.esi.enabled": true,
+    "payroll.pt.enabled": true,
+    "payroll.pt.monthly_amount": 200,
+    "payroll.pt.february_amount": 200,
+    "payroll.overtime.enabled": true,
+    "payroll.double_shift.regular_hours": 8,
+    "payroll.arrears.enabled": true,
+    "payroll.leave_adjustment.enabled": true,
+    // Attendance rules
+    "attendance.sandwich_rule.enabled": true,
+    "attendance.half_day_leave_late_cut.enabled": true,
+    "attendance.half_day_leave_late_cut.first_half_cutoff": "13:30",
+    "attendance.half_day_leave_late_cut.second_half_cutoff": "10:00",
+    "attendance.missing_punch_in.counts_as_late": true,
+    "attendance.birthday_paid_leave.enabled": true,
+    // Shift times by class (24-hour HH:MM)
+    "attendance.class.office.start_time": "09:30",
+    "attendance.class.office.end_time": "18:30",
+    "attendance.class.housekeeping.start_time": "08:00",
+    "attendance.class.housekeeping.end_time": "16:00",
+    "attendance.class.operator_day.start_time": "08:00",
+    "attendance.class.operator_day.end_time": "20:00",
+    "attendance.class.operator_night.start_time": "20:00",
+    "attendance.class.operator_night.end_time": "08:00",
+    "attendance.class.contractor.start_time": "08:00",
+    "attendance.class.contractor.end_time": "20:00",
+    // Leave types on or off
+    "leave.cl.enabled": true,
+    "leave.sl.enabled": true,
+    "leave.el.enabled": true,
+    "leave.comp_off.enabled": true,
+    "leave.pms.enabled": true,
+    "leave.maternity.enabled": true,
+    "leave.paternity.enabled": true,
+    "leave.miscarriage.enabled": true,
+    "leave.birthday_bonus.enabled": true,
+    "leave.anniversary_bonus.enabled": true,
+    // Reminders and emails
+    "notification.birthday.enabled": true,
+    "notification.birthday.notify_everyone": true,
+    "notification.anniversary.enabled": true,
+    "mail.enabled": true,
+    // Off: HR adds every holiday by hand. On: the fixed national holidays and Diwali are added automatically each year.
+    "holiday.auto_add.enabled": false,
 };
 
 // Bookkeeping keys the system writes for itself; never shown on the Policy Configuration screen.
 const INTERNAL_KEYS = new Set(["holiday.auto_seeded_years"]);
+
+const CACHE = new Map<string, { at: number; value: unknown }>();
+const CACHE_TTL_MS = 20_000;
+
+/** Checks a new value against the kind of value the setting already holds. Returns an error message or null. */
+export function validatePolicyValue(key: string, value: unknown): string | null {
+    if (!(key in POLICY_DEFAULTS)) return `Unknown setting: ${key}`;
+    const def = POLICY_DEFAULTS[key];
+    if (typeof def === "boolean") return typeof value === "boolean" ? null : "This must be on or off.";
+    if (typeof def === "number") {
+        if (typeof value !== "number" || !Number.isFinite(value)) return "This must be a number.";
+        if (value < 0) return "This cannot be negative.";
+        if (key.includes("percent") && value > 1) return "Enter this as a fraction, for example 0.12 for 12%.";
+        if (/\.(pay_from_day|pay_to_day)$/.test(key) && (value < 1 || value > 31)) return "Enter a day between 1 and 31.";
+        if (/minutes$/.test(key) && value > 600) return "That is more than 10 hours.";
+        if (/hours_per_day_divisor$|regular_hours$/.test(key) && (value <= 0 || value > 24)) return "Enter hours between 1 and 24.";
+        if (/monthly_amount$|february_amount$/.test(key) && value > 10000) return "That amount looks too high.";
+        return null;
+    }
+    if (Array.isArray(def)) {
+        if (!Array.isArray(value)) return "This must be a list of numbers separated by commas.";
+        return value.every((v) => typeof v === "number" && v >= 0) ? null : "Use whole numbers separated by commas.";
+    }
+    if (typeof def === "string") {
+        if (typeof value !== "string") return "This must be text.";
+        if (/(_time|cutoff)$/.test(key) && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return "Use 24-hour time like 09:30.";
+        if (key.endsWith("effective_from") && Number.isNaN(Date.parse(value))) return "Use a date like 2026-01-01.";
+        return null;
+    }
+    return null;
+}
 
 export class PolicyConfigService {
     // organizationId defaults to DEFAULT_ORG_ID everywhere so the 30+ existing
     // call sites (leave/attendance/payroll jobs) keep working unchanged; pass
     // it explicitly from any new per-tenant surface (Company Settings UI).
     static async get<T = unknown>(key: string, organizationId: string = DEFAULT_ORG_ID): Promise<T> {
+        const cacheKey = `${organizationId}|${key}`;
+        const hit = CACHE.get(cacheKey);
+        if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value as T;
         const row = await prisma.policyConfig.findUnique({ where: { organizationId_key: { organizationId, key } } });
-        if (row) return row.value as T;
+        if (row) { CACHE.set(cacheKey, { at: Date.now(), value: row.value }); return row.value as T; }
 
         if (!(key in POLICY_DEFAULTS)) {
             throw new Error(`Unknown policy key: ${key}`);
@@ -145,8 +228,11 @@ export class PolicyConfigService {
             // Race: another request seeded it first - fine, just re-read.
             if (error?.code !== "P2002") throw error;
         }
+        CACHE.set(cacheKey, { at: Date.now(), value: defaultValue });
         return defaultValue as T;
     }
+
+    static clearCache() { CACHE.clear(); }
 
     static async getMany(keys: string[], organizationId: string = DEFAULT_ORG_ID): Promise<Record<string, unknown>> {
         const entries = await Promise.all(keys.map(async (k) => [k, await this.get(k, organizationId)] as const));
@@ -168,14 +254,53 @@ export class PolicyConfigService {
             create: { key, value: value as any, updatedBy: actor.actorLabel, organizationId },
             update: { value: value as any, updatedBy: actor.actorLabel },
         });
-        await AuditService.logAction({
-            userId: actor.userId,
-            action: "Updated Policy Config",
-            moduleName: "HRMS.PolicyConfig",
-            recordId: key,
-            previousValue: existing?.value ?? null,
-            newValue: value,
+        CACHE.delete(`${organizationId}|${key}`);
+        await prisma.policyChangeLog.create({
+            data: { batchId: crypto.randomUUID(), key, previousValue: (existing?.value ?? null) as any, newValue: value as any, changedByName: actor.actorLabel ?? null, organizationId },
         });
+    }
+
+    /**
+     * Saves several settings at once (the single Save on the Policy Configuration screen). Everything is checked
+     * first; if any value is invalid nothing is saved. The change is written to a log that only senior management
+     * can read, and senior management is notified. HR and everyone else never see it.
+     */
+    static async setMany(
+        changes: { key: string; value: unknown; label?: string }[],
+        actor: { userId?: number; actorLabel?: string; empno?: string | null },
+        organizationId: string = DEFAULT_ORG_ID,
+    ): Promise<{ saved: number; errors: Record<string, string> }> {
+        const errors: Record<string, string> = {};
+        for (const c of changes) {
+            const err = validatePolicyValue(c.key, c.value);
+            if (err) errors[c.key] = err;
+        }
+        if (Object.keys(errors).length > 0) return { saved: 0, errors };
+
+        const existing = await prisma.policyConfig.findMany({ where: { organizationId, key: { in: changes.map((c) => c.key) } } });
+        const before = new Map(existing.map((r) => [r.key, r.value]));
+        const was = (key: string) => (before.has(key) ? before.get(key) : POLICY_DEFAULTS[key]);
+        const real = changes.filter((c) => JSON.stringify(was(c.key)) !== JSON.stringify(c.value));
+        if (real.length === 0) return { saved: 0, errors };
+        const batchId = crypto.randomUUID();
+        await prisma.$transaction([
+            ...real.map((c) => prisma.policyConfig.upsert({
+                where: { organizationId_key: { organizationId, key: c.key } },
+                create: { key: c.key, value: c.value as any, updatedBy: actor.actorLabel, organizationId },
+                update: { value: c.value as any, updatedBy: actor.actorLabel },
+            })),
+            ...real.map((c) => prisma.policyChangeLog.create({
+                data: {
+                    batchId, key: c.key, label: c.label ?? c.key,
+                    previousValue: was(c.key) as any,
+                    newValue: c.value as any,
+                    changedByName: actor.actorLabel ?? null, changedByEmpno: actor.empno ?? null, organizationId,
+                },
+            })),
+        ]);
+        CACHE.clear();
+        void notifySeniorOfPolicyChange(batchId, real.length, actor.actorLabel ?? "HR");
+        return { saved: real.length, errors };
     }
 
     static async listAll(organizationId: string = DEFAULT_ORG_ID) {
@@ -191,5 +316,27 @@ export class PolicyConfigService {
         }
         const rows = await prisma.policyConfig.findMany({ where: { organizationId }, orderBy: { key: "asc" } });
         return rows.filter((r) => !INTERNAL_KEYS.has(r.key));
+    }
+}
+
+/** Tells every senior-management login that settings were changed. Nobody else is told. */
+async function notifySeniorOfPolicyChange(batchId: string, count: number, by: string) {
+    try {
+        const { NotificationService } = await import("./notification.service");
+        const seniors = await prisma.user.findMany({ where: { role: { in: ["MANAGEMENT", "SENIOR_MANAGER"] as any } }, select: { employee_id: true } });
+        for (const s of seniors) {
+            if (!s.employee_id) continue;
+            await NotificationService.send({
+                recipientEmployeeId: s.employee_id,
+                type: "policy_changed",
+                title: `${count} policy setting${count === 1 ? "" : "s"} changed`,
+                body: `${by} saved changes to the Policy Configuration. Open Management Insights to see what changed.`,
+                severity: "info",
+                requiresAction: false,
+                dedupeKey: `policy-change:${batchId}:${s.employee_id}`,
+            } as any);
+        }
+    } catch (e) {
+        console.error("[policy] senior notification failed:", e);
     }
 }

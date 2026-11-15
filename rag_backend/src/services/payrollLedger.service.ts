@@ -1,5 +1,6 @@
 import prisma from "../prisma/client";
 import { arrearsLedger, ArrearsMonth } from "./arrears.service";
+import { PolicyConfigService } from "./policyConfig.service";
 
 /**
  * Loss-of-pay order. Days a person lost in a month (absences, half days cut for lateness, weekly
@@ -76,7 +77,7 @@ export function runLeaveLedger(opening: number, months: LeaveMonthIn[]): LeaveMo
         } else {
             taken = m.leaveDays;
             bal -= taken;
-            adjusted = Math.min(lost, Math.max(0, bal));
+            adjusted = m.autoAdjust === false ? 0 : Math.min(lost, Math.max(0, bal));
             bal -= adjusted;
             used = taken + adjusted;
         }
@@ -118,6 +119,7 @@ export async function payrollLedger(
     today: Date = new Date(),
 ): Promise<Map<string, PayrollPosition>> {
     const arrears = await arrearsLedger(empnos, year, month, today);
+    const leaveAdjustOn = (await PolicyConfigService.get<boolean>("payroll.leave_adjustment.enabled")) !== false;
 
     const periods: { y: number; m: number }[] = [];
     for (let y = LEAVE_START.year, m = LEAVE_START.month; ; m++) {
@@ -157,7 +159,7 @@ export async function payrollLedger(
                 entryUtilised: entry ? entry.utilised : null,
                 leaveDays: a?.leaveDays ?? 0,
                 lostAfterArrears: a ? a.absences - a.adjusted : 0,
-                autoAdjust: p.y > AUTO_ADJUST_FROM.year || (p.y === AUTO_ADJUST_FROM.year && p.m >= AUTO_ADJUST_FROM.month),
+                autoAdjust: leaveAdjustOn && (!entry || p.y > AUTO_ADJUST_FROM.year || (p.y === AUTO_ADJUST_FROM.year && p.m >= AUTO_ADJUST_FROM.month)),
             };
         });
         const outs = runLeaveLedger(cf.get(empNo) ?? 0, ins);

@@ -12,11 +12,14 @@ import {
 } from "../utils/attendanceRegisterCore";
 import { getOrgWeekOffDays, isDateWeekOff } from "./attendance.service";
 import { istMinutesOf } from "../utils/attendancePenaltyRules";
+import { PolicyConfigService } from "./policyConfig.service";
+import { birthMonthDay } from "../utils/birthday";
 import { ensureHolidaysForYear } from "./holiday.service";
 
 export interface RegisterDay {
     key: string; // YYYY-MM-DD
     day: number;
+    month: number;
     dow: number; // 0 = Sunday
     dowName: string;
     isWeeklyOff: boolean;
@@ -117,6 +120,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         allDays.push({
             key: k,
             day: date.getDate(),
+            month: date.getMonth() + 1,
             dow: date.getDay(),
             dowName: DAY_NAMES[date.getDay()],
             isWeeklyOff: isDateWeekOff(date, weekOffDays),
@@ -143,7 +147,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         select: {
             EMPNO: true, name: true, department: true, designation: true, employmentType: true,
             contractorId: true, contractor: { select: { name: true } },
-            dateOfJoining: true, exitDate: true, workMode: true,
+            dateOfJoining: true, exitDate: true, workMode: true, dateOfBirth: true,
         },
     });
 
@@ -192,12 +196,23 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     }
 
     const todayKey = key(today);
+    const [sandwichOn, halfCutOn, firstHalfCut, secondHalfCut, birthdayOn] = await Promise.all([
+        PolicyConfigService.get<boolean>("attendance.sandwich_rule.enabled"),
+        PolicyConfigService.get<boolean>("attendance.half_day_leave_late_cut.enabled"),
+        PolicyConfigService.get<string>("attendance.half_day_leave_late_cut.first_half_cutoff"),
+        PolicyConfigService.get<string>("attendance.half_day_leave_late_cut.second_half_cutoff"),
+        PolicyConfigService.get<boolean>("attendance.birthday_paid_leave.enabled"),
+    ]);
+    const hhmm = (s: string, fallback: number) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s ?? ""); return m ? Number(m[1]) * 60 + Number(m[2]) : fallback; };
+    const firstHalfCutMin = hhmm(firstHalfCut, SECOND_HALF_LATE_MINUTES);
+    const secondHalfCutMin = hhmm(secondHalfCut, SECOND_SESSION_CUTOFF);
     const rows: RegisterRow[] = filtered.map((emp) => {
         const joinKey = emp.dateOfJoining ? key(new Date(emp.dateOfJoining)) : null;
         const exitKey = emp.exitDate ? key(new Date(emp.exitDate)) : null;
         const myLeaves = (leavesByEmp.get(emp.EMPNO) ?? []).map((l) => ({
             from: key(new Date(l.startDate)), to: key(new Date(l.endDate)), half: l.halfDay, session: l.halfDaySession,
         }));
+        const birthMd = birthMonthDay(emp.dateOfBirth);
         const presumedPresent = emp.workMode !== "OFFICE";
         const isContractorStaff = !!emp.contractorId || emp.employmentType === "CONTRACTOR_LABOR";
 
@@ -207,7 +222,8 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
             return classifyDay({
                 inEmployment: (!joinKey || d.key >= joinKey) && (!exitKey || d.key <= exitKey),
                 isWeeklyOff: d.isWeeklyOff && !isContractorStaff, // contractors have no weekly off
-                holidayName: d.holidayName,
+                // Birthday counts as a paid day when the person did not come in (a paid day, not taken from leave balance).
+                holidayName: d.holidayName ?? (birthdayOn !== false && !rec?.punchIn && birthMd && birthMd.m === d.month && birthMd.d === d.day ? "Birthday" : null),
                 isFuture: d.key > todayKey,
                 onFullLeave: !!leave && !leave.half,
                 onHalfLeave: !!leave && leave.half,
@@ -217,12 +233,12 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 // Half-day leave: if the other half is not worked it is lost too. First-half leave: no punch, or in
                 // after 13:30. Second-half leave: no punch, or in after the 10:00 cut-off (an old record with no
                 // session is treated as first half).
-                lateOnHalfLeave: !!leave && leave.half && !presumedPresent && !isContractorStaff
-                    && (!rec?.punchIn || (istMinutesOf(rec.punchIn) > (leave.session === "SECOND" ? SECOND_SESSION_CUTOFF : SECOND_HALF_LATE_MINUTES) && istMinutesOf(rec.punchIn) < 18 * 60)),
+                lateOnHalfLeave: halfCutOn !== false && !!leave && leave.half && !presumedPresent && !isContractorStaff
+                    && (!rec?.punchIn || (istMinutesOf(rec.punchIn) > (leave.session === "SECOND" ? secondHalfCutMin : firstHalfCutMin) && istMinutesOf(rec.punchIn) < 18 * 60)),
             });
         });
         padded.forEach((c, i) => { if (allDays[i].isWeeklyOff && !isContractorStaff) c.weeklyOffDay = true; });
-        applySandwichRule(padded);
+        if (sandwichOn !== false) applySandwichRule(padded);
         const cells: DayCell[] = padded.slice(PAD, PAD + daysInMonth);
 
         const c = companyOf(emp);

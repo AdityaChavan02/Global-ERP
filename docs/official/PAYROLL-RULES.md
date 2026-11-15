@@ -99,3 +99,22 @@ Points to settle:
 
 **Older open items**
 - Three-role mapping for everyone from admin; August advances (owner to provide); August contractor (Swami / Shivanya) comparison; placeholder contractor names ("Swami contractor 115 (name to confirm)"); operators' late rules for months before October; 82 unmapped August punches (device codes 224, 225, 226); verify stored payslips against salary structures after HR confirms the rules above.
+
+## H. Added 2026-11-16: settings, punches and roles
+
+**Policy Configuration** now has one Save at the top (everything is checked first; nothing is saved if a value is invalid). Every change is written to a log that only senior management can read (Management Insights, "Policy changes") and senior management is notified; HR and others are not told. Settings you can now switch or edit:
+- Pay: PF on/off, ESI on/off and the ESI ceiling (applied when each payslip is worked out), Professional Tax on/off with a monthly and a February amount, overtime on/off and the hours in a pay day, regular hours for full-day (day + night) workers, arrears on/off, leave adjustment on/off.
+- Attendance rules: sandwich rule on/off, half-day-leave late cut on/off with both cut-off times, missing punch-in counts as late, birthday is a paid day.
+- Shift timings by class: office, housekeeping, operators day and night, contract workers.
+- Leave types: casual, sick, earned, comp-off, PMS, maternity, paternity, miscarriage and the bonus leaves each have an on/off switch; their values are greyed out until the switch is on. A switched-off type cannot be applied for and is not credited.
+- Notifications: birthday (everyone or department only) and anniversary on/off; emails on/off; holidays added automatically on/off (default off: HR adds every holiday by hand).
+
+**Punches.** Day staff (office, housekeeping, custom day shift): the day's own scans only; first in, last out; a lone scan from 12:00 is a punch-out. Operators who can work nights: a day starting with an evening scan is a night shift whose out is the next morning; a stray midday scan no longer stretches a day to 24 hours. Full-day workers (tick "Works a full day" in Employee Master): two pairs a day, day shift then night shift, both shown; total hours minus the regular hours (8) are overtime at the single rate. Office staff in Lab, Laser Shop and Machine Shop are now treated as day staff (they were wrongly treated as night-capable because of their department).
+
+**Birthdays** are a paid day when the person does not come in (switchable). HR and everyone else see a birthday notification for people on the company payroll.
+
+**Department heads** see a read-only card: ordinary details and emergency information only.
+
+**Recruitment.** Role titles are free text saved with a capital first letter on every word; a new title is saved to the dropdown with the Save button (or by opening the role). The old fixed list and the test candidates and onboarding samples were removed (a copy of what was deleted is in `backups/`).
+
+**Email.** Sent through Microsoft 365 (Microsoft Graph, app credentials) from the department mailbox (HR mail uses `MAIL_FROM_HR`). The credentials on this server are still placeholders, so no email can be sent until real ones are put in the server settings; Recruitment shows a warning for this. Nothing called "shivam" exists in the code, settings or database.

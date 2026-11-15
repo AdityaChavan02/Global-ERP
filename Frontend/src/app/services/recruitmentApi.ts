@@ -108,6 +108,8 @@ export interface RecruitmentRoleDetail extends Omit<RecruitmentRole, "candidateC
 
 export const recruitmentApi = {
   listRoles: () => request<{ success: boolean; roles: RecruitmentRole[] }>(`/recruitment/roles`),
+  listRoleTitles: () => request<{ success: boolean; titles: string[] }>(`/recruitment/role-titles`),
+  addRoleTitle: (title: string) => request<{ success: boolean; title: string; existed: boolean }>(`/recruitment/role-titles`, { method: "POST", body: JSON.stringify({ title }) }),
   getRole: (id: string) => request<{ success: boolean; role: RecruitmentRoleDetail }>(`/recruitment/roles/${id}`),
   createRole: (body: {
     title: string; department?: string; headcount?: number; status?: RoleStatus; targetStartDate?: string; notes?: string;

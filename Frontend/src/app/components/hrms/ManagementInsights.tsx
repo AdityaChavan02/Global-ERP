@@ -23,7 +23,7 @@ function Kpi({ label, value, hint, tone, onClick }: { label: string; value: stri
     <Card className={`border-border ${onClick ? "cursor-pointer hover:bg-muted/40 transition-colors" : ""}`} onClick={onClick}>
       <CardContent className="pt-6">
         <div className="text-overline text-muted-foreground">{label}</div>
-        <div className={`mt-2 text-5xl font-bold leading-none tabular ${tone === "bad" ? "text-destructive" : tone === "good" ? "text-good" : "text-foreground"}`}>{value}</div>
+        <div className={`mt-2 text-5xl font-bold leading-none tabular ${tone === "bad" ? "text-amber-700 dark:text-amber-400" : tone === "good" ? "text-good" : "text-foreground"}`}>{value}</div>
         {hint && <div className="text-caption text-muted-foreground mt-3">{hint}</div>}
       </CardContent>
     </Card>
@@ -55,7 +55,7 @@ function GraceCard({ label, w }: { label: string; w: GraceWindow }) {
   return (
     <div className="rounded-field border border-border p-4">
       <div className="text-overline text-muted-foreground">{label}</div>
-      <div className="mt-1 text-3xl font-bold tabular text-destructive">{inr(w.total)}</div>
+      <div className="mt-1 text-3xl font-bold tabular text-foreground">{inr(w.total)}</div>
       <div className="text-caption text-muted-foreground mt-2">
         {inr(w.policy)} late and short days with no deduction ({Math.round(w.lateMinutes / 60)} h late in total) + {inr(w.corrections)} from HR corrections
       </div>
@@ -215,7 +215,7 @@ export default function ManagementInsightsPage() {
                 <YAxis unit="%" tick={{ fontSize: 11 }} width={44} />
                 <Tooltip formatter={(v: number) => `${v}%`} contentStyle={TOOLTIP_STYLE} />
                 <Bar dataKey="lateRate" name="Late rate" cursor="pointer" onClick={(d: { department?: string }) => d?.department && openDept(d.department)}>
-                  {data.attendanceThisMonth.map((r) => <Cell key={r.department} fill={r.lateRate >= 30 ? "var(--destructive)" : "var(--chart-1)"} />)}
+                  {data.attendanceThisMonth.map((r) => <Cell key={r.department} fill={r.lateRate >= 30 ? "var(--chart-4)" : "var(--chart-1)"} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -235,8 +235,8 @@ export default function ManagementInsightsPage() {
               <TableBody>
                 {data.defaulters.length === 0 && <Empty cols={7} text="Nobody is a repeat defaulter right now." />}
                 {data.defaulters.map((d) => (
-                  <TableRow key={d.empNo} className="bg-destructive/5 hover:bg-destructive/10 cursor-pointer" onClick={() => openPerson(d.empNo)}>
-                    <TableCell className="font-medium text-destructive">{d.name}</TableCell>
+                  <TableRow key={d.empNo} className="bg-amber-500/5 hover:bg-amber-500/10 cursor-pointer" onClick={() => openPerson(d.empNo)}>
+                    <TableCell className="font-medium text-foreground">{d.name}</TableCell>
                     <TableCell className="text-muted-foreground">{d.department}</TableCell>
                     <TableCell className="text-right tabular">{d.lateMonth}</TableCell>
                     <TableCell className="text-right tabular">{d.late90}</TableCell>
@@ -284,11 +284,11 @@ export default function ManagementInsightsPage() {
               <TableBody>
                 {data.openIssues.length === 0 && <Empty cols={6} text="No open issues." />}
                 {data.openIssues.map((i) => (
-                  <TableRow key={i.id} className={i.overdue ? "bg-destructive/5" : ""}>
+                  <TableRow key={i.id} className={i.overdue ? "bg-amber-500/5" : ""}>
                     <TableCell className="font-medium text-foreground max-w-xs">{i.subject}</TableCell>
                     <TableCell className="text-muted-foreground">{i.raisedBy}<div className="text-caption">{i.department}</div></TableCell>
                     <TableCell className="text-muted-foreground">{i.category}</TableCell>
-                    <TableCell><Badge variant={i.overdue ? "critical" : "secondary"}>{i.overdue ? "Overdue" : i.status.replace("_", " ")}</Badge></TableCell>
+                    <TableCell><Badge variant={i.overdue ? "warning" : "secondary"}>{i.overdue ? "Overdue" : i.status.replace("_", " ")}</Badge></TableCell>
                     <TableCell className="text-right tabular">{i.ageDays} d</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
@@ -332,7 +332,7 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
             {data.recruitment.stalled.length > 0 && (
-              <div className="mt-4 text-caption text-destructive">
+              <div className="mt-4 text-caption text-muted-foreground">
                 Stalled (no movement for 2+ weeks): {data.recruitment.stalled.map((s) => `${s.name} (${s.stage}, ${s.idleDays} d)`).join(", ")}
               </div>
             )}
@@ -437,6 +437,8 @@ export default function ManagementInsightsPage() {
             </TableBody>
           </Table>
         </Section>
+
+        <PolicyChangesSection />
       </div>
 
       {/* Drill-down: a department */}
@@ -451,7 +453,7 @@ export default function ManagementInsightsPage() {
                 <TableRow key={p.empNo} className="cursor-pointer hover:bg-muted" onClick={() => openPerson(p.empNo)}>
                   <TableCell className="text-foreground">{p.name}<div className="text-caption text-muted-foreground">{p.designation}</div></TableCell>
                   <TableCell className="text-right tabular">{p.daysPresent}</TableCell>
-                  <TableCell className={`text-right tabular ${p.lateDays >= 3 ? "text-destructive font-semibold" : ""}`}>{p.lateDays}</TableCell>
+                  <TableCell className={`text-right tabular ${p.lateDays >= 3 ? "text-amber-700 dark:text-amber-400 font-semibold" : ""}`}>{p.lateDays}</TableCell>
                   <TableCell className="text-right tabular">{p.deductionDays}</TableCell>
                   <TableCell className="text-right tabular">{p.corrections}</TableCell>
                   <TableCell className="text-right tabular">{p.avgHours ?? "-"}</TableCell>
@@ -477,7 +479,7 @@ export default function ManagementInsightsPage() {
               <div className="text-overline text-muted-foreground mb-2">Late days and deductions, last 90 days</div>
               {person?.lateDays.length === 0 ? <div className="text-caption text-muted-foreground">None.</div> : (
                 <div className="flex flex-wrap gap-2">
-                  {person?.lateDays.map((l) => <Badge key={l.date} variant={l.deduction === "NONE" ? "secondary" : "critical"}>{l.date}{l.punchIn ? ` in ${l.punchIn}` : ""}{l.deduction !== "NONE" ? `, ${l.deduction.replace("_", " ").toLowerCase()}` : ""}</Badge>)}
+                  {person?.lateDays.map((l) => <Badge key={l.date} variant={l.deduction === "NONE" ? "secondary" : "warning"}>{l.date}{l.punchIn ? ` in ${l.punchIn}` : ""}{l.deduction !== "NONE" ? `, ${l.deduction.replace("_", " ").toLowerCase()}` : ""}</Badge>)}
                 </div>
               )}
             </div>
@@ -559,5 +561,37 @@ export default function ManagementInsightsPage() {
         </DialogContent>
       </Dialog>
     </PageContainer>
+  );
+}
+
+/** Every change to the Policy Configuration, who made it and when. Only senior management can see this. */
+function PolicyChangesSection() {
+  const [batches, setBatches] = useState<{ batchId: string; changedAt: string; changedBy: string | null; changes: { key: string; label: string | null; previous: unknown; next: unknown }[] }[]>([]);
+  useEffect(() => { hrmsApi.getPolicyChanges().then((r) => setBatches(r.batches ?? [])).catch(() => setBatches([])); }, []);
+  const show = (v: unknown) => (v === true ? "On" : v === false ? "Off" : Array.isArray(v) ? v.join(", ") : v === null || v === undefined ? "-" : String(v));
+  return (
+    <Section title="Policy changes" hint="Every change HR makes to the Policy Configuration is recorded here. Only senior management can see this page section; HR and others are not told.">
+      {batches.length === 0 ? (
+        <div className="text-body text-muted-foreground py-4">No policy has been changed yet.</div>
+      ) : (
+        <div className="space-y-4">
+          {batches.map((b) => (
+            <div key={b.batchId} className="rounded-field border border-border p-3">
+              <div className="text-caption text-muted-foreground mb-2">
+                {new Date(b.changedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {b.changedBy ?? "HR"}
+              </div>
+              <div className="space-y-1">
+                {b.changes.map((c) => (
+                  <div key={c.key} className="flex flex-wrap items-baseline gap-2 text-body">
+                    <span className="font-medium text-foreground">{c.label ?? c.key}</span>
+                    <span className="text-muted-foreground">{show(c.previous)} → <span className="text-foreground font-medium">{show(c.next)}</span></span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Section>
   );
 }

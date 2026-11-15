@@ -566,6 +566,23 @@ export const getEmployeeStats = async (req: HrmsRequest, res: Response) => {
 // employee themself, or (for basic fields) their reporting manager - this
 // handler decides how MUCH of the record to project based on that same
 // access level, and PII fields are always masked (see 3.3 / revealEmployeePiiField).
+// What a department head (or any non-HR manager) sees when opening someone on their team: the ordinary details and
+// what is needed in an emergency. No bank, government ID, address, salary or other personal information.
+const EMERGENCY_VIEW_FIELDS = {
+    EMPNO: true,
+    name: true,
+    designation: true,
+    department: true,
+    dateOfJoining: true,
+    status: true,
+    employmentType: true,
+    photoDataUrl: true,
+    presentMobile: true,
+    bloodGroup: true,
+    emergencyContactPerson: true,
+    emergencyMobile: true,
+} as const;
+
 export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
   try {
     const { empNo } = req.params;
@@ -574,10 +591,10 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
     if (accessLevel === "BASIC") {
       const employee = await prisma.employee.findUnique({
         where: { EMPNO: empNo as string },
-        select: EMPLOYEE_BASIC_FIELDS,
+        select: EMERGENCY_VIEW_FIELDS,
       });
       if (!employee) return res.status(404).json({ message: "Employee not found." });
-      return res.status(200).json(employee);
+      return res.status(200).json({ ...employee, limitedView: true });
     }
 
     const employee = await prisma.employee.findUnique({

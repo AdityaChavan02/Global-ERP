@@ -56,9 +56,12 @@ export function registerCelebrationsJob() {
     registerDailyJob({
         name: "birthday-and-anniversary-feed",
         run: async () => {
-            const [birthdayLead, anniversaryLead] = await Promise.all([
+            const [birthdayLead, anniversaryLead, birthdayOn, birthdayEveryone, anniversaryOn] = await Promise.all([
                 PolicyConfigService.get<number[]>("notification.birthday.lead_days"),
                 PolicyConfigService.get<number[]>("notification.anniversary.lead_days"),
+                PolicyConfigService.get<boolean>("notification.birthday.enabled"),
+                PolicyConfigService.get<boolean>("notification.birthday.notify_everyone"),
+                PolicyConfigService.get<boolean>("notification.anniversary.enabled"),
             ]);
 
             const employees = await prisma.employee.findMany({
@@ -73,6 +76,8 @@ export function registerCelebrationsJob() {
                     dateOfBirth: true,
                     dateOfJoining: true,
                     reportingManagerId: true,
+                    contractorId: true,
+                    employmentType: true,
                 },
             });
             if (employees.length === 0) return;
@@ -98,13 +103,16 @@ export function registerCelebrationsJob() {
             const send = (recipientEmployeeId: string, input: Omit<Parameters<typeof NotificationService.send>[0], "recipientEmployeeId">) =>
                 NotificationService.send({ recipientEmployeeId, ...input });
 
+            const everyone = employees.map((e) => e.EMPNO);
             for (const emp of employees) {
-                const teammates = (activeByDept.get(emp.department ?? "") ?? []).filter((id) => id !== emp.EMPNO);
+                // Birthdays are celebrated for people on the company payroll (not contract workers).
+                const onCompanyPayroll = !emp.contractorId && emp.employmentType !== "CONTRACTOR_LABOR";
+                const teammates = (birthdayEveryone !== false ? everyone : (activeByDept.get(emp.department ?? "") ?? [])).filter((id) => id !== emp.EMPNO);
                 const manager = emp.reportingManagerId && emp.reportingManagerId !== emp.EMPNO ? emp.reportingManagerId : null;
 
                 // ── Birthday ──────────────────────────────────────────────
                 const birthMd = monthDayFromString(emp.dateOfBirth);
-                if (birthMd) {
+                if (birthMd && onCompanyPayroll && birthdayOn !== false) {
                     if (sameMonthDay(birthMd, todayMd)) {
                         const key = `celebration:birthday:${year}:${emp.EMPNO}`;
                         await send(emp.EMPNO, {
@@ -146,7 +154,7 @@ export function registerCelebrationsJob() {
 
                 // ── Work anniversary ──────────────────────────────────────
                 const joinMd = monthDayFromDate(emp.dateOfJoining);
-                if (joinMd && emp.dateOfJoining) {
+                if (joinMd && emp.dateOfJoining && anniversaryOn !== false) {
                     const anchorYear = emp.dateOfJoining.getFullYear();
                     if (sameMonthDay(joinMd, todayMd)) {
                         const years = yearsSince(anchorYear, joinMd, today);

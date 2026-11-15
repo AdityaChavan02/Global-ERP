@@ -150,6 +150,41 @@ export function EmployeeEditDrawer({
           <div className="flex flex-1 items-center justify-center py-16 text-caption text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading record...
           </div>
+        ) : (data as any).limitedView ? (
+          <div className="flex-1 space-y-5 p-5">
+            <p className="rounded-field bg-muted px-3 py-2 text-caption text-muted-foreground">
+              View only. As a department head you can see the ordinary details and the emergency contact. Personal and financial details are visible to HR only.
+            </p>
+            <section>
+              <h3 className="text-body font-semibold border-b border-border pb-2 mb-3">Details</h3>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-body">
+                {([
+                  ["Name", data.name],
+                  ["Employee no.", data.EMPNO || empNo],
+                  ["Designation", data.designation],
+                  ["Department", data.department],
+                  ["Joined", data.dateOfJoining ? new Date(String(data.dateOfJoining)).toLocaleDateString("en-GB") : null],
+                  ["Status", data.status],
+                  ["Employment", (data as any).employmentType],
+                ] as [string, unknown][]).map(([k, v]) => (
+                  <div key={k}><dt className="text-caption text-muted-foreground">{k}</dt><dd className="text-foreground font-medium">{v ? String(v) : "-"}</dd></div>
+                ))}
+              </dl>
+            </section>
+            <section>
+              <h3 className="text-body font-semibold border-b border-border pb-2 mb-3">In an emergency</h3>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-body">
+                {([
+                  ["Their mobile", (data as any).presentMobile],
+                  ["Blood group", (data as any).bloodGroup],
+                  ["Emergency contact", (data as any).emergencyContactPerson],
+                  ["Emergency contact mobile", (data as any).emergencyMobile],
+                ] as [string, unknown][]).map(([k, v]) => (
+                  <div key={k}><dt className="text-caption text-muted-foreground">{k}</dt><dd className="text-foreground font-medium">{v ? String(v) : "-"}</dd></div>
+                ))}
+              </dl>
+            </section>
+          </div>
         ) : (
           <>
             <div className="flex-1 space-y-6 p-5">
@@ -216,6 +251,18 @@ export function EmployeeEditDrawer({
                         </div>
                       )}
                       <p className="mt-1 text-caption text-muted-foreground">Governs shift expectations and punch timing compliance.</p>
+                      <label className="mt-3 flex items-start gap-2 text-caption text-foreground">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={(data as any).shiftPattern === "DOUBLE"}
+                          onChange={(e) => setData((p) => ({ ...p, shiftPattern: e.target.checked ? "DOUBLE" : "SINGLE" } as any))}
+                        />
+                        <span>
+                          Works a full day (day shift then night shift, 24 hours).
+                          <span className="block text-muted-foreground">They punch twice: in and out for the day shift, then in and out for the night shift. Hours beyond the regular hours are overtime (set in Policy Configuration).</span>
+                        </span>
+                      </label>
                     </div>
                   </div>
                 </section>

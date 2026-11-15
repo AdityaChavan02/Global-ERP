@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { listPolicyConfig, updatePolicyConfig } from "../controllers/policyConfigController";
+import { listPolicyConfig, updatePolicyConfig, updatePolicyConfigBatch, getMailStatusController } from "../controllers/policyConfigController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment } from "../middleware/rbac";
 
@@ -17,6 +17,8 @@ const router = Router();
 router.use("/policy-config", authMiddleware, requireAuth, requireHrDepartment);
 
 router.get("/policy-config", listPolicyConfig);
+router.get("/policy-config/mail-status", getMailStatusController);
+router.put("/policy-config", updatePolicyConfigBatch);
 router.put("/policy-config/:key", updatePolicyConfig);
 
 export default router;

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import ReminderButton from "../reminders/ReminderButton";
 import { hiringApi } from "../../services/hiringApi";
+import { hrmsApi } from "../../services/hrmsApi";
 import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, Briefcase, FileText, Clock, ThumbsUp, ThumbsDown } from "lucide-react";
 import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import PageContainer from "../shell/PageContainer";
@@ -56,11 +57,16 @@ const STAGE_VARIANT: Record<string, "default" | "secondary" | "success" | "warni
 };
 const SOURCES = ["Referral", "Job Portal", "Consultant", "Walk-in", "LinkedIn", "Other"];
 const MODES = ["In-person", "Video", "Phone"];
-const COMMON_POSITIONS = [
-  "Structural Engineer", "Design Engineer", "Architect", "Mechanical Engineer",
-  "Electrical Engineer", "PHE/FF Engineer", "Project Manager", "BIM Modeller",
-  "Draughtsman", "Site Engineer", "QA/QC Engineer", "HR Executive", "Accountant",
-];
+/** Capitalise the first letter of every word, as the server does when it saves a role. */
+const titleCase = (s: string) => s.trim().replace(/\s+/g, " ").replace(/(^|[\s/\-(])([a-z])/g, (_m, pre: string, ch: string) => pre + ch.toUpperCase());
+
+/** The role titles HR has saved (the dropdown choices). Starts empty; HR adds their own. */
+function useRoleTitles() {
+  const [titles, setTitles] = useState<string[]>([]);
+  const load = () => recruitmentApi.listRoleTitles().then((r) => { if (r.success) setTitles(r.titles); }).catch(() => {});
+  useEffect(() => { load(); }, []);
+  return { titles, reload: load };
+}
 const TOTAL_ROUNDS = 3;
 
 const roundBadge = (status: string) => {
@@ -88,6 +94,8 @@ export default function RecruitmentTracker() {
     setSelectedId(null);
   };
 
+  const [mailStatus, setMailStatus] = useState<{ configured: boolean; message: string } | null>(null);
+  useEffect(() => { hrmsApi.getMailStatus().then((r) => setMailStatus(r)).catch(() => setMailStatus(null)); }, []);
   const [roles, setRoles] = useState<RecruitmentRole[]>([]);
   const [candidates, setCandidates] = useState<RecruitmentCandidate[]>([]);
   const [stats, setStats] = useState<RecruitmentStats | null>(null);
@@ -197,6 +205,7 @@ export default function RecruitmentTracker() {
               )}
               <Button
                 size="xs"
+                className="text-white"
                 onClick={() => setAddOpen(true)}
                 disabled={selectedRole.status === "JD Pending"}
                 title={selectedRole.status === "JD Pending" ? "Add candidates once the job description is in" : undefined}
@@ -208,6 +217,11 @@ export default function RecruitmentTracker() {
         }
       >
         <div className="space-y-4 p-5">
+          {mailStatus && !mailStatus.configured && (
+            <div className="rounded-field border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-caption text-foreground">
+              {mailStatus.message} Emails to candidates (forms, offers, interview requests) will not be delivered until this is fixed.
+            </div>
+          )}
           {selectedRole && (selectedRole.status === "JD Pending" || selectedRole.jdRequestedFrom) && (
             <JdStrip role={selectedRole} onChanged={() => fetchAll(true)} />
           )}
@@ -497,6 +511,7 @@ function NewRoleDialog({
   open, onOpenChange, onCreated,
 }: { open: boolean; onOpenChange: (v: boolean) => void; onCreated: (r: RecruitmentRole) => void }) {
   const dir = useDirectory();
+  const { titles: roleTitles, reload: reloadTitles } = useRoleTitles();
   const [title, setTitle] = useState("");
   const [department, setDepartment] = useState("");
   const [headcount, setHeadcount] = useState("1");
@@ -540,8 +555,26 @@ function NewRoleDialog({
         <div className="space-y-3">
           <div className="space-y-1">
             <Label>Role title</Label>
-            <Combobox value={title} onChange={setTitle} allowCreate options={COMMON_POSITIONS}
-              placeholder="Select or type a role" searchPlaceholder="Search or type a role..." />
+            <div className="flex items-center gap-2">
+              <div className="flex-1 min-w-0">
+                <Combobox value={title} onChange={(v) => setTitle(titleCase(v))} allowCreate options={roleTitles}
+                  placeholder="Select or type a role" searchPlaceholder="Search or type a role..." />
+              </div>
+              {title.trim() && !roleTitles.some((t) => t.toLowerCase() === titleCase(title).toLowerCase()) && (
+                <Button
+                  type="button" size="sm" variant="outline"
+                  title="Save this role so it appears in the list next time"
+                  onClick={async () => {
+                    try {
+                      await recruitmentApi.addRoleTitle(titleCase(title));
+                      notify.success(`"${titleCase(title)}" saved to the role list.`);
+                      reloadTitles();
+                    } catch { notify.error("Could not save the role."); }
+                  }}
+                >Save</Button>
+              )}
+            </div>
+            <p className="text-caption text-muted-foreground">Each word is saved with a capital first letter.</p>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
@@ -1015,6 +1048,7 @@ function AddCandidateDialog({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [position, setPosition] = useState("");
+  const { titles: addRoleTitles } = useRoleTitles();
   const [department, setDepartment] = useState("");
   const [source, setSource] = useState("");
   const [andSend, setAndSend] = useState(true);
@@ -1080,7 +1114,7 @@ function AddCandidateDialog({
             <>
               <div className="space-y-1">
                 <Label>Position applied for</Label>
-                <Combobox value={position} onChange={setPosition} allowCreate options={COMMON_POSITIONS}
+                <Combobox value={position} onChange={(v) => setPosition(titleCase(v))} allowCreate options={addRoleTitles}
                   placeholder="Select or type a role" searchPlaceholder="Search or type a role..." />
               </div>
               <div className="space-y-1">

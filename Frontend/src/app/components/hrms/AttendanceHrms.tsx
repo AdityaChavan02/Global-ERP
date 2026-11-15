@@ -103,8 +103,8 @@ function RecordsTable({ records, loading, onRegularise }: { records: AttendanceR
               return (
                 <TableRow key={r.id} className="hover:bg-muted">
                   <TableCell className="text-foreground">{fmtDate(r.date)}</TableCell>
-                  <TableCell className="text-muted-foreground">{fmtTime(r.punchIn)}</TableCell>
-                  <TableCell className="text-muted-foreground">{fmtTime(r.punchOut)}</TableCell>
+                  <TableCell className="text-muted-foreground">{fmtTime(r.punchIn)}{r.punchIn2 && <span className="block text-caption">Night: {fmtTime(r.punchIn2)}</span>}</TableCell>
+                  <TableCell className="text-muted-foreground">{fmtTime(r.punchOut)}{r.punchOut2 && <span className="block text-caption">Night: {fmtTime(r.punchOut2)}</span>}</TableCell>
                   <TableCell className="text-muted-foreground">{formatHM(r.hoursWorked)}</TableCell>
                   <TableCell>
                     {r.punchOut ? (

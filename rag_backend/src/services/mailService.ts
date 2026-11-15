@@ -139,8 +139,32 @@ export const getSenderEmailForDepartment = (department?: string): string => {
  * The "from" address is resolved from the department mapping, so each
  * department sends from its own mailbox with replies going back there.
  */
+/** Whether outgoing email can work: the Microsoft 365 app credentials are filled in (not the placeholders). */
+export function getMailStatus() {
+    const real = (v?: string) => !!v && !/your-|example|changeme|xxx/i.test(v);
+    const configured = real(process.env.MICROSOFT_TENANT_ID) && real(process.env.MICROSOFT_CLIENT_ID) && real(process.env.MICROSOFT_CLIENT_SECRET);
+    const hrSender = process.env.MAIL_FROM_HR || process.env.MAIL_FROM || "";
+    return {
+        configured,
+        provider: "Microsoft 365 (Microsoft Graph, app credentials)",
+        hrSender: real(hrSender) ? hrSender : null,
+        message: configured
+            ? "Email is set up."
+            : "Email is not set up: the Microsoft 365 credentials in the server settings are still placeholders, so no email can be sent until they are added.",
+    };
+}
+
 export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
     try {
+        const { PolicyConfigService } = await import("./policyConfig.service");
+        if ((await PolicyConfigService.get<boolean>("mail.enabled")) === false) {
+            console.log(`[MailService] Email switched off in Policy Configuration; not sent: "${options.subject}"`);
+            return false;
+        }
+        if (!getMailStatus().configured) {
+            console.error(`[MailService] Not sent ("${options.subject}"): email credentials are not set up.`);
+            return false;
+        }
         const fromAddress = options.from || getSenderEmailForDepartment(options.department);
         const replyToAddress = options.replyTo || fromAddress;
 

@@ -39,6 +39,7 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     leave_reminder: "reminders",
     attendance_lateness_warning: "system",
     biometric_device_offline: "system",
+    policy_changed: "system",
     birthday_today: "system",
     birthday_upcoming: "system",
     work_anniversary: "system",

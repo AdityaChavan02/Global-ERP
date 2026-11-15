@@ -1,5 +1,6 @@
 import prisma from "../prisma/client";
 import { buildMonthlyRegister } from "./attendanceRegister.service";
+import { PolicyConfigService } from "./policyConfig.service";
 
 /**
  * Arrears: weekly-off days that a person worked (1 for a full day, 0.5 for a half day).
@@ -91,6 +92,7 @@ export async function arrearsLedger(
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.result;
 
+    const arrearsOn = (await PolicyConfigService.get<boolean>("payroll.arrears.enabled")) !== false;
     const periods: { y: number; m: number }[] = [];
     for (let y = ARREARS_START.year, m = ARREARS_START.month; y < year || (y === year && m <= month); m++) {
         if (m === 13) { m = 1; y++; }
@@ -116,8 +118,8 @@ export async function arrearsLedger(
             const list = perEmp.get(row.empNo) ?? [];
             list.push({
                 year: p.y, month: p.m,
-                earned: row.totals.arrearsEarned,
-                manualCredit: manual,
+                earned: arrearsOn ? row.totals.arrearsEarned : 0,
+                manualCredit: arrearsOn ? manual : 0,
                 absences: row.totals.ab + row.totals.offLoss,
                 leaveDays: row.totals.lv,
             });

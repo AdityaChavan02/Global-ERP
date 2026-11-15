@@ -36,7 +36,8 @@ async function officeRules(): Promise<OfficePenaltyRules & { officeStart: number
         PolicyConfigService.get<number>("attendance.short_day.min_full_hours"),
         PolicyConfigService.get<number>("attendance.short_day.monthly_allowance"),
     ]);
-    const start = hhmmToMinutes(org?.defaultShiftStartTime ?? "09:30");
+    const officeStartPolicy = await PolicyConfigService.get<string>("attendance.class.office.start_time");
+    const start = hhmmToMinutes(/^([01]\d|2[0-3]):[0-5]\d$/.test(officeStartPolicy ?? "") ? officeStartPolicy : (org?.defaultShiftStartTime ?? "09:30"));
     const grace = org?.defaultGraceMinutes ?? 15;
     return {
         officeStart: start,
@@ -82,6 +83,7 @@ export async function recomputePenalties(
         const dow = new Date(`${key}T00:00:00Z`).getUTCDay();
         return weekOffDays.includes(dow === 0 ? 7 : dow);
     };
+    const missingInLateOn = (await PolicyConfigService.get<boolean>("attendance.missing_punch_in.counts_as_late")) !== false;
     const contractorIds = new Set(employees.filter((e) => e.contractorId || e.employmentType === "CONTRACTOR_LABOR").map((e) => e.EMPNO));
     const holidayKeys = new Set(holidays.map((h) => istDateKey(h.date)));
     // Custom-class people follow the same rules measured from their own shift times.
@@ -130,7 +132,7 @@ export async function recomputePenalties(
                     monthRecs.map((r) => ({
                         key: istDateKey(r.date),
                         // No way-in scan but a way-out scan: counted as arriving just after the grace time.
-                        punchIn: r.punchIn ?? (r.punchOut ? new Date(new Date(istDateKey(r.date) + "T00:00:00Z").getTime() - IST_OFFSET_MS + (empRules.graceEndMinutes + 1) * 60000) : null),
+                        punchIn: r.punchIn ?? (r.punchOut && missingInLateOn ? new Date(new Date(istDateKey(r.date) + "T00:00:00Z").getTime() - IST_OFFSET_MS + (empRules.graceEndMinutes + 1) * 60000) : null),
                         hoursWorked: r.hoursWorked,
                         excluded: holidayKeys.has(istDateKey(r.date)),
                         isWeeklyOff: isWeekOff(istDateKey(r.date)),
