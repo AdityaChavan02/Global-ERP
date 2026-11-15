@@ -667,6 +667,9 @@ model Employee {
 
   // Employee class / Shift assignment category: OFFICE_STAFF | OPERATOR | HOUSEKEEPING
   employeeClass       String? @default("OFFICE_STAFF") @map("employee_class")
+  // Only for employeeClass CUSTOM: HR sets the shift times (HH:mm). All the usual rules (grace, late cut-off, short day) apply from these.
+  customShiftStart    String? @map("custom_shift_start")
+  customShiftEnd      String? @map("custom_shift_end")
 
   // Overtime is paid only to employees flagged here (today: two operators).
   // overtimeThresholdHours is the daily hours after which OT starts for that

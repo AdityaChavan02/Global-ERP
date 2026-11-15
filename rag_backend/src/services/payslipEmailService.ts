@@ -99,7 +99,7 @@ export const sendPayslipEmail = async (
         const perDayRate = paidDaysN > 0 ? Math.round(((actualGrossEarnings - actualOvertime) / paidDaysN) * 100) / 100 : 0;
         const showLeaveAccount = payslipData.clEarned != null || payslipData.clBalance != null || payslipData.clTaken != null;
         const dayCell = (label: string, value: number | string) =>
-            `<td class="info-label">${label}</td><td class="info-val"><strong>${value}</strong></td>`;
+            `<td class="info-label" style="white-space:nowrap">${label}</td><td class="info-val" style="white-space:nowrap"><strong>${value}</strong></td>`;
         const arrearDays = n(payslipData.arrearDays);
         const arrearAdjusted = n(payslipData.arrearAdjusted);
         const arrearBalance = n(payslipData.arrearBalance);
@@ -410,7 +410,7 @@ export const sendPayslipEmail = async (
         ${dayCell("Weekly offs", weeklyOffDays)}
       </tr>
       <tr>
-        ${dayCell("Arrear days", `${arrearDays} (adjusted ${arrearAdjusted}, left ${arrearBalance})`)}
+        ${dayCell("Arrear days", `${arrearDays} (used ${arrearAdjusted}, left ${arrearBalance})`)}
         ${dayCell("Loss of pay days", n(payslipData.lopDays))}
         ${dayCell("Total paid days", `${paidDaysN} / ${totalDaysN}`)}
       </tr>

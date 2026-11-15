@@ -1,3 +1,4 @@
+import { parseHhmm } from "../utils/customShift";
 import { setContractorWorkerRate } from "../services/salaryStructure.service";
 import { syncLoginLevel } from "../utils/loginLevel";
 import { Request, Response } from "express";
@@ -11,7 +12,7 @@ import { maskEmployeePii, maskAadhaar, maskPan } from "../utils/piiMask";
 import { toCsv } from "../utils/csvExport";
 import { resolveDepartmentId } from "../utils/departments";
 import { generateCompanyEmail } from "../utils/companyEmail";
-import { reconcile } from "../services/biometricAttendance.service";
+import { reconcile, foldEmployeeDay } from "../services/biometricAttendance.service";
 import * as bcrypt from "bcrypt";
 import crypto from "crypto";
 
@@ -25,6 +26,8 @@ const EMPLOYEE_BASIC_FIELDS = {
     employmentType: true,
     photoDataUrl: true,
     employeeClass: true,
+    customShiftStart: true,
+    customShiftEnd: true,
 } as const;
 
 /**
@@ -633,6 +636,15 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       }
     }
 
+    const willBeCustom = (updateData.employeeClass ?? existing.employeeClass) === "CUSTOM";
+    if (willBeCustom && ("employeeClass" in updateData || "customShiftStart" in updateData || "customShiftEnd" in updateData)) {
+      const s = updateData.customShiftStart ?? existing.customShiftStart;
+      const e = updateData.customShiftEnd ?? existing.customShiftEnd;
+      if (parseHhmm(s) === null || parseHhmm(e) === null || s === e) {
+        return res.status(400).json({ message: "For a custom shift, give a start time and a different end time (HH:MM)." });
+      }
+    }
+
     updateData.updatedBy = req.user?.email || "Admin";
 
     const managerChanged = "reportingManagerId" in updateData && updateData.reportingManagerId !== existing.reportingManagerId;
@@ -650,6 +662,17 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
     }
 
     if ("grade" in updateData) await syncLoginLevel(empNo as string, updateData.grade as string);
+
+    // A new shift class or custom times change how past days are judged: re-fold the last 35 days.
+    if ("employeeClass" in updateData || "customShiftStart" in updateData || "customShiftEnd" in updateData) {
+      const empId = empNo as string;
+      (async () => {
+        for (let i = 0; i < 35; i++) {
+          const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+          await foldEmployeeDay(empId, d).catch(() => undefined);
+        }
+      })();
+    }
 
     // Coming back from EXITED/ON_LEAVE to ACTIVE re-opens biometric folding
     // for this EMPNO - pick up anything that was held while they were out.
@@ -704,7 +727,7 @@ export const deleteEmployee = async (req: AuthRequest, res: Response) => {
     }
 
     if (existing.status === "EXITED") {
-      return res.status(400).json({ message: `Employee '${empNo}' has already exited.` });
+      return res.status(200).json({ message: `Employee '${empNo}' was already removed from the master list.`, employee: maskEmployeePii(existing, { showPan: isHrDepartmentUser(req) }) });
     }
 
     const now = new Date();

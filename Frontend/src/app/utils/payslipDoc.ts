@@ -96,7 +96,7 @@ export function buildPayslipHtml(p: Payslip | any): string {
   const arrearAdjusted = num(p.arrearAdjusted);
   const arrearBalance = num(p.arrearBalance);
   const dayCell = (label: string, value: number | string) =>
-    `<td class="info-label">${label}</td><td class="info-val"><strong>${value}</strong></td>`;
+    `<td class="info-label" style="white-space:nowrap">${label}</td><td class="info-val" style="white-space:nowrap"><strong>${value}</strong></td>`;
 
   // Formatting employee attributes with graceful fallbacks
   const empNoDisplay = p.empNo || p.employeeCode || p.employeeNumber || "-";
@@ -426,7 +426,7 @@ export function buildPayslipHtml(p: Payslip | any): string {
         ${dayCell("Weekly offs", weeklyOffDays)}
       </tr>
       <tr>
-        ${dayCell("Arrear days", `${arrearDays} (adjusted ${arrearAdjusted}, left ${arrearBalance})`)}
+        ${dayCell("Arrear days", `${arrearDays} (used ${arrearAdjusted}, left ${arrearBalance})`)}
         ${dayCell("Loss of pay days", lopDays)}
         ${dayCell("Total paid days", `${paidDays} / ${totalDays}`)}
       </tr>

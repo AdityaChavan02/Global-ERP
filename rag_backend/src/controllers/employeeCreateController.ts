@@ -1,3 +1,4 @@
+import { parseHhmm } from "../utils/customShift";
 import { setContractorWorkerRate } from "../services/salaryStructure.service";
 import { levelLabel } from "../utils/loginLevel";
 import { Response } from "express";
@@ -126,7 +127,10 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
             ? b.employmentType
             : "PERMANENT";
         const workMode = ["OFFICE", "ONSITE", "REMOTE"].includes(String(b.workMode)) ? b.workMode : "OFFICE";
-        const employeeClass = ["OFFICE_STAFF", "OPERATOR", "HOUSEKEEPING"].includes(String(b.employeeClass)) ? b.employeeClass : "OFFICE_STAFF";
+        const employeeClass = ["OFFICE_STAFF", "OPERATOR", "HOUSEKEEPING", "CUSTOM"].includes(String(b.employeeClass)) ? b.employeeClass : "OFFICE_STAFF";
+        if (employeeClass === "CUSTOM" && (parseHhmm(str(b.customShiftStart)) === null || parseHhmm(str(b.customShiftEnd)) === null || str(b.customShiftStart) === str(b.customShiftEnd))) {
+            return res.status(400).json({ success: false, message: "For a custom shift, give a start time and a different end time (HH:MM)." });
+        }
 
         const text: Record<string, string> = {};
         for (const f of TEXT_FIELDS) {
@@ -145,6 +149,8 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
                 employmentType,
                 workMode,
                 employeeClass,
+                customShiftStart: employeeClass === "CUSTOM" ? (str(b.customShiftStart) ?? null) : null,
+                customShiftEnd: employeeClass === "CUSTOM" ? (str(b.customShiftEnd) ?? null) : null,
                 reportingManagerId: managerId ?? null,
                 contractorId: str(b.contractorId) ?? null,
                 probationEndDate: str(b.probationEndDate) ? new Date(b.probationEndDate) : null,

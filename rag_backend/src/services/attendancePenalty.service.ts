@@ -1,5 +1,6 @@
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
+import { customShiftOf } from "../utils/customShift";
 import {
     classifyOfficeMonth,
     hhmmToMinutes,
@@ -24,7 +25,7 @@ export function monthRangeOf(instant: Date): { from: Date; to: Date } {
     };
 }
 
-async function officeRules(): Promise<OfficePenaltyRules> {
+async function officeRules(): Promise<OfficePenaltyRules & { officeStart: number; grace: number; officeMinFull: number }> {
     const [org, cutoff, freeMinor, minFull, allowance] = await Promise.all([
         prisma.organization.findUnique({
             where: { id: DEFAULT_ORG_ID },
@@ -38,6 +39,9 @@ async function officeRules(): Promise<OfficePenaltyRules> {
     const start = hhmmToMinutes(org?.defaultShiftStartTime ?? "09:30");
     const grace = org?.defaultGraceMinutes ?? 15;
     return {
+        officeStart: start,
+        grace,
+        officeMinFull: minFull,
         nightShiftFromMinutes: 15 * 60,
         graceEndMinutes: start + grace,
         lateCutoffMinutes: hhmmToMinutes(cutoff),
@@ -69,7 +73,7 @@ export async function recomputePenalties(
         prisma.holiday.findMany({ where: { type: { in: ["GOVT", "COMPANY"] } }, select: { date: true } }),
         prisma.employee.findMany({
             where: { EMPNO: { in: employeeIds } },
-            select: { EMPNO: true, employeeClass: true, contractorId: true, employmentType: true },
+            select: { EMPNO: true, employeeClass: true, contractorId: true, employmentType: true, customShiftStart: true, customShiftEnd: true },
         }),
         prisma.organization.findUnique({ where: { id: DEFAULT_ORG_ID }, select: { weekOffDays: true } }),
     ]);
@@ -80,14 +84,17 @@ export async function recomputePenalties(
     };
     const contractorIds = new Set(employees.filter((e) => e.contractorId || e.employmentType === "CONTRACTOR_LABOR").map((e) => e.EMPNO));
     const holidayKeys = new Set(holidays.map((h) => istDateKey(h.date)));
-    const officeIds = new Set(employees.filter((e) => e.employeeClass === "OFFICE_STAFF").map((e) => e.EMPNO));
+    // Custom-class people follow the same rules measured from their own shift times.
+    const customByEmp = new Map<string, ReturnType<typeof customShiftOf>>();
+    for (const e of employees) { const c = customShiftOf(e); if (c) customByEmp.set(e.EMPNO, c); }
+    const officeIds = new Set(employees.filter((e) => e.employeeClass === "OFFICE_STAFF" || customByEmp.has(e.EMPNO)).map((e) => e.EMPNO));
 
     let changed = 0;
     for (const employeeId of employeeIds) {
         const recs = await prisma.attendanceRecord.findMany({
             where: { employeeId, ...(range ? { date: { gte: range.from, lte: range.to } } : {}) },
             orderBy: { date: "asc" },
-            select: { id: true, date: true, punchIn: true, hoursWorked: true, isLate: true, isShortHours: true, isRedDay: true, penalty: true },
+            select: { id: true, date: true, punchIn: true, punchOut: true, hoursWorked: true, isLate: true, isShortHours: true, isRedDay: true, penalty: true },
         });
 
         if (contractorIds.has(employeeId)) {
@@ -108,16 +115,27 @@ export async function recomputePenalties(
                 const month = istDateKey(r.date).slice(0, 7);
                 byMonth.set(month, [...(byMonth.get(month) ?? []), r]);
             }
+            const custom = customByEmp.get(employeeId);
+            const empRules: OfficePenaltyRules = custom
+                ? {
+                    ...rules,
+                    nightShiftFromMinutes: 24 * 60 + 1,
+                    graceEndMinutes: custom.startMinutes + rules.grace,
+                    lateCutoffMinutes: custom.startMinutes + (rules.lateCutoffMinutes - rules.officeStart),
+                    minFullHours: custom.minDailyHours,
+                }
+                : rules;
             for (const monthRecs of byMonth.values()) {
                 const result = classifyOfficeMonth(
                     monthRecs.map((r) => ({
                         key: istDateKey(r.date),
-                        punchIn: r.punchIn,
+                        // No way-in scan but a way-out scan: counted as arriving just after the grace time.
+                        punchIn: r.punchIn ?? (r.punchOut ? new Date(new Date(istDateKey(r.date) + "T00:00:00Z").getTime() - IST_OFFSET_MS + (empRules.graceEndMinutes + 1) * 60000) : null),
                         hoursWorked: r.hoursWorked,
                         excluded: holidayKeys.has(istDateKey(r.date)),
                         isWeeklyOff: isWeekOff(istDateKey(r.date)),
                     })),
-                    rules,
+                    empRules,
                 );
                 for (const r of monthRecs) {
                     const want = result.get(istDateKey(r.date));

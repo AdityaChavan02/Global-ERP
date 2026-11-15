@@ -32,6 +32,7 @@ const EMPLOYEE_CLASS_OPTS = [
   { value: "OFFICE_STAFF", label: "Office Staff (09:30 - 18:30)" },
   { value: "OPERATOR", label: "Operator (2 Shifts: 08:00-20:00 / 20:00-08:00)" },
   { value: "HOUSEKEEPING", label: "Housekeeping (08:00 - 16:00)" },
+  { value: "CUSTOM", label: "Custom (times set in the employee edit screen)" },
 ];
 
 export default function EmployeeMasterList() {
@@ -137,6 +138,9 @@ export default function EmployeeMasterList() {
         }
         if (cls === "HOUSEKEEPING") {
           return <Badge variant="outline" className="border-purple-400 text-purple-700 bg-purple-50">Housekeeping (8am-4pm)</Badge>;
+        }
+        if (cls === "CUSTOM") {
+          return <Badge variant="outline" className="border-teal-400 text-teal-700 bg-teal-50">Custom ({(emp as any).customShiftStart ?? "?"}-{(emp as any).customShiftEnd ?? "?"})</Badge>;
         }
         return <Badge variant="outline" className="border-blue-400 text-blue-700 bg-blue-50">Office Staff (9:30-6:30)</Badge>;
       },

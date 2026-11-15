@@ -1,7 +1,7 @@
 import { Response } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
-import { arrearsLedger, clearArrearsCache, fyLabel, financialYearStart } from "../services/arrears.service";
+import { arrearsLedger, clearArrearsCache, ARREARS_START } from "../services/arrears.service";
 import { getLeaveSheet } from "../services/leaveSheet.service";
 import { refreshStoredPayslipsForMonth } from "../services/payslipRefresh.service";
 
@@ -20,9 +20,8 @@ export const getArrearsController = async (req: HrmsRequest, res: Response) => {
             select: { EMPNO: true, name: true, department: true },
         });
         const ledger = await arrearsLedger(employees.map((e) => e.EMPNO), year, month, now);
-        const fyStart = financialYearStart(year, month);
         const credits = await prisma.arrearCredit.findMany({
-            where: { workDate: { gte: new Date(fyStart, 3, 1), lt: new Date(fyStart + 1, 3, 1) } },
+            where: { workDate: { gte: new Date(ARREARS_START.year, ARREARS_START.month - 1, 1) } },
             orderBy: { workDate: "asc" },
         });
         const rows = employees
@@ -36,7 +35,7 @@ export const getArrearsController = async (req: HrmsRequest, res: Response) => {
         return res.json({
             success: true,
             month, year,
-            financialYear: fyLabel(fyStart),
+            financialYear: `from ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][ARREARS_START.month - 1]} ${ARREARS_START.year}`,
             rows,
             credits: credits.map((c) => ({
                 id: c.id, employeeId: c.employeeId, workDate: c.workDate.toISOString().slice(0, 10), days: c.days, note: c.note,

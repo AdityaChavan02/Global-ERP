@@ -21,7 +21,7 @@ interface Props {
 const EMPTY = {
   name: "", biometricCode: "", EMPNO: "", gender: "", dateOfBirth: "", presentMobile: "", presentEmail: "",
   department: "", designation: "", dateOfJoining: "", employmentType: "PERMANENT", workMode: "OFFICE",
-  employeeClass: "OFFICE_STAFF", reportingManagerId: "", company: "sukhakarta",
+  employeeClass: "OFFICE_STAFF", customShiftStart: "", customShiftEnd: "", reportingManagerId: "", company: "sukhakarta",
   panNo: "", aadhaar: "", uanNumber: "", bankName: "", bankAccountNumber: "", bankIfscCode: "", ctcPA: "", monthlyRate: "",
   overtimeEligible: false, overtimeThresholdHours: "",
   createLogin: false, level: "JUNIOR", loginEmail: "",
@@ -172,8 +172,16 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                     <SelectItem value="OFFICE_STAFF">Office staff (09:30 - 18:30)</SelectItem>
                     <SelectItem value="OPERATOR">Operator (day / night shift)</SelectItem>
                     <SelectItem value="HOUSEKEEPING">Housekeeping (08:00 - 16:00)</SelectItem>
+                    <SelectItem value="CUSTOM">Custom (set the timing)</SelectItem>
                   </SelectContent>
                 </Select>
+                {f.employeeClass === "CUSTOM" && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <Input type="time" value={(f as any).customShiftStart} onChange={(e) => set("customShiftStart" as any, e.target.value)} className="w-32" />
+                    <span className="text-caption text-muted-foreground">to</span>
+                    <Input type="time" value={(f as any).customShiftEnd} onChange={(e) => set("customShiftEnd" as any, e.target.value)} className="w-32" />
+                  </div>
+                )}
               </Field>
               <Field label="Works at">
                 <Select value={f.workMode} onValueChange={(v) => set("workMode", v)}>

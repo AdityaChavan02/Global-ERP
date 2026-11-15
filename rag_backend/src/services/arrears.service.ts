@@ -4,9 +4,10 @@ import { buildMonthlyRegister } from "./attendanceRegister.service";
 /**
  * Arrears: weekly-off days that a person worked (1 for a full day, 0.5 for a half day).
  * A worked weekly off is already paid, so it earns no extra money. Instead it is kept as a credit
- * and used up, in the same month or later in the same financial year (April to March), against
- * days that would otherwise be lost: absences, half-days cut for lateness and weekly offs lost
- * to the sandwich rule. Unused arrears do not carry into the next financial year.
+ * and used up, in the same month or any later month, against days that would otherwise be lost:
+ * absences, half-days cut for lateness and weekly offs lost to the sandwich rule. Arrears never
+ * expire and carry across financial years. Counting starts from ARREARS_START, the month HR began
+ * keeping the arrears sheet.
  *
  * The ledger is computed from the attendance register month by month, plus any credits HR has
  * entered by hand (work that is not on the register). Nothing is stored, so it always agrees with
@@ -36,7 +37,11 @@ export interface ArrearsPosition {
     current: ArrearsMonth;
 }
 
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The first month arrears are counted from (June 2026, where the HR arrears sheet begins). */
+export const ARREARS_START = { year: 2026, month: 6 };
 
 export function financialYearStart(year: number, month: number): number {
     return month >= 4 ? year : year - 1;
@@ -84,17 +89,17 @@ export async function arrearsLedger(
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.result;
 
-    const fyStart = financialYearStart(year, month);
     const periods: { y: number; m: number }[] = [];
-    for (let y = fyStart, m = 4; y < year || (y === year && m <= month); m++) {
+    for (let y = ARREARS_START.year, m = ARREARS_START.month; y < year || (y === year && m <= month); m++) {
+        if (m === 13) { m = 1; y++; }
+        if (y > year || (y === year && m > month)) break;
         periods.push({ y, m });
-        if (m === 12) { m = 0; y++; }
     }
 
     const credits = await prisma.arrearCredit.findMany({
         where: {
             employeeId: { in: empnos },
-            workDate: { gte: new Date(fyStart, 3, 1), lt: new Date(fyStart + 1, 3, 1) },
+            workDate: { gte: new Date(ARREARS_START.year, ARREARS_START.month - 1, 1) },
         },
         select: { employeeId: true, workDate: true, days: true },
     });
@@ -121,7 +126,7 @@ export async function arrearsLedger(
     for (const [empNo, list] of perEmp) {
         const months = runArrearsYear(list);
         const current = months.find((m) => m.year === year && m.month === month);
-        if (current) result.set(empNo, { empNo, fyLabel: fyLabel(fyStart), months, current });
+        if (current) result.set(empNo, { empNo, fyLabel: `from ${MONTH_NAMES[ARREARS_START.month - 1]} ${ARREARS_START.year}`, months, current });
     }
     cache.set(key, { at: Date.now(), result });
     return result;

@@ -12,6 +12,8 @@ export interface HrmsEmployee {
   employmentType?: "PERMANENT" | "PROBATION" | "INTERN" | "CONTRACT";
   workMode?: "OFFICE" | "ONSITE" | "REMOTE";
   employeeClass?: "OFFICE_STAFF" | "OPERATOR" | "HOUSEKEEPING" | string | null;
+  customShiftStart?: string | null;
+  customShiftEnd?: string | null;
   presentEmail?: string | null;
   presentMobile?: string | null;
   reportingManagerId?: string | null;

@@ -1,0 +1,41 @@
+/**
+ * Custom shift class: HR picks the start and end time for a person. Every normal rule still applies
+ * (grace, late cut-off, short day, free lates), measured from that person's own start time, so a
+ * 12-hour shift starting at 08:30 is a full day only when worked until about 20:30.
+ */
+
+export interface CustomShift {
+    startTime: string; // HH:mm
+    endTime: string; // HH:mm
+    startMinutes: number;
+    crossesMidnight: boolean;
+    /** Scheduled length of the shift in hours. */
+    lengthHours: number;
+    /** Hours that still count as a full day: the shift length less the 15-minute allowance the office shift has (9:00 -> 8:45). */
+    minDailyHours: number;
+}
+
+const HHMM = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+
+export function parseHhmm(s: string | null | undefined): number | null {
+    const m = s ? HHMM.exec(s.trim()) : null;
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+export function customShiftOf(emp: { employeeClass?: string | null; customShiftStart?: string | null; customShiftEnd?: string | null }): CustomShift | null {
+    if (emp.employeeClass !== "CUSTOM") return null;
+    const s = parseHhmm(emp.customShiftStart);
+    const e = parseHhmm(emp.customShiftEnd);
+    if (s === null || e === null || s === e) return null;
+    const crosses = e <= s;
+    const lengthMin = crosses ? e + 24 * 60 - s : e - s;
+    const pad = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+    return {
+        startTime: pad(s),
+        endTime: pad(e),
+        startMinutes: s,
+        crossesMidnight: crosses,
+        lengthHours: lengthMin / 60,
+        minDailyHours: Math.max(1, lengthMin / 60 - 0.25),
+    };
+}

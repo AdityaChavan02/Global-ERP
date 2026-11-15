@@ -167,7 +167,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     const [records, leaves] = await Promise.all([
         prisma.attendanceRecord.findMany({
             where: { employeeId: { in: empIds }, date: { gte: padStart, lte: padEnd } },
-            select: { employeeId: true, date: true, punchIn: true, penalty: true },
+            select: { employeeId: true, date: true, punchIn: true, punchOut: true, penalty: true },
         }),
         prisma.leaveApplication.findMany({
             where: {
@@ -182,7 +182,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
 
     const recordByEmpDay = new Map<string, { punchIn: Date | null; penalty: PenaltyKind }>();
     for (const r of records) {
-        recordByEmpDay.set(`${r.employeeId}|${key(new Date(r.date))}`, { punchIn: r.punchIn, penalty: r.penalty as PenaltyKind });
+        recordByEmpDay.set(`${r.employeeId}|${key(new Date(r.date))}`, { punchIn: r.punchIn ?? r.punchOut, penalty: r.penalty as PenaltyKind });
     }
     const leavesByEmp = new Map<string, typeof leaves>();
     for (const l of leaves) {

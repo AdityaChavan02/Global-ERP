@@ -205,8 +205,16 @@ export function EmployeeEditDrawer({
                           <SelectItem value="OFFICE_STAFF">Office Staff (09:30 - 18:30)</SelectItem>
                           <SelectItem value="OPERATOR">Operator (2 Shifts: 08:00-20:00 / 20:00-08:00)</SelectItem>
                           <SelectItem value="HOUSEKEEPING">Housekeeping (08:00 - 16:00)</SelectItem>
+                          <SelectItem value="CUSTOM">Custom (HR sets the timing)</SelectItem>
                         </SelectContent>
                       </Select>
+                      {data.employeeClass === "CUSTOM" && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <Input type="time" value={(data as any).customShiftStart ?? ""} onChange={(e) => setData((p) => ({ ...p, customShiftStart: e.target.value } as any))} className="w-32" />
+                          <span className="text-caption text-muted-foreground">to</span>
+                          <Input type="time" value={(data as any).customShiftEnd ?? ""} onChange={(e) => setData((p) => ({ ...p, customShiftEnd: e.target.value } as any))} className="w-32" />
+                        </div>
+                      )}
                       <p className="mt-1 text-caption text-muted-foreground">Governs shift expectations and punch timing compliance.</p>
                     </div>
                   </div>

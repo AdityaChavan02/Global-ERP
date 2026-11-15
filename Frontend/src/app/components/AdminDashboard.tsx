@@ -412,7 +412,7 @@ export default function AdminDashboard({
         employmentType: masterTypeFilter === "All Types" ? undefined : masterTypeFilter,
         employeeClass: masterClassFilter === "All Shifts" ? undefined : masterClassFilter,
         level: masterLevelFilter === "All Levels" ? undefined : masterLevelFilter,
-        includeExited: true,
+        includeExited: false, // exited people are not in the master list (their history stays in payroll and attendance)
         limit,
         offset,
       });
@@ -709,7 +709,7 @@ export default function AdminDashboard({
   };
 
   const handleDeleteEmployee = async (record: MasterRecord) => {
-    if (!confirm(`Are you sure you want to delete employee ${record.form.name || record.id} (${record.id})? This action cannot be undone.`)) return;
+    if (!confirm(`Are you sure you want to delete employee ${record.form.name || record.id} (${record.id})? Their pay, attendance and leave history is kept for the records.`)) return;
     try {
       await deleteEmployee(record.id);
       notify.success(`Employee ${record.form.name || record.id} deleted successfully`);
@@ -992,6 +992,7 @@ export default function AdminDashboard({
                     { value: "OFFICE_STAFF", label: "Office staff" },
                     { value: "OPERATOR", label: "Operator" },
                     { value: "HOUSEKEEPING", label: "Housekeeping" },
+                    { value: "CUSTOM", label: "Custom" },
                   ],
                 },
                 {

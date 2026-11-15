@@ -72,7 +72,7 @@ export default function ArrearsHrms() {
       <CardContent className="pt-6 space-y-5">
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <div className="text-overline text-muted-foreground mb-1">Arrears, financial year {data?.financialYear ?? ""}</div>
+            <div className="text-overline text-muted-foreground mb-1">Arrears, counted {data?.financialYear ?? ""}</div>
             <div className="relative w-64">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Search by name or employee no..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
@@ -90,9 +90,8 @@ export default function ArrearsHrms() {
           </div>
         </div>
         <p className="text-caption text-muted-foreground max-w-3xl">
-          A weekly off that someone works counts as 1 arrear day (0.5 for a half day). Arrears are used up, within the financial
-          year, against absences, half days cut for lateness and weekly offs lost because the person was absent the day before and after.
-          What is not used stays for the rest of the year and lapses on 31 March; it is not carried to the next year.
+          A weekly off that someone works counts as 1 arrear day (0.5 for a half day). Arrears are used up, in the same month or any later month, against absences, half days cut for lateness and weekly offs lost because the person was absent the day before and after.
+          Arrears never expire: whatever is not used stays and carries across financial years.
         </p>
 
         <div className="overflow-x-auto min-w-0 border border-border rounded-md">

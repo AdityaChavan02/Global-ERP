@@ -1,3 +1,4 @@
+import { customShiftOf } from "../utils/customShift";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
@@ -271,7 +272,7 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
             designation: true,
             workMode: true,
             employmentType: true,
-            employeeClass: true,
+            employeeClass: true, customShiftStart: true, customShiftEnd: true,
             contractorId: true,
             dateOfJoining: true,
             contractor: { select: { id: true, name: true } },
@@ -353,7 +354,10 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
                                 designationLower.includes("engineer");
 
         let empShiftStart = "09:30";
-        if (empClass === "OFFICE_STAFF" || (!isContractor && isHeadOrManager && empClass !== "OPERATOR")) {
+        const customShift = customShiftOf(emp);
+        if (customShift) {
+            empShiftStart = customShift.startTime;
+        } else if (empClass === "OFFICE_STAFF" || (!isContractor && isHeadOrManager && empClass !== "OPERATOR")) {
             empShiftStart = "09:30";
         } else if (empClass === "HOUSEKEEPING" || designationLower.includes("housekeeping")) {
             empShiftStart = "08:00";

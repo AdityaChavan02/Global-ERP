@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
-import { Search, BellRing } from "lucide-react";
+import { Search, BellRing, Check, X, Eye } from "lucide-react";
 import {
   hrmsApi,
   LeaveType,
@@ -216,9 +216,10 @@ export default function LeaveHrms() {
     if (!hrOrAdmin) {
       loadMyLeave();
       loadCredits();
-      loadQueue();
       loadMyGender();
     }
+    // HR needs the approvals queue on its own page too.
+    loadQueue();
     loadOrgOverview();
     loadOrgApplications();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -338,6 +339,26 @@ export default function LeaveHrms() {
       setReviewError(e instanceof Error ? e.message : "Failed to record decision.");
     } finally {
       setReviewDeciding(false);
+    }
+  }
+
+  // Tick or cross straight from the list. A rejection needs a reason, which is asked for first.
+  async function quickDecide(item: PendingApprovalItem, decision: "APPROVED" | "REJECTED") {
+    let remark: string | undefined;
+    if (decision === "REJECTED") {
+      const r = window.prompt("Reason for rejecting (required):");
+      if (!r || !r.trim()) return;
+      remark = r.trim();
+    }
+    try {
+      if (item.entityType === "LEAVE_APPLICATION") {
+        await hrmsApi.decideLeaveApplication(item.leaveApplication.id, decision, remark);
+      } else {
+        await hrmsApi.decideCompOffWork(item.compOffCredit.id, decision, remark);
+      }
+      loadQueue();
+    } catch (e) {
+      setQueueError(e instanceof Error ? e.message : "Failed to record decision.");
     }
   }
 
@@ -706,8 +727,14 @@ export default function LeaveHrms() {
                             entityId={item.entityType === "LEAVE_APPLICATION" ? item.leaveApplication.id : item.compOffCredit.id}
                             title={`Decide: ${item.applicantName}`}
                           />
-                          <Button size="sm" variant="outline" onClick={() => openReview(item)}>
-                            Review
+                          <Button size="icon" variant="outline" title="Look at the request" aria-label="Review" onClick={() => openReview(item)}>
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button size="icon" variant="outline" title="Approve" aria-label="Approve" className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => quickDecide(item, "APPROVED")}>
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button size="icon" variant="outline" title="Reject" aria-label="Reject" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => quickDecide(item, "REJECTED")}>
+                            <X className="h-4 w-4" />
                           </Button>
                         </div>
                       </TableCell>
@@ -755,11 +782,11 @@ export default function LeaveHrms() {
                           <TableCell className="text-muted-foreground max-w-xs truncate" title={reg.note}>{reg.note}{reg.hodReason && reg.hodReason !== reg.note ? ` - Head: ${reg.hodReason}` : ""}</TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
-                              <Button size="sm" variant="outline" className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => decideReg(reg.id, "APPROVED")}>
-                                {isHr(user) ? "Approve" : "Send to HR"}
+                              <Button size="icon" variant="outline" title={isHr(user) ? "Approve" : "Send to HR"} aria-label={isHr(user) ? "Approve" : "Send to HR"} className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => decideReg(reg.id, "APPROVED")}>
+                                <Check className="h-4 w-4" />
                               </Button>
-                              <Button size="sm" variant="outline" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => decideReg(reg.id, "REJECTED")}>
-                                Reject
+                              <Button size="icon" variant="outline" title="Reject" aria-label="Reject" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => decideReg(reg.id, "REJECTED")}>
+                                <X className="h-4 w-4" />
                               </Button>
                             </div>
                           </TableCell>
@@ -939,13 +966,17 @@ export default function LeaveHrms() {
         // HR Portal: pure oversight - Org Overview + every application, no
         // personal apply-for-leave tab. HR/Admin apply for their own leave
         // from My HR.
-        <Tabs defaultValue="sheet" className="w-full">
+        <Tabs defaultValue="approvals" className="w-full">
           <TabsList>
+            <TabsTrigger value="approvals">Approvals{queue.length + pendingRegs.length > 0 ? ` (${queue.length + pendingRegs.length})` : ""}</TabsTrigger>
             <TabsTrigger value="sheet">Leave Sheet</TabsTrigger>
             <TabsTrigger value="arrears">Arrears</TabsTrigger>
             <TabsTrigger value="org">Quick View</TabsTrigger>
             <TabsTrigger value="applications">Applications</TabsTrigger>
           </TabsList>
+          <TabsContent value="approvals" className="mt-4">
+            {approvalsCard}
+          </TabsContent>
           <TabsContent value="sheet" className="mt-4">
             <LeaveSheetHrms />
           </TabsContent>

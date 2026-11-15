@@ -44,11 +44,12 @@ export async function refreshStoredPayslip(
     year: number,
     period: PayPeriod,
     pfRows: { key: string; value: unknown }[],
+    opts: { createIfMissing?: boolean } = {},
 ): Promise<boolean> {
     const row = await prisma.payslip.findUnique({
         where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } },
     });
-    if (!row) return false;
+    if (!row && !opts.createIfMissing) return false;
 
     const emp = await prisma.employee.findUnique({
         where: { EMPNO: empNo },
@@ -87,9 +88,7 @@ export async function refreshStoredPayslip(
         },
     );
 
-    await prisma.payslip.update({
-        where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } },
-        data: {
+    const fields = {
             employeeName: emp.name,
             designation: emp.designation ?? null,
             department: emp.department ?? null,
@@ -125,7 +124,11 @@ export async function refreshStoredPayslip(
             employerEpf: result.employerEpf,
             employerEsi: result.employerEsi,
             netPayable: result.netPayable,
-        },
+    };
+    await prisma.payslip.upsert({
+        where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } },
+        update: fields,
+        create: { ...fields, empNo, payMonth: month, payYear: year, generatedBy: "payroll-regenerate" },
     });
     return true;
 }
@@ -161,4 +164,21 @@ export async function refreshRecentStoredPayslips(now: Date = new Date()): Promi
     const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     await refreshStoredPayslipsForMonth(current.m, current.y);
     await refreshStoredPayslipsForMonth(prev.getMonth() + 1, prev.getFullYear());
+}
+
+/**
+ * Rebuilds the payslips of a month from attendance, salary structures and the current rules,
+ * creating any that were never saved for the listed people. Nothing is emailed.
+ */
+export async function regeneratePayslipsForMonth(month: number, year: number, empNos: string[]): Promise<{ done: number; skipped: string[] }> {
+    const period = await loadPayPeriod(month, year);
+    if (!period) return { done: 0, skipped: empNos };
+    const pfRows = await prisma.policyConfig.findMany({ where: { organizationId: DEFAULT_ORG_ID }, select: { key: true, value: true } });
+    let done = 0;
+    const skipped: string[] = [];
+    for (const empNo of empNos) {
+        const ok = await refreshStoredPayslip(empNo, month, year, period, pfRows, { createIfMissing: true }).catch(() => false);
+        if (ok) done++; else skipped.push(empNo);
+    }
+    return { done, skipped };
 }
