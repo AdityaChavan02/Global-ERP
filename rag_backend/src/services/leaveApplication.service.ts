@@ -55,6 +55,8 @@ interface SubmitLeaveApplicationParams {
     startDate: Date;
     endDate: Date;
     halfDay: boolean;
+    /** FIRST or SECOND half, when halfDay is true. */
+    halfDaySession?: "FIRST" | "SECOND" | null;
     reason?: string;
     /** True only when HR is entering a past-dated regularization - the
      * employee self-service path must never set this. */
@@ -187,6 +189,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
                 startDate: params.startDate,
                 endDate: params.endDate,
                 halfDay: params.halfDay,
+                halfDaySession: params.halfDay ? (params.halfDaySession ?? null) : null,
                 reason: params.reason,
                 status: LeaveApplicationStatus.PENDING,
                 isPlannedOverride,

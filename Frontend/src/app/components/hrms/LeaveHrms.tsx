@@ -102,6 +102,7 @@ export default function LeaveHrms() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [halfDay, setHalfDay] = useState(false);
+  const [halfDaySession, setHalfDaySession] = useState<"FIRST" | "SECOND">("FIRST");
   const [reason, setReason] = useState("");
   const [compOffCreditId, setCompOffCreditId] = useState("");
   const [applySubmitting, setApplySubmitting] = useState(false);
@@ -266,6 +267,7 @@ export default function LeaveHrms() {
         startDate,
         endDate,
         halfDay,
+        halfDaySession: halfDay ? halfDaySession : undefined,
         reason: reason || undefined,
         compOffCreditId: effectiveLeaveType === "COMP_OFF" ? compOffCreditId : undefined,
       });
@@ -490,6 +492,15 @@ export default function LeaveHrms() {
               <div className="flex items-center gap-2">
                 <Checkbox id="halfDay" checked={halfDay} onCheckedChange={(v) => setHalfDay(v === true)} />
                 <Label htmlFor="halfDay" className="font-normal">Half day (start and end date must match)</Label>
+                {halfDay && (
+                  <Select value={halfDaySession} onValueChange={(v) => setHalfDaySession(v as "FIRST" | "SECOND")}>
+                    <SelectTrigger className="w-40 h-8"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="FIRST">First half off</SelectItem>
+                      <SelectItem value="SECOND">Second half off</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
 
               <div>

@@ -50,8 +50,8 @@ export const applyForLeave = async (req: HrmsRequest, res: Response) => {
         if (!req.employee?.EMPNO) {
             return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         }
-        const { leaveType, startDate, endDate, halfDay, reason, compOffCreditId } = req.body as {
-            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string; compOffCreditId?: string;
+        const { leaveType, startDate, endDate, halfDay, halfDaySession, reason, compOffCreditId } = req.body as {
+            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string; halfDaySession?: string; compOffCreditId?: string;
         };
         if (!leaveType || !(leaveType in LeaveType) || !startDate || !endDate) {
             return res.status(400).json({ success: false, message: "leaveType, startDate, and endDate are required." });
@@ -63,6 +63,7 @@ export const applyForLeave = async (req: HrmsRequest, res: Response) => {
             startDate: new Date(startDate),
             endDate: new Date(endDate),
             halfDay: !!halfDay,
+            halfDaySession: halfDaySession === "SECOND" ? "SECOND" : halfDaySession === "FIRST" ? "FIRST" : null,
             reason,
             compOffCreditId,
         });
@@ -81,8 +82,8 @@ export const applyForLeave = async (req: HrmsRequest, res: Response) => {
 export const regularizeLeaveForEmployee = async (req: HrmsRequest, res: Response) => {
     try {
         const { empNo } = req.params;
-        const { leaveType, startDate, endDate, halfDay, reason } = req.body as {
-            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string;
+        const { leaveType, startDate, endDate, halfDay, halfDaySession, reason } = req.body as {
+            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string; halfDaySession?: string;
         };
         if (!leaveType || !(leaveType in LeaveType) || !startDate || !endDate) {
             return res.status(400).json({ success: false, message: "leaveType, startDate, and endDate are required." });
@@ -93,6 +94,7 @@ export const regularizeLeaveForEmployee = async (req: HrmsRequest, res: Response
             startDate: new Date(startDate),
             endDate: new Date(endDate),
             halfDay: !!halfDay,
+            halfDaySession: halfDaySession === "SECOND" ? "SECOND" : halfDaySession === "FIRST" ? "FIRST" : null,
             reason,
             allowPastDate: true,
             createdBy: req.user?.email,

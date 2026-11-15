@@ -1717,6 +1717,8 @@ model LeaveApplication {
   startDate         DateTime               @map("start_date")
   endDate           DateTime               @map("end_date")
   halfDay           Boolean                @default(false) @map("half_day")
+  // FIRST or SECOND: which half of the day the leave covers when halfDay is true (null on older rows).
+  halfDaySession    String?                @map("half_day_session")
   reason            String?
   status            LeaveApplicationStatus @default(PENDING)
   approvalRequestId String?                @unique @map("approval_request_id")

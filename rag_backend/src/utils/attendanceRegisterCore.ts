@@ -52,6 +52,8 @@ export interface DayCell {
 
 /** Second-half start is 13:00; arriving after this is late and the working half is cut. */
 export const SECOND_HALF_LATE_MINUTES = 13 * 60 + 30;
+/** With second-half leave the morning is the working half: arriving after 10:00 cuts it. */
+export const SECOND_SESSION_CUTOFF = 10 * 60;
 
 export function classifyDay(f: DayFacts): DayCell {
     if (!f.inEmployment) return { code: "" };

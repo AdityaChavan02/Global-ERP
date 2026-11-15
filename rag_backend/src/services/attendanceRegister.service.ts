@@ -6,6 +6,7 @@ import {
     DAY_NAMES,
     applySandwichRule,
     SECOND_HALF_LATE_MINUTES,
+    SECOND_SESSION_CUTOFF,
     PenaltyKind,
     RegisterTotals,
 } from "../utils/attendanceRegisterCore";
@@ -175,7 +176,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 startDate: { lte: padEnd },
                 endDate: { gte: padStart },
             },
-            select: { employeeId: true, startDate: true, endDate: true, halfDay: true },
+            select: { employeeId: true, startDate: true, endDate: true, halfDay: true, halfDaySession: true },
         }),
     ]);
 
@@ -195,7 +196,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         const joinKey = emp.dateOfJoining ? key(new Date(emp.dateOfJoining)) : null;
         const exitKey = emp.exitDate ? key(new Date(emp.exitDate)) : null;
         const myLeaves = (leavesByEmp.get(emp.EMPNO) ?? []).map((l) => ({
-            from: key(new Date(l.startDate)), to: key(new Date(l.endDate)), half: l.halfDay,
+            from: key(new Date(l.startDate)), to: key(new Date(l.endDate)), half: l.halfDay, session: l.halfDaySession,
         }));
         const presumedPresent = emp.workMode !== "OFFICE";
         const isContractorStaff = !!emp.contractorId || emp.employmentType === "CONTRACTOR_LABOR";
@@ -213,9 +214,11 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 hasPunch: !!rec?.punchIn,
                 penalty: isContractorStaff ? "NONE" : (rec?.penalty ?? "NONE"), // no lateness penalties for contractors
                 presumedPresent,
-                // Half-day leave: if the other half is not worked (no punch, or in after 13:30) it is lost too.
+                // Half-day leave: if the other half is not worked it is lost too. First-half leave: no punch, or in
+                // after 13:30. Second-half leave: no punch, or in after the 10:00 cut-off (an old record with no
+                // session is treated as first half).
                 lateOnHalfLeave: !!leave && leave.half && !presumedPresent && !isContractorStaff
-                    && (!rec?.punchIn || (istMinutesOf(rec.punchIn) > SECOND_HALF_LATE_MINUTES && istMinutesOf(rec.punchIn) < 18 * 60)),
+                    && (!rec?.punchIn || (istMinutesOf(rec.punchIn) > (leave.session === "SECOND" ? SECOND_SESSION_CUTOFF : SECOND_HALF_LATE_MINUTES) && istMinutesOf(rec.punchIn) < 18 * 60)),
             });
         });
         padded.forEach((c, i) => { if (allDays[i].isWeeklyOff && !isContractorStaff) c.weeklyOffDay = true; });

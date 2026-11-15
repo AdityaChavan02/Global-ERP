@@ -970,7 +970,7 @@ export const hrmsApi = {
 
   listMyLeaveApplications: () => request<ApiResponse<LeaveApplication[]>>(`/leave/my-applications`),
 
-  applyForLeave: (params: { leaveType: LeaveType; startDate: string; endDate: string; halfDay: boolean; reason?: string; compOffCreditId?: string }) =>
+  applyForLeave: (params: { leaveType: LeaveType; startDate: string; endDate: string; halfDay: boolean; halfDaySession?: "FIRST" | "SECOND"; reason?: string; compOffCreditId?: string }) =>
     request<ApiResponse<LeaveApplication>>(`/leave/apply`, { method: "POST", body: JSON.stringify(params) }),
 
   decideLeaveApplication: (id: string, decision: "APPROVED" | "REJECTED", reason?: string) =>

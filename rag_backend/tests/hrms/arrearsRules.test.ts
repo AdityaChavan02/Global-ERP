@@ -133,3 +133,11 @@ describe("ESI is 0.75% of the gross actually earned", () => {
         expect([p.arrearDays, p.arrearAdjusted, p.arrearBalance]).toEqual([2, 1, 1]);
     });
 });
+
+describe("half-day leave session", () => {
+    it("exposes the second-half morning cut-off at 10:00", async () => {
+        const core = await import("../../src/utils/attendanceRegisterCore");
+        expect(core.SECOND_SESSION_CUTOFF).toBe(600);
+        expect(core.SECOND_HALF_LATE_MINUTES).toBe(810);
+    });
+});
