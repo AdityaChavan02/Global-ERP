@@ -1,8 +1,6 @@
 /**
- * Casual leave eligibility. An employee is eligible only after completing one
- * year of employment. Once they complete that year, leave is credited for every
- * month served since the joining month (12 for the first anniversary), and then
- * 1 a month. Before the anniversary nothing is credited.
+ * Casual leave accrues from joining: 1 day for every calendar month, starting with the joining month when the
+ * person joins on or before the 15th, and the next month when they join later (as on the HR leave sheet).
  */
 
 export interface YearMonthDay {
@@ -13,16 +11,17 @@ export interface YearMonthDay {
 
 const monthIndex = (y: number, m: number) => y * 12 + (m - 1);
 
+/** The last day of the month in which someone joining later than this is credited from the following month. */
+export const JOINING_CUTOFF_DAY = 15;
+
 /** Casual leave credited for one calendar month (year, month 1-12). */
 export function monthlyCreditCl(joining: YearMonthDay, year: number, month: number): number {
-    const anniversaryMonth = monthIndex(joining.y + 1, joining.m);
-    const current = monthIndex(year, month);
-    if (current < anniversaryMonth) return 0;
-    if (current === anniversaryMonth) return anniversaryMonth - monthIndex(joining.y, joining.m);
-    return 1;
+    const firstMonth = monthIndex(joining.y, joining.m) + (joining.d > JOINING_CUTOFF_DAY ? 1 : 0);
+    return monthIndex(year, month) >= firstMonth ? 1 : 0;
 }
 
-/** Date of the first anniversary, the day eligibility starts. */
+/** First day of the month leave starts accruing. */
 export function eligibleFrom(joining: YearMonthDay): YearMonthDay {
-    return { y: joining.y + 1, m: joining.m, d: joining.d };
+    const idx = monthIndex(joining.y, joining.m) + (joining.d > JOINING_CUTOFF_DAY ? 1 : 0);
+    return { y: Math.floor(idx / 12), m: (idx % 12) + 1, d: 1 };
 }

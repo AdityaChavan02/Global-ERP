@@ -972,7 +972,6 @@ export default function LeaveHrms() {
             <TabsTrigger value="sheet">Leave Sheet</TabsTrigger>
             <TabsTrigger value="arrears">Arrears</TabsTrigger>
             <TabsTrigger value="org">Quick View</TabsTrigger>
-            <TabsTrigger value="applications">Applications</TabsTrigger>
           </TabsList>
           <TabsContent value="approvals" className="mt-4">
             {approvalsCard}
@@ -985,9 +984,6 @@ export default function LeaveHrms() {
           </TabsContent>
           <TabsContent value="org" className="mt-4">
             {orgOverviewContent}
-          </TabsContent>
-          <TabsContent value="applications" className="mt-4">
-            {orgApplicationsContent}
           </TabsContent>
         </Tabs>
       ) : (

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
 import { Input } from "../ui/input";
+import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { hrmsApi, LeaveSheet } from "../../services/hrmsApi";
 
@@ -22,6 +23,7 @@ export default function LeaveSheetHrms() {
   const [sheet, setSheet] = useState<LeaveSheet | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -72,7 +74,12 @@ export default function LeaveSheetHrms() {
           </p>
         </div>
 
-        <div className="w-full max-w-full overflow-x-auto border border-border rounded-md">
+        <div className="mb-2 flex items-center gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => scroller.current?.scrollBy({ left: -500, behavior: "smooth" })}>← Earlier</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => scroller.current?.scrollBy({ left: 500, behavior: "smooth" })}>Later →</Button>
+          <span className="text-caption text-muted-foreground">Scroll sideways to see every month and the leave totals at the end.</span>
+        </div>
+        <div ref={scroller} className="w-full max-w-full overflow-x-scroll border border-border rounded-md" style={{ maxWidth: "100%" }}>
           <table className="border-collapse text-label min-w-max">
             <thead className="bg-muted">
               <tr>
@@ -80,12 +87,12 @@ export default function LeaveSheetHrms() {
                 <th rowSpan={2} className={`${th} text-left sticky left-[72px] bg-muted z-10`}>Name</th>
                 <th rowSpan={2} className={th}>Joining date</th>
                 <th rowSpan={2} className={th}>Working year</th>
-                <th rowSpan={2} className={th}>{sheet?.rows[0]?.previousYearLabel ?? "Previous"}<br />previous year</th>
-                <th rowSpan={2} className={th}>{sheet?.rows[0]?.thisYearLabel ?? "This"}<br />this year</th>
-                <th rowSpan={2} className={th}>Previous +<br />this year</th>
-                <th rowSpan={2} className={`${th} bg-amber-100/60 dark:bg-amber-900/20 border-r-2 border-border`}>Total balance</th>
                 <th colSpan={13} className={`${th} bg-rose-100/60 dark:bg-rose-900/20`}>Generated leave</th>
                 <th colSpan={13} className={`${th} bg-emerald-100/60 dark:bg-emerald-900/20`}>Utilised leave</th>
+                <th rowSpan={2} className={`${th} border-l-2 border-border`}>{sheet?.rows[0]?.previousYearLabel ?? "Previous"}<br />previous year</th>
+                <th rowSpan={2} className={th}>{sheet?.rows[0]?.thisYearLabel ?? "This"}<br />this year</th>
+                <th rowSpan={2} className={th}>Previous +<br />this year</th>
+                <th rowSpan={2} className={`${th} bg-amber-100/60 dark:bg-amber-900/20`}>Total balance</th>
               </tr>
               <tr>
                 {sheet?.months.map((m) => <th key={`g${m.month}`} className={th}>{m.label}</th>)}
@@ -107,14 +114,14 @@ export default function LeaveSheetHrms() {
                   <td className={`${td} text-left font-medium text-foreground sticky left-[72px] bg-card z-10`}>{r.name}</td>
                   <td className={td}>{fmtDate(r.joiningDate)}</td>
                   <td className={td}>{r.workingYears ?? "-"}</td>
-                  <td className={td}>{r.previousYear}</td>
-                  <td className={td}>{r.thisYear}</td>
-                  <td className={td}>{r.previousPlusThis}</td>
-                  <td className={`${td} font-semibold border-r-2 border-border ${r.balance < 0 ? "text-destructive" : "text-foreground"}`}>{r.balance}</td>
                   {r.generated.map((v, i) => <td key={`g${i}`} className={td}>{fmt(v)}</td>)}
                   <td className={`${td} font-semibold`}>{r.generatedTotal}</td>
                   {r.utilised.map((v, i) => <td key={`u${i}`} className={td}>{fmt(v)}</td>)}
                   <td className={`${td} font-semibold`}>{r.utilisedTotal}</td>
+                  <td className={`${td} border-l-2 border-border`}>{r.previousYear}</td>
+                  <td className={td}>{r.thisYear}</td>
+                  <td className={td}>{r.previousPlusThis}</td>
+                  <td className={`${td} font-semibold ${r.balance < 0 ? "text-destructive" : "text-foreground"}`}>{r.balance}</td>
                 </tr>
               ))}
             </tbody>
@@ -122,12 +129,12 @@ export default function LeaveSheetHrms() {
               <tfoot className="bg-muted font-semibold">
                 <tr>
                   <td className={`${td} text-left`} colSpan={4}>Total</td>
-                  <td className={td} colSpan={3}></td>
-                  <td className={`${td} border-r-2 border-border`}>{sheet.totals.balance}</td>
                   {sheet.totals.generated.map((v, i) => <td key={`tg${i}`} className={td}>{fmt(v)}</td>)}
                   <td className={td}>{sheet.totals.generatedTotal}</td>
                   {sheet.totals.utilised.map((v, i) => <td key={`tu${i}`} className={td}>{fmt(v)}</td>)}
                   <td className={td}>{sheet.totals.utilisedTotal}</td>
+                  <td className={`${td} border-l-2 border-border`} colSpan={3}></td>
+                  <td className={td}>{sheet.totals.balance}</td>
                 </tr>
               </tfoot>
             )}

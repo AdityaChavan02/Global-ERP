@@ -130,7 +130,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "statutory.esi.enabled": true,
     "payroll.pt.enabled": true,
     "payroll.pt.monthly_amount": 200,
-    "payroll.pt.february_amount": 200,
+    "payroll.pt.february_amount": 300,
     "payroll.overtime.enabled": true,
     "payroll.double_shift.regular_hours": 8,
     "payroll.arrears.enabled": true,
