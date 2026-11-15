@@ -4,10 +4,13 @@ import {
     summariseCells,
     DayCell,
     DAY_NAMES,
+    applySandwichRule,
+    SECOND_HALF_LATE_MINUTES,
     PenaltyKind,
     RegisterTotals,
 } from "../utils/attendanceRegisterCore";
 import { getOrgWeekOffDays, isDateWeekOff } from "./attendance.service";
+import { istMinutesOf } from "../utils/attendancePenaltyRules";
 import { ensureHolidaysForYear } from "./holiday.service";
 
 export interface RegisterDay {
@@ -87,12 +90,17 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     const monthStart = new Date(year, month - 1, 1);
     const monthEnd = new Date(year, month - 1, daysInMonth, 23, 59, 59, 999);
 
-    await ensureHolidaysForYear(year);
+    // Days either side of the month are looked at too, so the weekly-off / holiday sandwich rule
+    // works at month ends (a Thursday on the 1st depends on the 30th of the month before).
+    const PAD = 7;
+    const padStart = new Date(year, month - 1, 1 - PAD);
+    const padEnd = new Date(year, month - 1, daysInMonth + PAD, 23, 59, 59, 999);
+    for (const y of new Set([padStart.getFullYear(), year, padEnd.getFullYear()])) await ensureHolidaysForYear(y);
 
     const [weekOffDays, holidayRows] = await Promise.all([
         getOrgWeekOffDays(),
         prisma.holiday.findMany({
-            where: { date: { gte: monthStart, lte: monthEnd }, type: { in: ["GOVT", "COMPANY"] } },
+            where: { date: { gte: padStart, lte: padEnd }, type: { in: ["GOVT", "COMPANY"] } },
         }),
     ]);
     const holidayByKey = new Map<string, string>();
@@ -101,19 +109,20 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         holidayByKey.set(k, holidayByKey.has(k) ? `${holidayByKey.get(k)} / ${h.name}` : h.name);
     }
 
-    const days: RegisterDay[] = [];
-    for (let d = 1; d <= daysInMonth; d++) {
+    const allDays: RegisterDay[] = [];
+    for (let d = 1 - PAD; d <= daysInMonth + PAD; d++) {
         const date = new Date(year, month - 1, d);
         const k = key(date);
-        days.push({
+        allDays.push({
             key: k,
-            day: d,
+            day: date.getDate(),
             dow: date.getDay(),
             dowName: DAY_NAMES[date.getDay()],
             isWeeklyOff: isDateWeekOff(date, weekOffDays),
             holidayName: holidayByKey.get(k) ?? null,
         });
     }
+    const days: RegisterDay[] = allDays.slice(PAD, PAD + daysInMonth);
 
     const employees = await prisma.employee.findMany({
         where: {
@@ -156,15 +165,15 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
 
     const [records, leaves] = await Promise.all([
         prisma.attendanceRecord.findMany({
-            where: { employeeId: { in: empIds }, date: { gte: monthStart, lte: monthEnd } },
+            where: { employeeId: { in: empIds }, date: { gte: padStart, lte: padEnd } },
             select: { employeeId: true, date: true, punchIn: true, penalty: true },
         }),
         prisma.leaveApplication.findMany({
             where: {
                 employeeId: { in: empIds },
                 status: "APPROVED",
-                startDate: { lte: monthEnd },
-                endDate: { gte: monthStart },
+                startDate: { lte: padEnd },
+                endDate: { gte: padStart },
             },
             select: { employeeId: true, startDate: true, endDate: true, halfDay: true },
         }),
@@ -191,7 +200,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         const presumedPresent = emp.workMode !== "OFFICE";
         const isContractorStaff = !!emp.contractorId || emp.employmentType === "CONTRACTOR_LABOR";
 
-        const cells: DayCell[] = days.map((d) => {
+        const padded: DayCell[] = allDays.map((d) => {
             const leave = myLeaves.find((l) => d.key >= l.from && d.key <= l.to);
             const rec = recordByEmpDay.get(`${emp.EMPNO}|${d.key}`);
             return classifyDay({
@@ -204,8 +213,14 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 hasPunch: !!rec?.punchIn,
                 penalty: isContractorStaff ? "NONE" : (rec?.penalty ?? "NONE"), // no lateness penalties for contractors
                 presumedPresent,
+                // Half-day leave: if the other half is not worked (no punch, or in after 13:30) it is lost too.
+                lateOnHalfLeave: !!leave && leave.half && !presumedPresent && !isContractorStaff
+                    && (!rec?.punchIn || (istMinutesOf(rec.punchIn) > SECOND_HALF_LATE_MINUTES && istMinutesOf(rec.punchIn) < 18 * 60)),
             });
         });
+        padded.forEach((c, i) => { if (allDays[i].isWeeklyOff && !isContractorStaff) c.weeklyOffDay = true; });
+        applySandwichRule(padded);
+        const cells: DayCell[] = padded.slice(PAD, PAD + daysInMonth);
 
         const c = companyOf(emp);
         return {

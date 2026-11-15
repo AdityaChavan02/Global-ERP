@@ -31,13 +31,27 @@ export interface DayFacts {
     penalty: PenaltyKind;
     /** ONSITE/REMOTE staff never touch the office device, so a missing punch is not an absence. */
     presumedPresent: boolean;
+    /**
+     * Half-day leave day where the working half was lost: no punch, or the person came in
+     * after the second-half cut-off (13:30). They are paid only for the approved half.
+     */
+    lateOnHalfLeave?: boolean;
 }
 
 export interface DayCell {
     code: DayCode;
     /** For HA cells: true when the missing half is covered by approved half-day leave. */
     halfLeave?: boolean;
+    /** For HA cells on a half-day leave: the other half was also lost (late after 13:30 or no show). */
+    lateCut?: boolean;
+    /** The day is a weekly off (set by the register; used to count weekly-off days worked as arrears). */
+    weeklyOffDay?: boolean;
+    /** WO/PH cell that is not paid: absent on the working days either side (sandwich rule). */
+    unpaidOff?: boolean;
 }
+
+/** Second-half start is 13:00; arriving after this is late and the working half is cut. */
+export const SECOND_HALF_LATE_MINUTES = 13 * 60 + 30;
 
 export function classifyDay(f: DayFacts): DayCell {
     if (!f.inEmployment) return { code: "" };
@@ -46,7 +60,7 @@ export function classifyDay(f: DayFacts): DayCell {
     if (f.holidayName) return { code: "PH" };
     if (f.isFuture) return { code: "" };
     if (f.onFullLeave) return { code: "LV" };
-    if (f.onHalfLeave) return { code: "HA", halfLeave: true };
+    if (f.onHalfLeave) return { code: "HA", halfLeave: true, lateCut: !!f.lateOnHalfLeave };
     if (!f.hasPunch) return f.presumedPresent ? { code: "P" } : { code: "A" };
     if (f.penalty === "FULL_DAY") return { code: "A" };
     if (f.penalty === "HALF_DAY") return { code: "HA" };
@@ -62,28 +76,56 @@ export interface RegisterTotals {
     wo: number;
     ph: number;
     td: number;
+    /** Weekly offs / holidays lost because the person was absent the day before and the day after. */
+    offLoss: number;
+    /** Weekly-off days worked this month (1 per full day, 0.5 per half day): the month's arrears earned. */
+    arrearsEarned: number;
+}
+
+/**
+ * Weekly offs and holidays are paid only if the person was not absent on BOTH the working day
+ * before and the working day after the run of off days (a Thursday between an absent Wednesday
+ * and an absent Friday is not paid; a Diwali block likewise). Flags the cells in place.
+ * Only full-day absences (A) count; days outside employment or in the future never do.
+ */
+export function applySandwichRule(cells: DayCell[]): void {
+    let i = 0;
+    while (i < cells.length) {
+        if (cells[i].code !== "WO" && cells[i].code !== "PH") { i++; continue; }
+        let j = i;
+        while (j + 1 < cells.length && (cells[j + 1].code === "WO" || cells[j + 1].code === "PH")) j++;
+        const before = i > 0 ? cells[i - 1] : null;
+        const after = j + 1 < cells.length ? cells[j + 1] : null;
+        if (before?.code === "A" && after?.code === "A") {
+            for (let k = i; k <= j; k++) cells[k].unpaidOff = true;
+        }
+        i = j + 1;
+    }
 }
 
 const r1 = (n: number) => Math.round(n * 100) / 100;
 
 export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
-    let p = 0, a = 0, haPlain = 0, haLeave = 0, wo = 0, ph = 0, lvFull = 0;
+    let p = 0, a = 0, haPlain = 0, haLeave = 0, haLeaveCut = 0, wo = 0, ph = 0, lvFull = 0, offLoss = 0, arrearsEarned = 0;
     for (const c of cells) {
         switch (c.code) {
-            case "P": p++; break;
+            case "P": p++; if (c.weeklyOffDay) arrearsEarned += 1; break;
             case "A": a++; break;
-            case "HA": if (c.halfLeave) haLeave++; else haPlain++; break;
-            case "WO": wo++; break;
-            case "PH": ph++; break;
+            case "HA":
+                if (c.halfLeave) { if (c.lateCut) haLeaveCut++; else haLeave++; }
+                else { haPlain++; if (c.weeklyOffDay) arrearsEarned += 0.5; }
+                break;
+            case "WO": if (c.unpaidOff) offLoss++; else wo++; break;
+            case "PH": if (c.unpaidOff) offLoss++; else ph++; break;
             case "LV": lvFull++; break;
         }
     }
     const pr = p + 0.5 * (haPlain + haLeave);
-    const ab = a + 0.5 * haPlain;
-    const lv = lvFull + 0.5 * haLeave;
+    const ab = a + 0.5 * haPlain + 0.5 * haLeaveCut;
+    const lv = lvFull + 0.5 * haLeave + 0.5 * haLeaveCut;
     const td = pr + wo + ph + lv + arrears;
     return {
-        ha: haPlain + haLeave,
+        ha: haPlain + haLeave + haLeaveCut,
         pr: r1(pr),
         ab: r1(ab),
         lv: r1(lv),
@@ -91,6 +133,8 @@ export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
         wo,
         ph,
         td: r1(td),
+        offLoss,
+        arrearsEarned: r1(arrearsEarned),
     };
 }
 

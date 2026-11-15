@@ -1,0 +1,89 @@
+import { Response } from "express";
+import prisma from "../prisma/client";
+import { HrmsRequest } from "../middleware/rbac";
+import { arrearsLedger, clearArrearsCache, fyLabel, financialYearStart } from "../services/arrears.service";
+import { getLeaveSheet } from "../services/leaveSheet.service";
+import { refreshStoredPayslipsForMonth } from "../services/payslipRefresh.service";
+
+// GET /attendance/arrears?month=&year= : weekly-off days worked, used and left, for the financial year.
+export const getArrearsController = async (req: HrmsRequest, res: Response) => {
+    try {
+        const now = new Date();
+        const month = Number(req.query.month) || now.getMonth() + 1;
+        const year = Number(req.query.year) || now.getFullYear();
+        const employees = await prisma.employee.findMany({
+            where: {
+                OR: [{ status: "ACTIVE" }, { exitDate: { gte: new Date(year, month - 1, 1) } }],
+                contractorId: null,
+                NOT: { employmentType: "CONTRACTOR_LABOR" },
+            },
+            select: { EMPNO: true, name: true, department: true },
+        });
+        const ledger = await arrearsLedger(employees.map((e) => e.EMPNO), year, month, now);
+        const fyStart = financialYearStart(year, month);
+        const credits = await prisma.arrearCredit.findMany({
+            where: { workDate: { gte: new Date(fyStart, 3, 1), lt: new Date(fyStart + 1, 3, 1) } },
+            orderBy: { workDate: "asc" },
+        });
+        const rows = employees
+            .map((e) => {
+                const p = ledger.get(e.EMPNO);
+                if (!p) return null;
+                return { empNo: e.EMPNO, name: e.name.trim(), department: e.department, ...p.current, months: p.months };
+            })
+            .filter(Boolean)
+            .sort((a: any, b: any) => (b.closing + b.earned) - (a.closing + a.earned) || a.name.localeCompare(b.name));
+        return res.json({
+            success: true,
+            month, year,
+            financialYear: fyLabel(fyStart),
+            rows,
+            credits: credits.map((c) => ({
+                id: c.id, employeeId: c.employeeId, workDate: c.workDate.toISOString().slice(0, 10), days: c.days, note: c.note,
+            })),
+        });
+    } catch (e: any) {
+        console.error("arrears ledger failed:", e);
+        return res.status(500).json({ success: false, message: e.message || "Could not load arrears." });
+    }
+};
+
+// POST /attendance/arrears/credits : HR records weekly-off work that is not on the attendance register.
+export const addArrearCreditController = async (req: HrmsRequest, res: Response) => {
+    const { employeeId, workDate, days, note } = req.body ?? {};
+    const d = Number(days);
+    if (!employeeId || !workDate || !(d > 0) || d > 31) {
+        return res.status(400).json({ success: false, message: "Employee, date and a number of days between 0 and 31 are required." });
+    }
+    const when = new Date(String(workDate));
+    if (Number.isNaN(when.getTime())) return res.status(400).json({ success: false, message: "Invalid date." });
+    const emp = await prisma.employee.findUnique({ where: { EMPNO: String(employeeId) }, select: { EMPNO: true } });
+    if (!emp) return res.status(404).json({ success: false, message: "Employee not found." });
+    const row = await prisma.arrearCredit.create({
+        data: { employeeId: emp.EMPNO, workDate: when, days: d, note: note ? String(note).slice(0, 300) : null, createdBy: req.user?.id ?? null },
+    });
+    clearArrearsCache();
+    refreshStoredPayslipsForMonth(when.getMonth() + 1, when.getFullYear()).catch(() => undefined);
+    return res.status(201).json({ success: true, data: row });
+};
+
+export const deleteArrearCreditController = async (req: HrmsRequest, res: Response) => {
+    const row = await prisma.arrearCredit.findUnique({ where: { id: String(req.params.id) } });
+    if (!row) return res.status(404).json({ success: false, message: "Entry not found." });
+    await prisma.arrearCredit.delete({ where: { id: row.id } });
+    clearArrearsCache();
+    refreshStoredPayslipsForMonth(row.workDate.getMonth() + 1, row.workDate.getFullYear()).catch(() => undefined);
+    return res.json({ success: true });
+};
+
+// GET /leave/sheet?fy=2026 : the HR leave sheet (generated, utilised, previous year, balance).
+export const getLeaveSheetController = async (req: HrmsRequest, res: Response) => {
+    try {
+        const fy = req.query.fy ? Number(req.query.fy) : undefined;
+        const data = await getLeaveSheet(Number.isFinite(fy as number) ? fy : undefined);
+        return res.json({ success: true, data });
+    } catch (e: any) {
+        console.error("leave sheet failed:", e);
+        return res.status(500).json({ success: false, message: e.message || "Could not load the leave sheet." });
+    }
+};

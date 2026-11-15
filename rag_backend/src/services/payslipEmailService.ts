@@ -98,8 +98,11 @@ export const sendPayslipEmail = async (
         const workedDays = payslipData.workedDays != null ? n(payslipData.workedDays) : Math.max(0, paidDaysN - holidayDays - weeklyOffDays - clTaken);
         const perDayRate = paidDaysN > 0 ? Math.round(((actualGrossEarnings - actualOvertime) / paidDaysN) * 100) / 100 : 0;
         const showLeaveAccount = payslipData.clEarned != null || payslipData.clBalance != null || payslipData.clTaken != null;
-        const dayCell = (label: string, value: number) =>
+        const dayCell = (label: string, value: number | string) =>
             `<td class="info-label">${label}</td><td class="info-val"><strong>${value}</strong></td>`;
+        const arrearDays = n(payslipData.arrearDays);
+        const arrearAdjusted = n(payslipData.arrearAdjusted);
+        const arrearBalance = n(payslipData.arrearBalance);
         const pranDisplay = payslipData.pran || "NA";
 
         // 1. Build the HTML template
@@ -402,14 +405,14 @@ export const sendPayslipEmail = async (
         <td colspan="6" class="section-header">DAYS AND LEAVE ACCOUNT &nbsp;<span style="font-weight:normal; text-transform:none;">(each paid day = ₹${formatMoney(perDayRate)})</span></td>
       </tr>
       <tr>
-        ${dayCell("Worked days", workedDays)}
-        ${dayCell("Holidays", holidayDays)}
-        ${dayCell("Weekly off", weeklyOffDays)}
+        ${dayCell("Total worked days", `${workedDays} / ${totalDaysN}`)}
+        ${dayCell("Paid holidays", holidayDays)}
+        ${dayCell("Weekly offs", weeklyOffDays)}
       </tr>
       <tr>
-        ${dayCell("Leave taken (paid)", clTaken)}
-        ${dayCell("Loss of pay", n(payslipData.lopDays))}
-        ${dayCell("Total paid days", paidDaysN)}
+        ${dayCell("Arrear days", `${arrearDays} (adjusted ${arrearAdjusted}, left ${arrearBalance})`)}
+        ${dayCell("Loss of pay days", n(payslipData.lopDays))}
+        ${dayCell("Total paid days", `${paidDaysN} / ${totalDaysN}`)}
       </tr>
       ${showLeaveAccount ? `<tr>
         ${dayCell("Casual leave earned", n(payslipData.clEarned))}

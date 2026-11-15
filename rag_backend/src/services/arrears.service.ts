@@ -1,0 +1,128 @@
+import prisma from "../prisma/client";
+import { buildMonthlyRegister } from "./attendanceRegister.service";
+
+/**
+ * Arrears: weekly-off days that a person worked (1 for a full day, 0.5 for a half day).
+ * A worked weekly off is already paid, so it earns no extra money. Instead it is kept as a credit
+ * and used up, in the same month or later in the same financial year (April to March), against
+ * days that would otherwise be lost: absences, half-days cut for lateness and weekly offs lost
+ * to the sandwich rule. Unused arrears do not carry into the next financial year.
+ *
+ * The ledger is computed from the attendance register month by month, plus any credits HR has
+ * entered by hand (work that is not on the register). Nothing is stored, so it always agrees with
+ * the attendance the payslip is built from.
+ */
+
+export interface ArrearsMonth {
+    year: number;
+    month: number;
+    opening: number;
+    /** Weekly-off days worked this month (from the register) plus manual credits. */
+    earned: number;
+    manualCredit: number;
+    /** Days that would have been lost this month: absences, cut half days, weekly offs lost. */
+    absences: number;
+    /** Arrears used up against those days this month. */
+    adjusted: number;
+    /** Left at the end of the month, still available for the rest of the financial year. */
+    closing: number;
+}
+
+export interface ArrearsPosition {
+    empNo: string;
+    fyLabel: string;
+    months: ArrearsMonth[];
+    /** The requested month's row. */
+    current: ArrearsMonth;
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export function financialYearStart(year: number, month: number): number {
+    return month >= 4 ? year : year - 1;
+}
+
+export function fyLabel(fyStart: number): string {
+    return `${fyStart}-${String((fyStart + 1) % 100).padStart(2, "0")}`;
+}
+
+/** Pure arithmetic for one person's financial year, so it can be tested without a database. */
+export function runArrearsYear(
+    months: { year: number; month: number; earned: number; manualCredit?: number; absences: number }[],
+): ArrearsMonth[] {
+    const out: ArrearsMonth[] = [];
+    let balance = 0;
+    for (const m of months) {
+        const manual = m.manualCredit ?? 0;
+        const earned = r2(m.earned + manual);
+        const available = balance + earned;
+        const adjusted = r2(Math.min(Math.max(0, m.absences), available));
+        const closing = r2(available - adjusted);
+        out.push({
+            year: m.year, month: m.month, opening: r2(balance), earned, manualCredit: manual,
+            absences: r2(m.absences), adjusted, closing,
+        });
+        balance = closing;
+    }
+    return out;
+}
+
+const CACHE_MS = 60 * 1000;
+const cache = new Map<string, { at: number; result: Map<string, ArrearsPosition> }>();
+
+export function clearArrearsCache() {
+    cache.clear();
+}
+
+export async function arrearsLedger(
+    empnos: string[],
+    year: number,
+    month: number,
+    today: Date = new Date(),
+): Promise<Map<string, ArrearsPosition>> {
+    const key = `${year}-${month}-${[...empnos].sort().join(",")}`;
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.result;
+
+    const fyStart = financialYearStart(year, month);
+    const periods: { y: number; m: number }[] = [];
+    for (let y = fyStart, m = 4; y < year || (y === year && m <= month); m++) {
+        periods.push({ y, m });
+        if (m === 12) { m = 0; y++; }
+    }
+
+    const credits = await prisma.arrearCredit.findMany({
+        where: {
+            employeeId: { in: empnos },
+            workDate: { gte: new Date(fyStart, 3, 1), lt: new Date(fyStart + 1, 3, 1) },
+        },
+        select: { employeeId: true, workDate: true, days: true },
+    });
+
+    const perEmp = new Map<string, { year: number; month: number; earned: number; manualCredit: number; absences: number }[]>();
+    for (const p of periods) {
+        const reg = await buildMonthlyRegister({ year: p.y, month: p.m, empnos, today });
+        for (const row of reg.rows) {
+            const manual = credits
+                .filter((c) => c.employeeId === row.empNo && c.workDate.getFullYear() === p.y && c.workDate.getMonth() + 1 === p.m)
+                .reduce((a, c) => a + c.days, 0);
+            const list = perEmp.get(row.empNo) ?? [];
+            list.push({
+                year: p.y, month: p.m,
+                earned: row.totals.arrearsEarned,
+                manualCredit: manual,
+                absences: row.totals.ab + row.totals.offLoss,
+            });
+            perEmp.set(row.empNo, list);
+        }
+    }
+
+    const result = new Map<string, ArrearsPosition>();
+    for (const [empNo, list] of perEmp) {
+        const months = runArrearsYear(list);
+        const current = months.find((m) => m.year === year && m.month === month);
+        if (current) result.set(empNo, { empNo, fyLabel: fyLabel(fyStart), months, current });
+    }
+    cache.set(key, { at: Date.now(), result });
+    return result;
+}

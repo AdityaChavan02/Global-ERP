@@ -47,6 +47,12 @@ export interface PayslipResult {
   clTaken: number;
   clBalance: number;
   clAmount: number;
+  // Arrears: weekly-off days worked this month, how many were used against lost days this month,
+  // and what is left in the financial year (April to March). Total paid days = worked days + paid
+  // holidays + weekly offs + leave + arrearAdjusted.
+  arrearDays: number;
+  arrearAdjusted: number;
+  arrearBalance: number;
 
   // Overtime and Advance Pay
   otHours: number;
@@ -117,7 +123,14 @@ export interface PayslipExtraOptions {
   /** PF ceiling / cap / rate from Policy Configuration. */
   pfPolicy?: PfPolicy;
   /** Holiday and weekly-off day counts for the month (from the attendance register). */
-  dayBreakdown?: { holiday: number; weeklyOff: number; leave: number };
+  dayBreakdown?: {
+    holiday: number; weeklyOff: number; leave: number;
+    /** Days actually worked (weekly offs worked included). */
+    worked?: number;
+    arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number;
+  };
+  /** ESI percentages of the gross actually earned (Policy Configuration). */
+  esiRates?: { employee: number; employer: number };
   /** Casual-leave account at month end (from leave balances). */
   leave?: { earned: number; takenThisMonth: number; balance: number };
 }
@@ -208,18 +221,24 @@ export function calculatePayslip(
   // Deductions (pro-rated, except PT which is fixed ₹200 if worked at all)
   const adjEpf = pfOff ? 0 : computePf(adjBasic, pfPolicy);
   const adjPt = paidDays > 0 ? 200 : 0; // PT is fixed ₹200/month if employee worked any day
-  const adjEsi = Math.round(fullEsi * prorationFactor);
   const adjTds = Math.round(fullTds * prorationFactor);
-  const adjTotalDeductions = adjEpf + adjPt + adjEsi + adjTds + advance;
 
   // Final earnings including OT
   const finalGross = adjGross + otPay;
 
-  // Employer contributions (pro-rated)
-  const adjEmployerEpf = adjEpf;
-  const adjEmployerEsi = Math.round(fullEmployerEsi * prorationFactor);
+  // ESI is a percentage of the gross actually earned (0.75% employee, 3.25% employer), not a prorated
+  // share of the full-month figure. It applies only to people whose structure carries ESI, which is
+  // those with a monthly gross at or below the ceiling (21,000).
+  const esiRates = opts?.esiRates ?? { employee: 0.0075, employer: 0.0325 };
+  const money2 = (n: number) => Math.round(n * 100) / 100;
+  const adjEsi = fullEsi > 0 ? money2(finalGross * esiRates.employee) : 0;
+  const adjEmployerEsi = fullEmployerEsi > 0 ? money2(finalGross * esiRates.employer) : 0;
+  const adjTotalDeductions = money2(adjEpf + adjPt + adjEsi + adjTds + advance);
 
-  const adjNet = finalGross - adjTotalDeductions;
+  // Employer contributions
+  const adjEmployerEpf = adjEpf;
+
+  const adjNet = money2(finalGross - adjTotalDeductions);
 
   return {
     empNo: employee.empNo,
@@ -237,7 +256,10 @@ export function calculatePayslip(
     conveyance: adjConveyance,
     medicalAllowance: adjMedical,
     flexiAllowance: adjFlexi,
-    workedDays: Math.max(0, paidDays - (opts?.dayBreakdown?.holiday ?? 0) - (opts?.dayBreakdown?.weeklyOff ?? 0) - (opts?.dayBreakdown?.leave ?? 0)),
+    workedDays: opts?.dayBreakdown?.worked ?? Math.max(0, paidDays - (opts?.dayBreakdown?.holiday ?? 0) - (opts?.dayBreakdown?.weeklyOff ?? 0) - (opts?.dayBreakdown?.leave ?? 0)),
+    arrearDays: opts?.dayBreakdown?.arrearsEarned ?? 0,
+    arrearAdjusted: opts?.dayBreakdown?.arrearsAdjusted ?? 0,
+    arrearBalance: opts?.dayBreakdown?.arrearsBalance ?? 0,
     holidayDays: opts?.dayBreakdown?.holiday ?? 0,
     weeklyOffDays: opts?.dayBreakdown?.weeklyOff ?? 0,
     perDayRate: Math.round(perDayRate * 100) / 100,

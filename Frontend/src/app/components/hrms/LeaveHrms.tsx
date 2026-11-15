@@ -30,6 +30,8 @@ import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import HolidayCalendarWidget from "./HolidayCalendarWidget";
 import ReminderButton from "../reminders/ReminderButton";
 import { RegulariseDrawer } from "./RegulariseDrawer";
+import LeaveSheetHrms from "./LeaveSheetHrms";
+import ArrearsHrms from "./ArrearsHrms";
 
 function getMyEmpno(): string | null {
   try {
@@ -926,11 +928,19 @@ export default function LeaveHrms() {
         // HR Portal: pure oversight - Org Overview + every application, no
         // personal apply-for-leave tab. HR/Admin apply for their own leave
         // from My HR.
-        <Tabs defaultValue="org" className="w-full">
+        <Tabs defaultValue="sheet" className="w-full">
           <TabsList>
-            <TabsTrigger value="org">Org Overview</TabsTrigger>
+            <TabsTrigger value="sheet">Leave Sheet</TabsTrigger>
+            <TabsTrigger value="arrears">Arrears</TabsTrigger>
+            <TabsTrigger value="org">Quick View</TabsTrigger>
             <TabsTrigger value="applications">Applications</TabsTrigger>
           </TabsList>
+          <TabsContent value="sheet" className="mt-4">
+            <LeaveSheetHrms />
+          </TabsContent>
+          <TabsContent value="arrears" className="mt-4">
+            <ArrearsHrms />
+          </TabsContent>
           <TabsContent value="org" className="mt-4">
             {orgOverviewContent}
           </TabsContent>

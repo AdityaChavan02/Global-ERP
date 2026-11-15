@@ -92,7 +92,10 @@ export function buildPayslipHtml(p: Payslip | any): string {
   const clBalance = num(p.clBalance);
   const clAmount = num(p.clAmount);
   const showLeaveAccount = p.clEarned != null || p.clBalance != null || p.clTaken != null;
-  const dayCell = (label: string, value: number) =>
+  const arrearDays = num(p.arrearDays);
+  const arrearAdjusted = num(p.arrearAdjusted);
+  const arrearBalance = num(p.arrearBalance);
+  const dayCell = (label: string, value: number | string) =>
     `<td class="info-label">${label}</td><td class="info-val"><strong>${value}</strong></td>`;
 
   // Formatting employee attributes with graceful fallbacks
@@ -418,14 +421,14 @@ export function buildPayslipHtml(p: Payslip | any): string {
         <td colspan="6" class="section-header">DAYS AND LEAVE ACCOUNT</td>
       </tr>
       <tr>
-        ${dayCell("Worked days", workedDays)}
-        ${dayCell("Holidays", holidayDays)}
-        ${dayCell("Weekly off", weeklyOffDays)}
+        ${dayCell("Total worked days", `${workedDays} / ${totalDays}`)}
+        ${dayCell("Paid holidays", holidayDays)}
+        ${dayCell("Weekly offs", weeklyOffDays)}
       </tr>
       <tr>
-        ${dayCell("Leave taken (paid)", clTaken)}
-        ${dayCell("Loss of pay", lopDays)}
-        ${dayCell("Total paid days", paidDays)}
+        ${dayCell("Arrear days", `${arrearDays} (adjusted ${arrearAdjusted}, left ${arrearBalance})`)}
+        ${dayCell("Loss of pay days", lopDays)}
+        ${dayCell("Total paid days", `${paidDays} / ${totalDays}`)}
       </tr>
       ${showLeaveAccount ? `<tr>
         ${dayCell("Total leave earned", clEarned)}

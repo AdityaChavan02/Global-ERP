@@ -3062,6 +3062,11 @@ model Payslip {
   clTaken          Float?   @default(0)
   clBalance        Float?   @default(0)
   clAmount         Float?   @default(0)
+  // Weekly-off days worked (arrears) this month, how many of them were used against absences and lates
+  // this month, and what is left in the financial year so far.
+  arrearDays       Float?   @default(0)
+  arrearAdjusted   Float?   @default(0)
+  arrearBalance    Float?   @default(0)
   epf              Float
   pt               Float
   esi              Float
@@ -3615,4 +3620,38 @@ model PerformanceReview {
   @@index([employeeId, period])
   @@index([organizationId])
   @@map("hr_performance_reviews")
+}
+
+// Weekly-off days worked that are not in the attendance register (e.g. extra work recorded on the HR sheet).
+// Each credit is arrears in its work_date's month; arrears are counted per financial year (April to March).
+model ArrearCredit {
+  id             String   @id @default(uuid())
+  employeeId     String   @map("employee_id")
+  workDate       DateTime @map("work_date")
+  days           Float
+  note           String?
+  createdBy      String?  @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@index([employeeId, workDate])
+  @@index([organizationId])
+  @@map("hr_arrear_credits")
+}
+
+// The HR leave sheet, month by month: leave generated and utilised in each month of a financial year.
+// fyStart is the calendar year in which the financial year starts (2026 = April 2026 to March 2027).
+model LeaveMonthEntry {
+  id             String   @id @default(uuid())
+  employeeId     String   @map("employee_id")
+  fyStart        Int      @map("fy_start")
+  month          Int // 1-12 calendar month
+  generated      Float    @default(0)
+  utilised       Float    @default(0)
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@unique([employeeId, fyStart, month])
+  @@index([organizationId])
+  @@map("hr_leave_month_entries")
 }

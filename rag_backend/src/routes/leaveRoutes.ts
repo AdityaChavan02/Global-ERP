@@ -15,6 +15,8 @@ import {
 import { requestMyCompOffWork, decideCompOffWorkController, listMyCompOffCredits } from "../controllers/compOffController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
+import { requireArea } from "../utils/areaAccess";
+import { getLeaveSheetController } from "../controllers/arrearsController";
 
 const router = Router();
 
@@ -49,6 +51,8 @@ router.post("/employee/:empNo/leave/regularize", ...globalMiddlewares, requireHr
 // HR only: org-wide leave report (browse/report view, not the
 // action-oriented approval queue above).
 router.get("/leave/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgLeaveOverviewController);
+// HR leave sheet: generated and utilised by month, previous year, balance.
+router.get("/leave/sheet", ...globalMiddlewares, requireArea("leave"), getLeaveSheetController);
 // HR only: every leave application org-wide, for the searchable/filterable
 // Applications table (F4).
 router.get("/leave/all-applications", ...globalMiddlewares, requireHrDepartment, getAllLeaveApplications);

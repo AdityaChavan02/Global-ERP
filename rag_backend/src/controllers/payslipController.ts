@@ -1,4 +1,4 @@
-import { thursdayCreditCover } from "../services/thursdayCredit.service";
+import { arrearsLedger } from "../services/arrears.service";
 import type { PayStructureMonthly } from "../utils/payroll/payslipCalculator";
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
@@ -46,6 +46,9 @@ export const generatePayslip = async (req: Request, res: Response) => {
         holidayDays: data.holidayDays !== undefined ? Number(data.holidayDays) : 0,
         weeklyOffDays: data.weeklyOffDays !== undefined ? Number(data.weeklyOffDays) : 0,
         clEarned: data.clEarned !== undefined ? Number(data.clEarned) : 0,
+        arrearDays: data.arrearDays !== undefined ? Number(data.arrearDays) : 0,
+        arrearAdjusted: data.arrearAdjusted !== undefined ? Number(data.arrearAdjusted) : 0,
+        arrearBalance: data.arrearBalance !== undefined ? Number(data.arrearBalance) : 0,
         clTaken: data.clTaken !== undefined ? Number(data.clTaken) : 0,
         clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
         clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
@@ -85,6 +88,9 @@ export const generatePayslip = async (req: Request, res: Response) => {
         holidayDays: data.holidayDays !== undefined ? Number(data.holidayDays) : 0,
         weeklyOffDays: data.weeklyOffDays !== undefined ? Number(data.weeklyOffDays) : 0,
         clEarned: data.clEarned !== undefined ? Number(data.clEarned) : 0,
+        arrearDays: data.arrearDays !== undefined ? Number(data.arrearDays) : 0,
+        arrearAdjusted: data.arrearAdjusted !== undefined ? Number(data.arrearAdjusted) : 0,
+        arrearBalance: data.arrearBalance !== undefined ? Number(data.arrearBalance) : 0,
         clTaken: data.clTaken !== undefined ? Number(data.clTaken) : 0,
         clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
         clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
@@ -173,6 +179,9 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
             holidayDays: data.holidayDays !== undefined ? Number(data.holidayDays) : 0,
             weeklyOffDays: data.weeklyOffDays !== undefined ? Number(data.weeklyOffDays) : 0,
             clEarned: data.clEarned !== undefined ? Number(data.clEarned) : 0,
+            arrearDays: data.arrearDays !== undefined ? Number(data.arrearDays) : 0,
+            arrearAdjusted: data.arrearAdjusted !== undefined ? Number(data.arrearAdjusted) : 0,
+            arrearBalance: data.arrearBalance !== undefined ? Number(data.arrearBalance) : 0,
             clTaken: data.clTaken !== undefined ? Number(data.clTaken) : 0,
             clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
             clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
@@ -212,6 +221,9 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
             holidayDays: data.holidayDays !== undefined ? Number(data.holidayDays) : 0,
             weeklyOffDays: data.weeklyOffDays !== undefined ? Number(data.weeklyOffDays) : 0,
             clEarned: data.clEarned !== undefined ? Number(data.clEarned) : 0,
+            arrearDays: data.arrearDays !== undefined ? Number(data.arrearDays) : 0,
+            arrearAdjusted: data.arrearAdjusted !== undefined ? Number(data.arrearAdjusted) : 0,
+            arrearBalance: data.arrearBalance !== undefined ? Number(data.arrearBalance) : 0,
             clTaken: data.clTaken !== undefined ? Number(data.clTaken) : 0,
             clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
             clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
@@ -356,7 +368,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     // Day-by-day picture of the month (present / absent / half / weekly off / holiday / leave),
     // the same one the attendance export uses, so payslip days always agree with it.
     const register = await buildMonthlyRegister({ year, month, empnos, today: now });
-    const thursdayCover = await thursdayCreditCover(empnos, year, month, now);
+    const arrears = await arrearsLedger(empnos, year, month, now);
     const registerByEmp = new Map(register.rows.map((r) => [r.empNo, r]));
     const clBalances = await prisma.leaveBalance.findMany({
       where: { employeeId: { in: empnos }, leaveType: "CL" },
@@ -364,7 +376,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     });
     const clByEmp = new Map(clBalances.map((b) => [b.employeeId, b]));
     const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const dayBreakdownByEmpNo: Record<string, { worked: number; holiday: number; weeklyOff: number; leave: number; absent: number; notEmployed: number; thursdayCreditUsed: number; thursdayCreditBalance: number }> = {};
+    const dayBreakdownByEmpNo: Record<string, { worked: number; holiday: number; weeklyOff: number; leave: number; absent: number; notEmployed: number; arrearsEarned: number; arrearsAdjusted: number; arrearsBalance: number }> = {};
     const leaveByEmpNo: Record<string, { earned: number; takenThisMonth: number; takenTotal: number; balance: number }> = {};
     const otEligibleByEmpNo: Record<string, boolean> = {};
 
@@ -410,13 +422,17 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       // payslip agrees with the sheet: absent days (A, and the absent half of HA, already
       // includes penalties) and days before joining / after leaving are loss-of-pay days.
       const reg = registerByEmp.get(emp.EMPNO);
-      const registerAbsent = reg?.totals.ab ?? 0;
+      // Days lost: absent days, half days cut for lateness, and weekly offs / holidays lost to the
+      // sandwich rule (absent the day before and after).
+      const registerAbsent = (reg?.totals.ab ?? 0) + (reg?.totals.offLoss ?? 0);
       const joinKey = emp.dateOfJoining ? dayKey(new Date(emp.dateOfJoining)) : null;
       const exitKey = emp.exitDate ? dayKey(new Date(emp.exitDate)) : null;
       const notEmployed = register.days.filter((d) => (joinKey && d.key < joinKey) || (exitKey && d.key > exitKey)).length;
-      // Absences are first covered by Thursday-worked credits; only what is left is loss of pay.
-      const cover = thursdayCover.get(emp.EMPNO);
-      const uncoveredAbsence = Math.max(0, registerAbsent - (cover?.covered ?? 0));
+      // Lost days are first adjusted against arrears (weekly offs worked, this financial year);
+      // only what is left is loss of pay.
+      const arr = arrears.get(emp.EMPNO)?.current;
+      const adjusted = arr?.adjusted ?? 0;
+      const uncoveredAbsence = Math.max(0, registerAbsent - adjusted);
       const totalLOP = Math.min(totalDays, uncoveredAbsence + notEmployed);
       if (totalLOP > 0) {
         lopByEmpNo[emp.EMPNO] = Math.round(totalLOP * 100) / 100;
@@ -430,16 +446,17 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       const weeklyOff = reg?.totals.wo ?? 0;
       const holiday = reg?.totals.ph ?? 0;
       const leaveTaken = reg?.totals.lv ?? 0;
-      const paidDays = totalDays - totalLOP;
       dayBreakdownByEmpNo[emp.EMPNO] = {
-        worked: Math.max(0, Math.round((paidDays - weeklyOff - holiday - leaveTaken) * 100) / 100),
+        // Days actually worked (weekly offs worked included: they are shown again as arrears).
+        worked: reg?.totals.pr ?? 0,
         holiday,
         weeklyOff,
         leave: leaveTaken,
         absent: Math.round(totalLOP * 100) / 100,
-        thursdayCreditUsed: cover?.covered ?? 0,
-        thursdayCreditBalance: cover?.lapsed ?? 0,
         notEmployed,
+        arrearsEarned: arr?.earned ?? 0,
+        arrearsAdjusted: adjusted,
+        arrearsBalance: arr?.closing ?? 0,
       };
       const bal = clByEmp.get(emp.EMPNO);
       const earned = (bal?.accrued ?? 0) + (bal?.carriedForward ?? 0);

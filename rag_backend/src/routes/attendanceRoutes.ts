@@ -33,6 +33,8 @@ import {
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
 import { requireManagerOrAbove } from "../middleware/accessScope";
+import { requireArea } from "../utils/areaAccess";
+import { getArrearsController, addArrearCreditController, deleteArrearCreditController } from "../controllers/arrearsController";
 
 const router = Router();
 
@@ -59,6 +61,10 @@ router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, requireE
 
 // Monthly register in the HR sheet layout (P/A/HA/WO/PH/LV + totals). HR and Senior see
 // everyone; a manager sees only their own department; juniors have no team view.
+// Arrears: weekly-off days worked, used against lost days, and what is left this financial year.
+router.get("/attendance/arrears", ...globalMiddlewares, requireArea("attendance"), getArrearsController);
+router.post("/attendance/arrears/credits", ...globalMiddlewares, requireArea("attendance"), addArrearCreditController);
+router.delete("/attendance/arrears/credits/:id", ...globalMiddlewares, requireArea("attendance"), deleteArrearCreditController);
 router.get("/attendance/register", ...globalMiddlewares, requireManagerOrAbove, getMonthlyRegisterController);
 router.get("/attendance/register/export", ...globalMiddlewares, requireManagerOrAbove, exportMonthlyRegisterController);
 router.get("/attendance/workbook/export", ...globalMiddlewares, requireHrDepartment, exportAttendanceWorkbookController);

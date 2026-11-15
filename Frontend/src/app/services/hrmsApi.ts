@@ -138,6 +138,53 @@ export interface OrgLeaveOverviewRow {
   pendingApplications: number;
 }
 
+export interface LeaveSheetRow {
+  empNo: string;
+  name: string;
+  department: string | null;
+  joiningDate: string | null;
+  workingYears: number | null;
+  generated: number[];
+  generatedTotal: number;
+  utilised: number[];
+  utilisedTotal: number;
+  previousYearLabel: string;
+  previousYear: number;
+  thisYearLabel: string;
+  thisYear: number;
+  previousPlusThis: number;
+  balance: number;
+}
+
+export interface LeaveSheet {
+  fyStart: number;
+  fyLabel: string;
+  months: { year: number; month: number; label: string }[];
+  rows: LeaveSheetRow[];
+  totals: { generated: number[]; generatedTotal: number; utilised: number[]; utilisedTotal: number; balance: number };
+}
+
+export interface ArrearsMonth {
+  year: number; month: number; opening: number; earned: number; manualCredit: number;
+  absences: number; adjusted: number; closing: number;
+}
+
+export interface ArrearsRow extends ArrearsMonth {
+  empNo: string;
+  name: string;
+  department: string | null;
+  months: ArrearsMonth[];
+}
+
+export interface ArrearsResponse {
+  success: boolean;
+  month: number;
+  year: number;
+  financialYear: string;
+  rows: ArrearsRow[];
+  credits: { id: string; employeeId: string; workDate: string; days: number; note: string | null }[];
+}
+
 export interface OrgLeaveApplicationRow {
   id: string;
   empNo: string;
@@ -948,6 +995,13 @@ export const hrmsApi = {
   getOrgLeaveOverview: () => request<ApiResponse<OrgLeaveOverviewRow[]>>(`/leave/org-overview`),
 
   getAllLeaveApplications: () => request<ApiResponse<OrgLeaveApplicationRow[]>>(`/leave/all-applications`),
+
+  // HR leave sheet (generated / utilised by month, previous year, balance) and arrears (weekly offs worked).
+  getLeaveSheet: (fy?: number) => request<ApiResponse<LeaveSheet>>(`/leave/sheet${fy ? `?fy=${fy}` : ""}`),
+  getArrears: (month: number, year: number) => request<ArrearsResponse>(`/attendance/arrears?month=${month}&year=${year}`),
+  addArrearCredit: (body: { employeeId: string; workDate: string; days: number; note?: string }) =>
+    request<ApiResponse>(`/attendance/arrears/credits`, { method: "POST", body: JSON.stringify(body) }),
+  deleteArrearCredit: (id: string) => request<ApiResponse>(`/attendance/arrears/credits/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // -- Reimbursements (F2) --------------------------------------------
   getReimbursementApprovers: () => request<ApiResponse<SeniorManagementApprover[]>>(`/reimbursements/approvers`),

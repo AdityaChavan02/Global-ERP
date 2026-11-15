@@ -17,7 +17,10 @@ export type PayPeriod = {
     otHoursByEmpNo: Record<string, number>;
     otEligibleByEmpNo: Record<string, boolean>;
     advanceByEmpNo: Record<string, number>;
-    dayBreakdownByEmpNo: Record<string, { holiday: number; weeklyOff: number; leave: number }>;
+    dayBreakdownByEmpNo: Record<string, {
+        holiday: number; weeklyOff: number; leave: number; worked?: number;
+        arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number;
+    }>;
     leaveByEmpNo: Record<string, { earned: number; takenThisMonth: number; balance: number }>;
     structureByEmpNo: Record<string, PayStructureMonthly>;
 };
@@ -74,6 +77,10 @@ export async function refreshStoredPayslip(
             advanceDeduction: period.advanceByEmpNo[empNo] ?? 0,
             overtimeEligible: !!period.otEligibleByEmpNo[empNo],
             pfPolicy: pfPolicyFromConfig(pfRows),
+            esiRates: {
+                employee: Number(pfRows.find((r) => r.key === "ctc.esi_employee_percent_of_gross")?.value ?? 0.0075),
+                employer: Number(pfRows.find((r) => r.key === "ctc.esi_employer_percent_of_gross")?.value ?? 0.0325),
+            },
             dayBreakdown: period.dayBreakdownByEmpNo[empNo],
             leave: period.leaveByEmpNo[empNo],
             structure: period.structureByEmpNo?.[empNo],
@@ -104,6 +111,9 @@ export async function refreshStoredPayslip(
             clTaken: result.clTaken,
             clBalance: result.clBalance,
             clAmount: result.clAmount,
+            arrearDays: result.arrearDays,
+            arrearAdjusted: result.arrearAdjusted,
+            arrearBalance: result.arrearBalance,
             advance: result.advance,
             otHours: result.otHours,
             hourlyRate: result.hourlyRate,

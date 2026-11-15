@@ -311,6 +311,9 @@ export interface PayslipData {
   holidayDays?: number;
   weeklyOffDays?: number;
   clEarned?: number;
+  arrearDays?: number;
+  arrearAdjusted?: number;
+  arrearBalance?: number;
   clTaken?: number;
   clBalance?: number;
   clAmount?: number;
@@ -348,7 +351,7 @@ export function getCurrentPayPeriod(params?: { month?: number; year?: number }):
   otEligibleByEmpNo?: Record<string, boolean>;
   advanceByEmpNo?: Record<string, number>;
   suggestedWorkedDays?: Record<string, number>;
-  dayBreakdownByEmpNo?: Record<string, { worked: number; holiday: number; weeklyOff: number; leave: number; absent: number; notEmployed: number }>;
+  dayBreakdownByEmpNo?: Record<string, { worked: number; holiday: number; weeklyOff: number; leave: number; absent: number; notEmployed: number; arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number }>;
   leaveByEmpNo?: Record<string, { earned: number; takenThisMonth: number; takenTotal: number; balance: number }>;
 }> {
   const qs = new URLSearchParams();
