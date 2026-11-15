@@ -53,6 +53,8 @@ export interface PayslipResult {
   arrearDays: number;
   arrearAdjusted: number;
   arrearBalance: number;
+  /** Lost days made good from the earned-leave balance this month (after arrears). */
+  leaveAdjusted: number;
 
   // Overtime and Advance Pay
   otHours: number;
@@ -127,7 +129,7 @@ export interface PayslipExtraOptions {
     holiday: number; weeklyOff: number; leave: number;
     /** Days actually worked (weekly offs worked included). */
     worked?: number;
-    arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number;
+    arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number; leaveAdjusted?: number;
   };
   /** ESI percentages of the gross actually earned (Policy Configuration). */
   esiRates?: { employee: number; employer: number };
@@ -232,7 +234,7 @@ export function calculatePayslip(
   const esiRates = opts?.esiRates ?? { employee: 0.0075, employer: 0.0325 };
   const money2 = (n: number) => Math.round(n * 100) / 100;
   const adjEsi = fullEsi > 0 ? money2(finalGross * esiRates.employee) : 0;
-  const adjEmployerEsi = fullEmployerEsi > 0 ? money2(finalGross * esiRates.employer) : 0;
+  const adjEmployerEsi = fullEsi > 0 ? money2(finalGross * esiRates.employer) : 0;
   const adjTotalDeductions = money2(adjEpf + adjPt + adjEsi + adjTds + advance);
 
   // Employer contributions
@@ -260,6 +262,7 @@ export function calculatePayslip(
     arrearDays: opts?.dayBreakdown?.arrearsEarned ?? 0,
     arrearAdjusted: opts?.dayBreakdown?.arrearsAdjusted ?? 0,
     arrearBalance: opts?.dayBreakdown?.arrearsBalance ?? 0,
+    leaveAdjusted: opts?.dayBreakdown?.leaveAdjusted ?? 0,
     holidayDays: opts?.dayBreakdown?.holiday ?? 0,
     weeklyOffDays: opts?.dayBreakdown?.weeklyOff ?? 0,
     perDayRate: Math.round(perDayRate * 100) / 100,

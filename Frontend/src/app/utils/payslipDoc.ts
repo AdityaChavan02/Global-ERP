@@ -432,8 +432,12 @@ export function buildPayslipHtml(p: Payslip | any): string {
       </tr>
       ${showLeaveAccount ? `<tr>
         ${dayCell("Total leave earned", clEarned)}
-        ${dayCell("Leave taken", clTaken)}
-        <td colspan="2"></td>
+        ${dayCell("Leave taken (incl. adjusted)", clTaken)}
+        ${dayCell("Adjusted against lost days", num(p.leaveAdjusted))}
+      </tr>
+      <tr>
+        ${dayCell("Balance leave", clBalance)}
+        <td colspan="4"></td>
       </tr>` : ""}
     </table>
 

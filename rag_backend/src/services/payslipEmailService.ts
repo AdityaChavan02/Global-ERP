@@ -416,8 +416,12 @@ export const sendPayslipEmail = async (
       </tr>
       ${showLeaveAccount ? `<tr>
         ${dayCell("Casual leave earned", n(payslipData.clEarned))}
-        ${dayCell("Taken this month", clTaken)}
+        ${dayCell("Taken this month (incl. adjusted)", clTaken)}
+        ${dayCell("Adjusted against lost days", n(payslipData.leaveAdjusted))}
+      </tr>
+      <tr>
         ${dayCell("Balance leave", n(payslipData.clBalance))}
+        <td colspan="4"></td>
       </tr>
       <tr>
         <td class="info-label" colspan="2">Amount for leave taken</td>

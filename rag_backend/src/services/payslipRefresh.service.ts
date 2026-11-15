@@ -4,6 +4,7 @@ import { getCurrentPayPeriod } from "../controllers/payslipController";
 import { calculatePayslip, PayStructureMonthly } from "../utils/payroll/payslipCalculator";
 import { pfPolicyFromConfig } from "../utils/payroll/pfRule";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+import { syncLeaveBalancesFromLedger } from "./payrollLedger.service";
 
 /**
  * Keeps saved payslips in step with attendance. Each saved payslip is recalculated with the
@@ -19,7 +20,7 @@ export type PayPeriod = {
     advanceByEmpNo: Record<string, number>;
     dayBreakdownByEmpNo: Record<string, {
         holiday: number; weeklyOff: number; leave: number; worked?: number;
-        arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number;
+        arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number; leaveAdjusted?: number;
     }>;
     leaveByEmpNo: Record<string, { earned: number; takenThisMonth: number; balance: number }>;
     structureByEmpNo: Record<string, PayStructureMonthly>;
@@ -113,6 +114,7 @@ export async function refreshStoredPayslip(
             arrearDays: result.arrearDays,
             arrearAdjusted: result.arrearAdjusted,
             arrearBalance: result.arrearBalance,
+            leaveAdjusted: result.leaveAdjusted,
             advance: result.advance,
             otHours: result.otHours,
             hourlyRate: result.hourlyRate,
@@ -164,6 +166,7 @@ export async function refreshRecentStoredPayslips(now: Date = new Date()): Promi
     const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     await refreshStoredPayslipsForMonth(current.m, current.y);
     await refreshStoredPayslipsForMonth(prev.getMonth() + 1, prev.getFullYear());
+    await syncLeaveBalancesFromLedger(now).catch((e) => console.error("[leave-balance-sync] failed:", e));
 }
 
 /**

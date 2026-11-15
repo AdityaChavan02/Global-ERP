@@ -141,3 +141,64 @@ describe("half-day leave session", () => {
         expect(core.SECOND_HALF_LATE_MINUTES).toBe(810);
     });
 });
+
+import { runLeaveLedger } from "../../src/services/payrollLedger.service";
+
+describe("loss of pay order: arrears, then earned leave, then pay", () => {
+    it("adjusts lost days from the leave balance and reduces the balance by the days adjusted", () => {
+        const [m] = runLeaveLedger(3, [{ year: 2026, month: 11, generated: 1, entryUtilised: null, leaveDays: 0, lostAfterArrears: 2.5 }]);
+        expect(m.adjusted).toBe(2.5);
+        expect(m.closing).toBe(1.5); // 3 + 1 - 2.5
+        expect(m.lop).toBe(0);
+        expect(m.used).toBe(2.5);
+    });
+
+    it("only what the balance cannot cover is loss of pay, and the balance never goes below zero", () => {
+        const [m] = runLeaveLedger(1, [{ year: 2026, month: 11, generated: 0.5, entryUtilised: null, leaveDays: 0, lostAfterArrears: 4 }]);
+        expect(m.adjusted).toBe(1.5);
+        expect(m.closing).toBe(0);
+        expect(m.lop).toBe(2.5);
+    });
+
+    it("approved leave is taken from the balance before any automatic adjustment", () => {
+        const [m] = runLeaveLedger(2, [{ year: 2026, month: 11, generated: 0, entryUtilised: null, leaveDays: 1, lostAfterArrears: 3 }]);
+        expect(m.taken).toBe(1);
+        expect(m.adjusted).toBe(1); // 2 - 1 approved leave = 1 left to adjust
+        expect(m.lop).toBe(2);
+        expect(m.used).toBe(2);
+    });
+
+    it("a month keyed on the HR sheet counts the sheet's leave as used, then adjusts what is still lost from the balance", () => {
+        const out = runLeaveLedger(5, [
+            { year: 2026, month: 7, generated: 1, entryUtilised: 4, leaveDays: 0, lostAfterArrears: 6, autoAdjust: true },
+            { year: 2026, month: 8, generated: 1, entryUtilised: 3, leaveDays: 0, lostAfterArrears: 1, autoAdjust: true },
+        ]);
+        // July: 5 + 1 - 4 = 2 left; 2 of the 6 lost days still uncovered, balance 2 covers them
+        expect(out[0].used).toBe(6);
+        expect(out[0].adjusted).toBe(6);
+        expect(out[0].lop).toBe(0);
+        expect(out[0].closing).toBe(0);
+        // August: 0 + 1 - 3 = -2 (sheet figure kept), 1 lost day has no balance left
+        expect(out[1].adjusted).toBe(1);
+        expect(out[1].lop).toBe(0);
+        expect(out[1].closing).toBe(-2);
+    });
+
+    it("a sheet month before the switch-over stays at HR's figures (no extra adjustment)", () => {
+        const [m] = runLeaveLedger(5, [{ year: 2026, month: 7, generated: 1, entryUtilised: 4, leaveDays: 0, lostAfterArrears: 6, autoAdjust: false }]);
+        expect(m.adjusted).toBe(4);
+        expect(m.used).toBe(4);
+        expect(m.lop).toBe(2);
+        expect(m.closing).toBe(2);
+    });
+
+    it("carries the balance from month to month", () => {
+        const out = runLeaveLedger(0, [
+            { year: 2026, month: 11, generated: 1, entryUtilised: null, leaveDays: 0, lostAfterArrears: 0 },
+            { year: 2026, month: 12, generated: 1, entryUtilised: null, leaveDays: 0, lostAfterArrears: 1.5 },
+        ]);
+        expect(out[1].opening).toBe(1);
+        expect(out[1].adjusted).toBe(1.5);
+        expect(out[1].closing).toBe(0.5);
+    });
+});

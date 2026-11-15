@@ -3072,6 +3072,7 @@ model Payslip {
   arrearDays       Float?   @default(0)
   arrearAdjusted   Float?   @default(0)
   arrearBalance    Float?   @default(0)
+  leaveAdjusted    Float?   @default(0)
   epf              Float
   pt               Float
   esi              Float

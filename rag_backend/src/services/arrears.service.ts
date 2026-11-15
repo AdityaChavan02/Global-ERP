@@ -27,6 +27,8 @@ export interface ArrearsMonth {
     adjusted: number;
     /** Left at the end of the month, still available for the rest of the financial year. */
     closing: number;
+    /** Approved leave days in the month (from the register). */
+    leaveDays: number;
 }
 
 export interface ArrearsPosition {
@@ -53,7 +55,7 @@ export function fyLabel(fyStart: number): string {
 
 /** Pure arithmetic for one person's financial year, so it can be tested without a database. */
 export function runArrearsYear(
-    months: { year: number; month: number; earned: number; manualCredit?: number; absences: number }[],
+    months: { year: number; month: number; earned: number; manualCredit?: number; absences: number; leaveDays?: number }[],
 ): ArrearsMonth[] {
     const out: ArrearsMonth[] = [];
     let balance = 0;
@@ -65,7 +67,7 @@ export function runArrearsYear(
         const closing = r2(available - adjusted);
         out.push({
             year: m.year, month: m.month, opening: r2(balance), earned, manualCredit: manual,
-            absences: r2(m.absences), adjusted, closing,
+            absences: r2(m.absences), adjusted, closing, leaveDays: m.leaveDays ?? 0,
         });
         balance = closing;
     }
@@ -104,7 +106,7 @@ export async function arrearsLedger(
         select: { employeeId: true, workDate: true, days: true },
     });
 
-    const perEmp = new Map<string, { year: number; month: number; earned: number; manualCredit: number; absences: number }[]>();
+    const perEmp = new Map<string, { year: number; month: number; earned: number; manualCredit: number; absences: number; leaveDays: number }[]>();
     for (const p of periods) {
         const reg = await buildMonthlyRegister({ year: p.y, month: p.m, empnos, today });
         for (const row of reg.rows) {
@@ -117,6 +119,7 @@ export async function arrearsLedger(
                 earned: row.totals.arrearsEarned,
                 manualCredit: manual,
                 absences: row.totals.ab + row.totals.offLoss,
+                leaveDays: row.totals.lv,
             });
             perEmp.set(row.empNo, list);
         }

@@ -83,7 +83,7 @@ export default function PayslipGenerationHrms() {
   const [otHoursMap, setOtHoursMap] = useState<Record<string, number>>({});
   const [advanceMap, setAdvanceMap] = useState<Record<string, number>>({});
   const [otEligibleMap, setOtEligibleMap] = useState<Record<string, boolean>>({});
-  const [dayBreakdownMap, setDayBreakdownMap] = useState<Record<string, { holiday: number; weeklyOff: number; leave: number; worked?: number; arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number }>>({});
+  const [dayBreakdownMap, setDayBreakdownMap] = useState<Record<string, { holiday: number; weeklyOff: number; leave: number; worked?: number; arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number; leaveAdjusted?: number }>>({});
   const [structureMap, setStructureMap] = useState<Record<string, PayStructureMonthly>>({});
   const [leaveMap, setLeaveMap] = useState<Record<string, { earned: number; takenThisMonth: number; balance: number }>>({});
   const [pfPolicy, setPfPolicy] = useState<PfPolicy>(DEFAULT_PF_POLICY);

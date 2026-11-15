@@ -1,5 +1,6 @@
 import prisma from "../prisma/client";
 import { financialYearStart, fyLabel } from "./arrears.service";
+import { payrollLedger } from "./payrollLedger.service";
 
 /**
  * The HR leave sheet: for every person, leave generated and utilised month by month across the
@@ -96,6 +97,10 @@ export async function getLeaveSheet(fyStartIn?: number, today: Date = new Date()
         }
     }
 
+    // Months with no sheet entry: leave used = approved leave + days adjusted against lost days (the leave ledger).
+    const lastIdx = months.reduce((acc, m, i) => ((m.year < today.getFullYear() || (m.year === today.getFullYear() && m.month <= today.getMonth() + 1)) ? i : acc), -1);
+    const ledger = lastIdx >= 0 ? await payrollLedger(empnos, months[lastIdx].year, months[lastIdx].month, today).catch(() => null) : null;
+
     const rows: LeaveSheetRow[] = employees.map((e) => {
         const generated = months.map((m) => {
             const ent = entryMap.get(entryKey(e.EMPNO, m.month));
@@ -103,7 +108,8 @@ export async function getLeaveSheet(fyStartIn?: number, today: Date = new Date()
         });
         const utilised = months.map((m) => {
             const ent = entryMap.get(entryKey(e.EMPNO, m.month));
-            return r2(ent ? ent.utilised : (usedFromApps.get(entryKey(e.EMPNO, m.month)) ?? 0));
+            const lm = ledger?.get(e.EMPNO)?.leaveMonths.find((o) => o.year === m.year && o.month === m.month);
+            return r2(lm ? lm.used : (ent ? ent.utilised : (usedFromApps.get(entryKey(e.EMPNO, m.month)) ?? 0)));
         });
         const generatedTotal = r2(generated.reduce((a, b) => a + b, 0));
         const utilisedTotal = r2(utilised.reduce((a, b) => a + b, 0));
