@@ -49,6 +49,7 @@ const CATEGORY_ICON: Record<string, LucideIcon> = {
 
 function categoryOf(key: string): string {
   if (key.startsWith("attendance.class.")) return "shift";
+  if (key === "payroll.pf.enabled") return "statutory";
   return key.split(".")[0];
 }
 
