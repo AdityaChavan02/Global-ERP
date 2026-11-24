@@ -88,11 +88,11 @@ services:
       NODE_ENV: development
       # Email (Resend). Put the key in a file named .env next to this docker-compose.yml:  RESEND_API_KEY=re_xxxxxxxx
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      MAIL_FROM_PAYSLIP: finance@enggclusterpune.com
-      MAIL_FROM_RECRUITMENT: training@enggclusterpune.com
-      MAIL_FROM: training@enggclusterpune.com
+      MAIL_FROM_PAYSLIP: finance@notify.enggclusterpune.com
+      MAIL_FROM_RECRUITMENT: training@notify.enggclusterpune.com
+      MAIL_FROM: training@notify.enggclusterpune.com
       MAIL_FROM_NAME: Engg Cluster Pune
-      MAIL_ALLOWED_DOMAIN: enggclusterpune.com
+      MAIL_ALLOWED_DOMAIN: notify.enggclusterpune.com
     ports:
       - "127.0.0.1:5005:5000"
     volumes:

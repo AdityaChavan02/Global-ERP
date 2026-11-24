@@ -108,7 +108,7 @@ export const sendEmailDetailed = async (options: EmailOptions): Promise<MailResu
         const fromAddress = options.from && cleanAddress(options.from).toLowerCase().endsWith(`@${ALLOWED_DOMAIN()}`)
             ? cleanAddress(options.from).toLowerCase()
             : getSenderFor(options.purpose ?? "general", options.department);
-        const replyTo = cleanAddress(options.replyTo || fromAddress);
+        const replyTo = cleanAddress(options.replyTo || fromAddress.replace("@notify.", "@")); // replies go to the real company mailbox
 
         const list = (s?: string) => (s ? s.split(",").map(cleanAddress).filter(Boolean) : []);
         const to = list(options.to);
