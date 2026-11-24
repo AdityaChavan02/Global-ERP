@@ -117,7 +117,7 @@ Full evidence, with file and line for each finding and no secret values: `~/Down
 7. No access, export, correction or erasure flow. "Delete employee" only sets the status to exited and leaves every personal column; nothing anonymises or purges; the cascade-delete keys would destroy statutory records.
 8. No TLS, the secure cookie flag is off, **CORS reflects any origin with credentials (confirmed live)**, no security headers, the front end is the Vite development server, the backend runs as root, and `npm audit` reports 30 backend vulnerabilities (26 high) and 12 frontend (1 critical, 9 high).
 9. Account-takeover controls are missing: no login or reset throttling, a six-digit reset code with no attempt limit, no multi-factor sign-in, sessions that survive exit and password change, temporary passwords e-mailed in clear, and a timing difference between known and unknown e-mails.
-10. No processor contracts, sub-processor list or transfer mechanism; payslip PDFs go through Microsoft Graph and every page view sends visitor IPs to Google Fonts.
+10. No processor contracts, sub-processor list or transfer mechanism; payslip PDFs go through Resend and every page view sends visitor IPs to Google Fonts.
 11. The product image installs PyMuPDF (AGPL-3.0) used by five legacy PDF scripts while permissive alternatives are already in the image; `yfinance` (a personal-use scraper) is the commercial currency source and `frozendict` is LGPL; there is no LICENSE file and no third-party notices.
 12. Date of birth is free text with no age gate or adolescent handling, although interns and contract labour are first-class; nominee children's data is stored unencrypted and kept forever.
 13. Biometric attendance has no retention schedule; raw device lines and verification modes are kept forever; the device push is unauthenticated by default.
@@ -128,7 +128,7 @@ Full evidence, with file and line for each finding and no secret values: `~/Down
 
 | Processor | Personal data | Location | Can it be switched off? | Contract or notice in the repository |
 |---|---|---|---|---|
-| Microsoft Graph | All e-mail: payslip PDFs, temporary passwords, reset codes, offer and onboarding links | Tenant region unknown | Only by unsetting the three `MICROSOFT_*` variables (then e-mail fails) | None |
+| Resend (email) | All e-mail: payslip PDFs, temporary passwords, reset codes, offer and onboarding links | Tenant region unknown | Only by unsetting the three `MICROSOFT_*` variables (then e-mail fails) | None |
 | Groq, Cerebras, OpenRouter | Chat prompts and history, unmasked rows, embeddings, invoice and PDF images | USA; OpenRouter forwards to unknown hosts | Yes: `ALLOW_EXTERNAL_AI` (off today) | None |
 | Cohere, Voyage (dormant Python service) | Document text | Unknown | Dormant | None |
 | Google Fonts | Visitor IP and browser on every page | USA | Yes: self-host (one font is Google-hosted) | None |

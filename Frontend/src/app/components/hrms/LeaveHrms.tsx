@@ -412,7 +412,7 @@ export default function LeaveHrms() {
   }
 
   // Managers approve first (their department); HR is a manager too and approves second.
-  const showApprovals = user?.role === "TEAM_LEADER" || user?.role === "SENIOR_MANAGER" || user?.role === "HR" || user?.department_id === "dept-hr";
+  const showApprovals = user?.role === "TEAM_LEADER" || user?.role === "SENIOR_MANAGER" || user?.role === "MANAGEMENT" || user?.role === "DIRECTOR" || user?.role === "HR" || user?.department_id === "dept-hr";
 
   const balancesInner = (
         <div className="p-5">

@@ -1,3 +1,4 @@
+import PayslipMailPanel from "./PayslipMailPanel";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { formatHM, parseHM } from "../../utils/hoursFormat";
 import {
@@ -89,6 +90,7 @@ export default function PayslipGenerationHrms() {
   const [pfPolicy, setPfPolicy] = useState<PfPolicy>(DEFAULT_PF_POLICY);
   const [payPolicy, setPayPolicy] = useState<any>(undefined);
   const [hourlyRateMap, setHourlyRateMap] = useState<Record<string, number>>({});
+  const [scopeDepartments, setScopeDepartments] = useState<string[]>([]);
   const [esiRates, setEsiRates] = useState<{ employee: number; employer: number } | undefined>(undefined);
   const [periodLoading, setPeriodLoading] = useState(true);
   const [payslipGenerating, setPayslipGenerating] = useState<string | null>(null);
@@ -158,6 +160,7 @@ export default function PayslipGenerationHrms() {
         setStructureMap((res as any).structureByEmpNo ?? {});
         setPayPolicy((res as any).payPolicy);
         setHourlyRateMap((res as any).hourlyRateByEmpNo ?? {});
+        setScopeDepartments(((res as any).scopeDepartments ?? []) as string[]);
         setEsiRates((res as any).esiRates);
 
         // Pre-fill worked days from totalDays - lop, or suggestedWorkedDays if employee exited
@@ -303,6 +306,8 @@ export default function PayslipGenerationHrms() {
     return masterData.filter((r) => {
       const ctc = Number(r.ctcPA || 0);
       if (ctc <= 0) return false;
+      // Payroll runs only for the departments in scope (Policy Configuration); blank means everyone.
+      if (scopeDepartments.length > 0 && !scopeDepartments.some((s) => s.toLowerCase() === String(r.form.department ?? "").trim().toLowerCase())) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchName = (r.form.name || "").toLowerCase().includes(q);
@@ -851,6 +856,8 @@ export default function PayslipGenerationHrms() {
             </table>
           </div>
         </div>
+
+        <PayslipMailPanel month={payslipMonth} year={payslipYear} />
 
         {/* Overtime: only for staff flagged for it in Employee Master, shown apart from the payroll table */}
         {payslipEligibleEmployees.some((r) => otEligibleMap[r.id]) && (

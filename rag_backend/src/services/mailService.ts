@@ -3,57 +3,23 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-// ─── MICROSOFT GRAPH API TOKEN CACHE ────────────────────────────────────────
-
-interface TokenCache {
-    token: string;
-    expiresAt: number; // Unix ms timestamp
-}
-
-let tokenCache: TokenCache | null = null;
-
 /**
- * Returns a valid OAuth2 access token using the client credentials flow.
- * Token is cached in memory and refreshed 60 seconds before it expires.
+ * Outgoing email goes through Resend (https://resend.com). The only secret is RESEND_API_KEY.
+ * Senders (all on the company domain, which must be verified in Resend):
+ *   payslips             -> MAIL_FROM_PAYSLIP      (default finance@enggclusterpune.com)
+ *   recruitment, onboarding and everything else -> MAIL_FROM_RECRUITMENT / MAIL_FROM (default training@enggclusterpune.com)
+ * A sender outside MAIL_ALLOWED_DOMAIN is never used.
  */
-const getGraphAccessToken = async (): Promise<string> => {
-    // Return cached token if still valid
-    if (tokenCache && Date.now() < tokenCache.expiresAt - 60_000) {
-        return tokenCache.token;
-    }
 
-    const tenantId = process.env.MICROSOFT_TENANT_ID;
-    const clientId = process.env.MICROSOFT_CLIENT_ID;
-    const clientSecret = process.env.MICROSOFT_CLIENT_SECRET;
+export type MailPurpose = "payslip" | "recruitment" | "general";
 
-    if (!tenantId || !clientId || !clientSecret) {
-        throw new Error(
-            "[MailService] Microsoft Graph API credentials are not configured. " +
-            "Set MICROSOFT_TENANT_ID, MICROSOFT_CLIENT_ID, and MICROSOFT_CLIENT_SECRET in .env"
-        );
-    }
+const DEFAULT_PAYSLIP_SENDER = "finance@enggclusterpune.com";
+const DEFAULT_GENERAL_SENDER = "training@enggclusterpune.com";
+const ALLOWED_DOMAIN = () => (process.env.MAIL_ALLOWED_DOMAIN || "enggclusterpune.com").toLowerCase();
 
-    const tokenUrl = `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`;
-
-    const params = new URLSearchParams({
-        grant_type: "client_credentials",
-        client_id: clientId,
-        client_secret: clientSecret,
-        scope: "https://graph.microsoft.com/.default",
-    });
-
-    const response = await axios.post(tokenUrl, params.toString(), {
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    });
-
-    tokenCache = {
-        token: response.data.access_token,
-        expiresAt: Date.now() + response.data.expires_in * 1000,
-    };
-
-    console.log("[MailService] Microsoft Graph API token acquired successfully.");
-    return tokenCache.token;
-};
+const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+const cleanAddress = (s: string) => String(s ?? "").replace(/[\r\n]/g, "").trim();
+export const isValidEmail = (s: string | null | undefined): boolean => !!s && EMAIL_RE.test(cleanAddress(s)) && cleanAddress(s).length <= 254;
 
 // ─── EMAIL OPTIONS INTERFACE ─────────────────────────────────────────────────
 
@@ -64,7 +30,9 @@ interface EmailOptions {
     text?: string;
     cc?: string;
     bcc?: string;
+    /** Kept for older callers: a department name. Finance and Accounts send as the payslip sender, everything else as the general sender. */
     department?: string;
+    purpose?: MailPurpose;
     from?: string;
     replyTo?: string;
     attachments?: Array<{
@@ -74,165 +42,117 @@ interface EmailOptions {
     }>;
 }
 
-// ─── DEPARTMENT → MAILBOX RESOLVER ───────────────────────────────────────────
+export interface MailResult {
+    ok: boolean;
+    id?: string;
+    error?: string;
+    from?: string;
+    to?: string;
+}
 
-/**
- * Resolves the sender email address for a given department.
- * Reads MAIL_FROM_<DEPT> env vars, with MAIL_FROM as the global fallback.
- */
-export const getSenderEmailForDepartment = (department?: string): string => {
-    const fallback = process.env.MAIL_FROM || "no-reply@example.com";
+// ─── SENDER RESOLVER ─────────────────────────────────────────────────────────
 
-    if (!department) return fallback;
-
-    const deptKey = department.trim().toUpperCase();
-
-    switch (deptKey) {
-        // ── Active Departments ──────────────────────────────────────────
-        case "ADMIN":
-        case "ADMINISTRATION":
-            return process.env.MAIL_FROM_ADMIN || fallback;
-        case "HR":
-        case "HUMAN RESOURCES":
-            return process.env.MAIL_FROM_HR || fallback;
-        case "PROCUREMENT":
-        case "PURCHASING":
-            return process.env.MAIL_FROM_PROCUREMENT || fallback;
-        case "EXPORT":
-        case "EXIM":
-        case "LOGISTICS":
-            return process.env.MAIL_FROM_EXPORT || fallback;
-        case "STRUCTURAL":
-            return process.env.MAIL_FROM_STRUCTURAL || fallback;
-
-        // ── Future Departments ──────────────────────────────────────────
-        case "ARCHITECTURAL":
-            return process.env.MAIL_FROM_ARCHITECTURAL || fallback;
-        case "MECHANICAL":
-            return process.env.MAIL_FROM_MECHANICAL || fallback;
-        case "ELECTRICAL":
-            return process.env.MAIL_FROM_ELECTRICAL || fallback;
-        case "PLUMBING":
-            return process.env.MAIL_FROM_PLUMBING || fallback;
-        case "PMC":
-            return process.env.MAIL_FROM_PMC || fallback;
-        case "PMG":
-            return process.env.MAIL_FROM_PMG || fallback;
-
-        default:
-            // Dynamic lookup: e.g. MAIL_FROM_FINANCE, MAIL_FROM_LEGAL
-            return (
-                process.env[`MAIL_FROM_${deptKey.replace(/\s+/g, "_")}`] || fallback
-            );
-    }
+/** The sender address for a purpose. Always an address on the company domain. */
+export const getSenderFor = (purpose: MailPurpose = "general", department?: string): string => {
+    const dept = (department ?? "").trim().toUpperCase();
+    const wanted =
+        purpose === "payslip" || ["FINANCE", "ACCOUNTS", "FINANCE & COMPLIANCE"].includes(dept)
+            ? process.env.MAIL_FROM_PAYSLIP || DEFAULT_PAYSLIP_SENDER
+            : purpose === "recruitment"
+                ? process.env.MAIL_FROM_RECRUITMENT || process.env.MAIL_FROM || DEFAULT_GENERAL_SENDER
+                : process.env.MAIL_FROM || process.env.MAIL_FROM_RECRUITMENT || DEFAULT_GENERAL_SENDER;
+    const addr = cleanAddress(wanted).toLowerCase();
+    return addr.endsWith(`@${ALLOWED_DOMAIN()}`) ? addr : (purpose === "payslip" ? DEFAULT_PAYSLIP_SENDER : DEFAULT_GENERAL_SENDER);
 };
 
-// ─── CORE SEND FUNCTION ───────────────────────────────────────────────────────
+/** Older name, kept so existing callers keep working. */
+export const getSenderEmailForDepartment = (department?: string): string => getSenderFor("general", department);
 
-/**
- * Sends an email via Microsoft Graph API.
- *
- * Authentication: OAuth2 client credentials (app-level, not user-level).
- * Sending: Calls /users/{fromEmail}/sendMail - requires Mail.Send
- *          application permission granted in Azure AD App Registration.
- *
- * The "from" address is resolved from the department mapping, so each
- * department sends from its own mailbox with replies going back there.
- */
-/** Whether outgoing email can work: the Microsoft 365 app credentials are filled in (not the placeholders). */
+/** Whether outgoing email can work: the Resend key is present. */
 export function getMailStatus() {
-    const real = (v?: string) => !!v && !/your-|example|changeme|xxx/i.test(v);
-    const configured = real(process.env.MICROSOFT_TENANT_ID) && real(process.env.MICROSOFT_CLIENT_ID) && real(process.env.MICROSOFT_CLIENT_SECRET);
-    const hrSender = process.env.MAIL_FROM_HR || process.env.MAIL_FROM || "";
+    const key = process.env.RESEND_API_KEY || "";
+    const configured = key.startsWith("re_") && key.length > 12;
     return {
         configured,
-        provider: "Microsoft 365 (Microsoft Graph, app credentials)",
-        hrSender: real(hrSender) ? hrSender : null,
+        provider: "Resend",
+        payslipSender: getSenderFor("payslip"),
+        recruitmentSender: getSenderFor("recruitment"),
+        hrSender: getSenderFor("recruitment"),
         message: configured
-            ? "Email is set up."
-            : "Email is not set up: the Microsoft 365 credentials in the server settings are still placeholders, so no email can be sent until they are added.",
+            ? "Email is set up (Resend)."
+            : "Email is not set up: RESEND_API_KEY is missing from the server settings, so no email can be sent until it is added.",
     };
 }
 
-export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
+// ─── CORE SEND FUNCTION ───────────────────────────────────────────────────────
+
+const MAX_TOTAL_ATTACHMENT_BYTES = 30 * 1024 * 1024;
+
+/** Sends one email through Resend and says exactly what happened. */
+export const sendEmailDetailed = async (options: EmailOptions): Promise<MailResult> => {
     try {
         const { PolicyConfigService } = await import("./policyConfig.service");
         if ((await PolicyConfigService.get<boolean>("mail.enabled")) === false) {
             console.log(`[MailService] Email switched off in Policy Configuration; not sent: "${options.subject}"`);
-            return false;
+            return { ok: false, error: "Email sending is switched off in Policy Configuration." };
+        }
+        const kindKey = options.purpose === "payslip" ? "mail.payslips.enabled" : options.purpose === "recruitment" ? "mail.recruitment.enabled" : null;
+        if (kindKey && (await PolicyConfigService.get<boolean>(kindKey)) === false) {
+            return { ok: false, error: options.purpose === "payslip" ? "Payslip emails are switched off in Policy Configuration." : "Recruitment emails are switched off in Policy Configuration." };
         }
         if (!getMailStatus().configured) {
-            console.error(`[MailService] Not sent ("${options.subject}"): email credentials are not set up.`);
-            return false;
+            console.error(`[MailService] Not sent ("${options.subject}"): RESEND_API_KEY is not set.`);
+            return { ok: false, error: "Email is not set up: RESEND_API_KEY is missing from the server settings." };
         }
-        const fromAddress = options.from || getSenderEmailForDepartment(options.department);
-        const replyToAddress = options.replyTo || fromAddress;
 
-        const token = await getGraphAccessToken();
+        const fromAddress = options.from && cleanAddress(options.from).toLowerCase().endsWith(`@${ALLOWED_DOMAIN()}`)
+            ? cleanAddress(options.from).toLowerCase()
+            : getSenderFor(options.purpose ?? "general", options.department);
+        const replyTo = cleanAddress(options.replyTo || fromAddress);
 
-        // Build Microsoft Graph API message body
-        const message: any = {
-            subject: options.subject,
-            body: {
-                contentType: "HTML",
-                content: options.html,
-            },
-            from: {
-                emailAddress: { address: fromAddress },
-            },
-            toRecipients: options.to
-                .split(",")
-                .map((e) => ({ emailAddress: { address: e.trim() } })),
-            replyTo: [{ emailAddress: { address: replyToAddress } }],
+        const list = (s?: string) => (s ? s.split(",").map(cleanAddress).filter(Boolean) : []);
+        const to = list(options.to);
+        const bad = to.filter((a) => !isValidEmail(a));
+        if (to.length === 0 || bad.length > 0) {
+            return { ok: false, error: bad.length ? `Not a valid email address: ${bad[0]}` : "No recipient address." };
+        }
+
+        const attachments = (options.attachments ?? []).map((att) => ({
+            filename: String(att.filename).replace(/[\r\n"\\/]/g, "_").slice(0, 150),
+            content: typeof att.content === "string" ? att.content : att.content.toString("base64"),
+        }));
+        const bytes = attachments.reduce((a, x) => a + x.content.length * 0.75, 0);
+        if (bytes > MAX_TOTAL_ATTACHMENT_BYTES) {
+            return { ok: false, error: "The attachments are too large for one email (30 MB limit). Send them in smaller groups." };
+        }
+
+        const name = process.env.MAIL_FROM_NAME || "Engg Cluster Pune";
+        const body: Record<string, unknown> = {
+            from: `${name} <${fromAddress}>`,
+            to,
+            subject: String(options.subject ?? "").replace(/[\r\n]+/g, " ").slice(0, 300),
+            html: options.html,
+            reply_to: replyTo,
         };
+        if (options.text) body.text = options.text;
+        if (options.cc) body.cc = list(options.cc);
+        if (options.bcc) body.bcc = list(options.bcc);
+        if (attachments.length > 0) body.attachments = attachments;
 
-        if (options.cc) {
-            message.ccRecipients = options.cc
-                .split(",")
-                .map((e) => ({ emailAddress: { address: e.trim() } }));
-        }
-
-        if (options.bcc) {
-            message.bccRecipients = options.bcc
-                .split(",")
-                .map((e) => ({ emailAddress: { address: e.trim() } }));
-        }
-
-        if (options.attachments && options.attachments.length > 0) {
-            message.attachments = options.attachments.map((att) => ({
-                "@odata.type": "#microsoft.graph.fileAttachment",
-                name: att.filename,
-                contentBytes:
-                    typeof att.content === "string"
-                        ? att.content
-                        : att.content.toString("base64"),
-            }));
-        }
-
-        await axios.post(
-            `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(fromAddress)}/sendMail`,
-            { message, saveToSentItems: true },
-            {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            }
-        );
-
-        console.log(
-            `[MailService] Email sent | From: ${fromAddress} | To: ${options.to} | Subject: "${options.subject}"`
-        );
-        return true;
+        const res = await axios.post("https://api.resend.com/emails", body, {
+            headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+            timeout: 30_000,
+        });
+        console.log(`[MailService] Email sent | From: ${fromAddress} | To: ${to.join(",")} | Subject: "${options.subject}"`);
+        return { ok: true, id: res.data?.id, from: fromAddress, to: to.join(", ") };
     } catch (error: any) {
-        const detail =
-            error?.response?.data?.error?.message ||
-            error?.message ||
-            "Unknown error";
+        const detail = error?.response?.data?.message || error?.response?.data?.error || error?.message || "Unknown error";
         console.error("[MailService] Failed to send email:", detail);
-        return false;
+        return { ok: false, error: String(detail).slice(0, 300) };
     }
 };
+
+export const sendEmail = async (options: EmailOptions): Promise<boolean> => (await sendEmailDetailed(options)).ok;
 
 // ─── EMAIL TEMPLATES ──────────────────────────────────────────────────────────
 
@@ -996,4 +916,4 @@ export const sendInquiryRejectionEmail = async (
 };
 
 // ─── STARTUP LOG ─────────────────────────────────────────────────────────────
-console.log("[MailService] Initialised - using Microsoft Graph API for all email delivery.");
+console.log("[MailService] Initialised - email is delivered through Resend.");

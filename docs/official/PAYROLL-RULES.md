@@ -117,4 +117,12 @@ Points to settle:
 
 **Recruitment.** Role titles are free text saved with a capital first letter on every word; a new title is saved to the dropdown with the Save button (or by opening the role). The old fixed list and the test candidates and onboarding samples were removed (a copy of what was deleted is in `backups/`).
 
-**Email.** Sent through Microsoft 365 (Microsoft Graph, app credentials) from the department mailbox (HR mail uses `MAIL_FROM_HR`). The credentials on this server are still placeholders, so no email can be sent until real ones are put in the server settings; Recruitment shows a warning for this. Nothing called "shivam" exists in the code, settings or database.
+**Email.** Sent through Resend; payslips from finance@enggclusterpune.com, recruitment and onboarding from training@enggclusterpune.com. The credentials on this server are still placeholders, so no email can be sent until real ones are put in the server settings; Recruitment shows a warning for this. Nothing called "shivam" exists in the code, settings or database.
+
+## I. Added 2026-11-25: email, approvals, payroll scope
+
+- **Email** goes through Resend. The key is `RESEND_API_KEY`, kept in a `.env` file next to `docker-compose.yml` (not in git). Payslips are sent from finance@enggclusterpune.com; recruitment, onboarding and all other mail from training@enggclusterpune.com. Switches in Policy Configuration: all email, payslip email, recruitment email.
+- **Who gets a payslip:** a person with a personal email gets their own mail. A person with no personal email, and every contract worker, is included in one mail to the department mailbox with every payslip attached as a PDF (Policy Configuration, Department Emails). Addresses on `erp.local` are sign-in names, not mailboxes. Payslips are sent only when HR presses Send on Salary and Payroll, and only after the confirmer (Dipali, EMP006) has confirmed the month.
+- **Payroll scope:** Salary and Payroll and payslip emails cover only the departments listed in Policy Configuration (now Laser Shop and Store; Tipanna is in Store and his payslip goes to laser@).
+- **Leave approval:** a department head approves leave for their department; a department head's own leave (and HR, senior management, or anyone with no department head) goes to the director only. HR does not approve leave; HR applies it for a person from Leave Management and it is approved at once.
+- **Payslip PDF:** drawn by the server in one design for download, preview and email: centred A4, soft shading instead of heavy table borders, bank and PAN masked.

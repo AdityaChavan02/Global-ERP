@@ -118,16 +118,18 @@ export const decideLeaveApplicationController = async (req: HrmsRequest, res: Re
         if (decision !== "APPROVED" && decision !== "REJECTED") {
             return res.status(400).json({ success: false, message: "decision must be APPROVED or REJECTED." });
         }
-        if (!req.employee?.EMPNO) {
+        // The director and senior management have a login but may have no employee record: their login id stands in.
+        const decidingEmpno = req.employee?.EMPNO ?? ((req.user?.role === "DIRECTOR" || req.user?.role === "MANAGEMENT") ? (req.user as any).employee_id : undefined);
+        if (!decidingEmpno) {
             return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         }
 
         const result = await decideLeaveApplication({
             leaveApplicationId: id as string,
-            decidingEmpno: req.employee.EMPNO,
+            decidingEmpno,
             // Only an HR login assigned to dept-hr may use the HR approval
             // stage.  Every other caller is evaluated solely as a manager.
-            decidingRole: (isHrDepartmentUser(req) ? "HR" : "EMPLOYEE") as any,
+            decidingRole: (req.user?.role === "DIRECTOR" || req.user?.role === "MANAGEMENT" ? "DIRECTOR" : isHrDepartmentUser(req) ? "HR" : "EMPLOYEE") as any,
             decision,
             reason,
         });
@@ -191,10 +193,11 @@ export const getAllLeaveApplications = async (_req: HrmsRequest, res: Response) 
 // comp-off work requests) - see listPendingApprovalItemsForApprover for why
 // listPendingApprovalsForMe above isn't sufficient on its own.
 export const listPendingApprovalQueue = async (req: HrmsRequest, res: Response) => {
-    if (!req.employee?.EMPNO) {
+    const approverId = req.employee?.EMPNO ?? ((req.user?.role === "DIRECTOR" || req.user?.role === "MANAGEMENT") ? (req.user as any).employee_id : undefined);
+    if (!approverId) {
         return res.status(200).json({ success: true, data: [] });
     }
     const { listPendingApprovalItemsForApprover } = await import("../services/approvalWorkflow.service");
-    const items = await listPendingApprovalItemsForApprover(req.employee.EMPNO, isHrDepartmentUser(req) ? "HR" as any : "EMPLOYEE" as any);
+    const items = await listPendingApprovalItemsForApprover(approverId, isHrDepartmentUser(req) ? "HR" as any : "EMPLOYEE" as any);
     return res.status(200).json({ success: true, data: items });
 };

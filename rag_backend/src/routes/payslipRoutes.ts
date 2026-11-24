@@ -14,6 +14,11 @@ import { canSeeFinancials } from "../middleware/accessScope";
 import { getDiwaliBonus } from "../controllers/bonusController";
 import { getAdvanceDeductions, saveAdvanceDeductions } from "../controllers/advanceController";
 
+import {
+  getMailPlanController, sendMailController, confirmPayrollController, unconfirmPayrollController, getMailLogController,
+  getPayslipPdfController, renderPayslipPdfController, listDepartmentEmailsController, saveDepartmentEmailsController,
+} from "../controllers/payslipMailController";
+
 const router = Router();
 
 const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
@@ -27,6 +32,17 @@ router.get("/payslips", ...globalMiddlewares, requireHrDepartment, getPayslipsBy
 // Express would match "current-period" as an :empNo value.
 router.get("/payslips/current-period", ...globalMiddlewares, requireHrDepartment, getCurrentPayPeriod);
 router.delete("/payslip/:empNo/:month/:year", ...globalMiddlewares, requireHrDepartment, deletePayslip);
+
+// Emailing payslips: the plan (who gets what), the send, payroll confirmation, the log, and the department mailboxes.
+router.get("/payslips/mail-plan", ...globalMiddlewares, requireHrDepartment, getMailPlanController);
+router.post("/payslips/send-mail", ...globalMiddlewares, requireHrDepartment, sendMailController);
+router.post("/payslips/confirm", ...globalMiddlewares, requireHrDepartment, confirmPayrollController);
+router.post("/payslips/unconfirm", ...globalMiddlewares, requireHrDepartment, unconfirmPayrollController);
+router.get("/payslips/mail-log", ...globalMiddlewares, requireHrDepartment, getMailLogController);
+router.post("/payslips/render-pdf", ...globalMiddlewares, renderPayslipPdfController);
+router.get("/payslips/department-emails", ...globalMiddlewares, requireHrDepartment, listDepartmentEmailsController);
+router.put("/payslips/department-emails", ...globalMiddlewares, requireHrDepartment, saveDepartmentEmailsController);
+router.get("/payslips/pdf/:empNo/:month/:year", ...globalMiddlewares, requireEmployeeOwnership("empNo"), getPayslipPdfController);
 
 // Salary advances recovered per month. HR only.
 router.get("/payroll/advances", ...globalMiddlewares, requireHrDepartment, getAdvanceDeductions);

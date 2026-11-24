@@ -637,6 +637,14 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
     if (typeof updateData.aadhaar === "string" && updateData.aadhaar.startsWith("XXXX")) delete updateData.aadhaar;
     if (typeof updateData.panNo === "string" && /^X+/.test(updateData.panNo)) delete updateData.panNo;
 
+    if ("presentEmail" in updateData) {
+      const pe = typeof updateData.presentEmail === "string" ? updateData.presentEmail.trim() : "";
+      if (pe && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(pe)) {
+        return res.status(400).json({ message: "That email address does not look right. Please check it." });
+      }
+      updateData.presentEmail = pe ? pe.toLowerCase() : null;
+    }
+
     if (updateData.presentEmail && updateData.presentEmail !== existing.presentEmail) {
       const duplicate = await prisma.employee.findFirst({
         where: { presentEmail: updateData.presentEmail, EMPNO: { not: empNo as string } },

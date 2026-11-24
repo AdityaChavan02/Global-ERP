@@ -43,7 +43,7 @@ async function emailForm(opts: {
       </p>
       <p style="font-size:12px;color:#6b7280">If the button does not work, paste this link into your browser:<br>${opts.url}</p>
     </div>`;
-  return sendEmail({ to: opts.to, subject: `{{ORGANIZATION_NAME}} ${opts.formLabel}`, html, department: "HR" });
+  return sendEmail({ to: opts.to, subject: `{{ORGANIZATION_NAME}} ${opts.formLabel}`, html, department: "HR", purpose: "recruitment" });
 }
 
 // ── Roles ────────────────────────────────────────────────────────────────
@@ -86,6 +86,7 @@ async function notifyJdRequest(role: { id: string; title: string; department: st
         <p style="margin:24px 0"><a href="${origin}/hrms/recruitment-requests" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Open Recruitment requests</a></p>
       </div>`,
       department: "HR",
+      purpose: "recruitment",
     }), "notifyJdRequest email");
   }
 }

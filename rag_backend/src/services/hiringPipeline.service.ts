@@ -77,6 +77,7 @@ export class HiringPipeline {
                 url,
             ),
             department: "HR",
+            purpose: "recruitment",
         }).catch(() => false);
 
         await AuditService.logAction({
@@ -166,6 +167,7 @@ export class HiringPipeline {
         <p style="font-size:13px">Individual forms: <a href="${links.esi}">ESI</a> &middot; <a href="${links.epf}">EPF</a> &middot; <a href="${links.nomination}">Nomination</a></p>
       </div>`,
             department: "HR",
+            purpose: "recruitment",
         }).catch(() => false);
         await prisma.onboardingSubmission.update({
             where: { id: onboardingId },
@@ -232,6 +234,7 @@ export class HiringPipeline {
                     `${base}/hrms/agreements`,
                 ),
                 department: "HR",
+                purpose: "recruitment",
             }).catch(() => {});
         }
         await AutoTasks.onAgreementNeedsCeo({ id: agreement.id, candidateName: sub.name }).catch(() => {});
@@ -278,6 +281,7 @@ export class HiringPipeline {
                 url,
             ),
             department: "HR",
+            purpose: "recruitment",
         }).catch(() => {});
         await AutoTasks.onAgreementSignedByCeo(a.id).catch(() => {});
         await AuditService.logAction({

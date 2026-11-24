@@ -284,7 +284,10 @@ export function EmployeeEditDrawer({
                     <Field label="Present Address" value={data.presentAddress} onChange={(v) => set("presentAddress", v)} className="col-span-2" />
                     <Field label="Permanent Address" value={data.permanentAddress} onChange={(v) => set("permanentAddress", v)} className="col-span-2" />
                     <Field label="Mobile" value={data.presentMobile} onChange={(v) => set("presentMobile", v)} />
-                    <Field label="Email" value={data.presentEmail} onChange={(v) => set("presentEmail", v)} />
+                    <div>
+                      <Field label="Personal email (payslips are sent here)" value={data.presentEmail} onChange={(v) => set("presentEmail", v.trim())} />
+                      <p className="mt-1 text-caption text-muted-foreground">Leave blank if the person has no email: their payslip then goes to their department mailbox. Contract workers always use the department mailbox.</p>
+                    </div>
                     <Field label="Emergency Contact" value={data.emergencyContactPerson} onChange={(v) => set("emergencyContactPerson", v)} />
                     <Field label="Emergency Mobile" value={data.emergencyMobile} onChange={(v) => set("emergencyMobile", v)} />
                   </div>

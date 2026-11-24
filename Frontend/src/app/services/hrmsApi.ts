@@ -188,6 +188,19 @@ export interface ArrearsResponse {
   credits: { id: string; employeeId: string; workDate: string; days: number; note: string | null }[];
 }
 
+export interface PayslipMailItem {
+  empNo: string; name: string; department: string; contractWorker: boolean;
+  route: "INDIVIDUAL" | "DEPARTMENT" | "BLOCKED"; recipient: string | null; reason: string; alreadySent: boolean;
+}
+export interface PayslipMailPlan {
+  month: number; year: number; scope: string[];
+  confirmation: { required: boolean; confirmed: boolean; confirmedBy: string | null; confirmedAt: string | null; confirmerEmpno: string };
+  items: PayslipMailItem[];
+  individual: PayslipMailItem[];
+  departments: { department: string; email: string; items: PayslipMailItem[] }[];
+  blocked: PayslipMailItem[];
+}
+
 export interface OrgLeaveApplicationRow {
   id: string;
   empNo: string;
@@ -199,7 +212,7 @@ export interface OrgLeaveApplicationRow {
   halfDay: boolean;
   reason: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
-  stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE" | null;
+  stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE" | "DIRECTOR" | null;
   appliedAt: string;
 }
 
@@ -209,7 +222,7 @@ export type PendingApprovalItem =
       entityType: "LEAVE_APPLICATION";
       applicantId: string;
       applicantName: string;
-      stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE";
+      stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE" | "DIRECTOR";
       createdAt: string;
       leaveApplication: LeaveApplication;
     }
@@ -218,7 +231,7 @@ export type PendingApprovalItem =
       entityType: "COMP_OFF_WORK_REQUEST";
       applicantId: string;
       applicantName: string;
-      stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE";
+      stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE" | "DIRECTOR";
       createdAt: string;
       compOffCredit: CompOffCredit;
     };
@@ -1018,6 +1031,22 @@ export const hrmsApi = {
   getOrgLeaveOverview: () => request<ApiResponse<OrgLeaveOverviewRow[]>>(`/leave/org-overview`),
 
   getAllLeaveApplications: () => request<ApiResponse<OrgLeaveApplicationRow[]>>(`/leave/all-applications`),
+
+  // ── Emailing payslips ─────────────────────────────────────────────
+  getPayslipMailPlan: (month: number, year: number) =>
+    request<{ success: boolean; plan: PayslipMailPlan; mail: { configured: boolean; message: string; payslipSender: string } }>(`/payslips/mail-plan?month=${month}&year=${year}`),
+  sendPayslipMail: (body: { month: number; year: number; empNos?: string[]; resend?: boolean }) =>
+    request<{ success: boolean; message?: string; report?: { sent: number; failed: number; skipped: number; mails: { kind: string; recipient: string; subject: string; count: number; ok: boolean; error?: string }[] } }>(`/payslips/send-mail`, { method: "POST", body: JSON.stringify(body) }),
+  confirmPayroll: (month: number, year: number) =>
+    request<ApiResponse>(`/payslips/confirm`, { method: "POST", body: JSON.stringify({ month, year }) }),
+  unconfirmPayroll: (month: number, year: number) =>
+    request<ApiResponse>(`/payslips/unconfirm`, { method: "POST", body: JSON.stringify({ month, year }) }),
+  getPayslipMailLog: (month: number, year: number) =>
+    request<ApiResponse<{ id: string; kind: string; recipient: string; subject: string; status: string; error: string | null; empNos: string[]; createdAt: string }[]>>(`/payslips/mail-log?month=${month}&year=${year}`),
+  getDepartmentEmails: () =>
+    request<{ success: boolean; data: { department: string; email: string }[]; knownDepartments: string[] }>(`/payslips/department-emails`),
+  saveDepartmentEmails: (items: { department: string; email: string }[]) =>
+    request<ApiResponse>(`/payslips/department-emails`, { method: "PUT", body: JSON.stringify({ items }) }),
   // HR only: apply leave on a person's behalf; it is approved and applied at once.
   applyLeaveForEmployee: (empNo: string, body: { leaveType: LeaveType; startDate: string; endDate: string; halfDay: boolean; halfDaySession?: "FIRST" | "SECOND"; reason?: string }) =>
     request<ApiResponse>(`/employee/${encodeURIComponent(empNo)}/leave/regularize`, { method: "POST", body: JSON.stringify(body) }),

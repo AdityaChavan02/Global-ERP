@@ -103,6 +103,12 @@ async function findHrApprovers(): Promise<string[]> {
     return Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
 }
 
+/** The company director(s): the only people who approve a department head's leave. */
+export async function findDirectors(): Promise<string[]> {
+    const users = await prisma.user.findMany({ where: { role: { in: [Role.DIRECTOR, Role.MANAGEMENT] } }, select: { employee_id: true } });
+    return Array.from(new Set(users.map((u) => u.employee_id))).filter(Boolean) as string[];
+}
+
 /**
  * Returns the EMPNOs currently authorized to act on the given stage for the
  * given applicant. MANAGER resolves the applicant's live reportingManagerId
@@ -110,6 +116,7 @@ async function findHrApprovers(): Promise<string[]> {
  * with a linked Employee record.
  */
 export async function resolveApproverCandidates(applicantId: string, stage: ApprovalStage): Promise<string[]> {
+    if (stage === ApprovalStage.DIRECTOR) return findDirectors();
     if (stage === ApprovalStage.MANAGER) {
         const applicant = await prisma.employee.findUnique({
             where: { EMPNO: applicantId },
@@ -136,8 +143,10 @@ export async function resolveApproverCandidatesBatch(
     const out = new Map<string, string[]>();
     const managerApplicants = new Set<string>();
     let needHr = false;
+    let needDirector = false;
     for (const r of requests) {
         if (r.stage === ApprovalStage.MANAGER) managerApplicants.add(r.applicantId);
+        else if (r.stage === ApprovalStage.DIRECTOR) needDirector = true;
         else if (r.stage) needHr = true;
     }
 
@@ -150,6 +159,7 @@ export async function resolveApproverCandidatesBatch(
             : Promise.resolve([] as { EMPNO: string; reportingManagerId: string | null; department: string | null }[]),
         needHr ? findHrApprovers() : Promise.resolve([] as string[]),
     ]);
+    const directorEmpnos = needDirector ? await findDirectors() : [];
 
     const managerOf = new Map(managers.map((m) => [m.EMPNO, m.reportingManagerId]));
     const headsByApplicant = new Map<string, string[]>();
@@ -160,6 +170,8 @@ export async function resolveApproverCandidatesBatch(
         if (r.stage === ApprovalStage.MANAGER) {
             const mgr = managerOf.get(r.applicantId);
             out.set(r.id, Array.from(new Set([...(mgr ? [mgr] : []), ...(headsByApplicant.get(r.applicantId) ?? [])])));
+        } else if (r.stage === ApprovalStage.DIRECTOR) {
+            out.set(r.id, directorEmpnos);
         } else {
             out.set(r.id, hrEmpnos);
         }
@@ -221,8 +233,13 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
         throw new Error("No pending step found for the current stage.");
     }
 
-    const isHr = params.decidingRole === Role.HR;
-    if (currentStage === ApprovalStage.MANAGER && !isHr) {
+    // HR never decides a leave on its own: a department head or the director does. (HR applies leave for people through its own path.)
+    const isLeave = String(request.entityType) === "LEAVE_APPLICATION";
+    const isHr = params.decidingRole === Role.HR && !(isLeave && (currentStage === ApprovalStage.MANAGER || currentStage === ApprovalStage.DIRECTOR));
+    if (currentStage === ApprovalStage.DIRECTOR) {
+        const directors = await findDirectors();
+        if (!directors.includes(params.decidingEmpno)) throw new NotAuthorizedApproverError(currentStage);
+    } else if (currentStage === ApprovalStage.MANAGER && !isHr) {
         const authorized = await resolveApproverCandidates(request.applicantId, ApprovalStage.MANAGER);
         if (!authorized.includes(params.decidingEmpno)) {
             throw new NotAuthorizedApproverError(currentStage);

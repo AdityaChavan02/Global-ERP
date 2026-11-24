@@ -3,22 +3,20 @@
 // onboarding form's free-text department into a User.department_id.
 
 export const DEPARTMENT_ID_TO_LABEL: Record<string, string> = {
-  "dept-architecture": "Architecture",
-  "dept-structural": "Structural",
-  "dept-mechanical": "Mechanical",
-  "dept-electrical": "Electrical",
-  "dept-plumbing": "Plumbing",
   "dept-hr": "HR",
+  "dept-training-hr": "Training & HR",
   "dept-admin": "Admin",
   "dept-fin": "Finance",
   "dept-finance": "Finance",
-  "dept-accounting": "Accounting",
+  "dept-finance-compliance": "Finance & Compliance",
+  "dept-accounts": "Accounts",
   "dept-procurement": "Procurement",
-  "dept-export": "Export",
   "dept-pmg": "PMG",
-  "dept-delivery": "Delivery",
-  "dept-construction": "Construction",
-  "dept-ai": "Artificial Intelligence",
+  "dept-marketing": "Marketing",
+  "dept-laser": "Laser",
+  "dept-machine-shop": "Machine Shop",
+  "dept-lab": "Lab",
+  "dept-cleaning": "Cleaning",
 };
 
 /** Best-effort reverse lookup: a department name (or an id already) -> dept-id. */
@@ -32,17 +30,17 @@ export function resolveDepartmentId(input: string | null | undefined): string | 
   for (const [id, label] of Object.entries(DEPARTMENT_ID_TO_LABEL)) {
     if (label.toLowerCase() === lower) return id;
   }
-  if (lower.includes("architect")) return "dept-architecture";
-  if (lower.includes("structural")) return "dept-structural";
-  if (lower.includes("mechanical")) return "dept-mechanical";
-  if (lower.includes("electrical")) return "dept-electrical";
-  if (lower.includes("plumb")) return "dept-plumbing";
+  if (lower.includes("training")) return "dept-training-hr";
   if (lower.includes("hr") || lower.includes("human resource")) return "dept-hr";
   if (lower.includes("admin")) return "dept-admin";
+  if (lower.includes("compliance")) return "dept-finance-compliance";
   if (lower.includes("finance") || lower.includes("account")) return "dept-fin";
   if (lower.includes("procure")) return "dept-procurement";
-  if (lower.includes("export")) return "dept-export";
   if (lower.includes("pmg") || lower.includes("project management")) return "dept-pmg";
-  if (lower.includes("delivery")) return "dept-delivery";
+  if (lower.includes("market")) return "dept-marketing";
+  if (lower.includes("laser")) return "dept-laser";
+  if (lower.includes("machine")) return "dept-machine-shop";
+  if (lower.includes("lab")) return "dept-lab";
+  if (lower.includes("clean") || lower.includes("housekeep")) return "dept-cleaning";
   return null;
 }

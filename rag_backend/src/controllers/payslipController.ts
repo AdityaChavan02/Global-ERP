@@ -1,5 +1,6 @@
 import { payrollLedger } from "../services/payrollLedger.service";
 import { PolicyConfigService } from "../services/policyConfig.service";
+import { getPayrollScope } from "../services/payslipMail.service";
 import type { PayStructureMonthly } from "../utils/payroll/payslipCalculator";
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
@@ -112,28 +113,7 @@ export const generatePayslip = async (req: Request, res: Response) => {
       },
     });
     
-    // Auto-email payslip
-    try {
-      const empInfo = await prisma.employee.findUnique({
-        where: { EMPNO: data.empNo },
-        select: { presentEmail: true, name: true }
-      });
-      
-      if (empInfo && empInfo.presentEmail) {
-        import("../services/payslipEmailService").then(({ sendPayslipEmail }) => {
-          sendPayslipEmail(
-            empInfo.presentEmail!,
-            empInfo.name,
-            data.empNo,
-            data.payMonth,
-            data.payYear,
-            payslip
-          );
-        });
-      }
-    } catch (emailErr) {
-      console.error("Error queueing single payslip email:", emailErr);
-    }
+    // Payslips are emailed only when HR sends them (Salary and Payroll, "Email payslips"), never automatically.
 
     return res.json({ success: true, data: payslip });
   } catch (error: any) {
@@ -248,24 +228,6 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
         });
         results.push(payslip);
 
-        // Auto-email payslip
-        prisma.employee.findUnique({
-          where: { EMPNO: data.empNo },
-          select: { presentEmail: true, name: true }
-        }).then((empInfo) => {
-          if (empInfo && empInfo.presentEmail) {
-            import("../services/payslipEmailService").then(({ sendPayslipEmail }) => {
-              sendPayslipEmail(
-                empInfo.presentEmail!,
-                empInfo.name,
-                data.empNo,
-                data.payMonth,
-                data.payYear,
-                payslip
-              );
-            });
-          }
-        }).catch(err => console.error("Error queueing payslip email in bulk:", err));
 
       } catch (err: any) {
         errors.push({ empNo: data.empNo, error: err.message });
@@ -553,6 +515,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       payPolicy,
       esiRates,
       hourlyRateByEmpNo,
+      scopeDepartments: await getPayrollScope(),
       lopByEmpNo,
       otHoursByEmpNo,
       otEligibleByEmpNo,

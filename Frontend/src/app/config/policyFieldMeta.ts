@@ -46,6 +46,7 @@ export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
     label: "Leave approval workflow",
     description: "Who must approve a leave application before it's granted.",
     options: [
+      { value: "DEPARTMENT_HEAD", label: "Department head (director for a department head)" },
       { value: "MANAGER_THEN_HR", label: "Manager, then HR (both required)" },
       { value: "HR", label: "HR only" },
     ],
@@ -142,7 +143,12 @@ export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
   "notification.birthday.notify_everyone": { label: "Birthday notifications: everyone", description: "On: everyone sees it on their portal. Off: only the person's own department." },
   "notification.anniversary.enabled": { label: "Work anniversary notifications", description: "On: colleagues are told about work anniversaries." },
   "holiday.auto_add.enabled": { label: "Add national holidays automatically", description: "Off: HR adds every holiday by hand in the Holiday Calendar. On: the fixed national holidays and Diwali are added for each year automatically." },
+  "payroll.scope_departments": { label: "Payroll runs for these departments", description: "Department names separated by commas, exactly as in Employee Master (for example Laser Shop, Store). Leave blank for everyone. Only these departments appear on Salary and Payroll and in payslip emails." },
+  "payroll.require_confirmation": { label: "Confirm payroll before emailing payslips", description: "On: payslips can be emailed only after the person below has confirmed the month." },
+  "payroll.confirmer_empno": { label: "Who confirms payroll (employee number)", description: "The employee number of the person who confirms payroll, for example Dipali Dongare (EMP006)." },
   "mail.enabled": { label: "Send emails", description: "Off: the system sends no email to candidates, employees or anyone else (they can still be shown on screen)." },
+  "mail.payslips.enabled": { label: "Send payslip emails", description: "Off: payslips are never emailed (they can still be downloaded). They go out from finance@enggclusterpune.com." },
+  "mail.recruitment.enabled": { label: "Send recruitment and onboarding emails", description: "Off: no forms, offers or interview requests are emailed to candidates. They go out from training@enggclusterpune.com." },
 };
 
 export function fieldMeta(key: string): PolicyFieldMeta {

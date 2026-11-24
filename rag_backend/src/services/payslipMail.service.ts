@@ -1,0 +1,288 @@
+import prisma from "../prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+import { PolicyConfigService } from "./policyConfig.service";
+import { sendEmailDetailed, isValidEmail } from "./mailService";
+import { renderPayslipPdf, PayslipPdfData } from "./payslipPdf.service";
+
+/**
+ * Who gets which payslip, and the email that carries it.
+ *   - A person with their own email gets their payslip on their own email, in a mail to them alone.
+ *   - A person with no email gets it on the department's shared mailbox, together with the other people of that
+ *     department who have no email: one mail, every payslip attached as a PDF.
+ *   - Contract workers are always handled by the department mailbox, whatever their record says.
+ * Payslips go out from the finance address. Only payslips of the departments in scope are touched.
+ */
+
+export const COMPANY_NAME = "Sukhakarta Gen. Engg Cluster Pvt. Ltd.";
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MAX_PDFS_PER_MAIL = 25;
+
+export interface MailPlanItem {
+    empNo: string;
+    name: string;
+    department: string;
+    contractWorker: boolean;
+    route: "INDIVIDUAL" | "DEPARTMENT" | "BLOCKED";
+    recipient: string | null;
+    reason: string;
+    alreadySent: boolean;
+}
+
+export interface MailPlan {
+    month: number;
+    year: number;
+    scope: string[];
+    confirmation: { required: boolean; confirmed: boolean; confirmedBy: string | null; confirmedAt: string | null; confirmerEmpno: string };
+    items: MailPlanItem[];
+    individual: MailPlanItem[];
+    departments: { department: string; email: string; items: MailPlanItem[] }[];
+    blocked: MailPlanItem[];
+}
+
+const parseScope = (s: unknown): string[] => String(s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+export const scopeKey = (scope: string[]) => (scope.length ? [...scope].sort().join(", ") : "ALL");
+
+export async function getPayrollScope(): Promise<string[]> {
+    return parseScope(await PolicyConfigService.get<string>("payroll.scope_departments"));
+}
+
+export async function getConfirmation(month: number, year: number) {
+    const [required, confirmerEmpno, scope] = await Promise.all([
+        PolicyConfigService.get<boolean>("payroll.require_confirmation"),
+        PolicyConfigService.get<string>("payroll.confirmer_empno"),
+        getPayrollScope(),
+    ]);
+    const row = await prisma.payrollConfirmation.findUnique({
+        where: { organizationId_payMonth_payYear_scope: { organizationId: DEFAULT_ORG_ID, payMonth: month, payYear: year, scope: scopeKey(scope) } },
+    });
+    return {
+        required: required !== false,
+        confirmed: !!row,
+        confirmedBy: row?.confirmedBy ?? null,
+        confirmedAt: row?.confirmedAt?.toISOString() ?? null,
+        confirmerEmpno: String(confirmerEmpno ?? ""),
+    };
+}
+
+export async function confirmPayroll(month: number, year: number, byEmpno: string) {
+    const scope = await getPayrollScope();
+    const exists = await prisma.payslip.count({ where: { payMonth: month, payYear: year } });
+    if (exists === 0) throw new Error("There are no payslips for that month to confirm.");
+    return prisma.payrollConfirmation.upsert({
+        where: { organizationId_payMonth_payYear_scope: { organizationId: DEFAULT_ORG_ID, payMonth: month, payYear: year, scope: scopeKey(scope) } },
+        create: { payMonth: month, payYear: year, scope: scopeKey(scope), confirmedBy: byEmpno, organizationId: DEFAULT_ORG_ID },
+        update: { confirmedBy: byEmpno, confirmedAt: new Date() },
+    });
+}
+
+/** Works out who would get what, without sending anything. */
+export async function planPayslipMail(month: number, year: number): Promise<MailPlan> {
+    const scope = await getPayrollScope();
+    const inScope = (d: string | null | undefined) => scope.length === 0 || scope.some((s) => s.toLowerCase() === String(d ?? "").trim().toLowerCase());
+
+    const slips = await prisma.payslip.findMany({ where: { payMonth: month, payYear: year }, select: { empNo: true, paidDays: true } });
+    const emps = await prisma.employee.findMany({
+        where: { EMPNO: { in: slips.map((s) => s.empNo) } },
+        select: { EMPNO: true, name: true, department: true, presentEmail: true, contractorId: true, employmentType: true },
+    });
+    const empBy = new Map(emps.map((e) => [e.EMPNO, e]));
+    const deptEmails = await prisma.departmentEmail.findMany({ where: { organizationId: DEFAULT_ORG_ID } });
+    const deptEmail = new Map(deptEmails.map((d) => [d.department.toLowerCase(), d.email]));
+    const sent = await prisma.payslipMailLog.findMany({ where: { payMonth: month, payYear: year, status: "SENT" }, select: { empNos: true } });
+    const sentSet = new Set(sent.flatMap((s) => s.empNos));
+
+    const items: MailPlanItem[] = [];
+    for (const s of slips) {
+        const e = empBy.get(s.empNo);
+        if (!e || !inScope(e.department)) continue;
+        if (!(s.paidDays > 0)) continue; // a payslip for nobody who worked is not mailed
+        const department = String(e.department ?? "").trim();
+        const contractWorker = !!e.contractorId || e.employmentType === "CONTRACTOR_LABOR";
+        // An address on the internal login domain (erp.local) is a sign-in name, not a mailbox.
+        const personal = !contractWorker && isValidEmail(e.presentEmail) && !/@erp\.local$/i.test(String(e.presentEmail).trim())
+            ? String(e.presentEmail).trim().toLowerCase()
+            : null;
+        const dEmail = deptEmail.get(department.toLowerCase()) ?? null;
+        let item: MailPlanItem;
+        if (personal) {
+            item = { empNo: e.EMPNO, name: e.name.trim(), department, contractWorker, route: "INDIVIDUAL", recipient: personal, reason: "Has a personal email", alreadySent: sentSet.has(e.EMPNO) };
+        } else if (dEmail && isValidEmail(dEmail)) {
+            item = {
+                empNo: e.EMPNO, name: e.name.trim(), department, contractWorker, route: "DEPARTMENT", recipient: dEmail.toLowerCase(),
+                reason: contractWorker ? "Contract worker: department mailbox only" : "No personal email: department mailbox", alreadySent: sentSet.has(e.EMPNO),
+            };
+        } else {
+            item = {
+                empNo: e.EMPNO, name: e.name.trim(), department, contractWorker, route: "BLOCKED", recipient: null,
+                reason: department ? `No email for ${department}: add the department email in Policy Configuration` : "No department on the record", alreadySent: false,
+            };
+        }
+        items.push(item);
+    }
+    items.sort((a, b) => a.department.localeCompare(b.department) || a.name.localeCompare(b.name));
+
+    const byDept = new Map<string, { department: string; email: string; items: MailPlanItem[] }>();
+    for (const i of items.filter((x) => x.route === "DEPARTMENT")) {
+        const g = byDept.get(i.recipient!) ?? { department: i.department, email: i.recipient!, items: [] };
+        if (!g.department.split(" / ").includes(i.department)) g.department = `${g.department} / ${i.department}`;
+        g.items.push(i);
+        byDept.set(i.recipient!, g);
+    }
+    return {
+        month, year, scope,
+        confirmation: await getConfirmation(month, year),
+        items,
+        individual: items.filter((x) => x.route === "INDIVIDUAL"),
+        departments: [...byDept.values()],
+        blocked: items.filter((x) => x.route === "BLOCKED"),
+    };
+}
+
+const maskTail = (s: string | null | undefined, keep = 4) => {
+    const t = String(s ?? "").replace(/\s+/g, "");
+    return t.length <= keep ? t : "X".repeat(t.length - keep) + t.slice(-keep);
+};
+
+/** Everything the PDF needs for one stored payslip. */
+export async function buildPdfData(empNo: string, month: number, year: number): Promise<PayslipPdfData | null> {
+    const p = await prisma.payslip.findUnique({ where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } } });
+    if (!p) return null;
+    const e = await prisma.employee.findUnique({
+        where: { EMPNO: empNo },
+        select: { name: true, designation: true, department: true, dateOfJoining: true, bankName: true, bankAccountNumber: true, panNo: true, uanNumber: true },
+    });
+    const f = (n: number | null) => (n == null ? 0 : n);
+    return {
+        employeeName: e?.name?.trim() || p.employeeName,
+        empNo,
+        designation: e?.designation ?? p.designation,
+        department: e?.department ?? p.department,
+        dateOfJoining: e?.dateOfJoining ? e.dateOfJoining.toLocaleDateString("en-GB") : null,
+        bankName: e?.bankName ?? null,
+        bankAccount: e?.bankAccountNumber ? maskTail(e.bankAccountNumber) : null,
+        pan: e?.panNo ? maskTail(e.panNo) : null,
+        uan: e?.uanNumber ?? null,
+        payMonth: p.payMonth, payYear: p.payYear, totalDays: p.totalDays, paidDays: p.paidDays, lopDays: p.lopDays,
+        workedDays: p.workedDays, holidayDays: p.holidayDays, weeklyOffDays: p.weeklyOffDays,
+        arrearDays: p.arrearDays, arrearAdjusted: p.arrearAdjusted, arrearBalance: p.arrearBalance, leaveAdjusted: p.leaveAdjusted,
+        clEarned: p.clEarned, clTaken: p.clTaken, clBalance: p.clBalance,
+        basicSalary: p.basicSalary, hra: p.hra, conveyance: p.conveyance, medicalAllowance: p.medicalAllowance, flexiAllowance: p.flexiAllowance,
+        overtime: f(p.overtime), otHours: f(p.otHours), grossEarnings: p.grossEarnings,
+        epf: p.epf, esi: p.esi, pt: p.pt, tds: p.tds, advance: f(p.advance), totalDeductions: p.totalDeductions, netPayable: p.netPayable,
+    };
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+const fileSafe = (s: string) => s.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40);
+
+const shell = (inner: string) => `
+<div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2433;line-height:1.55">
+  <div style="border-top:4px solid #1a4590;padding:18px 0 6px">
+    <div style="font-size:15px;font-weight:600;color:#1a4590">${esc(COMPANY_NAME)}</div>
+  </div>
+  ${inner}
+  <p style="margin-top:28px;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:12px">
+    This email carries confidential salary information meant only for the people named in it. If it reached you by mistake,
+    please delete it and let finance@enggclusterpune.com know.
+  </p>
+</div>`;
+
+export function individualMail(name: string, month: number, year: number) {
+    const m = `${MONTHS[month - 1]} ${year}`;
+    const first = name.trim().split(/\s+/)[0] || "";
+    return {
+        subject: `Your payslip for ${m}`,
+        html: shell(`
+  <p>Dear ${esc(first)},</p>
+  <p>Your payslip for <strong>${m}</strong> is attached to this email as a PDF.</p>
+  <p>Please check the days and amounts. If anything looks wrong, reply to this email or speak to HR before the end of the week and it will be looked into.</p>
+  <p>Thank you for your work this month.</p>
+  <p>Regards,<br>Finance and HR<br>${esc(COMPANY_NAME)}</p>`),
+        text: `Dear ${first},\n\nYour payslip for ${m} is attached as a PDF. If anything looks wrong, reply to this email or speak to HR.\n\nRegards,\nFinance and HR\n${COMPANY_NAME}`,
+    };
+}
+
+export function departmentMail(department: string, month: number, year: number, names: { empNo: string; name: string }[], part?: string) {
+    const m = `${MONTHS[month - 1]} ${year}`;
+    const rows = names.map((n) => `<li>${esc(n.name)} <span style="color:#6b7280">(${esc(n.empNo)})</span></li>`).join("");
+    return {
+        subject: `Payslips for ${m}: ${department} (${names.length} ${names.length === 1 ? "employee" : "employees"})${part ? ` ${part}` : ""}`,
+        html: shell(`
+  <p>Hello ${esc(department)} team,</p>
+  <p>The payslips for <strong>${m}</strong> of the people below are attached to this email, one PDF each. These colleagues have no email address of their own, so please print the payslips and hand each one to the person named on it.</p>
+  <ul style="padding-left:18px">${rows}</ul>
+  <p>If a payslip looks wrong, reply to this email or tell HR and it will be corrected.</p>
+  <p>Regards,<br>Finance and HR<br>${esc(COMPANY_NAME)}</p>`),
+        text: `Hello ${department} team,\n\nThe payslips for ${m} of the following people are attached (one PDF each). They have no email of their own, so please print and hand each one over:\n${names.map((n) => `- ${n.name} (${n.empNo})`).join("\n")}\n\nRegards,\nFinance and HR\n${COMPANY_NAME}`,
+    };
+}
+
+export interface SendReport {
+    sent: number;
+    failed: number;
+    skipped: number;
+    mails: { kind: string; recipient: string; subject: string; count: number; ok: boolean; error?: string }[];
+    message?: string;
+}
+
+/**
+ * Sends the planned payslip emails. Refuses to run if payroll needs confirmation and has not been confirmed.
+ * `onlyEmpNos` limits the send (for example one person as a test); `resend` sends again to people already mailed.
+ */
+export async function sendPayslipMail(
+    month: number,
+    year: number,
+    opts: { onlyEmpNos?: string[]; resend?: boolean; sentBy?: string } = {},
+): Promise<SendReport> {
+    const plan = await planPayslipMail(month, year);
+    if (plan.confirmation.required && !plan.confirmation.confirmed) {
+        return { sent: 0, failed: 0, skipped: 0, mails: [], message: "Payroll for this month has not been confirmed yet. The confirmer must confirm it before payslips are emailed." };
+    }
+    const only = opts.onlyEmpNos && opts.onlyEmpNos.length > 0 ? new Set(opts.onlyEmpNos) : null;
+    const wanted = (i: MailPlanItem) => (!only || only.has(i.empNo)) && (opts.resend || !i.alreadySent);
+    const report: SendReport = { sent: 0, failed: 0, skipped: 0, mails: [] };
+    report.skipped = plan.items.filter((i) => !wanted(i) || i.route === "BLOCKED").length;
+
+    const log = (kind: string, recipient: string, department: string | null, empNos: string[], subject: string, r: { ok: boolean; id?: string; error?: string }) =>
+        prisma.payslipMailLog.create({
+            data: { payMonth: month, payYear: year, kind, recipient, department, empNos, subject, status: r.ok ? "SENT" : "FAILED", error: r.error ?? null, providerId: r.id ?? null, sentBy: opts.sentBy ?? null, organizationId: DEFAULT_ORG_ID },
+        });
+
+    const pdfFor = async (i: MailPlanItem) => {
+        const data = await buildPdfData(i.empNo, month, year);
+        if (!data) return null;
+        return { filename: `Payslip_${i.empNo}_${fileSafe(i.name)}_${MONTHS[month - 1].slice(0, 3)}${year}.pdf`, content: await renderPayslipPdf(data) };
+    };
+
+    for (const i of plan.individual.filter(wanted)) {
+        const att = await pdfFor(i);
+        if (!att) { report.failed++; report.mails.push({ kind: "INDIVIDUAL", recipient: i.recipient!, subject: "", count: 1, ok: false, error: "Payslip not found" }); continue; }
+        const mail = individualMail(i.name, month, year);
+        const r = await sendEmailDetailed({ to: i.recipient!, subject: mail.subject, html: mail.html, text: mail.text, purpose: "payslip", attachments: [att] });
+        await log("INDIVIDUAL", i.recipient!, i.department, [i.empNo], mail.subject, r);
+        r.ok ? report.sent++ : report.failed++;
+        report.mails.push({ kind: "INDIVIDUAL", recipient: i.recipient!, subject: mail.subject, count: 1, ok: r.ok, error: r.error });
+    }
+
+    for (const g of plan.departments) {
+        const todo = g.items.filter(wanted);
+        for (let start = 0; start < todo.length; start += MAX_PDFS_PER_MAIL) {
+            const chunk = todo.slice(start, start + MAX_PDFS_PER_MAIL);
+            const parts = Math.ceil(todo.length / MAX_PDFS_PER_MAIL);
+            const part = parts > 1 ? `(part ${start / MAX_PDFS_PER_MAIL + 1} of ${parts})` : undefined;
+            const atts: { filename: string; content: Buffer }[] = [];
+            const present: MailPlanItem[] = [];
+            for (const i of chunk) {
+                const a = await pdfFor(i);
+                if (a) { atts.push(a); present.push(i); }
+            }
+            if (present.length === 0) continue;
+            const mail = departmentMail(g.department, month, year, present.map((p) => ({ empNo: p.empNo, name: p.name })), part);
+            const r = await sendEmailDetailed({ to: g.email, subject: mail.subject, html: mail.html, text: mail.text, purpose: "payslip", attachments: atts });
+            await log("DEPARTMENT", g.email, g.department, present.map((p) => p.empNo), mail.subject, r);
+            r.ok ? (report.sent += present.length) : (report.failed += present.length);
+            report.mails.push({ kind: "DEPARTMENT", recipient: g.email, subject: mail.subject, count: present.length, ok: r.ok, error: r.error });
+        }
+    }
+    return report;
+}

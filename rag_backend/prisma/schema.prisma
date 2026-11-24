@@ -99,6 +99,7 @@ enum ApprovalStage {
   MANAGER
   HR
   MANAGEMENT_OVERRIDE
+  DIRECTOR
 }
 
 // --- Leave system (HRMS spec 5.7) ---
@@ -3700,4 +3701,52 @@ model PolicyChangeLog {
   @@index([changedAt])
   @@index([batchId])
   @@map("hr_policy_change_log")
+}
+
+// Where payslips go for people who have no personal email (and for all contract workers): one shared mailbox per department.
+model DepartmentEmail {
+  id             String   @id @default(uuid())
+  department     String
+  email          String
+  updatedBy      String?  @map("updated_by")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@unique([organizationId, department])
+  @@map("hr_department_emails")
+}
+
+// Every payslip email that was sent (or tried): who got it, which payslips it carried, what happened.
+model PayslipMailLog {
+  id             String   @id @default(uuid())
+  payMonth       Int      @map("pay_month")
+  payYear        Int      @map("pay_year")
+  kind           String // INDIVIDUAL | DEPARTMENT
+  recipient      String
+  department     String?
+  empNos         String[] @map("emp_nos")
+  subject        String
+  status         String // SENT | FAILED
+  error          String?
+  providerId     String?  @map("provider_id")
+  sentBy         String?  @map("sent_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@index([payMonth, payYear])
+  @@map("hr_payslip_mail_log")
+}
+
+// Payroll for a month is confirmed by the person who owns it (Finance and Compliance) before payslips are emailed.
+model PayrollConfirmation {
+  id             String   @id @default(uuid())
+  payMonth       Int      @map("pay_month")
+  payYear        Int      @map("pay_year")
+  scope          String // department name(s) the confirmation covers
+  confirmedBy    String   @map("confirmed_by")
+  confirmedAt    DateTime @default(now()) @map("confirmed_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@unique([organizationId, payMonth, payYear, scope])
+  @@map("hr_payroll_confirmations")
 }

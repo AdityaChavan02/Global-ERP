@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Plus, Copy, Check, ExternalLink, Eye, FileText, CheckCircle2, Clock, FileCheck2, CircleDashed, ArrowRight } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import OnboardingFormModal, { StoredOnboardingForm, OnboardingSubmission } from "../OnboardingFormModal";
+import { DEPARTMENT_NAMES } from "../../config/departments";
 import ZstdDocumentLink from "../ZstdDocumentLink";
 import { notify } from "../ui/notify";
 import { Input } from "../ui/input";
@@ -517,7 +518,7 @@ export default function OnboardingHrms() {
                 value={newCandDept || "HR/ADMIN"}
                 onChange={setNewCandDept}
                 allowCreate
-                options={["HR/ADMIN", "ARCHITECTURE", "STRUCTURAL", "MECHANICAL", "ELECTRICAL", "PLUMBING", "PROCUREMENT", "EXPORT"]}
+                options={DEPARTMENT_NAMES}
                 placeholder="Select or type"
                 searchPlaceholder="Search or type..."
               />

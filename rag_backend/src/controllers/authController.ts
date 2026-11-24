@@ -90,8 +90,6 @@ export const loginUser = async (req: Request, res: Response) => {
                     ? "/procurement-dashboard"
                     : (user.department_id === "dept-finance" || user.department_id === "dept-fin")
                     ? "/finance-dashboard"
-                    : user.department_id === "dept-structural"
-                    ? "/structural-dashboard"
                     : user.department_id === "dept-pmg"
                     ? "/pmg-dashboard"
                     : user.department_id === "dept-delivery"

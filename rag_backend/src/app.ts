@@ -4,6 +4,7 @@ import fs from "fs";
 import express from "express";
 import prisma from "./prisma/client";
 import cors from "cors";
+import { securityHeaders, rateLimit, corsOrigin } from "./middleware/security";
 import cookieParser from "cookie-parser";
 import { verifyAssetSignature } from "./config/assetStorage";
 import authRoutes from "./routes/authRoutes";
@@ -56,14 +57,22 @@ import iclockRoutes from "./routes/iclock.routes";
 
 
 const app = express();
+// Behind the Docker proxy the real address arrives in X-Forwarded-For; the rate limiter relies on it.
+app.set("trust proxy", 1);
+app.use(securityHeaders);
 app.use(
   cors({
-    origin: true,
+    // Only the apps own origins may call the API from a browser (set CORS_ORIGINS for a public address).
+    origin: corsOrigin(),
     credentials: true,
   })
 );
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ limit: "50mb", extended: true }));
+app.use(express.json({ limit: "15mb" }));
+app.use(express.urlencoded({ limit: "15mb", extended: true }));
+// Sign-in: 10 tries per 15 minutes per address and account. Public token pages: 40 a minute. Everything else: 900 a minute.
+app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 10, key: (req) => `${req.ip}|${String(req.body?.email ?? req.body?.username ?? "").toLowerCase()}`, message: "Too many sign-in attempts. Please wait 15 minutes and try again." }));
+app.use("/api/public", rateLimit({ windowMs: 60_000, max: 40 }));
+app.use("/api", rateLimit({ windowMs: 60_000, max: 900 }));
 app.use(cookieParser());
 
 // Add a simple test route so we can verify the backend is running
@@ -179,7 +188,7 @@ if (frontendDistPath && fs.existsSync(frontendDistPath)) {
   });
 }
 
-// Last in the chain: any error that reaches here is answered with a plain message. Express's
+// Last in the chain: any error that reaches here is answered with a plain message. Expresss
 // default handler sends the stack trace to the browser whenever NODE_ENV is not "production".
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (res.headersSent) return next(err);

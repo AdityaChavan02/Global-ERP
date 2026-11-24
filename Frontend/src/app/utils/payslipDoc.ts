@@ -7,7 +7,7 @@
 import type { Payslip } from "../services/payslipApi";
 import { formatPayMonth } from "./payslipCalculator";
 import { computePf } from "./pfRule";
-import { generatePdfFromHtml } from "./pdfGenerator";
+import { fetchPayslipPdf } from "./payslipPdfClient";
 import { ENGINEERING_CLUSTER_LOGO, SUKHAKARTA_MANAGED_LOGO } from "../lib/docTemplates/companyLogos";
 
 export const inr = (n: number) =>
@@ -533,6 +533,11 @@ export function buildPayslipHtml(p: Payslip | any): string {
 </html>`;
 }
 
+/** The payslip as a PDF, drawn by the server (one design for download, preview and email). */
+async function serverPayslipPdf(p: Payslip | any): Promise<File> {
+  return fetchPayslipPdf({ ...p, empNo: p.empNo ?? p.employeeCode }, payslipFileName(p));
+}
+
 /** `{Employee Name}_{Month Year}.pdf` - the filename the payslip downloads as. */
 export function payslipFileName(p: Payslip | any): string {
   const name = (p.employeeName || p.empNo || "employee").replace(/\s+/g, " ").trim();
@@ -542,7 +547,7 @@ export function payslipFileName(p: Payslip | any): string {
 /** Open the payslip PDF in a new browser tab; a popup-blocked fallback
  *  downloads it directly. */
 export async function previewPayslip(p: Payslip | any): Promise<void> {
-  const file = await generatePdfFromHtml(buildPayslipHtml(p), payslipFileName(p));
+  const file = await serverPayslipPdf(p);
   const url = URL.createObjectURL(file);
   const win = window.open(url, "_blank");
   if (!win) {
@@ -556,13 +561,13 @@ export async function previewPayslip(p: Payslip | any): Promise<void> {
 
 /** Render the payslip to a PDF blob URL (for an in-app viewer). */
 export async function payslipBlobUrl(p: Payslip | any): Promise<string> {
-  const file = await generatePdfFromHtml(buildPayslipHtml(p), payslipFileName(p));
+  const file = await serverPayslipPdf(p);
   return URL.createObjectURL(file);
 }
 
 /** Download one payslip straight to disk. */
 export async function downloadPayslip(p: Payslip | any): Promise<void> {
-  const file = await generatePdfFromHtml(buildPayslipHtml(p), payslipFileName(p));
+  const file = await serverPayslipPdf(p);
   const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
@@ -577,7 +582,7 @@ export async function downloadAllPayslips(payslips: (Payslip | any)[]): Promise<
   const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
   for (const p of payslips) {
-    const file = await generatePdfFromHtml(buildPayslipHtml(p), payslipFileName(p));
+    const file = await serverPayslipPdf(p);
     zip.file(payslipFileName(p), await file.arrayBuffer());
   }
   const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });

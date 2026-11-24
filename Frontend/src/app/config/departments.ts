@@ -19,6 +19,8 @@ export const departmentIdMap: Record<string, string> = {
   "dept-machine-shop": "Machine Shop",
   "dept-lab": "Lab",
   "dept-cleaning": "Cleaning",
+  "dept-training-hr": "Training & HR",
+  "dept-finance-compliance": "Finance & Compliance",
 };
 
 /** Distinct human department names, for pickers. */

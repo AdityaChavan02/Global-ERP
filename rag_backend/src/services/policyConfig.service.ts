@@ -47,7 +47,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "leave.comp_off.validity_months": 3,
     "leave.comp_off.counts_against_planned_cap": false,
     // confirmed with HR 2026-08-20: always Manager then HR, both required
-    "leave.approval.stages": "MANAGER_THEN_HR",
+    "leave.approval.stages": "DEPARTMENT_HEAD",
     "leave.birthday_bonus.days": 1,
     "leave.anniversary_bonus.days": 1,
     "attendance.shift.start_time": "09:30",
@@ -169,8 +169,15 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "notification.birthday.notify_everyone": true,
     "notification.anniversary.enabled": true,
     "mail.enabled": true,
+    "mail.payslips.enabled": true,
+    "mail.recruitment.enabled": true,
     // Off: HR adds every holiday by hand. On: the fixed national holidays and Diwali are added automatically each year.
     "holiday.auto_add.enabled": false,
+    // Payroll runs for these departments only (comma separated; blank = everyone). Payslips are emailed for these only.
+    "payroll.scope_departments": "Laser Shop, Store",
+    // Payslips are emailed only after the confirmer has confirmed the month. The confirmer is an employee number.
+    "payroll.require_confirmation": true,
+    "payroll.confirmer_empno": "EMP006",
 };
 
 // Bookkeeping keys the system writes for itself; never shown on the Policy Configuration screen.

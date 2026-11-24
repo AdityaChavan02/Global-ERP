@@ -13,6 +13,7 @@ import { Badge } from "../ui/badge";
 import { notify } from "../ui/notify";
 import { hrmsApi, PolicyConfigRow, Holiday, HolidayType } from "../../services/hrmsApi";
 import { fieldMeta, CONTROLLED_BY, isSwitchKey } from "../../config/policyFieldMeta";
+import DepartmentEmailsCard from "./DepartmentEmailsCard";
 
 const HOLIDAY_TYPE_BADGE: Record<HolidayType, "default" | "secondary" | "success"> = {
   GOVT: "default",
@@ -286,6 +287,13 @@ export default function PolicyConfigHrms() {
           >
             <CalendarDays className="h-4 w-4 shrink-0" /> Holiday Calendar
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection("dept-emails")}
+            className={`flex w-full items-center gap-2.5 rounded-field px-2.5 py-2 text-left text-caption font-medium transition-colors hover:bg-muted hover:text-foreground ${activeSection === "dept-emails" ? "bg-muted text-foreground" : "text-muted-foreground"}`}
+          >
+            <Mail className="h-4 w-4 shrink-0" /> Department Emails
+          </button>
           {grouped.map(({ label, icon: Icon, rows: catRows }) => {
             const changed = catRows.some((r) => pending.some((p) => p.row.key === r.key));
             return (
@@ -378,6 +386,8 @@ export default function PolicyConfigHrms() {
               </CardContent>
             </Card>
           )}
+
+          {activeSection === "dept-emails" && <DepartmentEmailsCard />}
 
           {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
           {!loading && grouped.filter((g) => slugify(g.label) === activeSection).map(({ label, icon: Icon, rows: catRows }) => (

@@ -116,7 +116,7 @@ own accounts — the core app (login, HR, PMG, tasks, finance, procurement,
 export) works without them:
 
 - `OPENROUTER_API_KEY` — needed for the AI chat / RAG features
-- `MICROSOFT_TENANT_ID` / `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` — outbound email via Microsoft Graph
+- `RESEND_API_KEY` — outbound email via Resend (put it in a .env next to docker-compose.yml)
 - `CLOUDINARY_*` — some image handling
 - `R2_*` — Cloudflare R2 file storage (document uploads, drawings)
 

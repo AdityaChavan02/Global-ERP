@@ -186,8 +186,17 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
     }
 
     const stagesConfig = await PolicyConfigService.get<string>("leave.approval.stages");
-    const baseStages = stagesConfig === "MANAGER_THEN_HR" ? [ApprovalStage.MANAGER, ApprovalStage.HR] : [ApprovalStage.HR];
-    const stages = isPlannedOverride ? [ApprovalStage.MANAGEMENT_OVERRIDE, ...baseStages] : baseStages;
+    let baseStages: ApprovalStage[];
+    if (stagesConfig === "DEPARTMENT_HEAD") {
+        // The department head approves their people's leave; a department head's own leave goes to the director only.
+        const applicantUser = await prisma.user.findFirst({ where: { employee_id: params.employeeId }, select: { role: true } });
+        const heads = await resolveApproverCandidates(params.employeeId, ApprovalStage.MANAGER);
+        const isHead = !!applicantUser && ["TEAM_LEADER", "HR", "SENIOR_MANAGER", "MANAGEMENT", "ADMIN", "DIRECTOR"].includes(String(applicantUser.role));
+        baseStages = isHead || heads.length === 0 ? [ApprovalStage.DIRECTOR] : [ApprovalStage.MANAGER];
+    } else {
+        baseStages = stagesConfig === "MANAGER_THEN_HR" ? [ApprovalStage.MANAGER, ApprovalStage.HR] : [ApprovalStage.HR];
+    }
+    const stages = isPlannedOverride && stagesConfig !== "DEPARTMENT_HEAD" ? [ApprovalStage.MANAGEMENT_OVERRIDE, ...baseStages] : baseStages;
 
     const application = await prisma.$transaction(async (tx) => {
         const app = await tx.leaveApplication.create({
@@ -273,7 +282,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
 export async function decideLeaveApplication(params: {
     leaveApplicationId: string;
     decidingEmpno: string;
-    decidingRole: "EMPLOYEE" | "HR" | "ADMIN";
+    decidingRole: "EMPLOYEE" | "HR" | "ADMIN" | "DIRECTOR";
     decision: "APPROVED" | "REJECTED";
     reason?: string;
 }) {
