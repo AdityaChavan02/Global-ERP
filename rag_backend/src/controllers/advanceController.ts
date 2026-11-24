@@ -22,7 +22,7 @@ export const getAdvanceDeductions = async (req: Request, res: Response) => {
         });
         const rows = await prisma.salaryAdvanceDeduction.findMany({
             where: { month, organizationId: DEFAULT_ORG_ID },
-            select: { employeeId: true, amount: true, note: true },
+            select: { employeeId: true, amount: true, note: true, deductFromPayslip: true },
         });
         const byEmp = new Map(rows.map((r) => [r.employeeId, r]));
         const data = employees.map((e) => ({
@@ -33,6 +33,7 @@ export const getAdvanceDeductions = async (req: Request, res: Response) => {
             employeeClass: e.employeeClass ?? "",
             amount: byEmp.get(e.EMPNO)?.amount ?? 0,
             note: byEmp.get(e.EMPNO)?.note ?? "",
+            deductFromPayslip: byEmp.get(e.EMPNO)?.deductFromPayslip ?? false,
         }));
         return res.status(200).json({ success: true, data });
     } catch (error) {
@@ -46,7 +47,7 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
     try {
         const { month, items } = req.body as {
             month?: string;
-            items?: Array<{ empNo?: string; amount?: number; note?: string }>;
+            items?: Array<{ empNo?: string; amount?: number; note?: string; deductFromPayslip?: boolean }>;
         };
         if (!month || !MONTH_RE.test(month)) {
             return res.status(400).json({ success: false, message: "month must be YYYY-MM." });
@@ -58,6 +59,7 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
             empNo: String(i.empNo ?? "").trim(),
             amount: Number(i.amount ?? 0),
             note: (i.note ?? "").toString().trim().slice(0, 200),
+            deduct: i.deductFromPayslip === true,
         }));
         if (clean.some((i) => !i.empNo || !Number.isFinite(i.amount) || i.amount < 0)) {
             return res.status(400).json({ success: false, message: "Each advance needs an employee and an amount of zero or more." });
@@ -67,8 +69,8 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
             clean.map((i) =>
                 prisma.salaryAdvanceDeduction.upsert({
                     where: { employeeId_month: { employeeId: i.empNo, month } },
-                    create: { employeeId: i.empNo, month, amount: i.amount, note: i.note || null, updatedBy, organizationId: DEFAULT_ORG_ID },
-                    update: { amount: i.amount, note: i.note || null, updatedBy },
+                    create: { employeeId: i.empNo, month, amount: i.amount, note: i.note || null, deductFromPayslip: i.deduct && i.amount > 0, updatedBy, organizationId: DEFAULT_ORG_ID },
+                    update: { amount: i.amount, note: i.note || null, deductFromPayslip: i.deduct && i.amount > 0, updatedBy },
                 }),
             ),
         );

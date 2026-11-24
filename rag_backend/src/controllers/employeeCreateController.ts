@@ -163,6 +163,14 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
 
         // A contract worker's own agreed monthly rate becomes their pay structure.
         const monthlyRate = Number(String(b.monthlyRate ?? "").replace(/[^\d.]/g, ""));
+        const hourlyRate = Number(String(b.hourlyRate ?? "").replace(/[^\d.]/g, ""));
+        if (employmentType === "CONTRACTOR_LABOR" && hourlyRate > 0) {
+            // Paid per hour beyond the regular day at this worker's own rate: overtime is switched on for them.
+            await prisma.employee.update({
+                where: { EMPNO: empno },
+                data: { hourlyRate, overtimeEligible: true, overtimeThresholdHours: overtimeThreshold ?? 8 },
+            });
+        }
         if (employmentType === "CONTRACTOR_LABOR" && monthlyRate > 0) {
             await setContractorWorkerRate(empno, monthlyRate, { userId: req.user?.id, actorLabel: req.user?.email || "HR" });
             await prisma.employee.update({ where: { EMPNO: empno }, data: { ctcPA: String(Math.round(monthlyRate * 12)) } });

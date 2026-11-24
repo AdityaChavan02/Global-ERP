@@ -25,6 +25,7 @@ export type PayPeriod = {
     leaveByEmpNo: Record<string, { earned: number; takenThisMonth: number; balance: number }>;
     structureByEmpNo: Record<string, PayStructureMonthly>;
     payPolicy?: PayPolicy;
+    hourlyRateByEmpNo?: Record<string, number>;
     esiRates?: { employee: number; employer: number };
 };
 
@@ -86,6 +87,7 @@ export async function refreshStoredPayslip(
                 employer: Number(pfRows.find((r) => r.key === "ctc.esi_employer_percent_of_gross")?.value ?? 0.0325),
             },
             payPolicy: period.payPolicy,
+            overtimeHourlyRate: period.hourlyRateByEmpNo?.[empNo],
             dayBreakdown: period.dayBreakdownByEmpNo[empNo],
             leave: period.leaveByEmpNo[empNo],
             structure: period.structureByEmpNo?.[empNo],

@@ -16,13 +16,14 @@ function currentMonth(): string {
 const money = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 /**
- * Advance recoveries for one month. The amount typed here is taken out of that
- * month's pay when payslips are generated. Only rows that change are saved.
+ * Advances given to employees, one month at a time. The amount is a record (accounts handle the money). Tick
+ * "Deduct from payslip" only for people who want it taken out of that month's pay: it then shows as an Advance
+ * row under deductions and changes nothing else on the payslip. Only rows that change are saved.
  */
 export default function AdvancesHrms() {
   const [month, setMonth] = useState(currentMonth());
   const [rows, setRows] = useState<AdvanceDeductionRow[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, { amount: string; note: string }>>({});
+  const [drafts, setDrafts] = useState<Record<string, { amount: string; note: string; deduct: boolean }>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
@@ -45,10 +46,10 @@ export default function AdvancesHrms() {
     load(month);
   }, [month]);
 
-  const valueOf = (r: AdvanceDeductionRow) => drafts[r.empNo] ?? { amount: String(r.amount), note: r.note };
+  const valueOf = (r: AdvanceDeductionRow) => drafts[r.empNo] ?? { amount: String(r.amount), note: r.note, deduct: !!r.deductFromPayslip };
 
   const changedRows = useMemo(
-    () => rows.filter((r) => drafts[r.empNo] && (Number(drafts[r.empNo].amount) !== r.amount || drafts[r.empNo].note !== r.note)),
+    () => rows.filter((r) => drafts[r.empNo] && (Number(drafts[r.empNo].amount) !== r.amount || drafts[r.empNo].note !== r.note || drafts[r.empNo].deduct !== !!r.deductFromPayslip)),
     [rows, drafts],
   );
 
@@ -68,7 +69,7 @@ export default function AdvancesHrms() {
   );
   const withAdvance = rows.filter((r) => (Number(valueOf(r).amount) || 0) > 0).length;
 
-  const setDraft = (r: AdvanceDeductionRow, patch: Partial<{ amount: string; note: string }>) => {
+  const setDraft = (r: AdvanceDeductionRow, patch: Partial<{ amount: string; note: string; deduct: boolean }>) => {
     setDrafts((prev) => ({ ...prev, [r.empNo]: { ...valueOf(r), ...patch } }));
   };
 
@@ -85,7 +86,7 @@ export default function AdvancesHrms() {
     try {
       await hrmsApi.saveAdvanceDeductions(
         month,
-        changedRows.map((r) => ({ empNo: r.empNo, amount: Number(drafts[r.empNo].amount) || 0, note: drafts[r.empNo].note })),
+        changedRows.map((r) => ({ empNo: r.empNo, amount: Number(drafts[r.empNo].amount) || 0, note: drafts[r.empNo].note, deductFromPayslip: drafts[r.empNo].deduct })),
       );
       notify.success(`Saved advances for ${changedRows.length} employee(s).`);
       await load(month);
@@ -119,7 +120,7 @@ export default function AdvancesHrms() {
 
       <div className="flex flex-wrap items-center gap-6 mb-4 text-body">
         <div>
-          <span className="text-muted-foreground">Total this month: </span>
+          <span className="text-muted-foreground">Total given this month: </span>
           <span className="font-mono font-bold">{money(total)}</span>
         </div>
         <div>
@@ -143,25 +144,26 @@ export default function AdvancesHrms() {
                   <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Employee Name</th>
                   <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Department</th>
                   <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Designation</th>
-                  <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">Advance this month (₹)</th>
+                  <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">Advance given this month (₹)</th>
+                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Tick to also take this amount out of the payslip">Deduct from payslip</th>
                   <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Note</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Loading...</td>
+                    <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">Loading...</td>
                   </tr>
                 ) : visible.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                    <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
                       {rows.length === 0 ? "No active employees found." : "No employees match this search."}
                     </td>
                   </tr>
                 ) : (
                   visible.map((r) => {
                     const v = valueOf(r);
-                    const isChanged = !!drafts[r.empNo] && (Number(v.amount) !== r.amount || v.note !== r.note);
+                    const isChanged = !!drafts[r.empNo] && (Number(v.amount) !== r.amount || v.note !== r.note || v.deduct !== !!r.deductFromPayslip);
                     return (
                       <tr key={r.empNo} className={`transition-colors ${isChanged ? "bg-primary/5" : "hover:bg-muted/30"}`}>
                         <td className="px-4 py-2.5 font-mono font-bold text-primary">{r.empNo}</td>
@@ -176,6 +178,14 @@ export default function AdvancesHrms() {
                             value={v.amount}
                             onChange={(e) => setDraft(r, { amount: e.target.value })}
                             className="w-28 text-right font-mono border border-border rounded-field px-2 py-1 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                          />
+                        </td>
+                        <td className="px-4 py-2.5 text-center">
+                          <Checkbox
+                            checked={v.deduct && (Number(v.amount) || 0) > 0}
+                            disabled={(Number(v.amount) || 0) <= 0}
+                            onCheckedChange={(c) => setDraft(r, { deduct: c === true })}
+                            aria-label={`Deduct the advance for ${r.name}`}
                           />
                         </td>
                         <td className="px-4 py-2.5">

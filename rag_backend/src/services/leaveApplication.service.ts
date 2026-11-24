@@ -61,6 +61,8 @@ interface SubmitLeaveApplicationParams {
     /** True only when HR is entering a past-dated regularization - the
      * employee self-service path must never set this. */
     allowPastDate?: boolean;
+    /** Set only when HR applies on a person's behalf: the leave is approved straight away (no manager stage). */
+    approvedByHrEmpno?: string;
     createdBy?: string;
     /** Required when leaveType is COMP_OFF - which specific earned credit
      * is being consumed. Comp-off never draws from a pooled LeaveBalance. */
@@ -246,6 +248,10 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         entityId: application.id,
         newValue: { leaveType: params.leaveType, startDate: params.startDate, endDate: params.endDate, requestedDays, isPlannedOverride },
     });
+
+    if (params.approvedByHrEmpno) {
+        return approveLeaveOnBehalf(application.id, params.approvedByHrEmpno);
+    }
 
     if (employee.reportingManagerId) {
         await NotificationService.send({
@@ -531,4 +537,59 @@ export async function remindCurrentApprover(
             })
         )
     );
+}
+
+/**
+ * HR applies leave for someone and it is approved and applied at once: the approval request is closed as approved,
+ * the balance is reduced, attendance and payroll pick the days up as leave. Only HR reaches this (the route is HR only).
+ */
+export async function approveLeaveOnBehalf(leaveApplicationId: string, hrEmpno: string) {
+    const app = await prisma.leaveApplication.findUnique({ where: { id: leaveApplicationId } });
+    if (!app || !app.approvalRequestId) throw new LeaveValidationError("Leave application not found.");
+    if (app.status !== LeaveApplicationStatus.PENDING) throw new LeaveValidationError("This leave application has already been decided.");
+    const days = computeLeaveDays(app.startDate, app.endDate, app.halfDay);
+
+    const done = await prisma.$transaction(async (tx) => {
+        if (BALANCE_TRACKED_TYPES.includes(app.leaveType)) {
+            const balance = await tx.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: app.employeeId, leaveType: app.leaveType } } });
+            const available = (balance?.accrued ?? 0) + (balance?.carriedForward ?? 0) - (balance?.used ?? 0);
+            if (available < days) {
+                throw new LeaveValidationError(`${app.employeeId} has only ${Math.max(0, Math.round(available * 100) / 100)} day(s) of ${app.leaveType} left, so ${days} day(s) cannot be applied.`);
+            }
+            await tx.leaveBalance.update({
+                where: { employeeId_leaveType: { employeeId: app.employeeId, leaveType: app.leaveType } },
+                data: { used: { increment: days }, pending: { decrement: days } },
+            });
+        }
+        await tx.approvalRequest.update({ where: { id: app.approvalRequestId! }, data: { status: "APPROVED" as any } });
+        return tx.leaveApplication.update({ where: { id: app.id }, data: { status: LeaveApplicationStatus.APPROVED, decidedAt: new Date() } });
+    });
+
+    await AuditService.logAction({
+        action: "HR applied and approved leave on behalf",
+        moduleName: "HRMS.Leave",
+        recordId: app.id,
+        targetEmpno: app.employeeId,
+        entityType: "LeaveApplication",
+        entityId: app.id,
+        newValue: { leaveType: app.leaveType, startDate: app.startDate, endDate: app.endDate, days, by: hrEmpno },
+    });
+    await NotificationService.send({
+        recipientEmployeeId: app.employeeId,
+        type: "leave_approved",
+        title: "Leave was applied for you",
+        body: `HR applied ${days} day(s) of ${app.leaveType} leave for you (${app.startDate.toISOString().slice(0, 10)} to ${app.endDate.toISOString().slice(0, 10)}).`,
+        relatedEntityType: "LeaveApplication",
+        relatedEntityId: app.id,
+        severity: "info",
+        requiresAction: false,
+        dedupeKey: `leave-hr-applied:${app.id}`,
+    }).catch(() => undefined);
+    try {
+        const { clearArrearsCache } = await import("./arrears.service");
+        clearArrearsCache();
+        const { refreshRecentStoredPayslips } = await import("./payslipRefresh.service");
+        void refreshRecentStoredPayslips().catch(() => undefined);
+    } catch { /* payroll refreshes on its own schedule */ }
+    return done;
 }

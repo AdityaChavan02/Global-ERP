@@ -134,7 +134,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "payroll.overtime.enabled": true,
     "payroll.double_shift.regular_hours": 8,
     "payroll.arrears.enabled": true,
-    "payroll.leave_adjustment.enabled": true,
+    "payroll.leave_adjustment.enabled": false,
     // Attendance rules
     "attendance.sandwich_rule.enabled": true,
     "attendance.half_day_leave_late_cut.enabled": true,

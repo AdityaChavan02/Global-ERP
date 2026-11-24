@@ -263,6 +263,17 @@ export function EmployeeEditDrawer({
                           <span className="block text-muted-foreground">They punch twice: in and out for the day shift, then in and out for the night shift. Hours beyond the regular hours are overtime (set in Policy Configuration).</span>
                         </span>
                       </label>
+                      {(data as any).employmentType === "CONTRACTOR_LABOR" && (
+                        <div className="mt-3">
+                          <Label className="text-label">Hourly rate (INR per hour)</Label>
+                          <Input
+                            inputMode="decimal"
+                            value={(data as any).hourlyRate ?? ""}
+                            onChange={(e) => setData((p) => ({ ...p, hourlyRate: e.target.value === "" ? null : Number(e.target.value) } as any))}
+                          />
+                          <p className="mt-1 text-caption text-muted-foreground">This worker own rate for hours beyond the regular 8. Blank uses the monthly rate divided by days and 8 hours.</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </section>

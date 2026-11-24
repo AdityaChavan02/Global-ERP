@@ -32,6 +32,7 @@ import ReminderButton from "../reminders/ReminderButton";
 import { RegulariseDrawer } from "./RegulariseDrawer";
 import LeaveSheetHrms from "./LeaveSheetHrms";
 import ArrearsHrms from "./ArrearsHrms";
+import HrApplyLeaveDialog from "./HrApplyLeaveDialog";
 
 function getMyEmpno(): string | null {
   try {
@@ -102,6 +103,7 @@ export default function LeaveHrms() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [halfDay, setHalfDay] = useState(false);
+  const [hrApplyOpen, setHrApplyOpen] = useState(false);
   const [halfDaySession, setHalfDaySession] = useState<"FIRST" | "SECOND">("FIRST");
   const [reason, setReason] = useState("");
   const [compOffCreditId, setCompOffCreditId] = useState("");
@@ -967,6 +969,11 @@ export default function LeaveHrms() {
         // personal apply-for-leave tab. HR/Admin apply for their own leave
         // from My HR.
         <Tabs defaultValue="approvals" className="w-full">
+          {isHr(user) && (
+            <div className="mb-3 flex justify-end">
+              <Button onClick={() => setHrApplyOpen(true)}>Apply leave for someone</Button>
+            </div>
+          )}
           <TabsList>
             <TabsTrigger value="approvals">Approvals{queue.length + pendingRegs.length > 0 ? ` (${queue.length + pendingRegs.length})` : ""}</TabsTrigger>
             <TabsTrigger value="sheet">Leave Sheet</TabsTrigger>
@@ -989,6 +996,8 @@ export default function LeaveHrms() {
       ) : (
         myLeaveContent
       )}
+
+      <HrApplyLeaveDialog open={hrApplyOpen} onOpenChange={setHrApplyOpen} onDone={() => { loadQueue(); loadOrgOverview(); }} />
 
       <Dialog open={!!reviewItem} onOpenChange={(open) => !open && closeReview()}>
         <DialogContent resizable resizeKey="global-erp.leave.review.width" defaultWidth={460} minWidth={380}>

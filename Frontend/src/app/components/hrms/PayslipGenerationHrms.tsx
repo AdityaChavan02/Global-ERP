@@ -88,6 +88,7 @@ export default function PayslipGenerationHrms() {
   const [leaveMap, setLeaveMap] = useState<Record<string, { earned: number; takenThisMonth: number; balance: number }>>({});
   const [pfPolicy, setPfPolicy] = useState<PfPolicy>(DEFAULT_PF_POLICY);
   const [payPolicy, setPayPolicy] = useState<any>(undefined);
+  const [hourlyRateMap, setHourlyRateMap] = useState<Record<string, number>>({});
   const [esiRates, setEsiRates] = useState<{ employee: number; employer: number } | undefined>(undefined);
   const [periodLoading, setPeriodLoading] = useState(true);
   const [payslipGenerating, setPayslipGenerating] = useState<string | null>(null);
@@ -156,6 +157,7 @@ export default function PayslipGenerationHrms() {
         setLeaveMap(res.leaveByEmpNo ?? {});
         setStructureMap((res as any).structureByEmpNo ?? {});
         setPayPolicy((res as any).payPolicy);
+        setHourlyRateMap((res as any).hourlyRateByEmpNo ?? {});
         setEsiRates((res as any).esiRates);
 
         // Pre-fill worked days from totalDays - lop, or suggestedWorkedDays if employee exited
@@ -321,6 +323,7 @@ export default function PayslipGenerationHrms() {
     pfPolicy,
     payPolicy,
     esiRates,
+    overtimeHourlyRate: hourlyRateMap[empId],
     dayBreakdown: dayBreakdownMap[empId],
     leave: leaveMap[empId],
     structure: structureMap[empId],

@@ -672,6 +672,8 @@ model Employee {
   customShiftEnd      String? @map("custom_shift_end")
   // SINGLE (default) or DOUBLE: full-day workers who do a day shift then a night shift and punch twice a day.
   shiftPattern        String  @default("SINGLE") @map("shift_pattern")
+  // Contract workers: the rate paid per hour of overtime (hours beyond the regular day). Blank = derived from the monthly rate.
+  hourlyRate          Float?  @map("hourly_rate")
 
   // Overtime is paid only to employees flagged here (today: two operators).
   // overtimeThresholdHours is the daily hours after which OT starts for that
@@ -3601,6 +3603,8 @@ model SalaryAdvanceDeduction {
   employeeId     String   @map("employee_id")
   month          String   // YYYY-MM (India calendar month)
   amount         Float    @default(0)
+  // false: the advance is only recorded here (accounts handle it); true: it is also deducted from the payslip.
+  deductFromPayslip Boolean @default(false) @map("deduct_from_payslip")
   note           String?
   updatedBy      String?  @map("updated_by")
   updatedAt      DateTime @updatedAt @map("updated_at")

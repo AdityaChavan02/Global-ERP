@@ -97,6 +97,8 @@ export const regularizeLeaveForEmployee = async (req: HrmsRequest, res: Response
             halfDaySession: halfDaySession === "SECOND" ? "SECOND" : halfDaySession === "FIRST" ? "FIRST" : null,
             reason,
             allowPastDate: true,
+            // HR applies on the person's behalf: the leave is approved and applied at once.
+            approvedByHrEmpno: req.employee?.EMPNO ?? req.user?.email ?? "HR",
             createdBy: req.user?.email,
         });
         return res.status(201).json({ success: true, data: application });

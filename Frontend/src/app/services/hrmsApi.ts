@@ -673,6 +673,7 @@ export interface AdvanceDeductionRow {
   employeeClass: string;
   amount: number;
   note: string;
+  deductFromPayslip?: boolean;
 }
 
 export const hrmsApi = {
@@ -792,7 +793,7 @@ export const hrmsApi = {
   /** Salary advances recovered in one month (HR only). */
   getAdvanceDeductions: (month: string) =>
     request<ApiResponse<AdvanceDeductionRow[]>>(`/payroll/advances?month=${encodeURIComponent(month)}`),
-  saveAdvanceDeductions: (month: string, items: Array<{ empNo: string; amount: number; note?: string }>) =>
+  saveAdvanceDeductions: (month: string, items: Array<{ empNo: string; amount: number; note?: string; deductFromPayslip?: boolean }>) =>
     request<ApiResponse<{ saved: number }>>(`/payroll/advances`, { method: "PUT", body: JSON.stringify({ month, items }) }),
   /** One Excel file for the chosen companies and month: register, punch records and overtime sheets. */
   downloadAttendanceWorkbook: (month: string, companies: string[]) => {
@@ -1017,6 +1018,9 @@ export const hrmsApi = {
   getOrgLeaveOverview: () => request<ApiResponse<OrgLeaveOverviewRow[]>>(`/leave/org-overview`),
 
   getAllLeaveApplications: () => request<ApiResponse<OrgLeaveApplicationRow[]>>(`/leave/all-applications`),
+  // HR only: apply leave on a person's behalf; it is approved and applied at once.
+  applyLeaveForEmployee: (empNo: string, body: { leaveType: LeaveType; startDate: string; endDate: string; halfDay: boolean; halfDaySession?: "FIRST" | "SECOND"; reason?: string }) =>
+    request<ApiResponse>(`/employee/${encodeURIComponent(empNo)}/leave/regularize`, { method: "POST", body: JSON.stringify(body) }),
 
   // HR leave sheet (generated / utilised by month, previous year, balance) and arrears (weekly offs worked).
   getLeaveSheet: (fy?: number) => request<ApiResponse<LeaveSheet>>(`/leave/sheet${fy ? `?fy=${fy}` : ""}`),

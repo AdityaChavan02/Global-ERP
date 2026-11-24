@@ -147,6 +147,8 @@ export interface PayslipExtraOptions {
   esiRates?: { employee: number; employer: number };
   /** Switches and amounts from Policy Configuration. Anything left out keeps the long-standing default. */
   payPolicy?: PayPolicy;
+  /** Contract workers: this worker own rate per overtime hour (replaces one day gross / days / 8). */
+  overtimeHourlyRate?: number;
   /** Casual-leave account at month end (from leave balances). */
   leave?: { earned: number; takenThisMonth: number; balance: number };
 }
@@ -231,7 +233,8 @@ export function calculatePayslip(
   const otEligible = (opts?.overtimeEligible ?? false) && opts?.payPolicy?.overtimeEnabled !== false;
   const otHours = otEligible ? Math.max(0, opts?.otHours ?? 0) : 0;
   const perDayRate = totalDays > 0 ? (fullGross / totalDays) : 0;
-  const hourlyRate = otEligible ? perDayRate / (opts?.payPolicy?.overtimeHoursPerDay || opts?.overtimeHoursPerDay || 8) : 0;
+  const ownRate = opts?.overtimeHourlyRate && opts.overtimeHourlyRate > 0 ? opts.overtimeHourlyRate : null;
+  const hourlyRate = otEligible ? (ownRate ?? perDayRate / (opts?.payPolicy?.overtimeHoursPerDay || opts?.overtimeHoursPerDay || 8)) : 0;
   const otPay = Math.round(hourlyRate * otHours);
 
   // Advance deduction (default ₹2,000 if advance given, or custom edited amount)

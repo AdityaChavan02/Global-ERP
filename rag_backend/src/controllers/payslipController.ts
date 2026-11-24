@@ -365,7 +365,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       },
       select: {
         EMPNO: true, exitDate: true, dateOfJoining: true, employeeClass: true, contractorId: true,
-        overtimeEligible: true, overtimeThresholdHours: true, shiftPattern: true,
+        overtimeEligible: true, overtimeThresholdHours: true, shiftPattern: true, hourlyRate: true,
       },
     });
     const empnos = activeEmployees.map((e) => e.EMPNO);
@@ -384,6 +384,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     const dayBreakdownByEmpNo: Record<string, { worked: number; holiday: number; weeklyOff: number; leave: number; absent: number; notEmployed: number; arrearsEarned: number; arrearsAdjusted: number; arrearsBalance: number; leaveAdjusted: number }> = {};
     const leaveByEmpNo: Record<string, { earned: number; takenThisMonth: number; takenTotal: number; balance: number }> = {};
     const otEligibleByEmpNo: Record<string, boolean> = {};
+    const hourlyRateByEmpNo: Record<string, number> = {};
 
     const records = await prisma.attendanceRecord.findMany({
       where: { employeeId: { in: empnos }, date: { gte: monthStart, lte: monthEnd } },
@@ -448,6 +449,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
         otHoursByEmpNo[emp.EMPNO] = Math.round(totalOT * 60) / 60; // whole minutes
       }
       otEligibleByEmpNo[emp.EMPNO] = emp.overtimeEligible || emp.shiftPattern === "DOUBLE";
+      if (emp.hourlyRate && emp.hourlyRate > 0) hourlyRateByEmpNo[emp.EMPNO] = emp.hourlyRate;
 
       const weeklyOff = reg?.totals.wo ?? 0;
       const holiday = reg?.totals.ph ?? 0;
@@ -483,10 +485,6 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
             balance: Math.round((earned - (bal?.used ?? 0)) * 100) / 100,
           };
 
-      // Advance deduction default: ₹2,000 for Tipanna Nikumbhe (EMP015)
-      if (emp.EMPNO === "EMP015") {
-        advanceByEmpNo[emp.EMPNO] = 2000;
-      }
     }
 
     // Suggested worked days for mid-month joins or exits
@@ -500,7 +498,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     // Advances entered on the Advances page for this month take precedence.
     const monthKey = `${year}-${String(month).padStart(2, "0")}`;
     const advanceRows = await prisma.salaryAdvanceDeduction.findMany({
-      where: { month: monthKey, employeeId: { in: empnos } },
+      where: { month: monthKey, employeeId: { in: empnos }, deductFromPayslip: true },
       select: { employeeId: true, amount: true },
     });
     for (const row of advanceRows) advanceByEmpNo[row.employeeId] = row.amount;
@@ -554,6 +552,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       totalDays,
       payPolicy,
       esiRates,
+      hourlyRateByEmpNo,
       lopByEmpNo,
       otHoursByEmpNo,
       otEligibleByEmpNo,

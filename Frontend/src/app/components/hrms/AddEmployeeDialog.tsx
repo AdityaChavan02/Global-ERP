@@ -22,7 +22,7 @@ const EMPTY = {
   name: "", biometricCode: "", EMPNO: "", gender: "", dateOfBirth: "", presentMobile: "", presentEmail: "",
   department: "", designation: "", dateOfJoining: "", employmentType: "PERMANENT", workMode: "OFFICE",
   employeeClass: "OFFICE_STAFF", customShiftStart: "", customShiftEnd: "", reportingManagerId: "", company: "sukhakarta",
-  panNo: "", aadhaar: "", uanNumber: "", bankName: "", bankAccountNumber: "", bankIfscCode: "", ctcPA: "", monthlyRate: "",
+  panNo: "", aadhaar: "", uanNumber: "", bankName: "", bankAccountNumber: "", bankIfscCode: "", ctcPA: "", monthlyRate: "", hourlyRate: "",
   overtimeEligible: false, overtimeThresholdHours: "",
   createLogin: false, level: "JUNIOR", loginEmail: "",
 };
@@ -203,7 +203,13 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                 <Field label="Monthly pay rate (INR) *" hint="This worker's own agreed rate. Their pay is worked out from it.">
                   <Input inputMode="numeric" value={f.monthlyRate} onChange={(e) => set("monthlyRate", e.target.value)} />
                 </Field>
-              ) : (
+              ) : null}
+              {f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR" ? (
+                <Field label="Hourly rate (INR per hour)" hint="This worker own rate for hours beyond the regular 8. Leave blank to use the monthly rate divided by days and 8 hours.">
+                  <Input inputMode="decimal" value={f.hourlyRate} onChange={(e) => set("hourlyRate", e.target.value)} />
+                </Field>
+              ) : null}
+              {f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR" ? null : (
                 <Field label="Annual CTC (INR)"><Input inputMode="numeric" value={f.ctcPA} onChange={(e) => set("ctcPA", e.target.value)} /></Field>
               )}
               <Field label="PAN"><Input value={f.panNo} onChange={(e) => set("panNo", e.target.value.toUpperCase())} /></Field>
