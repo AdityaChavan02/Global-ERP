@@ -1,4 +1,5 @@
 import PayslipMailPanel from "./PayslipMailPanel";
+import { fetchPayslipPdf } from "../../utils/payslipPdfClient";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { formatHM, parseHM } from "../../utils/hoursFormat";
 import {
@@ -12,6 +13,7 @@ import {
   Calendar,
   Download,
   Printer,
+  Send,
   X,
   Search,
   RefreshCw,
@@ -108,6 +110,38 @@ export default function PayslipGenerationHrms() {
   const [previewPayslipData, setPreviewPayslipData] = useState<any | null>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const previewIframeRef = useRef<HTMLIFrameElement>(null);
+  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [previewPdfError, setPreviewPdfError] = useState<string | null>(null);
+  const [previewSending, setPreviewSending] = useState(false);
+
+  // The preview shows the very PDF that is emailed (drawn by the server), so what you see is what is sent.
+  useEffect(() => {
+    if (!previewPayslipData) { setPreviewPdfUrl(null); setPreviewPdfError(null); return; }
+    let cancelled = false;
+    let url: string | null = null;
+    setPreviewPdfUrl(null); setPreviewPdfError(null);
+    fetchPayslipPdf({ ...previewPayslipData, empNo: previewPayslipData.empNo ?? previewPayslipData.employeeCode }, "payslip.pdf")
+      .then((f) => { if (cancelled) return; url = URL.createObjectURL(f); setPreviewPdfUrl(url); })
+      .catch((e) => { if (!cancelled) setPreviewPdfError(e?.message || "Could not draw the payslip."); });
+    return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
+  }, [previewPayslipData]);
+
+  async function handleSendPreviewMail() {
+    if (!previewPayslipData) return;
+    const code = previewPayslipData.employeeCode ?? previewPayslipData.empNo;
+    if (!window.confirm(`Email ${previewPayslipData.employeeName}'s payslip for ${formatPayMonth(payslipMonth, payslipYear)} now? It goes to their personal email, or to the department mailbox if they have none.`)) return;
+    setPreviewSending(true);
+    try {
+      const res = await hrmsApi.sendPayslipMail({ month: payslipMonth, year: payslipYear, empNos: [code], resend: true });
+      const r = res.report;
+      if (!res.success || !r) notify.error(res.message || "The payslip could not be sent.");
+      else if (r.failed > 0) notify.error(r.mails.find((m) => !m.ok)?.error || "The payslip could not be sent.");
+      else if (r.sent === 0) notify.error("Nothing was sent. This person's payslip is not in the mail plan (check the payroll scope).");
+      else notify.success(`Payslip emailed to ${r.mails[0]?.recipient ?? "the recipient"}.`);
+    } catch (e: any) {
+      notify.error(e?.message || "The payslip could not be sent.");
+    } finally { setPreviewSending(false); }
+  }
 
   // PF ceiling / cap come from Policy Configuration so HR can change 1800 to 3000 later without a release.
   useEffect(() => {
@@ -1020,23 +1054,25 @@ export default function PayslipGenerationHrms() {
               Payslip Preview - {previewPayslipData?.employeeName} ({formatPayMonth(payslipMonth, payslipYear)})
             </DialogTitle>
             <div className="flex items-center gap-2 pr-6">
-              <Button size="sm" variant="outline" onClick={handlePrintPreview} className="h-8 gap-1.5">
+              <Button size="sm" variant="outline" onClick={handlePrintPreview} disabled={!previewPdfUrl} className="h-8 gap-1.5">
                 <Printer className="h-3.5 w-3.5" /> Print
               </Button>
-              <Button size="sm" onClick={handleDownloadPreviewPdf} className="h-8 gap-1.5 text-white">
-                <Download className="h-3.5 w-3.5" /> Download PDF
+              <Button size="sm" onClick={handleSendPreviewMail} disabled={previewSending || !previewPdfUrl} className="h-8 gap-1.5 text-white">
+                <Send className="h-3.5 w-3.5" /> {previewSending ? "Sending..." : "Send payslip"}
               </Button>
             </div>
           </DialogHeader>
 
           <div className="flex-1 overflow-auto p-4 bg-muted/20 flex justify-center">
-            {previewHtml && (
+            {previewPdfUrl ? (
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewHtml}
+                src={previewPdfUrl}
                 title="Payslip Preview"
-                className="w-full h-[760px] max-w-[800px] border border-border shadow-sm rounded bg-white"
+                className="w-full h-[78vh] max-w-[820px] border border-border shadow-md rounded bg-white"
               />
+            ) : (
+              <div className="text-body text-muted-foreground py-24">{previewPdfError ?? "Drawing the payslip..."}</div>
             )}
           </div>
         </DialogContent>
