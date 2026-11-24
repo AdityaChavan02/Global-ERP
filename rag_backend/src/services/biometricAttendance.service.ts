@@ -303,7 +303,7 @@ async function isDayShiftOnly(employeeId: string, dayStart: Date): Promise<boole
         emp.employeeClass === "OPERATOR" ||
         emp.employmentType === "CONTRACTOR_LABOR" ||
         !!emp.contractorId ||
-        ["Laser", "Machine Shop", "Laser Shop", "Lab"].includes(emp.department ?? "");
+        ["Laser", "Machine Shop", "Lab"].includes(emp.department ?? "");
     if (nightCapable) return false;
     const rosterDate = new Date(Date.UTC(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate()));
     const roster = await prisma.shiftAssignment.findUnique({
@@ -460,7 +460,7 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
     const isOperator = employeeClass === "OPERATOR" ||
         emp?.employmentType === "CONTRACTOR_LABOR" ||
         !!emp?.contractorId ||
-        ["Laser", "Machine Shop", "Laser Shop", "Lab"].includes(emp?.department ?? "");
+        ["Laser", "Machine Shop", "Lab"].includes(emp?.department ?? "");
 
     if (isOperator) {
         const dayProfile = await prisma.shiftProfile.findFirst({

@@ -167,7 +167,7 @@ export default function AdminDashboard({
   const navigate = useNavigate();
   const [tab, setTab] = useState<AdminDashboardTab>(initialTab);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
-  // Employee Master filters come from the company's own data: department (Laser Shop, Lab ...),
+  // Employee Master filters come from the company's own data: department (Laser, Lab ...),
   // which company the person belongs to, employment type, shift class and working level.
   const [masterDeptFilter, setMasterDeptFilter] = useState("All Departments");
   const [masterCompanyFilter, setMasterCompanyFilter] = useState("All Companies");

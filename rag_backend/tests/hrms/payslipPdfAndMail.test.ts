@@ -5,7 +5,7 @@ import { individualMail, departmentMail } from "../../src/services/payslipMail.s
 import { rateLimit } from "../../src/middleware/security";
 
 const base: PayslipPdfData = {
-    employeeName: "Pravin Guthe", empNo: "EMP001", designation: "Manager", department: "Laser Shop", dateOfJoining: "08/09/2023",
+    employeeName: "Pravin Guthe", empNo: "EMP001", designation: "Manager", department: "Laser", dateOfJoining: "08/09/2023",
     bankName: "Test Bank", bankAccount: "XXXXXX1234", pan: "XXXXXX123F", uan: "1000000001", payMonth: 10, payYear: 2026,
     totalDays: 31, paidDays: 31, lopDays: 0, workedDays: 26, holidayDays: 1, weeklyOffDays: 3, arrearDays: 2, arrearAdjusted: 1, arrearBalance: 6,
     leaveAdjusted: 0, clEarned: 30, clTaken: 0, clBalance: 28,
@@ -71,8 +71,8 @@ describe("payslip email text", () => {
     });
 
     it("a department mail lists everyone and escapes names", () => {
-        const m = departmentMail("Laser Shop", 10, 2026, [{ empNo: "SWM-001", name: "Anup <b>Singh</b>" }, { empNo: "EMP015", name: "Tipanna Nikumbhe" }]);
-        expect(m.subject).toContain("Laser Shop (2 employees)");
+        const m = departmentMail("Laser", 10, 2026, [{ empNo: "SWM-001", name: "Anup <b>Singh</b>" }, { empNo: "EMP015", name: "Tipanna Nikumbhe" }]);
+        expect(m.subject).toContain("Laser (2 employees)");
         expect(m.html).toContain("Anup &lt;b&gt;Singh&lt;/b&gt;");
         expect(m.html).toContain("EMP015");
     });

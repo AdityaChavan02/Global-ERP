@@ -434,7 +434,7 @@ function BreakRow({ label, value, tone }: { label: string; value?: number; tone?
 const MARITAL_OPTIONS = ["Single", "Married", "Divorced", "Widowed"];
 const BLOOD_OPTIONS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const LEVEL_OPTIONS = ["Junior", "Manager", "Senior Management"];
-const DEPARTMENT_OPTIONS = ["Admin", "Housekeeping", "Lab", "Laser Shop", "Machine Shop", "Quality", "Store"];
+const DEPARTMENT_OPTIONS = ["Admin", "Housekeeping", "Lab", "Laser", "Machine Shop", "Quality", "Store"];
 
 /** A field with a fixed list of choices. A stored value that is not in the list stays selectable. */
 function SelectField({

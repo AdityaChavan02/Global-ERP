@@ -174,7 +174,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // Off: HR adds every holiday by hand. On: the fixed national holidays and Diwali are added automatically each year.
     "holiday.auto_add.enabled": false,
     // Payroll runs for these departments only (comma separated; blank = everyone). Payslips are emailed for these only.
-    "payroll.scope_departments": "Laser Shop, Store",
+    "payroll.scope_departments": "Laser",
     // Payslips are emailed only after the confirmer has confirmed the month. The confirmer is an employee number.
     "payroll.require_confirmation": true,
     "payroll.confirmer_empno": "EMP006",

@@ -361,7 +361,7 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
             empShiftStart = "09:30";
         } else if (empClass === "HOUSEKEEPING" || designationLower.includes("housekeeping")) {
             empShiftStart = "08:00";
-        } else if (empClass === "OPERATOR" || isContractor || ["Laser", "Machine Shop", "Laser Shop", "Lab"].includes(emp.department ?? "")) {
+        } else if (empClass === "OPERATOR" || isContractor || ["Laser", "Machine Shop", "Lab"].includes(emp.department ?? "")) {
             if (targetRecord?.punchIn) {
                 const istDate = new Date(targetRecord.punchIn.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
                 const h = istDate.getHours();

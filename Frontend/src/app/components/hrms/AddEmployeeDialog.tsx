@@ -140,7 +140,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
 
             <Section title="Job">
               <Field label="Department *">
-                <Input list="add-emp-departments" value={f.department} onChange={(e) => set("department", e.target.value)} placeholder="e.g. Laser Shop" />
+                <Input list="add-emp-departments" value={f.department} onChange={(e) => set("department", e.target.value)} placeholder="e.g. Laser" />
                 <datalist id="add-emp-departments">{departments.map((d) => <option key={d} value={d} />)}</datalist>
               </Field>
               <Field label="Designation"><Input value={f.designation} onChange={(e) => set("designation", e.target.value)} /></Field>

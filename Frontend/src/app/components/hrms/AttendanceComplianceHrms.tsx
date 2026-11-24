@@ -710,7 +710,7 @@ export default function AttendanceComplianceHrms() {
     orgOverview.forEach((r) => {
       if (r.department && r.department.trim()) {
         const d = r.department.trim();
-        const normalized = d.toLowerCase() === "laser" ? "Laser Shop" : d;
+        const normalized = d.toLowerCase() === "laser" ? "Laser" : d;
         set.add(normalized);
       }
     });
@@ -720,7 +720,7 @@ export default function AttendanceComplianceHrms() {
   const filtered = useMemo(() => {
     return orgOverview.filter((row) => {
       const rawDept = (row.department ?? "").trim();
-      const rowDept = rawDept.toLowerCase() === "laser" ? "Laser Shop" : (rawDept || "General");
+      const rowDept = rawDept.toLowerCase() === "laser" ? "Laser" : (rawDept || "General");
       if (departmentFilter !== "ALL" && rowDept !== departmentFilter) return false;
       if (statusFilter === "NOT_PUNCHED_IN" && row.punchInToday) return false;
       if (statusFilter === "PUNCHED_IN" && !row.punchInToday) return false;

@@ -23,7 +23,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "hr_payroll_confirmations_organization_id_pay_
 -- Department mailboxes (payslips for people without a personal email, and for contract workers).
 INSERT INTO "hr_department_emails" ("id","department","email","updated_at") VALUES
  (gen_random_uuid()::text,'Lab','lab@enggclusterpune.com',now()),
- (gen_random_uuid()::text,'Laser Shop','laser@enggclusterpune.com',now()),
+ (gen_random_uuid()::text,'Laser','laser@enggclusterpune.com',now()),
  (gen_random_uuid()::text,'Store','laser@enggclusterpune.com',now()),
  (gen_random_uuid()::text,'Machine Shop','mktg@enggclusterpune.com',now()),
  (gen_random_uuid()::text,'Marketing','mktg@enggclusterpune.com',now()),
