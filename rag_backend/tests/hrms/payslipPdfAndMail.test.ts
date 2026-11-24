@@ -65,14 +65,14 @@ describe("mail senders and addresses", () => {
 describe("payslip email text", () => {
     it("an individual mail is addressed to the person and carries no amounts", () => {
         const m = individualMail("Pravin Guthe", 10, 2026);
-        expect(m.subject).toBe("Your payslip for October 2026");
+        expect(m.subject).toBe("Salary Payslips for October 2026");
         expect(m.html).toContain("Dear Pravin");
         expect(m.html).not.toMatch(/\d{2},\d{3}/);
     });
 
     it("a department mail lists everyone and escapes names", () => {
         const m = departmentMail("Laser", 10, 2026, [{ empNo: "SWM-001", name: "Anup <b>Singh</b>" }, { empNo: "EMP015", name: "Tipanna Nikumbhe" }]);
-        expect(m.subject).toContain("Laser (2 employees)");
+        expect(m.subject).toBe("Salary Payslips for October 2026");
         expect(m.html).toContain("Anup &lt;b&gt;Singh&lt;/b&gt;");
         expect(m.html).toContain("EMP015");
     });

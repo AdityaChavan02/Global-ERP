@@ -191,7 +191,7 @@ export function individualMail(name: string, month: number, year: number) {
     const m = `${MONTHS[month - 1]} ${year}`;
     const first = name.trim().split(/\s+/)[0] || "";
     return {
-        subject: `Your payslip for ${m}`,
+        subject: `Salary Payslips for ${m}`,
         html: shell(`
   <p>Dear ${esc(first)},</p>
   <p>Your payslip for <strong>${m}</strong> is attached to this email as a PDF.</p>
@@ -206,7 +206,7 @@ export function departmentMail(department: string, month: number, year: number, 
     const m = `${MONTHS[month - 1]} ${year}`;
     const rows = names.map((n) => `<li>${esc(n.name)} <span style="color:#6b7280">(${esc(n.empNo)})</span></li>`).join("");
     return {
-        subject: `Payslips for ${m}: ${department} (${names.length} ${names.length === 1 ? "employee" : "employees"})${part ? ` ${part}` : ""}`,
+        subject: `Salary Payslips for ${m}${part ? ` ${part}` : ""}`,
         html: shell(`
   <p>Hello ${esc(department)} team,</p>
   <p>The payslips for <strong>${m}</strong> of the people below are attached to this email, one PDF each. These colleagues have no email address of their own, so please print the payslips and hand each one to the person named on it.</p>
