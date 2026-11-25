@@ -3082,6 +3082,13 @@ model Payslip {
   arrearAdjusted   Float?   @default(0)
   arrearBalance    Float?   @default(0)
   leaveAdjusted    Float?   @default(0)
+  // Full monthly earnings before loss of pay, and the loss-of-pay amount shown as a deduction.
+  fullBasic        Float?
+  fullHra          Float?
+  fullConveyance   Float?
+  fullMedical      Float?
+  fullFlexi        Float?
+  lopAmount        Float?
   epf              Float
   pt               Float
   esi              Float

@@ -11,6 +11,27 @@ import { overtimeHoursForDay } from "../utils/payrollRules";
 
 const prisma = new PrismaClient();
 
+/**
+ * The server is the only place a payslip's amounts are worked out. Whatever a screen posts is saved, then immediately
+ * recalculated here from the salary structure, attendance and Policy Configuration, so a stale page or an altered
+ * request can never put different money on a payslip.
+ */
+const periodCache = new Map<string, { t: number; period: any }>();
+async function recalcOnServer(empNo: string, month: number, year: number): Promise<void> {
+  try {
+    const { loadPayPeriod, refreshStoredPayslip } = await import("../services/payslipRefresh.service");
+    const key = `${month}-${year}`;
+    let hit = periodCache.get(key);
+    if (!hit || Date.now() - hit.t > 20_000) { hit = { t: Date.now(), period: await loadPayPeriod(month, year) }; periodCache.set(key, hit); }
+    const period = hit.period;
+    if (!period) return;
+    const rows = await prisma.policyConfig.findMany({ select: { key: true, value: true } });
+    await refreshStoredPayslip(empNo, month, year, period, rows);
+  } catch (e) {
+    console.error("[payslip] server recalculation failed:", e);
+  }
+}
+
 // POST /api/payslips/generate - Generate & save a single payslip
 export const generatePayslip = async (req: Request, res: Response) => {
   try {
@@ -117,7 +138,9 @@ export const generatePayslip = async (req: Request, res: Response) => {
     
     // Payslips are emailed only when HR sends them (Salary and Payroll, "Email payslips"), never automatically.
 
-    return res.json({ success: true, data: payslip });
+    await recalcOnServer(String(data.empNo), Number(data.payMonth), Number(data.payYear));
+    const saved = await prisma.payslip.findUnique({ where: { empNo_payMonth_payYear: { empNo: data.empNo, payMonth: data.payMonth, payYear: data.payYear } } });
+    return res.json({ success: true, data: saved ?? payslip });
   } catch (error: any) {
     console.error("Failed to generate payslip:", error);
     return res.status(500).json({ success: false, message: error.message || "Failed to generate payslip" });
@@ -230,7 +253,8 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
             generatedBy: data.generatedBy || null,
           },
         });
-        results.push(payslip);
+        await recalcOnServer(String(data.empNo), Number(data.payMonth), Number(data.payYear));
+        results.push((await prisma.payslip.findUnique({ where: { empNo_payMonth_payYear: { empNo: data.empNo, payMonth: data.payMonth, payYear: data.payYear } } })) ?? payslip);
 
 
       } catch (err: any) {

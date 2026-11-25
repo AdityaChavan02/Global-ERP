@@ -48,6 +48,13 @@ export interface PayslipPdfData {
     advance?: number | null;
     totalDeductions: number;
     netPayable: number;
+    /** Full monthly earnings before loss of pay, and the loss-of-pay amount. When set, earnings are shown in full and loss of pay is a deduction. */
+    fullBasic?: number | null;
+    fullHra?: number | null;
+    fullConveyance?: number | null;
+    fullMedical?: number | null;
+    fullFlexi?: number | null;
+    lopAmount?: number | null;
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -197,7 +204,16 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
     section("EARNINGS", xL);
     section("DEDUCTIONS", xR);
 
-    const earnings: [string, number][] = [
+    // Loss of pay is a deduction: earnings are shown in full and the amount lost is taken off below.
+    const lop = num(d.lopAmount);
+    const showFull = lop > 0 && d.fullBasic != null;
+    const earnings: [string, number][] = showFull ? [
+        ["Basic salary", num(d.fullBasic)],
+        ["House rent allowance", num(d.fullHra)],
+        ["Special / flexi allowance", num(d.fullFlexi)],
+        ["Conveyance allowance", num(d.fullConveyance)],
+        ["Medical allowance", num(d.fullMedical)],
+    ] : [
         ["Basic salary", d.basicSalary],
         ["House rent allowance", d.hra],
         ["Special / flexi allowance", d.flexiAllowance],
@@ -205,11 +221,11 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
         ["Medical allowance", d.medicalAllowance],
     ];
     if (num(d.overtime) > 0) earnings.push([`Overtime${num(d.otHours) ? ` (${num(d.otHours)} h)` : ""}`, num(d.overtime)]);
-    const deductions: [string, number][] = [
-        ["Provident fund (PF)", d.epf],
-        ["ESI", d.esi],
-        ["Professional tax", d.pt],
-    ];
+    const grossShown = showFull ? earnings.reduce((s, e) => s + num(e[1]), 0) : d.grossEarnings;
+    const deductionsShown = showFull ? num(d.totalDeductions) + lop : d.totalDeductions;
+    const deductions: [string, number][] = [];
+    if (showFull) deductions.push([`Loss of pay (${num(d.lopDays)} ${num(d.lopDays) === 1 ? "day" : "days"})`, lop]);
+    deductions.push(["Provident fund (PF)", d.epf], ["ESI", d.esi], ["Professional tax", d.pt]);
     if (num(d.tds) > 0) deductions.push(["Income tax (TDS)", num(d.tds)]);
     if (num(d.advance) > 0) deductions.push(["Salary advance", num(d.advance)]);
 
@@ -231,9 +247,9 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
     rule(ry, xR, xR + half, INK, 0.9);
     ry -= 15;
     text(page, "Gross earnings", xL + 6, ry, 9.5, bold);
-    textRight(money(d.grossEarnings), xL + half - 6, ry, 9.5, bold);
+    textRight(money(grossShown), xL + half - 6, ry, 9.5, bold);
     text(page, "Total deductions", xR + 6, ry, 9.5, bold);
-    textRight(money(d.totalDeductions), xR + half - 6, ry, 9.5, bold);
+    textRight(money(deductionsShown), xR + half - 6, ry, 9.5, bold);
     y = ry - 30;
 
     // ── Net pay ─────────────────────────────────────────────────

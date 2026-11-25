@@ -215,9 +215,9 @@ function addEmployeeSheet(
         line("3. Your fixed monthly salary", `Your fixed monthly salary before any cuts is about ${money(monthlyGross)}. It is paid in proportion to the days you are paid for: ${money(monthlyGross)} x ${paid} / ${T}.`, money(pay.grossEarnings));
         if (monthlyGross > pay.grossEarnings + 0.5) line("Salary not paid for lost days", `${money(monthlyGross)} less ${money(pay.grossEarnings)}.`, `- ${money(monthlyGross - pay.grossEarnings)}`, "cut");
         if (pay.overtime > 0) line("Overtime", `${r2(pay.otHours)} hours of overtime are paid at your hourly rate.`, `+ ${money(pay.overtime)}`, "good");
-        line("4. Provident fund (PF)", `12% of basic salary (${money(pay.basicSalary)}), or a fixed INR 1,800 when basic is above INR 15,000.`, pay.epf ? `- ${money(pay.epf)}` : "None", pay.epf ? "cut" : "");
-        line("5. ESI", `0.75% of earned gross when your monthly gross is INR 21,000 or less. Otherwise no ESI.`, pay.esi ? `- ${money(pay.esi)}` : "None", pay.esi ? "cut" : "");
-        line("6. Professional tax", `State tax of INR 200 a month (INR 300 in February).`, pay.pt ? `- ${money(pay.pt)}` : "None", pay.pt ? "cut" : "");
+        line("4. Provident fund (PF)", `${pctText(EXPLAIN_POLICY.pfRate)} of basic salary (${money(pay.basicSalary)}), or a fixed ${money(EXPLAIN_POLICY.pfCap)} when basic is ${money(EXPLAIN_POLICY.pfCeiling)} or more.`, pay.epf ? `- ${money(pay.epf)}` : "None", pay.epf ? "cut" : "");
+        line("5. ESI", `${pctText(EXPLAIN_POLICY.esiRate)} of earned gross when your monthly gross is ${money(EXPLAIN_POLICY.esiCeiling)} or less. Otherwise no ESI.`, pay.esi ? `- ${money(pay.esi)}` : "None", pay.esi ? "cut" : "");
+        line("6. Professional tax", `State tax of ${money(EXPLAIN_POLICY.ptMonthly)} a month (${money(EXPLAIN_POLICY.ptFebruary)} in February).`, pay.pt ? `- ${money(pay.pt)}` : "None", pay.pt ? "cut" : "");
         if (pay.tds > 0) line("Income tax (TDS)", "Tax deducted at source for the month.", `- ${money(pay.tds)}`, "cut");
         if (pay.advance > 0) line("Salary advance", "An advance you took, recovered from this month's salary.", `- ${money(pay.advance)}`, "cut");
         line("7. Total deductions", "PF + ESI + professional tax + any tax or advance.", `- ${money(pay.totalDeductions)}`, "cut");
@@ -225,6 +225,15 @@ function addEmployeeSheet(
     }
 }
 
+// The statutory rules quoted in the salary explanation, read from Policy Configuration when a workbook is built.
+let EXPLAIN_POLICY = { pfRate: 0.12, pfCap: 1800, pfCeiling: 15000, esiRate: 0.0075, esiCeiling: 21000, ptMonthly: 200, ptFebruary: 300 };
+async function loadExplainPolicy() {
+    const [{ loadCtcPolicy }, { PolicyConfigService }] = await Promise.all([import("./payrollPolicy.service"), import("./policyConfig.service")]);
+    const p = await loadCtcPolicy();
+    const ptM = Number(await PolicyConfigService.get<number>("payroll.pt.monthly_amount")), ptF = Number(await PolicyConfigService.get<number>("payroll.pt.february_amount"));
+    EXPLAIN_POLICY = { pfRate: p.pf.rate, pfCap: p.pf.capMonthly, pfCeiling: p.pf.wageCeilingMonthly, esiRate: p.esiEmployeePercent, esiCeiling: p.esiCeilingMonthly, ptMonthly: Number.isFinite(ptM) ? ptM : 200, ptFebruary: Number.isFinite(ptF) ? ptF : 300 };
+}
+const pctText = (f: number) => `${Math.round(f * 10000) / 100}%`;
 /** One workbook for the listed people (a single sheet each, with a summary sheet first when there are several). */
 export async function buildAttendanceWorkbook(
     empNos: string[],
@@ -233,6 +242,7 @@ export async function buildAttendanceWorkbook(
     payFor: (empNo: string) => Promise<PayFigures | null>,
     heading?: string,
 ): Promise<Buffer> {
+    await loadExplainPolicy();
     const reg = await buildMonthlyRegister({ year, month, empnos: empNos, today: new Date() });
     const o = await officeRules();
     const rules: Rules = { graceEnd: o.graceEndMinutes, cutoff: o.lateCutoffMinutes, freeDays: o.freeMinorLateDays, minFull: o.minFullHours, shortAllowance: o.shortDayAllowance };

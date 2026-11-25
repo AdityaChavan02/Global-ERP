@@ -172,6 +172,7 @@ export async function buildPdfData(empNo: string, month: number, year: number): 
         basicSalary: p.basicSalary, hra: p.hra, conveyance: p.conveyance, medicalAllowance: p.medicalAllowance, flexiAllowance: p.flexiAllowance,
         overtime: f(p.overtime), otHours: f(p.otHours), grossEarnings: p.grossEarnings,
         epf: p.epf, esi: p.esi, pt: p.pt, tds: p.tds, advance: f(p.advance), totalDeductions: p.totalDeductions, netPayable: p.netPayable,
+        ...fullEarningsForPdf(p),
     };
 }
 
@@ -296,4 +297,23 @@ export async function sendPayslipMail(
         }
     }
     return report;
+}
+
+/**
+ * Full earnings and loss of pay for the PDF. Newer payslips carry them; for an older one with lost days they are worked
+ * back from the days paid (rounded to the rupee), so loss of pay still shows as a deduction.
+ */
+export function fullEarningsForPdf(p: {
+    totalDays: number; paidDays: number; lopDays: number; basicSalary: number; hra: number; conveyance: number; medicalAllowance: number; flexiAllowance: number;
+    fullBasic: number | null; fullHra: number | null; fullConveyance: number | null; fullMedical: number | null; fullFlexi: number | null; lopAmount: number | null;
+}) {
+    if (p.fullBasic != null && p.lopAmount != null) {
+        return { fullBasic: p.fullBasic, fullHra: p.fullHra, fullConveyance: p.fullConveyance, fullMedical: p.fullMedical, fullFlexi: p.fullFlexi, lopAmount: p.lopAmount };
+    }
+    if (!(p.lopDays > 0) || !(p.paidDays > 0) || !(p.totalDays > 0)) return {};
+    const ratio = p.paidDays / p.totalDays;
+    const up = (n: number) => Math.round(n / ratio);
+    const full = { fullBasic: up(p.basicSalary), fullHra: up(p.hra), fullConveyance: up(p.conveyance), fullMedical: up(p.medicalAllowance), fullFlexi: up(p.flexiAllowance) };
+    const fullSum = full.fullBasic + full.fullHra + full.fullConveyance + full.fullMedical + full.fullFlexi;
+    return { ...full, lopAmount: Math.max(0, fullSum - (p.basicSalary + p.hra + p.conveyance + p.medicalAllowance + p.flexiAllowance)) };
 }

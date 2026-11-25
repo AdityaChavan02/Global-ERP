@@ -229,6 +229,9 @@ export function buildOfferSalaryRows(
 ): OfferSalaryRow[] {
   if (!Number.isFinite(ctcAmount) || ctcAmount <= 0) return [];
   const b = calculateCTCBreakdown(ctcAmount, options);
+  // Below the floor the standard split cannot add up (the flat allowances alone use up the CTC): show no table
+  // rather than a table whose parts exceed the CTC. The salary structure screen refuses such a CTC the same way.
+  if (b.grossSalary + b.pfEmployer + b.gratuity - ctcAmount > 1) return [];
   const row = (
     label: string,
     annual: number,

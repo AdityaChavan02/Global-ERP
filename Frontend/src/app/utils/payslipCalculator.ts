@@ -246,7 +246,7 @@ export function calculatePayslip(
   const adjEpf = pfOff ? 0 : computePf(adjBasic, pfPolicy);
   // Professional tax: a fixed amount for the month (February can differ) when the person was paid for any day.
   const pp = opts?.payPolicy;
-  const adjPt = pp?.ptEnabled === false || paidDays <= 0 || adjGross <= 0 ? 0 : (payMonth === 2 ? (pp?.ptFebruary ?? 200) : (pp?.ptMonthly ?? 200));
+  const adjPt = pp?.ptEnabled === false || paidDays <= 0 || adjGross <= 0 ? 0 : (payMonth === 2 ? (pp?.ptFebruary ?? 300) : (pp?.ptMonthly ?? 200));
   const adjTds = Math.round(fullTds * prorationFactor);
 
   // Final earnings including OT

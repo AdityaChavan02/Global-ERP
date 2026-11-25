@@ -111,8 +111,9 @@ export async function accrueMonthlyForEmployee(
     if (!alreadyCl && clOn !== false) {
         // Casual leave starts after one year of employment, then accrues monthly. No balance cap.
         const joined = employee.dateOfJoining;
+        const clRate = (await PolicyConfigService.get<number>("leave.cl.monthly_accrual")) ?? 1; // days credited per eligible month (Policy Configuration)
         const clCredit = joined
-            ? monthlyCreditCl({ y: joined.getFullYear(), m: joined.getMonth() + 1, d: joined.getDate() }, year, monthIndex0 + 1)
+            ? round2(monthlyCreditCl({ y: joined.getFullYear(), m: joined.getMonth() + 1, d: joined.getDate() }, year, monthIndex0 + 1) * (Number.isFinite(clRate) ? clRate : 1))
             : 0;
         await creditBalance(employee.EMPNO, LeaveType.CL, clCredit, `monthly_accrual:${monthKey}`);
     }

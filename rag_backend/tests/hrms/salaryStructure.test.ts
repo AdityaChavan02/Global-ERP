@@ -25,7 +25,7 @@ describe("CTC Calculator & Salary Structure (HRMS spec 5.3)", () => {
             // below for what happens under that floor.
             for (const ctc of [400000, 600000, 910000, 1234567, 2500000]) {
                 const b = await computeCtcBreakup(ctc);
-                const sum = b.basicAnnual + b.hraAnnual + b.conveyanceAnnual + b.medicalAnnual + b.flexiAnnual + b.pfEmployeeAnnual + b.pfEmployerAnnual + b.gratuityAnnual;
+                const sum = b.basicAnnual + b.hraAnnual + b.conveyanceAnnual + b.medicalAnnual + b.flexiAnnual + b.pfEmployerAnnual + b.gratuityAnnual;
                 expect(sum).toBe(ctc);
             }
         });

@@ -1,3 +1,4 @@
+import { getCurrentUser, hasArea } from "../utils/auth";
 import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -947,7 +948,7 @@ export default function AdminDashboard({
                                 { kind: "view", label: "Preview", onClick: () => openDocDrawer(record, "preview") },
                                 { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
                                 { kind: "custom", label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
-                                { kind: "custom", label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) },
+                                ...(hasArea(getCurrentUser(), "payroll") ? [{ kind: "custom" as const, label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) }] : []),
                                 { kind: "custom", label: sendingLoginFor === record.id ? "Sending..." : "Send login details", icon: KeyRound, iconClassName: "text-good", disabled: sendingLoginFor === record.id, onClick: () => handleSendLoginDetails(record) },
                                 { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
                               ]}

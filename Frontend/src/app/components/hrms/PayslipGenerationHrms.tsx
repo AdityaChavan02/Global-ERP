@@ -423,6 +423,13 @@ export default function PayslipGenerationHrms() {
         advanceDeduction,
         otHours,
         overtime: result.overtime,
+        // Full month earnings with loss of pay as a deduction (same figures the server stores).
+        fullBasic: result.fullMonthly.basicSalary,
+        fullHra: result.fullMonthly.hra,
+        fullConveyance: result.fullMonthly.conveyance,
+        fullMedical: result.fullMonthly.medicalAllowance,
+        fullFlexi: result.fullMonthly.flexiAllowance,
+        lopAmount: Math.max(0, (result.fullMonthly.basicSalary + result.fullMonthly.hra + result.fullMonthly.conveyance + result.fullMonthly.medicalAllowance + result.fullMonthly.flexiAllowance) - (result.basicSalary + result.hra + result.conveyance + result.medicalAllowance + result.flexiAllowance)),
       },
     };
   };

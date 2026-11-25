@@ -2,7 +2,7 @@ import { Response } from "express";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { HrmsRequest } from "../middleware/rbac";
-import { planPayslipMail, sendPayslipMail, confirmPayroll, getConfirmation, buildPdfData } from "../services/payslipMail.service";
+import { planPayslipMail, sendPayslipMail, confirmPayroll, getConfirmation, buildPdfData, fullEarningsForPdf } from "../services/payslipMail.service";
 import { renderPayslipPdf } from "../services/payslipPdf.service";
 import { isValidEmail, getMailStatus } from "../services/mailService";
 
@@ -100,6 +100,7 @@ export const renderPayslipPdfController = async (req: HrmsRequest, res: Response
             clEarned: n(b.clEarned), clTaken: n(b.clTaken), clBalance: n(b.clBalance),
             basicSalary: n(b.basicSalary), hra: n(b.hra), conveyance: n(b.conveyance), medicalAllowance: n(b.medicalAllowance), flexiAllowance: n(b.flexiAllowance),
             overtime: n(b.overtime), otHours: n(b.otHours), grossEarnings: n(b.grossEarnings),
+...fullEarningsForPdf({ totalDays: n(b.totalDays) || 30, paidDays: n(b.paidDays), lopDays: n(b.lopDays), basicSalary: n(b.basicSalary), hra: n(b.hra), conveyance: n(b.conveyance), medicalAllowance: n(b.medicalAllowance), flexiAllowance: n(b.flexiAllowance),                fullBasic: b.fullBasic == null ? null : n(b.fullBasic), fullHra: b.fullHra == null ? null : n(b.fullHra), fullConveyance: b.fullConveyance == null ? null : n(b.fullConveyance), fullMedical: b.fullMedical == null ? null : n(b.fullMedical), fullFlexi: b.fullFlexi == null ? null : n(b.fullFlexi), lopAmount: b.lopAmount == null ? null : n(b.lopAmount) }),
             epf: n(b.epf), esi: n(b.esi), pt: n(b.pt), tds: n(b.tds), advance: n(b.advance), totalDeductions: n(b.totalDeductions), netPayable: n(b.netPayable),
         });
         res.setHeader("Content-Type", "application/pdf");

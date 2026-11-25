@@ -134,6 +134,7 @@ export async function refreshStoredPayslip(
             employerEpf: result.employerEpf,
             employerEsi: result.employerEsi,
             netPayable: result.netPayable,
+            ...fullEarningsOf(result),
     };
     await prisma.payslip.upsert({
         where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } },
@@ -192,4 +193,18 @@ export async function regeneratePayslipsForMonth(month: number, year: number, em
         if (ok) done++; else skipped.push(empNo);
     }
     return { done, skipped };
+}
+
+/**
+ * The payslip shows full monthly earnings and loss of pay as a deduction. These are the full amounts for the month and
+ * what was lost: full earnings less the earnings actually paid for the days worked (overtime is not part of either).
+ */
+export function fullEarningsOf(r: { fullMonthly: { basicSalary: number; hra: number; conveyance: number; medicalAllowance: number; flexiAllowance: number }; basicSalary: number; hra: number; conveyance: number; medicalAllowance: number; flexiAllowance: number }) {
+    const f = r.fullMonthly;
+    const fullSum = f.basicSalary + f.hra + f.conveyance + f.medicalAllowance + f.flexiAllowance;
+    const paidSum = r.basicSalary + r.hra + r.conveyance + r.medicalAllowance + r.flexiAllowance;
+    return {
+        fullBasic: f.basicSalary, fullHra: f.hra, fullConveyance: f.conveyance, fullMedical: f.medicalAllowance, fullFlexi: f.flexiAllowance,
+        lopAmount: Math.max(0, Math.round((fullSum - paidSum) * 100) / 100),
+    };
 }
