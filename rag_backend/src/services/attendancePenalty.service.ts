@@ -25,7 +25,7 @@ export function monthRangeOf(instant: Date): { from: Date; to: Date } {
     };
 }
 
-async function officeRules(): Promise<OfficePenaltyRules & { officeStart: number; grace: number; officeMinFull: number }> {
+export async function officeRules(): Promise<OfficePenaltyRules & { officeStart: number; grace: number; officeMinFull: number }> {
     const [org, cutoff, freeMinor, minFull, allowance] = await Promise.all([
         prisma.organization.findUnique({
             where: { id: DEFAULT_ORG_ID },

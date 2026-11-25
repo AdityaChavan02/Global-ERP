@@ -46,6 +46,8 @@ export interface DayCell {
     lateCut?: boolean;
     /** The day is a weekly off (set by the register; used to count weekly-off days worked as arrears). */
     weeklyOffDay?: boolean;
+    /** Weekly-off day worked for 6 hours or less: it is a worked day but earns no arrear. */
+    shortOffDay?: boolean;
     /** WO/PH cell that is not paid: absent on the working days either side (sandwich rule). */
     unpaidOff?: boolean;
 }
@@ -111,11 +113,11 @@ export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
     let p = 0, a = 0, haPlain = 0, haLeave = 0, haLeaveCut = 0, wo = 0, ph = 0, lvFull = 0, offLoss = 0, arrearsEarned = 0;
     for (const c of cells) {
         switch (c.code) {
-            case "P": p++; if (c.weeklyOffDay) arrearsEarned += 1; break;
+            case "P": p++; if (c.weeklyOffDay && !c.shortOffDay) arrearsEarned += 1; break;
             case "A": a++; break;
             case "HA":
                 if (c.halfLeave) { if (c.lateCut) haLeaveCut++; else haLeave++; }
-                else { haPlain++; if (c.weeklyOffDay) arrearsEarned += 0.5; }
+                else { haPlain++; if (c.weeklyOffDay && !c.shortOffDay) arrearsEarned += 0.5; }
                 break;
             case "WO": if (c.unpaidOff) offLoss++; else wo++; break;
             case "PH": if (c.unpaidOff) offLoss++; else ph++; break;

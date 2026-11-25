@@ -3,6 +3,7 @@ import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService } from "./policyConfig.service";
 import { sendEmailDetailed, isValidEmail } from "./mailService";
 import { renderPayslipPdf, PayslipPdfData } from "./payslipPdf.service";
+import { buildAttendanceWorkbook, PayFigures } from "./attendanceMailWorkbook.service";
 
 /**
  * Who gets which payslip, and the email that carries it.
@@ -176,9 +177,6 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const fileSafe = (s: string) => s.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40);
 
 const shell = (inner: string) => `
-<div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2433;line-height:1.55">
-  <div style="border-top:4px solid #1a4590;padding:18px 0 6px">
-    <div style="font-size:15px;font-weight:600;color:#1a4590">${esc(COMPANY_NAME)}</div>
   </div>
   ${inner}
   <p style="margin-top:28px;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:12px">
@@ -194,11 +192,11 @@ export function individualMail(name: string, month: number, year: number) {
         subject: `Salary Payslips for ${m}`,
         html: shell(`
   <p>Dear ${esc(first)},</p>
-  <p>Your payslip for <strong>${m}</strong> is attached to this email as a PDF.</p>
+  <p>Your payslip for <strong>${m}</strong> is attached to this email as a PDF. We have also attached an Excel sheet with your attendance for the month (late days are marked in dark yellow) and a short, plain explanation of how your salary was worked out.</p>
   <p>Please check the days and amounts. If anything looks wrong, reply to this email or speak to HR before the end of the week and it will be looked into.</p>
   <p>Thank you for your work this month.</p>
   <p>Regards,<br>Finance and HR<br>${esc(COMPANY_NAME)}</p>`),
-        text: `Dear ${first},\n\nYour payslip for ${m} is attached as a PDF. If anything looks wrong, reply to this email or speak to HR.\n\nRegards,\nFinance and HR\n${COMPANY_NAME}`,
+        text: `Dear ${first},\n\nYour payslip for ${m} is attached as a PDF, with an Excel sheet of your attendance and how your salary was worked out. If anything looks wrong, reply to this email or speak to HR.\n\nRegards,\nFinance and HR\n${COMPANY_NAME}`,
     };
 }
 
@@ -209,11 +207,11 @@ export function departmentMail(department: string, month: number, year: number, 
         subject: `Salary Payslips for ${m}${part ? ` ${part}` : ""}`,
         html: shell(`
   <p>Hello ${esc(department)} team,</p>
-  <p>The payslips for <strong>${m}</strong> of the people below are attached to this email, one PDF each. These colleagues have no email address of their own, so please print the payslips and hand each one to the person named on it.</p>
+  <p>The payslips for <strong>${m}</strong> of the people below are attached to this email, one PDF each, together with one Excel file that has a sheet for every person: their attendance day by day, and how their salary was worked out. These colleagues have no email address of their own, so please print the payslips and hand each one to the person named on it.</p>
   <ul style="padding-left:18px">${rows}</ul>
   <p>If a payslip looks wrong, reply to this email or tell HR and it will be corrected.</p>
   <p>Regards,<br>Finance and HR<br>${esc(COMPANY_NAME)}</p>`),
-        text: `Hello ${department} team,\n\nThe payslips for ${m} of the following people are attached (one PDF each). They have no email of their own, so please print and hand each one over:\n${names.map((n) => `- ${n.name} (${n.empNo})`).join("\n")}\n\nRegards,\nFinance and HR\n${COMPANY_NAME}`,
+        text: `Hello ${department} team,\n\nThe payslips for ${m} of the following people are attached (one PDF each, plus one Excel file with a sheet for every person showing attendance and how the salary was worked out). They have no email of their own, so please print and hand each one over:\n${names.map((n) => `- ${n.name} (${n.empNo})`).join("\n")}\n\nRegards,\nFinance and HR\n${COMPANY_NAME}`,
     };
 }
 
@@ -248,6 +246,17 @@ export async function sendPayslipMail(
             data: { payMonth: month, payYear: year, kind, recipient, department, empNos, subject, status: r.ok ? "SENT" : "FAILED", error: r.error ?? null, providerId: r.id ?? null, sentBy: opts.sentBy ?? null, organizationId: DEFAULT_ORG_ID },
         });
 
+    const payFor = async (empNo: string): Promise<PayFigures | null> => {
+        const d = await buildPdfData(empNo, month, year);
+        if (!d) return null;
+        const n = (v: number | null | undefined) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+        return {
+            paidDays: n(d.paidDays), totalDays: n(d.totalDays), lopDays: n(d.lopDays), arrearDays: n(d.arrearDays), arrearAdjusted: n(d.arrearAdjusted), arrearBalance: n(d.arrearBalance),
+            grossEarnings: n(d.grossEarnings), basicSalary: n(d.basicSalary), epf: n(d.epf), esi: n(d.esi), pt: n(d.pt), tds: n(d.tds), advance: n(d.advance), overtime: n(d.overtime), otHours: n(d.otHours),
+            totalDeductions: n(d.totalDeductions), netPayable: n(d.netPayable), holidayDays: n(d.holidayDays), weeklyOffDays: n(d.weeklyOffDays), workedDays: n(d.workedDays),
+        };
+    };
+    const sheetFile = (label: string, suffix = "") => `Attendance_${fileSafe(label)}_${MONTHS[month - 1].slice(0, 3)}${year}${suffix}.xlsx`;
     const pdfFor = async (i: MailPlanItem) => {
         const data = await buildPdfData(i.empNo, month, year);
         if (!data) return null;
@@ -258,7 +267,7 @@ export async function sendPayslipMail(
         const att = await pdfFor(i);
         if (!att) { report.failed++; report.mails.push({ kind: "INDIVIDUAL", recipient: i.recipient!, subject: "", count: 1, ok: false, error: "Payslip not found" }); continue; }
         const mail = individualMail(i.name, month, year);
-        const r = await sendEmailDetailed({ to: i.recipient!, subject: mail.subject, html: mail.html, text: mail.text, purpose: "payslip", attachments: [att] });
+        const r = await sendEmailDetailed({ to: i.recipient!, subject: mail.subject, html: mail.html, text: mail.text, purpose: "payslip", attachments: [att, { filename: sheetFile(i.name), content: await buildAttendanceWorkbook([i.empNo], month, year, payFor) }] });
         await log("INDIVIDUAL", i.recipient!, i.department, [i.empNo], mail.subject, r);
         r.ok ? report.sent++ : report.failed++;
         report.mails.push({ kind: "INDIVIDUAL", recipient: i.recipient!, subject: mail.subject, count: 1, ok: r.ok, error: r.error });
@@ -278,7 +287,7 @@ export async function sendPayslipMail(
             }
             if (present.length === 0) continue;
             const mail = departmentMail(g.department, month, year, present.map((p) => ({ empNo: p.empNo, name: p.name })), part);
-            const r = await sendEmailDetailed({ to: g.email, subject: mail.subject, html: mail.html, text: mail.text, purpose: "payslip", attachments: atts });
+            const r = await sendEmailDetailed({ to: g.email, subject: mail.subject, html: mail.html, text: mail.text, purpose: "payslip", attachments: [...atts, { filename: sheetFile(g.department, part ? `_part${start / MAX_PDFS_PER_MAIL + 1}` : ""), content: await buildAttendanceWorkbook(present.map((p) => p.empNo), month, year, payFor, g.department) }] });
             await log("DEPARTMENT", g.email, g.department, present.map((p) => p.empNo), mail.subject, r);
             r.ok ? (report.sent += present.length) : (report.failed += present.length);
             report.mails.push({ kind: "DEPARTMENT", recipient: g.email, subject: mail.subject, count: present.length, ok: r.ok, error: r.error });

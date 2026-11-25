@@ -1,5 +1,6 @@
 import axios from "axios";
 import dotenv from "dotenv";
+import { SUKHAKARTA_MANAGED_LOGO } from "../config/companyLogos";
 
 dotenv.config();
 
@@ -35,6 +36,8 @@ interface EmailOptions {
     purpose?: MailPurpose;
     from?: string;
     replyTo?: string;
+    /** Send the html exactly as given (no company letterhead). */
+    plain?: boolean;
     attachments?: Array<{
         filename: string;
         content: Buffer | string;
@@ -84,6 +87,38 @@ export function getMailStatus() {
     };
 }
 
+// ─── SUKHAKARTA BRANDING ──────────────────────────────────────────────────────
+
+const BRAND_NAME = "Sukhakarta Gen. Engg Cluster Pvt. Ltd.";
+const BRAND_ADDRESS = "J535, Near Gavali Matha, MIDC, Bhosari, Pune, Maharashtra 411026";
+
+/** Puts old placeholders and the old product name right, so no mail ever carries a template token. */
+const fixBrandText = (s: string) =>
+    s.replace(/\{\{ORGANIZATION_NAME\}\}/g, BRAND_NAME).replace(/Global-ERP Team/g, `${BRAND_NAME} Team`).replace(/Global-ERP/g, BRAND_NAME);
+
+/** Wraps a message body in the company letterhead: logo on top, clean card, company footer. */
+export function brandedHtml(inner: string, preheader = ""): string {
+    return `<!doctype html><html><body style="margin:0;padding:0;background:#eef1f6;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;padding:28px 12px;">
+<tr><td align="center">
+<table role="presentation" width="620" cellpadding="0" cellspacing="0" style="max-width:620px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(16,40,90,0.08);font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2937;">
+<tr><td style="background:#1a448c;padding:22px 28px;">
+<table role="presentation" width="100%"><tr>
+<td><img src="cid:sukhakarta-logo" alt="Sukhakarta" height="40" style="display:block;height:40px;background:#ffffff;border-radius:6px;padding:4px 8px;"></td>
+<td align="right" style="color:#dbe6fb;font-size:12px;letter-spacing:0.4px;">${BRAND_NAME}</td>
+</tr></table></td></tr>
+<tr><td style="padding:30px 32px 26px 32px;font-size:15px;line-height:1.6;">${inner}</td></tr>
+<tr><td style="background:#f6f8fc;padding:18px 32px;border-top:1px solid #e3e8f2;font-size:12px;line-height:1.5;color:#6b7280;">
+<strong style="color:#374151;">${BRAND_NAME}</strong><br>${BRAND_ADDRESS}<br>This is an automated message. Replies reach our HR and Finance team.
+</td></tr></table></td></tr></table></body></html>`;
+}
+
+function logoAttachment() {
+    const m = /^data:image\/png;base64,(.+)$/.exec(SUKHAKARTA_MANAGED_LOGO);
+    return m ? { filename: "sukhakarta-logo.png", content: m[1], content_id: "sukhakarta-logo" } : null;
+}
+
 // ─── CORE SEND FUNCTION ───────────────────────────────────────────────────────
 
 const MAX_TOTAL_ATTACHMENT_BYTES = 30 * 1024 * 1024;
@@ -131,13 +166,15 @@ export const sendEmailDetailed = async (options: EmailOptions): Promise<MailResu
             from: `${name} <${fromAddress}>`,
             to,
             subject: String(options.subject ?? "").replace(/[\r\n]+/g, " ").slice(0, 300),
-            html: options.html,
+            html: options.plain ? options.html : brandedHtml(fixBrandText(options.html), fixBrandText(String(options.subject ?? ""))),
             reply_to: replyTo,
         };
         if (options.text) body.text = options.text;
         if (options.cc) body.cc = list(options.cc);
         if (options.bcc) body.bcc = list(options.bcc);
-        if (attachments.length > 0) body.attachments = attachments;
+        const logo = options.plain ? null : logoAttachment();
+        const allAtt: Record<string, string>[] = [...attachments, ...(logo ? [logo] : [])];
+        if (allAtt.length > 0) body.attachments = allAtt;
 
         const res = await axios.post("https://api.resend.com/emails", body, {
             headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },

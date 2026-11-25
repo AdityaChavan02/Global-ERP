@@ -171,7 +171,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     const [records, leaves] = await Promise.all([
         prisma.attendanceRecord.findMany({
             where: { employeeId: { in: empIds }, date: { gte: padStart, lte: padEnd } },
-            select: { employeeId: true, date: true, punchIn: true, punchOut: true, penalty: true },
+            select: { employeeId: true, date: true, punchIn: true, punchOut: true, punchIn2: true, punchOut2: true, hoursWorked: true, penalty: true },
         }),
         prisma.leaveApplication.findMany({
             where: {
@@ -184,9 +184,11 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         }),
     ]);
 
-    const recordByEmpDay = new Map<string, { punchIn: Date | null; penalty: PenaltyKind }>();
+    const recordByEmpDay = new Map<string, { punchIn: Date | null; penalty: PenaltyKind; hours: number }>();
     for (const r of records) {
-        recordByEmpDay.set(`${r.employeeId}|${key(new Date(r.date))}`, { punchIn: r.punchIn ?? r.punchOut, penalty: r.penalty as PenaltyKind });
+        const span = (a: Date | null, b: Date | null) => (a && b && b > a ? (b.getTime() - a.getTime()) / 3600000 : 0);
+        const hours = r.hoursWorked ?? (span(r.punchIn, r.punchOut) + span(r.punchIn2, r.punchOut2));
+        recordByEmpDay.set(`${r.employeeId}|${key(new Date(r.date))}`, { punchIn: r.punchIn ?? r.punchOut, penalty: r.penalty as PenaltyKind, hours });
     }
     const leavesByEmp = new Map<string, typeof leaves>();
     for (const l of leaves) {
@@ -237,7 +239,13 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                     && (!rec?.punchIn || (istMinutesOf(rec.punchIn) > (leave.session === "SECOND" ? secondHalfCutMin : firstHalfCutMin) && istMinutesOf(rec.punchIn) < 18 * 60)),
             });
         });
-        padded.forEach((c, i) => { if (allDays[i].isWeeklyOff && !isContractorStaff) c.weeklyOffDay = true; });
+        padded.forEach((c, i) => {
+            if (allDays[i].isWeeklyOff && !isContractorStaff) {
+                c.weeklyOffDay = true;
+                // an arrear is earned only when the person worked more than 6 hours that day
+                if ((recordByEmpDay.get(`${emp.EMPNO}|${allDays[i].key}`)?.hours ?? 0) <= 6) c.shortOffDay = true;
+            }
+        });
         if (sandwichOn !== false) applySandwichRule(padded);
         const cells: DayCell[] = padded.slice(PAD, PAD + daysInMonth);
 
