@@ -118,7 +118,7 @@ export function registerCelebrationsJob() {
                         await send(emp.EMPNO, {
                             type: "birthday_today",
                             title: "Happy birthday!",
-                            body: `Wishing you a great day from everyone at {{ORGANIZATION_NAME}}, ${emp.name}.`,
+                            body: `Wishing you a great day from everyone at Engineering Cluster Pune, ${emp.name}.`,
                             severity: "info",
                             requiresAction: false,
                             dedupeKey: key,
@@ -127,7 +127,7 @@ export function registerCelebrationsJob() {
                             await send(mate, {
                                 type: "birthday_today",
                                 title: `It's ${emp.name}'s birthday today`,
-                                body: `${emp.name} (${emp.department ?? "{{ORGANIZATION_NAME}}"}) is celebrating a birthday today.`,
+                                body: `${emp.name} (${emp.department ?? "Engineering Cluster Pune"}) is celebrating a birthday today.`,
                                 severity: "info",
                                 requiresAction: false,
                                 dedupeKey: key,
@@ -143,7 +143,7 @@ export function registerCelebrationsJob() {
                             await send(r, {
                                 type: "birthday_upcoming",
                                 title: `${emp.name}'s birthday is in ${lead} day${lead === 1 ? "" : "s"}`,
-                                body: `${emp.name} (${emp.department ?? "{{ORGANIZATION_NAME}}"}) has a birthday coming up.`,
+                                body: `${emp.name} (${emp.department ?? "Engineering Cluster Pune"}) has a birthday coming up.`,
                                 severity: "info",
                                 requiresAction: false,
                                 dedupeKey: `celebration:birthday-upcoming:${lead}:${year}:${emp.EMPNO}`,
@@ -163,7 +163,7 @@ export function registerCelebrationsJob() {
                             const key = `celebration:anniversary:${year}:${emp.EMPNO}`;
                             await send(emp.EMPNO, {
                                 type: "work_anniversary",
-                                title: milestone ? `${years} years at {{ORGANIZATION_NAME}} - congratulations!` : "Happy work anniversary!",
+                                title: milestone ? `${years} years at Engineering Cluster Pune - congratulations!` : "Happy work anniversary!",
                                 body: `Today marks ${years} year${years === 1 ? "" : "s"} since you joined. Thank you, ${emp.name}.`,
                                 severity: "info",
                                 requiresAction: false,
@@ -172,8 +172,8 @@ export function registerCelebrationsJob() {
                             for (const mate of teammates) {
                                 await send(mate, {
                                     type: "work_anniversary",
-                                    title: `${emp.name} - ${years} year${years === 1 ? "" : "s"} at {{ORGANIZATION_NAME}}`,
-                                    body: `${emp.name} (${emp.department ?? "{{ORGANIZATION_NAME}}"}) completes ${years} year${years === 1 ? "" : "s"} today${milestone ? " - a milestone anniversary" : ""}.`,
+                                    title: `${emp.name} - ${years} year${years === 1 ? "" : "s"} at Engineering Cluster Pune`,
+                                    body: `${emp.name} (${emp.department ?? "Engineering Cluster Pune"}) completes ${years} year${years === 1 ? "" : "s"} today${milestone ? " - a milestone anniversary" : ""}.`,
                                     severity: "info",
                                     requiresAction: false,
                                     dedupeKey: key,
@@ -192,7 +192,7 @@ export function registerCelebrationsJob() {
                             await send(r, {
                                 type: "work_anniversary_upcoming",
                                 title: `${emp.name}'s ${upcomingYears}-year anniversary is in ${lead} day${lead === 1 ? "" : "s"}`,
-                                body: `${emp.name} (${emp.department ?? "{{ORGANIZATION_NAME}}"}) completes ${upcomingYears} year${upcomingYears === 1 ? "" : "s"} soon.`,
+                                body: `${emp.name} (${emp.department ?? "Engineering Cluster Pune"}) completes ${upcomingYears} year${upcomingYears === 1 ? "" : "s"} soon.`,
                                 severity: "info",
                                 requiresAction: false,
                                 dedupeKey: `celebration:anniversary-upcoming:${lead}:${year}:${emp.EMPNO}`,

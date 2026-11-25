@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   Bell, MoreVertical, ExternalLink, ChevronDown,
-  MailOpen, Mail, Trash2, MessageSquare, CalendarClock, Check, X
+  MailOpen, Mail, Trash2, MessageSquare, CalendarClock, Check, X, History, ChevronRight
 } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
 import {
@@ -12,6 +12,7 @@ import ReminderDialog from "../reminders/ReminderDialog";
 import { notify } from "../ui/notify";
 import { hrmsApi, HrmsNotification, NotificationCategory } from "../../services/hrmsApi";
 import { notificationHref } from "../../utils/notificationLink";
+import { buildThreads, NotificationThread } from "../../utils/notificationThreads";
 import { CATEGORIES, ICON_FOR, CATEGORY_ACCENT, EMPTY_COUNTS } from "../../utils/notificationCategoryMeta";
 
 function relTime(iso: string): string {
@@ -32,6 +33,8 @@ export default function NotificationBell() {
   const [filter, setFilter] = useState<NotificationCategory | "all">("all");
   const [reminderFor, setReminderFor] = useState<HrmsNotification | null>(null);
   const [deciding, setDeciding] = useState<Set<string>>(new Set());
+  const [mode, setMode] = useState<"inbox" | "history">("inbox");
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   // "Enable desktop alerts" now lives in Settings > Notifications, not here.
 
   const loadCounts = useCallback(async () => {
@@ -111,15 +114,24 @@ export default function NotificationBell() {
     navigate(`/channels?text=${encodeURIComponent(`Regarding "${n.title}" ${link}:\n`)}`);
   };
 
+  // Subjects with new activity stay in the inbox; read items live under History.
+  const threads = useMemo(() => buildThreads(items, mode), [items, mode]);
   const shown = useMemo(
-    () => (filter === "all" ? items : items.filter((n) => n.category === filter)),
-    [items, filter],
+    () => (filter === "all" ? threads : threads.filter((t) => t.head.category === filter)),
+    [threads, filter],
   );
   const grouped = useMemo(() => {
-    const by: Record<string, HrmsNotification[]> = {};
-    for (const n of shown) (by[n.category] ??= []).push(n);
+    const by: Record<string, NotificationThread[]> = {};
+    for (const t of shown) (by[t.head.category] ??= []).push(t);
     return CATEGORIES.filter((c) => by[c.key]?.length).map((c) => ({ ...c, rows: by[c.key] }));
   }, [shown]);
+  const toggleThread = (key: string) => setExpanded((s) => { const next = new Set(s); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  // Opening the original of a subject reads everything on it; opening a later update reads just that one.
+  const openThread = (t: NotificationThread) => {
+    for (const n of [t.head, ...t.updates]) if (!n.readAt) setRead(n, true);
+    const href = notificationHref(t.head);
+    if (href) { setOpen(false); navigate(href); }
+  };
 
   return (
     <>
@@ -169,7 +181,14 @@ export default function NotificationBell() {
                   })}
                 </DropdownMenuContent>
               </DropdownMenu>
-              <button onClick={() => markAll()} className="text-caption text-primary hover:underline">Mark all read</button>
+              <button
+                onClick={() => setMode(mode === "inbox" ? "history" : "inbox")}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-field text-caption transition-colors ${mode === "history" ? "bg-primary/10 text-primary font-semibold" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
+                aria-label="History"
+              >
+                <History className="w-3.5 h-3.5" /> {mode === "history" ? "Back to inbox" : "History"}
+              </button>
+              {mode === "inbox" && <button onClick={() => markAll()} className="text-caption text-primary hover:underline">Mark all read</button>}
             </div>
           </div>
 
@@ -177,7 +196,7 @@ export default function NotificationBell() {
             {loading && <p className="px-4 py-8 text-caption text-muted-foreground text-center">Loading.</p>}
             {!loading && shown.length === 0 && (
               <p className="px-4 py-10 text-caption text-muted-foreground text-center">
-                {filter === "all" ? "You are all caught up." : `No ${filter} notifications.`}
+                {mode === "history" ? "Nothing in history yet." : filter === "all" ? "You are all caught up." : `No ${filter} notifications.`}
               </p>
             )}
             {!loading && grouped.map((g) => (
@@ -186,22 +205,40 @@ export default function NotificationBell() {
                   <span className="text-overline text-muted-foreground inline-flex items-center gap-1.5">
                     <g.icon className="w-3.5 h-3.5" /> {g.label}
                   </span>
-                  {g.rows.some((n) => !n.readAt) && (
+                  {mode === "inbox" && (
                     <button onClick={() => markAll(g.key)} className="text-caption text-primary hover:underline">Mark read</button>
                   )}
                 </div>
-                {g.rows.map((n) => (
-                  <NotificationRow
-                    key={n.id}
-                    n={n}
-                    onOpen={() => openEntity(n)}
-                    onRead={(read) => setRead(n, read)}
-                    onDelete={() => remove(n)}
-                    onSetReminder={() => setReminderFor(n)}
-                    onMentionInChat={() => mentionInChat(n)}
-                    onQuickDecide={(decision) => quickDecide(n, decision)}
-                  />
-                ))}
+                {g.rows.map((t) => {
+                  const open = expanded.has(t.key);
+                  const rowFor = (n: HrmsNotification, isHead: boolean) => (
+                    <NotificationRow
+                      key={n.id}
+                      n={n}
+                      onOpen={() => (isHead ? openThread(t) : openEntity(n))}
+                      onRead={(read) => setRead(n, read)}
+                      onDelete={() => remove(n)}
+                      onSetReminder={() => setReminderFor(n)}
+                      onMentionInChat={() => mentionInChat(n)}
+                      onQuickDecide={(decision) => quickDecide(n, decision)}
+                    />
+                  );
+                  return (
+                    <div key={t.key}>
+                      {rowFor(t.head, true)}
+                      {t.updates.length > 0 && (
+                        <button
+                          onClick={() => toggleThread(t.key)}
+                          className="flex w-full items-center gap-1.5 pl-9 pr-3.5 py-1.5 text-caption text-primary hover:bg-muted/40 border-b border-b-border/60"
+                        >
+                          <ChevronRight className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
+                          {open ? "Hide" : "Show"} {t.updates.length} more update{t.updates.length === 1 ? "" : "s"} on this
+                        </button>
+                      )}
+                      {open && t.updates.map((u) => <div key={u.id} className="ml-6 border-l border-border">{rowFor(u, false)}</div>)}
+                    </div>
+                  );
+                })}
               </div>
             ))}
           </div>

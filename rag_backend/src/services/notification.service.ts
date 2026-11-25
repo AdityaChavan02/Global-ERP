@@ -1,6 +1,9 @@
 import prisma from "../prisma/client";
 import { getQuickDecider } from "./notificationActions";
 
+// Template placeholders must never reach a person: the company name goes in their place.
+const cleanText = (s: string) => String(s ?? "").replace(/{{ORGANIZATION_NAME}}/g, "Engineering Cluster Pune");
+
 export type NotificationCategory = "mentions" | "approvals" | "reminders" | "tasks" | "system";
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = ["mentions", "approvals", "reminders", "tasks", "system"];
 
@@ -96,8 +99,8 @@ export class NotificationService {
                 data: {
                     recipientEmployeeId: input.recipientEmployeeId,
                     type: input.type,
-                    title: input.title,
-                    body: input.body,
+                    title: cleanText(input.title),
+                    body: cleanText(input.body),
                     relatedEntityType: input.relatedEntityType,
                     relatedEntityId: input.relatedEntityId,
                     severity: input.severity ?? "info",

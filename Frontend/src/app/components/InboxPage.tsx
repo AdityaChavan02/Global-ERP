@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   Inbox as InboxIcon, AlertTriangle, ExternalLink, MessageSquare, Check, X,
-  MailOpen, Mail, RefreshCw, ChevronLeft, CheckCheck,
+  MailOpen, Mail, RefreshCw, ChevronLeft, CheckCheck, History, ChevronRight,
 } from "lucide-react";
 import PageContainer from "./shell/PageContainer";
 import { notify } from "./ui/notify";
 import { hrmsApi, HrmsNotification, NotificationCategory } from "../services/hrmsApi";
 import { notificationHref } from "../utils/notificationLink";
+import { buildThreads } from "../utils/notificationThreads";
 import { ICON_FOR, CATEGORY_ACCENT } from "../utils/notificationCategoryMeta";
 
 type InboxCategory = NotificationCategory | "issues";
@@ -64,6 +65,8 @@ export default function InboxPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [deciding, setDeciding] = useState(false);
+  const [mode, setMode] = useState<"inbox" | "history">("inbox");
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const load = useCallback(async (soft = false) => {
     if (soft) setRefreshing(true); else setLoading(true);
@@ -83,10 +86,13 @@ export default function InboxPage() {
     load();
   }, [load]);
 
+  // Subjects with new activity stay in the inbox as one thread; anything read moves to History.
+  const threads = useMemo(() => buildThreads(items, mode), [items, mode]);
   const shown = useMemo(
-    () => (tab === "all" ? items : items.filter((n) => inboxCategoryOf(n) === tab)),
-    [items, tab],
+    () => (tab === "all" ? threads : threads.filter((t) => inboxCategoryOf(t.head) === tab)),
+    [threads, tab],
   );
+  const toggleThread = (key: string) => setExpanded((s) => { const next = new Set(s); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   const counts = useMemo(() => {
     const by: Partial<Record<"all" | InboxCategory, number>> = {};
     for (const n of items) {
@@ -98,7 +104,8 @@ export default function InboxPage() {
     return by;
   }, [items]);
 
-  const selected = shown.find((n) => n.id === selectedId) ?? null;
+  // The open message stays on screen after it is read, even though it has left the inbox list.
+  const selected = items.find((n) => n.id === selectedId) ?? null;
 
   const patchLocal = (id: string, patch: Partial<HrmsNotification>) =>
     setItems((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch } : n)));
@@ -155,7 +162,7 @@ export default function InboxPage() {
         {/* header */}
         <div className="flex items-center gap-3 px-4 h-12 border-b border-border shrink-0">
           <span className="text-section text-foreground">
-            {totalUnread > 0 ? `${totalUnread} unread` : "All caught up"}
+            {mode === "history" ? "History" : totalUnread > 0 ? `${totalUnread} unread` : "All caught up"}
           </span>
           <span className="flex-1" />
           <button
@@ -165,7 +172,13 @@ export default function InboxPage() {
           >
             <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
           </button>
-          {totalUnread > 0 && (
+          <button
+            onClick={() => { setMode(mode === "inbox" ? "history" : "inbox"); setSelectedId(null); }}
+            className={`inline-flex items-center gap-1.5 px-2.5 h-8 rounded-field text-caption transition-colors ${mode === "history" ? "bg-primary/10 text-primary font-semibold" : "text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"}`}
+          >
+            <History className="w-3.5 h-3.5" /> {mode === "history" ? "Back to inbox" : "History"}
+          </button>
+          {mode === "inbox" && totalUnread > 0 && (
             <button
               onClick={markAllRead}
               className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-field text-caption text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
@@ -215,7 +228,9 @@ export default function InboxPage() {
                   <p className="text-caption">Nothing in {tab === "all" ? "your inbox" : `${tab}`}.</p>
                 </div>
               )}
-              {!loading && shown.map((n) => {
+              {!loading && shown.map((t) => {
+                const open = expanded.has(t.key);
+                const rowFor = (n: HrmsNotification, isHead: boolean) => {
                 const cat = inboxCategoryOf(n);
                 const accent = accentFor(cat);
                 const Icon = iconFor(cat);
@@ -224,7 +239,7 @@ export default function InboxPage() {
                 return (
                   <button
                     key={n.id}
-                    onClick={() => select(n)}
+                    onClick={() => { select(n); if (isHead) for (const u of t.updates) if (!u.readAt) { patchLocal(u.id, { readAt: new Date().toISOString() }); hrmsApi.markNotificationRead(u.id, true).catch(() => {}); } }}
                     className={`group w-full text-left flex gap-3 pl-3 pr-3 py-3 border-b border-b-border/60 border-l-2 transition-colors ${
                       active ? "bg-primary/[0.06] border-l-primary" : `${accent.rule} hover:bg-black/[0.02] dark:hover:bg-white/[0.03]`
                     }`}
@@ -243,6 +258,22 @@ export default function InboxPage() {
                       <span className="block truncate text-caption text-muted-foreground mt-0.5">{n.body}</span>
                     </span>
                   </button>
+                );
+                };
+                return (
+                  <div key={t.key}>
+                    {rowFor(t.head, true)}
+                    {t.updates.length > 0 && (
+                      <button
+                        onClick={() => toggleThread(t.key)}
+                        className="flex w-full items-center gap-1.5 pl-12 pr-3 py-1.5 text-caption text-primary hover:bg-black/[0.02] dark:hover:bg-white/[0.03] border-b border-b-border/60"
+                      >
+                        <ChevronRight className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
+                        {open ? "Hide" : "Show"} {t.updates.length} more update{t.updates.length === 1 ? "" : "s"} on this
+                      </button>
+                    )}
+                    {open && t.updates.map((u) => <div key={u.id} className="ml-6 border-l border-border">{rowFor(u, false)}</div>)}
+                  </div>
                 );
               })}
             </div>

@@ -28,6 +28,12 @@ const buttonVariants = cva(
         icon: "size-9",
       },
     },
+    compoundVariants: [
+      // The xs size sets its own text size class, which makes the class merger drop the variant's text colour. Restore it.
+      { variant: "default", size: "xs", className: "text-primary-foreground" },
+      { variant: "destructive", size: "xs", className: "text-white" },
+      { variant: "secondary", size: "xs", className: "text-secondary-foreground" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
