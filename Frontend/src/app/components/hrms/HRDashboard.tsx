@@ -1,205 +1,234 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import {
-  BarChart, Bar, CartesianGrid, XAxis, YAxis, PieChart, Pie, Cell,
-} from "recharts";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import { RefreshCw, ArrowRight } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "../ui/chart";
-import { getHrDashboardStats, HrDashboardStats } from "../../services/adminApi";
+import { Badge } from "../ui/badge";
+import { ResizableDrawer } from "../ui/resizable-drawer";
+import { notify } from "../ui/notify";
+import { getCurrentUser, hasArea } from "../../utils/auth";
+import { hrmsApi, HrDashOverview, HrDashDetail } from "../../services/hrmsApi";
+import { HrReportsBody } from "./HrReportsHrms";
 
-const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
-  PERMANENT: "Permanent",
-  PROBATION: "Probation",
-  INTERN: "Intern",
-  APPRENTICE: "Apprentice",
-  CONTRACT: "Contract",
-};
-const GENDER_LABELS: Record<string, string> = {
-  MALE: "Male",
-  FEMALE: "Female",
-  OTHER: "Other",
-  UNSPECIFIED: "Not specified",
-};
-const STATUS_COLORS = ["var(--chart-3)", "var(--chart-4)", "var(--chart-6)"];
-const CATEGORY_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"];
+/**
+ * The HR Dashboard. Every number is a button: it opens the people or records behind it in a panel on the right, and each
+ * item in the panel opens the place where it can be handled. Nothing here shows salary.
+ */
 
-function StatTile({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
+const TYPE_LABEL: Record<string, string> = {
+  PERMANENT: "Permanent", PROBATION: "Probation", INTERN: "Intern", APPRENTICE: "Apprentice", CONTRACT: "Contract", CONTRACTOR_LABOR: "Contract labour",
+};
+const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+
+type Pick = { kind: string; value?: string; label: string };
+
+function Tile({ label, value, sub, tone, onOpen }: { label: string; value: number | string; sub?: string; tone?: "alert" | "quiet"; onOpen: () => void }) {
+  const alert = tone === "alert" && Number(value) > 0;
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-body font-medium text-muted-foreground">{label}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="text-display font-bold text-foreground tabular">{value}</div>
-        {sub && <p className="text-caption text-muted-foreground mt-1">{sub}</p>}
-      </CardContent>
-    </Card>
+    <button type="button" onClick={onOpen}
+      className={`text-left rounded-card border px-4 py-3 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${alert ? "border-crit/40 bg-crit-soft" : "border-border bg-card"}`}>
+      <div className={`text-display font-bold tabular ${alert ? "text-crit" : "text-foreground"}`}>{value}</div>
+      <div className="text-body text-foreground">{label}</div>
+      {sub && <div className="text-caption text-muted-foreground">{sub}</div>}
+    </button>
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-baseline gap-3">
+        <h2 className="text-section-title text-foreground">{title}</h2>
+        {hint && <span className="text-caption text-muted-foreground">{hint}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function QuickView({ pick, onClose }: { pick: Pick | null; onClose: () => void }) {
+  const navigate = useNavigate();
+  const [data, setData] = useState<HrDashDetail | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!pick) return;
+    let alive = true;
+    setData(null); setError("");
+    hrmsApi.hrDashboardDetail(pick.kind, pick.value)
+      .then((r) => { if (alive) setData(r); })
+      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "Could not load the details."); });
+    return () => { alive = false; };
+  }, [pick]);
+
+  const go = (path?: string) => { if (path) { onClose(); navigate(path); } };
+
+  return (
+    <ResizableDrawer open={!!pick} onClose={onClose} title={data?.title ?? pick?.label} subtitle={data ? `${data.count} item${data.count === 1 ? "" : "s"}${data.note ? ` · ${data.note}` : ""}` : undefined}
+      size="content" storageKey="global-erp.hr-dashboard.drawer"
+      headerAction={data?.moduleLink ? <Button size="sm" variant="outline" onClick={() => go(data.moduleLink!.path)}>{data.moduleLink.label} <ArrowRight className="w-3.5 h-3.5" /></Button> : undefined}>
+      {!data && !error && <div className="py-10 text-center text-muted-foreground text-body">Loading...</div>}
+      {error && <div className="py-10 text-center text-crit text-body">{error}</div>}
+      {data && data.rows.length === 0 && <div className="py-10 text-center text-muted-foreground text-body">Nothing here.</div>}
+      {data && data.rows.length > 0 && (
+        <ul className="divide-y divide-border">
+          {data.rows.map((r) => (
+            <li key={`${r.id}-${r.title}`}>
+              <button type="button" disabled={!r.link} onClick={() => go(r.link)}
+                className="w-full text-left px-1 py-3 flex items-start justify-between gap-3 hover:bg-accent/40 disabled:hover:bg-transparent">
+                <div className="min-w-0">
+                  <div className="text-body font-medium text-foreground">{r.title}</div>
+                  {r.sub && <div className="text-caption text-muted-foreground">{r.sub}</div>}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {r.tag && <Badge variant="outline" className="text-caption">{r.tag}</Badge>}
+                  {r.link && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />}
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </ResizableDrawer>
   );
 }
 
 export default function HRDashboard() {
-  const [stats, setStats] = useState<HrDashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const user = getCurrentUser();
+  const [d, setD] = useState<HrDashOverview | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState<Pick | null>(null);
 
-  const applyResult = useCallback((res: Awaited<ReturnType<typeof getHrDashboardStats>> | null, failed = false) => {
-    if (!failed && res?.success && res.data) {
-      setStats(res.data);
-      setError(null);
-    } else {
-      setError(failed ? "Could not reach the server." : "Could not load HR statistics.");
-    }
-    setLoading(false);
-    setRefreshing(false);
+  const load = useCallback(() => {
+    setBusy(true);
+    hrmsApi.hrDashboardOverview()
+      .then((r) => { setD(r); setError(""); })
+      .catch((e) => { setError(e instanceof Error ? e.message : "Could not load the dashboard."); notify.error("Could not load the dashboard."); })
+      .finally(() => setBusy(false));
   }, []);
+  useEffect(() => { load(); }, [load]);
+  // Keep the numbers fresh without anyone pressing a button.
+  useEffect(() => { const t = setInterval(load, 120_000); return () => clearInterval(t); }, [load]);
 
-  const refresh = useCallback(() => {
-    setRefreshing(true);
-    getHrDashboardStats().then((r) => applyResult(r)).catch(() => applyResult(null, true));
-  }, [applyResult]);
-
-  useEffect(() => {
-    let alive = true;
-    getHrDashboardStats()
-      .then((r) => { if (alive) applyResult(r); })
-      .catch(() => { if (alive) applyResult(null, true); });
-    return () => { alive = false; };
-  }, [applyResult]);
-
-  const statusData = useMemo(() => {
-    if (!stats) return [];
-    return [
-      { name: "Active", value: stats.active },
-      { name: "On leave", value: stats.onLeave },
-      { name: "Exited", value: stats.exited },
-    ].filter((d) => d.value > 0);
-  }, [stats]);
-
-  const employmentData = useMemo(
-    () => (stats?.byEmploymentType ?? []).map((r) => ({ name: EMPLOYMENT_TYPE_LABELS[r.type] ?? r.type, count: r.count })),
-    [stats],
-  );
-  const genderData = useMemo(
-    () => (stats?.byGender ?? []).map((r) => ({ name: GENDER_LABELS[r.gender] ?? r.gender, value: r.count })).filter((d) => d.value > 0),
-    [stats],
-  );
+  const open = (kind: string, label: string, value?: string) => () => setPick({ kind, label, value });
+  const maxDept = Math.max(1, ...(d?.people.byDepartment.map((x) => x.n) ?? [1]));
 
   return (
     <PageContainer title="HR Dashboard">
-      <div className="space-y-6">
+      <div className="space-y-8">
         <div className="flex items-center justify-between">
-          <p className="text-body text-muted-foreground">Headcount, movement and the recruitment pipeline at a glance.</p>
-          <Button variant="ghost" size="sm" onClick={refresh} disabled={loading || refreshing}>
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh
-          </Button>
+          <p className="text-body text-muted-foreground">
+            {d ? `As of ${new Date(d.asOf).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}. ` : ""}Click any number to see who or what is behind it.
+          </p>
+          <Button variant="ghost" size="sm" onClick={load} disabled={busy}><RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} /> Refresh</Button>
         </div>
 
-        {error && (
-          <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>
-        )}
+        {error && !d && <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
+        {!d && !error && <div className="py-16 text-center text-muted-foreground text-body">Loading...</div>}
 
-        {loading && !stats ? (
-          <div className="py-16 text-center text-muted-foreground text-body">Loading HR statistics.</div>
-        ) : stats ? (
+        {d && (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <StatTile label="Total employees" value={stats.total} sub="On the books" />
-              <StatTile label="Active" value={stats.active} sub="Currently working" />
-              <StatTile label="On leave" value={stats.onLeave} sub="Away today" />
-              <StatTile label="Joined this month" value={stats.joinedThisMonth} sub="New hires" />
-              <StatTile label="Exits this month" value={stats.exitedThisMonth} sub="Separations" />
-              <StatTile label="Pending onboarding" value={stats.pendingOnboarding} sub="Awaiting completion" />
+            <Section title="Today" hint="Attendance so far">
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <Tile label="People" value={d.people.total} sub="on the books" onOpen={open("headcount", "Everyone on the books")} />
+                <Tile label="Punched in" value={d.today.present} onOpen={open("present", "Punched in today")} />
+                <Tile label="Late" value={d.today.late} tone="alert" onOpen={open("late", "Late today")} />
+                <Tile label="Not in yet" value={d.today.notPunchedYet} sub="no punch, not on leave" onOpen={open("notpunched", "Not punched in yet")} />
+                <Tile label="On leave" value={d.today.onLeave} onOpen={open("onleave", "On leave today")} />
+              </div>
+            </Section>
+
+            <Section title="Waiting for HR" hint="Things that need a decision">
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <Tile label="Leave" value={d.waiting.leave} sub="to approve" onOpen={open("leave", "Leave waiting for approval")} />
+                <Tile label="Attendance corrections" value={d.waiting.regularisation} onOpen={open("regularisation", "Attendance corrections")} />
+                <Tile label="Late-stay requests" value={d.waiting.lateStay} onOpen={open("latestay", "Late-stay requests")} />
+                <Tile label="Requisitions" value={d.waiting.requisitions} sub="new people asked for" onOpen={open("requisitions", "Requisitions waiting")} />
+                <Tile label="Open issues" value={d.waiting.issues} tone={d.waiting.overdueIssues > 0 ? "alert" : "quiet"}
+                  sub={d.waiting.overdueIssues > 0 ? `${d.waiting.overdueIssues} past the answer date` : "all within time"}
+                  onOpen={open(d.waiting.overdueIssues > 0 ? "overdueissues" : "issues", "Open issues")} />
+              </div>
+            </Section>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Card>
+                <CardHeader><CardTitle>People</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Tile label="Joined this month" value={d.people.joinedThisMonth} onOpen={open("joined", "Joined this month")} />
+                    <Tile label="Leaving this month" value={d.people.exitsThisMonth} onOpen={open("exits", "Leaving this month")} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="text-caption text-muted-foreground">By department</div>
+                    {d.people.byDepartment.map((x) => (
+                      <button key={x.department} type="button" onClick={open("department", x.department, x.department)} className="w-full group text-left">
+                        <div className="flex items-center justify-between text-body">
+                          <span className="text-foreground group-hover:text-primary">{x.department}</span>
+                          <span className="tabular text-muted-foreground">{x.n}</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-primary/70" style={{ width: `${Math.round((x.n / maxDept) * 100)}%` }} /></div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {d.people.byType.map((x) => (
+                      <button key={x.type} type="button" onClick={open("type", typeLabel(x.type), x.type)}
+                        className="rounded-full border border-border px-3 py-1 text-caption text-foreground hover:border-primary/50 hover:bg-accent/40">
+                        {typeLabel(x.type)} <span className="tabular text-muted-foreground">{x.n}</span>
+                      </button>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Hiring</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Tile label="Open roles" value={d.hiring.openRoles} sub={`${d.hiring.openPositions} position${d.hiring.openPositions === 1 ? "" : "s"}`} onOpen={open("roles", "Open roles")} />
+                    <Tile label="Requisitions waiting" value={d.hiring.vacanciesWaitingHr} sub="vacancies not yet taken up" onOpen={open("requisitions", "Requisitions waiting")} />
+                  </div>
+                  <div>
+                    <div className="text-caption text-muted-foreground mb-1.5">Candidates by stage</div>
+                    {d.hiring.candidatesByStage.length === 0 ? <div className="text-body text-muted-foreground">No candidates yet.</div> : (
+                      <div className="flex flex-wrap gap-2">
+                        {d.hiring.candidatesByStage.map((x) => (
+                          <button key={x.stage} type="button" onClick={open("stage", x.stage, x.stage)}
+                            className="rounded-full border border-border px-3 py-1 text-caption text-foreground hover:border-primary/50 hover:bg-accent/40">
+                            {x.stage} <span className="tabular text-muted-foreground">{x.n}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader><CardTitle>Department headcount</CardTitle></CardHeader>
-                <CardContent>
-                {stats.byDepartment.length === 0 ? (
-                  <div className="h-[300px] flex items-center justify-center text-caption text-muted-foreground">No department data</div>
-                ) : (
-                  <ChartContainer config={{ count: { label: "Employees", color: "var(--chart-1)" } }} className="h-[300px] w-full">
-                    <BarChart data={stats.byDepartment} layout="vertical" margin={{ left: 12 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" allowDecimals={false} />
-                      <YAxis dataKey="department" type="category" width={110} tick={{ fontSize: 11 }} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="count" fill="var(--color-count)" radius={[0, 4, 4, 0]} maxBarSize={48} />
-                    </BarChart>
-                  </ChartContainer>
-                )}
-              </CardContent></Card>
+            <Section title="Growth and compliance" hint={`Plan year ${d.development.planYear}`}>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Tile label="Trainings" value={d.development.trainings} sub={`${d.development.trainingsDone} completed`} onOpen={open("trainings", "Trainings this year")} />
+                <Tile label="Inductions" value={d.development.inductionsInProgress} sub="in progress" onOpen={open("inductions", "Inductions in progress")} />
+                <Tile label="Replacements overdue" value={d.compliance.replacementOverdue} sub="uniform, shoes, ID" tone="alert" onOpen={open("overdueitems", "Replacements overdue")} />
+                <Tile label="Probation ending" value={d.upcoming.probationEnding} sub="within 30 days" onOpen={open("probation", "Probation ending")} />
+                <Tile label="Birthdays" value={d.upcoming.birthdaysThisWeek} sub="this week" onOpen={open("birthdays", "Birthdays this week")} />
+                {d.development.appraisals.map((a) => (
+                  <Tile key={a.status} label={`Appraisals: ${a.status.toLowerCase().replace(/_/g, " ")}`} value={a.n} sub={d.development.appraisalCycle ?? undefined} onOpen={open("appraisals", `Appraisals: ${a.status}`, a.status)} />
+                ))}
+              </div>
+            </Section>
 
-              <Card>
-                <CardHeader><CardTitle>Employee status</CardTitle></CardHeader>
-                <CardContent>
-                {statusData.length === 0 ? (
-                  <div className="h-[300px] flex items-center justify-center text-caption text-muted-foreground">No status data</div>
-                ) : (
-                  <ChartContainer
-                    config={{
-                      Active: { label: "Active", color: STATUS_COLORS[0] },
-                      "On leave": { label: "On leave", color: STATUS_COLORS[1] },
-                      Exited: { label: "Exited", color: STATUS_COLORS[2] },
-                    }}
-                    className="h-[300px] w-full"
-                  >
-                    <PieChart>
-                      <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={90}>
-                        {statusData.map((_, i) => <Cell key={i} fill={STATUS_COLORS[i % STATUS_COLORS.length]} />)}
-                      </Pie>
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <ChartLegend content={<ChartLegendContent />} />
-                    </PieChart>
-                  </ChartContainer>
-                )}
-              </CardContent></Card>
-
-              <Card>
-                <CardHeader><CardTitle>Employment type</CardTitle></CardHeader>
-                <CardContent>
-                {employmentData.length === 0 ? (
-                  <div className="h-[280px] flex items-center justify-center text-caption text-muted-foreground">No data</div>
-                ) : (
-                  <ChartContainer config={{ count: { label: "Employees", color: "var(--chart-2)" } }} className="h-[280px] w-full">
-                    <BarChart data={employmentData}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                      <YAxis allowDecimals={false} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} maxBarSize={48} />
-                    </BarChart>
-                  </ChartContainer>
-                )}
-              </CardContent></Card>
-
-              <Card>
-                <CardHeader><CardTitle>Gender split</CardTitle></CardHeader>
-                <CardContent>
-                {genderData.length === 0 ? (
-                  <div className="h-[280px] flex items-center justify-center text-caption text-muted-foreground">No data</div>
-                ) : (
-                  <ChartContainer
-                    config={genderData.reduce((acc, d, i) => ({ ...acc, [d.name]: { label: d.name, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] } }), {})}
-                    className="h-[280px] w-full"
-                  >
-                    <PieChart>
-                      <Pie data={genderData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90}>
-                        {genderData.map((_, i) => <Cell key={i} fill={CATEGORY_COLORS[i % CATEGORY_COLORS.length]} />)}
-                      </Pie>
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <ChartLegend content={<ChartLegendContent />} />
-                    </PieChart>
-                  </ChartContainer>
-                )}
-              </CardContent></Card>
-            </div>
+            {hasArea(user, "hr_reports") && (
+              <Section title="Reports" hint="Download any of them as a spreadsheet">
+                <Card><CardContent className="pt-6"><HrReportsBody withSummary={false} /></CardContent></Card>
+              </Section>
+            )}
           </>
-        ) : null}
+        )}
       </div>
+      <QuickView pick={pick} onClose={() => setPick(null)} />
     </PageContainer>
   );
 }

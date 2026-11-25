@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { registerDailyJob } from "../services/scheduler";
 import { PolicyConfigService } from "../services/policyConfig.service";
 import { NotificationService } from "../services/notification.service";
+import { usersHolding } from "../utils/areaAccess";
 
 /**
  * F10 events feed: on the day, every colleague gets a notification for a
@@ -89,10 +90,7 @@ export function registerCelebrationsJob() {
                 activeByDept.get(key)!.push(e.EMPNO);
             }
 
-            const hrUsers = await prisma.user.findMany({
-                where: { role: Role.HR, department_id: "dept-hr" },
-                select: { employee_id: true },
-            });
+            const hrUsers = await usersHolding("employees", "edit");
             const hrEmpnos = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
 
             const today = new Date();

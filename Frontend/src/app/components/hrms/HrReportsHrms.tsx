@@ -6,7 +6,7 @@ import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { notify } from "../ui/notify";
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
-import { getCurrentUser, isHr, isSenior } from "../../utils/auth";
+import { getCurrentUser, hasArea } from "../../utils/auth";
 
 type Tab = "summary" | "vacancies" | "training" | "salary" | "letters";
 const inr = (n: number | null | undefined) => (n ? `INR ${n.toLocaleString("en-IN")}` : "-");
@@ -163,26 +163,34 @@ function Letters() {
   );
 }
 
-export default function HrReportsHrms() {
+/** The report tabs, without a page around them: the HR Dashboard shows them under "Reports". */
+export function HrReportsBody({ withSummary = true }: { withSummary?: boolean }) {
   const u = getCurrentUser();
-  const canMoney = isSenior(u) || u?.employee_id === "EMP006";
-  const canHr = isHr(u) || isSenior(u);
+  const canMoney = hasArea(u, "payroll");
+  const canHr = hasArea(u, "hr_reports");
   const tabs = ([
-    canHr && ["summary", "HR summary"], canHr && ["vacancies", "Vacancies"], canHr && ["training", "Training effectiveness"],
+    canHr && withSummary && ["summary", "HR summary"], canHr && ["vacancies", "Vacancies"], canHr && ["training", "Training effectiveness"],
     canMoney && ["salary", "Salary history"], canHr && ["letters", "Letter register"],
   ].filter(Boolean) as [Tab, string][]);
-  const [tab, setTab] = useState<Tab>(tabs[0]?.[0] ?? "summary");
+  const [tab, setTab] = useState<Tab>(tabs[0]?.[0] ?? "vacancies");
   const [k, setK] = useState(0);
-  if (tabs.length === 0) return <PageContainer title="HR Reports"><p className="text-caption text-muted-foreground">These reports are for HR, finance and senior management.</p></PageContainer>;
+  if (tabs.length === 0) return <p className="text-caption text-muted-foreground">These reports are for people who have been given the HR Reports module.</p>;
+  const active = tabs.some(([key]) => key === tab) ? tab : tabs[0][0];
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">{tabs.map(([key, label]) => <Button key={key} size="sm" variant={active === key ? "default" : "outline"} onClick={() => setTab(key)}>{label}</Button>)}</div>
+        <Button variant="ghost" size="sm" onClick={() => setK(k + 1)}><RefreshCw className="w-3.5 h-3.5" /></Button>
+      </div>
+      {active === "summary" ? <Summary key={k} /> : active === "vacancies" ? <Vacancies key={k} /> : active === "training" ? <TrainingReport key={k} /> : active === "salary" ? <SalaryHistory key={k} /> : <Letters key={k} />}
+    </div>
+  );
+}
+
+export default function HrReportsHrms() {
   return (
     <PageContainer title="HR Reports">
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">{tabs.map(([key, label]) => <Button key={key} size="sm" variant={tab === key ? "default" : "outline"} onClick={() => setTab(key)}>{label}</Button>)}</div>
-          <Button variant="ghost" size="sm" onClick={() => setK(k + 1)}><RefreshCw className="w-3.5 h-3.5" /></Button>
-        </div>
-        {tab === "summary" ? <Summary key={k} /> : tab === "vacancies" ? <Vacancies key={k} /> : tab === "training" ? <TrainingReport key={k} /> : tab === "salary" ? <SalaryHistory key={k} /> : <Letters key={k} />}
-      </div>
+      <HrReportsBody />
     </PageContainer>
   );
 }

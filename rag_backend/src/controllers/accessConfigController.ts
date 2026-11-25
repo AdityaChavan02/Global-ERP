@@ -116,5 +116,18 @@ export const saveUserAccess = async (req: HrmsRequest, res: Response) => {
     return res.json({ success: true, message: "Saved. Changes in role or department apply the next time they sign in; module changes apply within seconds." });
 };
 
+/** GET /api/access/audit - who changed whose access, newest first. */
+export const getAccessAudit = async (_req: HrmsRequest, res: Response) => {
+    const rows = await prisma.auditLog.findMany({
+        where: { moduleName: "AccessControl", organizationId: DEFAULT_ORG_ID },
+        orderBy: { createdAt: "desc" }, take: 100,
+        select: { id: true, action: true, employeeName: true, targetEmpno: true, recordId: true, previousValue: true, newValue: true, createdAt: true },
+    });
+    const empnos = [...new Set(rows.map((r) => r.targetEmpno).filter((x): x is string => !!x))];
+    const emps = empnos.length ? await prisma.employee.findMany({ where: { EMPNO: { in: empnos } }, select: { EMPNO: true, name: true } }) : [];
+    const names = new Map(emps.map((e) => [e.EMPNO, e.name.trim()]));
+    return res.json({ success: true, data: rows.map((r) => ({ ...r, targetName: r.targetEmpno ? names.get(r.targetEmpno) ?? r.targetEmpno : null })) });
+};
+
 export const moduleKeys = () => MODULE_KEYS;
 export type { Grants };

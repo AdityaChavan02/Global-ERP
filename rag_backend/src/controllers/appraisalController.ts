@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
 import { NotificationService } from "../services/notification.service";
 import { hrWho, HrWho, sameDept, txt } from "../utils/hrAccess";
+import { usersHolding } from "../utils/areaAccess";
 
 /**
  * Yearly appraisal.
@@ -100,7 +101,7 @@ const advance = async (a: any, to: string, data: Record<string, unknown>) => pri
 const notifyNext = async (a: any, to: string, empName: string) => {
     const find = async () => {
         if (to === "HOD") { const us = await prisma.user.findMany({ where: { role: { in: ["TEAM_LEADER", "SENIOR_MANAGER"] } }, select: { employee_id: true } }); const ids = us.map((u) => u.employee_id).filter(Boolean) as string[]; return (await prisma.employee.findMany({ where: { EMPNO: { in: ids }, department: { equals: a.department ?? "", mode: "insensitive" }, NOT: { EMPNO: a.employeeId } }, select: { EMPNO: true } })).map((e) => e.EMPNO); }
-        if (to === "HR") return (await prisma.user.findMany({ where: { OR: [{ role: "HR" }, { department_id: "dept-hr" }] }, select: { employee_id: true } })).map((u) => u.employee_id).filter(Boolean) as string[];
+        if (to === "HR") return (await usersHolding("performance", "edit")).map((u) => u.employee_id).filter(Boolean) as string[];
         if (to === "FINANCE") return [(await (await import("../services/policyConfig.service")).PolicyConfigService.get<string>("payroll.confirmer_empno")) || "EMP006"];
         if (to === "DIRECTOR") return (await prisma.user.findMany({ where: { OR: [{ role: "MANAGEMENT" }, { role: "DIRECTOR" as any }, { is_ceo: true }] }, select: { employee_id: true } })).map((u) => u.employee_id).filter(Boolean) as string[];
         return [];

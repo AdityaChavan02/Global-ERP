@@ -186,7 +186,11 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
     setNotFound(false);
     try {
       const [caseRes, empRes] = await Promise.all([
-        exitApi.get(id),
+        // A person with no exit case yet answers "not found": that is the normal start, not an error.
+        exitApi.get(id).catch((e: unknown) => {
+          if (/no exit case/i.test(String((e as { message?: string })?.message ?? ""))) return { success: false as const, data: null };
+          throw e;
+        }),
         getEmployeeByEmpNo(id).catch(() => null),
       ]);
       const emp = toEmployeePrefill(empRes as Record<string, unknown> | null);
@@ -234,7 +238,11 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
       setBusy(false);
     }
   }, [slice]);
-// A link from the dashboard or from another exit form opens straight on the person.  const wanted = searchParams.get("emp");  useEffect(() => { if (wanted) { setEmpNo(wanted); void load(wanted); } }, [wanted, load]);
+  // A link from the dashboard or from another exit form opens straight on the person.
+  const wanted = searchParams.get("emp");
+  useEffect(() => {
+    if (wanted) { setEmpNo(wanted); void load(wanted); }
+  }, [wanted, load]);
 
   const save = async () => {
     if (!loaded) return;

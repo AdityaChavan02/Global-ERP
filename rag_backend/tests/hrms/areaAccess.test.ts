@@ -3,7 +3,13 @@ import { ACCESS_PRESETS, AREAS, cleanGrants } from "../../src/utils/areaAccess";
 
 describe("area access", () => {
   it("keeps only known areas with view or edit", () => {
-    expect(cleanGrants({ recruitment: "edit", payroll: "delete", nonsense: "view", leave: "view" })).toEqual({ recruitment: "edit", leave: "view" });
+    // A level on its own means "everyone"; the newer form carries the level and who it covers. "none" takes a module away.
+    expect(cleanGrants({ recruitment: "edit", payroll: "delete", nonsense: "view", leave: "view" })).toEqual({
+      recruitment: { level: "edit", scope: "ALL" }, leave: { level: "view", scope: "ALL" },
+    });
+    expect(cleanGrants({ training: { level: "edit", scope: "BELOW" }, grievance: "none" })).toEqual({
+      training: { level: "edit", scope: "BELOW" }, grievance: "none",
+    });
     expect(cleanGrants(null)).toEqual({});
   });
 

@@ -79,8 +79,9 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
         performance: { level: "edit", scope: "BELOW" },
         manpower: { level: "edit", scope: "BELOW" },
     },
-    SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles"]) },
-    MANAGEMENT: { ...all("view", "ALL") },
+    // Senior management reads everything; Management Insights is theirs to act in (remind people, deal with open issues).
+    SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles"]), insights: { level: "edit", scope: "ALL" } },
+    MANAGEMENT: { ...all("view", "ALL"), insights: { level: "edit", scope: "ALL" } },
     HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "salary_decisions"]), salary_decisions: { level: "edit", scope: "ALL" } },
     ADMIN: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles"]) },
 };

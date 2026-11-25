@@ -1,5 +1,4 @@
 import app from "./app";
-import { sweepExpiredVendorRegistrations } from "./controllers/procurementController";
 import { startDailyScheduler } from "./services/scheduler";
 import { registerStatutoryDataCheckJob } from "./jobs/statutoryDataCheck.job";
 import { registerCompOffExpiryJob } from "./jobs/compOffExpiry.job";
@@ -18,7 +17,6 @@ import { startZkTecoPollers } from "./services/zktecoPoller.service";
 import { initPgVectorIndexes } from "./services/rag/shared/pgVectorIndexInit.service";
 
 const PORT = parseInt(process.env.PORT || "5000", 10);
-const VRF_EXPIRY_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
 // Safety net. A stray unhandled rejection (e.g. a background side effect whose
 // error path was missed) must not silently terminate the API under Node's
@@ -32,24 +30,9 @@ process.on("uncaughtException", (err) => {
     process.exit(1);
 });
 
-async function runVrfExpirySweep() {
-    try {
-        const result = await sweepExpiredVendorRegistrations();
-        if (result.checked > 0) {
-            console.log(
-                `VRF expiry sweep processed ${result.checked} forms: ${result.autoSubmitted} auto-submitted, ${result.expired} expired.`
-            );
-        }
-    } catch (error) {
-        console.error("VRF expiry sweep failed:", error);
-    }
-}
-
 const server = app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);
     assertServerZoneIsIST();
-    runVrfExpirySweep();
-    setInterval(runVrfExpirySweep, VRF_EXPIRY_SWEEP_INTERVAL_MS);
     registerStatutoryDataCheckJob();
     registerCompOffExpiryJob();
     registerProbationLeaveExpiryJob();

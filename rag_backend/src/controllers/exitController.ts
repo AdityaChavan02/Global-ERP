@@ -6,11 +6,12 @@ import { AuthRequest } from "../middleware/authMiddleware";
 import { sendEmail } from "../services/mailService";
 import { NotificationService } from "../services/notification.service";
 import { getSettlementSuggestion, ExitSettlementError } from "../services/exitSettlement.service";
+import { usersHolding } from "../utils/areaAccess";
 
 /** HR-department users + the departing employee's reporting manager. */
 async function exitHandoffRecipients(empNo: string): Promise<string[]> {
   const [hrUsers, employee] = await Promise.all([
-    prisma.user.findMany({ where: { role: Role.HR, department_id: "dept-hr" }, select: { employee_id: true } }),
+    usersHolding("separation", "edit"),
     prisma.employee.findUnique({ where: { EMPNO: empNo }, select: { reportingManagerId: true } }),
   ]);
   const ids = hrUsers.map((u) => u.employee_id).filter(Boolean) as string[];
@@ -337,7 +338,8 @@ export const upsertExitCase = async (req: AuthRequest, res: Response) => {
           })
         ));
       } else if ("settlement" in b && b.settlement && typeof b.settlement === "object" && (b.settlement as Record<string, unknown>).netPayable) {
-        const recipients = await exitHandoffRecipients(empNo);
+        // The settlement amount is finance's: only the people who hold the settlement module are told it.
+        const recipients = (await usersHolding("exit_settlement", "edit")).map((u) => u.employee_id);
         await Promise.all(recipients.map((recipientEmployeeId) =>
           NotificationService.send({
             recipientEmployeeId,

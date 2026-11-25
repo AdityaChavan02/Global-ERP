@@ -9,6 +9,7 @@ import { issueLetter, LETTER_SERIES } from "../services/letterNumber.service";
 import { renderSalaryLetter } from "../services/salaryLetterPdf.service";
 import { AuditService } from "../services/audit.service";
 import { reviseStructureForCtc } from "../services/salaryStructure.service";
+import { usersHolding } from "../utils/areaAccess";
 
 /**
  * Salary decisions: new-hire offers, revisions (increments) and promotions.
@@ -59,7 +60,7 @@ const directorIds = async () => {
     const us = await prisma.user.findMany({ where: { OR: [{ role: Role.MANAGEMENT }, { role: "DIRECTOR" as Role }, { is_ceo: true }] }, select: { employee_id: true } });
     return us.map((u) => u.employee_id).filter(Boolean) as string[];
 };
-const hrIds = async () => (await prisma.user.findMany({ where: { OR: [{ role: Role.HR }, { department_id: "dept-hr" }] }, select: { employee_id: true } })).map((u) => u.employee_id).filter(Boolean) as string[];
+const hrIds = async () => (await usersHolding("salary_decisions", "edit")).map((u) => u.employee_id).filter(Boolean) as string[];
 
 /** GET /api/salary-proposals */
 export const listProposals = async (req: HrmsRequest, res: Response) => {

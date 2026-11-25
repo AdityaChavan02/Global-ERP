@@ -55,6 +55,8 @@ export interface CurrentUser {
   photo?: string | null;
   /** Working areas this person holds on top of their level (from the server). */
   areas?: Partial<Record<AreaKey, "view" | "edit">>;
+  /** The same grants with their scope: "ALL" people or only the people "BELOW" this person. */
+  modules?: Partial<Record<AreaKey, { level: "view" | "edit"; scope: "ALL" | "BELOW" }>>;
   /** "SENIOR" | "HR" | "MANAGER" | "JUNIOR" as decided by the server. */
   tier?: string;
 }
@@ -138,22 +140,25 @@ export function logout(navigate: (path: string) => void) {
 }
 
 export type AreaKey =
-  | "dashboard" | "employees" | "recruitment" | "onboarding" | "attendance" | "payroll"
-  | "leave" | "documents" | "grievance" | "policies" | "separation" | "contractors";
+  | "dashboard" | "insights" | "hr_reports" | "employees" | "attendance" | "late_stay" | "performance"
+  | "training" | "induction" | "records" | "manpower" | "recruitment" | "onboarding" | "salary_decisions"
+  | "payroll" | "leave" | "documents" | "grievance" | "policies"
+  | "separation" | "exit_nodues" | "exit_settlement"
+  | "contractors" | "company_settings" | "access_roles";
 
-/** True when the person can open an HR area (HR-department logins hold every area). */
+/** True when the person holds a module (view or edit). The server decides; this only follows its answer. */
 export function hasArea(user: CurrentUser | null, area: AreaKey): boolean {
-  if (!user) return false;
-  // Salary and payroll belong to finance: being in the HR department does not open it.
-  if (area !== "payroll" && isHr(user)) return true;
-  return !!user.areas?.[area];
+  return !!user?.areas?.[area];
 }
 
-/** True when the person can change things in an HR area, not just look. */
+/** True when the person can change things in a module, not just look. */
 export function canEditArea(user: CurrentUser | null, area: AreaKey): boolean {
-  if (!user) return false;
-  if (area !== "payroll" && isHr(user)) return true;
-  return user.areas?.[area] === "edit";
+  return user?.areas?.[area] === "edit";
+}
+
+/** "BELOW" when edit is limited to the people who report to this person. */
+export function areaScope(user: CurrentUser | null, area: AreaKey): "ALL" | "BELOW" | null {
+  return user?.modules?.[area]?.scope ?? null;
 }
 
 /** Ask the server what this person may see and keep it with the stored user. True when it changed. */
@@ -165,10 +170,11 @@ export async function refreshAccess(): Promise<boolean> {
     const raw = localStorage.getItem("user");
     if (!raw) return false;
     const u = JSON.parse(raw);
-    const before = JSON.stringify([u.areas, u.tier]);
+    const before = JSON.stringify([u.areas, u.modules, u.tier]);
     u.areas = j.areas ?? {};
+    u.modules = j.modules ?? {};
     u.tier = j.tier;
-    if (JSON.stringify([u.areas, u.tier]) === before) return false;
+    if (JSON.stringify([u.areas, u.modules, u.tier]) === before) return false;
     localStorage.setItem("user", JSON.stringify(u));
     return true;
   } catch {

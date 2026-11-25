@@ -326,8 +326,35 @@ export interface TeamReviewRow {
   computed?: PerformanceRow | null;
 }
 
-export interface AccessPreset { key: string; label: string; description: string }
-export interface AccessUser { id: number; email: string; empNo: string; name: string; department: string | null; designation: string | null; preset: string; locked: boolean }
+export interface HrDashOverview {
+  success: boolean; asOf: string;
+  people: { total: number; onLeaveToday: number; joinedThisMonth: number; exitsThisMonth: number; byDepartment: { department: string; n: number }[]; byType: { type: string; n: number }[] };
+  today: { present: number; late: number; notPunchedYet: number; onLeave: number };
+  waiting: { leave: number; regularisation: number; lateStay: number; requisitions: number; issues: number; overdueIssues: number };
+  hiring: { openRoles: number; openPositions: number; vacanciesWaitingHr: number; candidatesByStage: { stage: string; n: number }[] };
+  development: { planYear: string; trainings: number; trainingsDone: number; inductionsInProgress: number; appraisalCycle: string | null; appraisals: { status: string; n: number }[] };
+  compliance: { replacementOverdue: number; nonComplianceDays30: number };
+  upcoming: { probationEnding: number; birthdaysThisWeek: number };
+}
+export interface HrDashDetailRow { id: string; title: string; sub?: string; tag?: string; link?: string }
+export interface HrDashDetail { success: boolean; title: string; note?: string; moduleLink?: { label: string; path: string }; rows: HrDashDetailRow[]; count: number }
+export interface AccessModule { key: string; label: string; group: string; description: string; restricted?: boolean }
+export interface AccessGrant { level: "view" | "edit"; scope: "ALL" | "BELOW" }
+export type AccessGrantMap = Record<string, AccessGrant>;
+/** What a person's own record holds per module: a grant, or "none" to take the module away. */
+export type AccessOwnMap = Record<string, AccessGrant | "none">;
+export interface AccessRegistry { modules: AccessModule[]; groups: string[]; roles: { key: string; label: string }[]; departments: string[] }
+export interface AccessTemplates {
+  roles: { key: string; label: string; customised: boolean; grants: AccessGrantMap }[];
+  departments: { key: string; grants: AccessGrantMap }[];
+}
+export interface AccessUserRow { id: number; empNo: string; name: string; department: string | null; designation: string | null; role: string; hrDepartment: boolean; own: number; locked: boolean }
+export interface AccessUserDetail {
+  user: { id: number; empNo: string; name: string; department: string | null; designation: string | null; role: string; hrDepartment: boolean; locked: boolean };
+  own: AccessOwnMap;
+  effective: Record<string, AccessGrant & { source: string }>;
+}
+export interface AccessAuditRow { id: string; action: string; employeeName: string | null; targetEmpno: string | null; targetName: string | null; recordId: string | null; previousValue: unknown; newValue: unknown; createdAt: string }
 
 export interface AttendanceRegularisation {
   id: string;
@@ -854,12 +881,20 @@ export const hrmsApi = {
     request<ApiResponse<TeamReviewRow[]> & { period: string ; formula?: ScoreFormulaPart[] }>(`/performance/team${period ? `?period=${period}` : ""}`),
   saveReview: (input: { employeeId: string; period?: string; quality: number; ownership: number; teamwork: number; initiative: number; comment?: string }) =>
     request<ApiResponse<unknown>>(`/performance/reviews`, { method: "POST", body: JSON.stringify(input) }),
-  listAccessUsers: () =>
-    request<ApiResponse<AccessUser[]>>(`/access/users`),
-  listAccessPresets: () =>
-    request<ApiResponse<{ presets: AccessPreset[]; areas: { key: string; label: string }[] }>>(`/access/presets`),
-  setAccessPreset: (id: number, preset: string) =>
-    request<ApiResponse<unknown> & { message?: string }>(`/access/users/${id}`, { method: "PUT", body: JSON.stringify({ preset }) }),
+  hrDashboardOverview: () => request<HrDashOverview>(`/hr-dashboard/overview`),
+  hrDashboardDetail: (kind: string, value?: string) =>
+    request<HrDashDetail>(`/hr-dashboard/detail?kind=${encodeURIComponent(kind)}${value ? `&value=${encodeURIComponent(value)}` : ""}`),
+  accessRegistry: () => request<{ success: boolean } & AccessRegistry>(`/access/registry`),
+  accessTemplates: () => request<{ success: boolean } & AccessTemplates>(`/access/templates`),
+  saveAccessTemplate: (kind: "ROLE" | "DEPARTMENT", key: string, grants: AccessGrantMap) =>
+    request<{ success: boolean }>(`/access/templates/${kind}/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ grants }) }),
+  resetAccessTemplate: (kind: "ROLE" | "DEPARTMENT", key: string) =>
+    request<{ success: boolean }>(`/access/templates/${kind}/${encodeURIComponent(key)}`, { method: "DELETE" }),
+  searchAccessUsers: (q: string) => request<{ success: boolean; data: AccessUserRow[] }>(`/access/users?q=${encodeURIComponent(q)}`),
+  accessUser: (id: number) => request<{ success: boolean } & AccessUserDetail>(`/access/users/${id}`),
+  saveAccessUser: (id: number, body: { grants?: AccessOwnMap; role?: string; hrDepartment?: boolean }) =>
+    request<{ success: boolean; message?: string }>(`/access/users/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+  accessAudit: () => request<{ success: boolean; data: AccessAuditRow[] }>(`/access/audit`),
   createHrRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
     request<ApiResponse<AttendanceRegularisation>>(`/employee/${encodeURIComponent(empNo)}/attendance/regularise`, { method: "POST", body: JSON.stringify(input) }),
 

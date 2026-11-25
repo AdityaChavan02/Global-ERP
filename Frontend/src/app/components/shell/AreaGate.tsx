@@ -1,0 +1,35 @@
+import { ReactNode, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
+import { getCurrentUser, hasArea, refreshAccess } from "../../utils/auth";
+import { areaForPath } from "../../utils/routeAreas";
+
+/**
+ * Stops a person landing on an HR page they hold no module for (for example by typing the address). The server refuses
+ * every call anyway; this shows a plain message instead of an empty page full of errors.
+ */
+export default function AreaGate({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const area = areaForPath(pathname);
+  // Grants come from the server when the shell opens. Wait for that once if this session has none stored yet.
+  const [fresh, setFresh] = useState(() => getCurrentUser()?.areas !== undefined);
+  useEffect(() => {
+    let alive = true;
+    refreshAccess().finally(() => { if (alive) setFresh(true); });
+    return () => { alive = false; };
+  }, []);
+
+  if (!area) return <>{children}</>;
+  if (!fresh) {
+    return <div className="h-full flex items-center justify-center"><div className="h-5 w-5 rounded-full border-2 border-border border-t-primary animate-spin" /></div>;
+  }
+  if (hasArea(getCurrentUser(), area)) return <>{children}</>;
+  return (
+    <div className="px-6 py-16 max-w-xl mx-auto text-center space-y-3">
+      <h1 className="text-page-title text-primary">You do not have access to this page</h1>
+      <p className="text-body text-muted-foreground">
+        This part of HR has not been given to you. If you need it, ask the person who manages access.
+      </p>
+      <Link to="/hrms/my-dashboard" className="inline-block text-label text-primary hover:underline">Go to My HR</Link>
+    </div>
+  );
+}

@@ -144,7 +144,7 @@ describe("Employee Master (HRMS spec 5.1)", () => {
             expect(getRes.body.status).toBe("EXITED");
         });
 
-        it("exiting an already-exited employee is rejected, not silently re-applied", async () => {
+        it("exiting an already-exited employee is acknowledged, not silently re-applied", async () => {
             const a = await makeEmployee();
             const req1 = createMockReq({ user: { id: 1, email: "hr@test.com", role: Role.HR }, params: { empNo: a.EMPNO } });
             await deleteEmployee(req1, createMockRes());
@@ -152,12 +152,14 @@ describe("Employee Master (HRMS spec 5.1)", () => {
             const req2 = createMockReq({ user: { id: 1, email: "hr@test.com", role: Role.HR }, params: { empNo: a.EMPNO } });
             const res2 = createMockRes();
             await deleteEmployee(req2, res2);
-            expect(res2.statusCode).toBe(400);
+            // Removing someone who is already removed is not an error: it answers 200 and says so, and changes nothing.
+            expect(res2.statusCode).toBe(200);
+            expect(String(res2.body.message)).toContain("already removed");
         });
     });
 
     describe("PII masking on read, reveal on demand", () => {
-        it("getEmployeeByEmpNo returns masked aadhaar/PAN even to HR by default", async () => {
+        it("getEmployeeByEmpNo returns a masked aadhaar to HR by default; PAN is shown to HR (owner decision, 14 Nov)", async () => {
             const a = await makeEmployee({ aadhaar: "123456789012", panNo: "ABCDE1234F" });
             const req = createMockReq({
                 user: { id: 1, role: Role.HR },
@@ -168,7 +170,7 @@ describe("Employee Master (HRMS spec 5.1)", () => {
             const res = createMockRes();
             await getEmployeeByEmpNo(req, res);
             expect(res.body.aadhaar).toBe("XXXX XXXX 9012");
-            expect(res.body.panNo).toBe("XXXXXX234F");
+            expect(res.body.panNo).toBe("ABCDE1234F");
         });
 
         it("revealEmployeePiiField returns the real unmasked value and is audit-logged", async () => {

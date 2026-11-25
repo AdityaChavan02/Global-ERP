@@ -1,8 +1,7 @@
 import { requireArea } from "../utils/areaAccess";
 import { Router } from "express";
-import { Role } from "@prisma/client";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireRole, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
+import { requireAuth, loadEmployeeContext } from "../middleware/rbac";
 import {
     getOrganizationSettings, updateOrganizationSettings,
     listDepartments, createDepartment, updateDepartment, deleteDepartment,
@@ -14,12 +13,13 @@ import {
 /**
  * Company Settings: tenant onboarding/configuration (departments, employee
  * code format, work-week/shift defaults, shift profiles, roster, labor
- * contractors). ADMIN/DIRECTOR only - this is company-wide configuration,
- * not a day-to-day HR task, and a mis-set week-off day or shift window
- * affects every employee's attendance calc at once.
+ * contractors). Held through the Company Settings module (and the Contractors
+ * module for contractors) - this is company-wide configuration, not a day-to-day
+ * HR task, and a mis-set week-off day or shift window affects every employee's
+ * attendance calc at once.
  */
 const router = Router();
-const guard = [authMiddleware, requireAuth, loadEmployeeContext, requireRole(Role.ADMIN, Role.DIRECTOR)];
+const guard = [authMiddleware, requireAuth, loadEmployeeContext, requireArea("company_settings")];
 
 router.get("/company-settings/organization", ...guard, getOrganizationSettings);
 router.patch("/company-settings/organization", ...guard, updateOrganizationSettings);
@@ -38,7 +38,7 @@ router.get("/company-settings/roster", ...guard, listShiftAssignments);
 router.post("/company-settings/roster", ...guard, upsertShiftAssignment);
 router.delete("/company-settings/roster/:id", ...guard, deleteShiftAssignment);
 
-const hrGuard = [authMiddleware, requireAuth, loadEmployeeContext, requireArea("company_settings")];
+const hrGuard = [authMiddleware, requireAuth, loadEmployeeContext, requireArea("contractors")];
 router.get("/company-settings/contractors", ...hrGuard, listContractors);
 router.post("/company-settings/contractors", ...hrGuard, createContractor);
 router.patch("/company-settings/contractors/:id", ...hrGuard, updateContractor);

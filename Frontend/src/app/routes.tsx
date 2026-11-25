@@ -3,36 +3,12 @@
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Outlet, Navigate, useRouteError, isRouteErrorResponse } from "react-router";
 import Login from "./components/Login";
-const Chat = lazy(() => import("./components/chat"));
 
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
-const AssetManagementForm = lazy(() => import("./components/AssetManagementForm"));
-const AssetProfile = lazy(() => import("./components/AssetProfile"));
-const VendorAssetProfile = lazy(() => import("./components/VendorAssetProfile"));
-const ProcurementDashboard = lazy(() => import("./components/VendorManagementDashboard"));
-const PMGDashboard = lazy(() => import("./components/PMGDashboard"));
-const PmgProjectsView = lazy(() => import("./components/pmg/PmgProjectsView"));
-const PmgMasterDeliverables = lazy(() => import("./components/pmg/PmgMasterDeliverables"));
-const PmgVendorMasterData = lazy(() => import("./components/pmg/PmgVendorMasterData"));
-const VendorRegistrationPage = lazy(() => import("./components/VendorRegistrationPage"));
 const CandidatePortal = lazy(() => import("./components/CandidatePortal"));
-const ExportVendorRegistrationForm = lazy(() => import("./components/ExportVendorRegistrationForm"));
-const ExportDashboard = lazy(() => import("./components/ExportDashboard"));
 const ESIForm1 = lazy(() => import("./components/ESIForm1"));
 const EPFDeclarationForm = lazy(() => import("./components/EPFDeclarationForm"));
 const EPFForm2 = lazy(() => import("./components/NominationandDeclarationForm"));
-const VendorRegistrationSuccess = lazy(() => import("./components/VendorRegistrationSuccess"));
-const ExportInquiryForms = lazy(() => import("./components/exportInquiryForms"));
-const ExportInquiryFormPage = lazy(() => import("./components/ExportInquiryForm").then((m) => ({ default: m.ExportInquiryForm })));
-const FinanceProjectBilling = lazy(() => import("./components/FinanceProjectBilling"));
-const FinanceProjectCollections = lazy(() => import("./components/FinanceProjectCollections"));
-const FinanceTravelAnalytics = lazy(() => import("./components/FinanceTravelAnalytics"));
-const FinanceTravelClaims = lazy(() => import("./components/FinanceTravelClaims"));
-const MechanicalDashboard = lazy(() => import("./components/MechanicalDashboard"));
-const FinanceDashboard = lazy(() => import("./components/FinanceDashboard"));
-const DeliveryHeadDashboard = lazy(() => import("./components/DeliveryHeadDashboard"));
-const DesignProjects = lazy(() => import("./components/design/DesignProjects"));
-const DrawingRegister = lazy(() => import("./components/design/DrawingRegister"));
 
 const HRDashboard = lazy(() => import("./components/hrms/HRDashboard"));
 const RecruitmentTracker = lazy(() => import("./components/hrms/RecruitmentTracker"));
@@ -71,11 +47,7 @@ const GrievanceHrms = lazy(() => import("./components/hrms/GrievanceHrms"));
 const CompanyPoliciesHrms = lazy(() => import("./components/hrms/CompanyPoliciesHrms"));
 import AppShell from "./components/shell/AppShell";
 const DashboardHome = lazy(() => import("./components/shell/DashboardHome"));
-const CeoDashboard = lazy(() => import("./components/CeoDashboard"));
-const SystemAdminDashboard = lazy(() => import("./components/SystemAdminDashboard"));
 const SettingsPage = lazy(() => import("./components/shell/SettingsPage"));
-const TasksPage = lazy(() => import("./components/tasks/TasksPage"));
-const ChannelsPage = lazy(() => import("./components/channels/ChannelsPage"));
 const InboxPage = lazy(() => import("./components/InboxPage"));
 const AuditPage = lazy(() => import("./components/AuditPage"));
 const ReimbursementHrms = lazy(() => import("./components/hrms/ReimbursementHrms"));
@@ -182,14 +154,9 @@ export const router = createBrowserRouter([
     Component: AppShell,
     children: [
       { path: "/dashboard", Component: DashboardHome },
-      { path: "/ceo-overview", Component: CeoDashboard },
-      { path: "/system-admin", Component: SystemAdminDashboard },
       { path: "/settings", Component: SettingsPage },
       { path: "/inbox", Component: InboxPage },
       { path: "/audit", Component: AuditPage },
-      { path: "/tasks", Component: TasksPage },
-      { path: "/chat", Component: Chat },
-      { path: "/channels", Component: ChannelsPage },
       { path: "/hrms", Component: HrmsEmployeeMaster },
       { path: "/hrms/employees", Component: HrmsEmployeeMaster },
       { path: "/hrms/reimbursement", Component: ReimbursementHrms },
@@ -254,36 +221,16 @@ export const router = createBrowserRouter([
       { path: "/hrms/grievance", Component: GrievanceHrms },
       { path: "/hrms/my-payslips", Component: SalaryAndPayslips },
       { path: "/hrms/company-policies", Component: CompanyPoliciesHrms },
-      { path: "/mechanical-dashboard", Component: MechanicalDashboard },
       // No dedicated StructuralDashboard component exists yet (unlike Mechanical) -
       // this used to be a dead link (login redirect + a chat.tsx link both pointed
       // here with nothing registered, giving a 404 on direct nav). Routing to the
       // Design module is the closest existing equivalent until one is built.
-      { path: "/structural-dashboard", element: <Navigate to="/design/projects" replace /> },
-      { path: "/finance-dashboard", Component: FinanceDashboard },
-      { path: "/design/projects", Component: DesignProjects },
-      { path: "/design/register/:projectId", Component: DrawingRegister },
-      { path: "/finance/travel-analytics", Component: FinanceTravelAnalytics },
-      { path: "/finance/travel-claims", Component: FinanceTravelClaims },
-      { path: "/finance/billing", Component: FinanceProjectBilling },
-      { path: "/finance/collections", Component: FinanceProjectCollections },
-      { path: "/export-dashboard", Component: ExportDashboard },
-      { path: "/delivery-head-dashboard", Component: DeliveryHeadDashboard },
       { path: "/admin-dashboard", Component: AdminDashboard },
-      { path: "/vendor-management", Component: ProcurementDashboard },
-      { path: "/procurement-dashboard", Component: ProcurementDashboard },
-      { path: "/pmg-dashboard", Component: PMGDashboard },
-      { path: "/pmg-projects", Component: PmgProjectsView },
-      { path: "/pmg/master-deliverables", Component: PmgMasterDeliverables },
-      { path: "/pmg/vendor-master-data", Component: PmgVendorMasterData },
     ],
   },
 
   // Standalone pages reached without the internal app shell: external
   // vendor/candidate-facing forms and post-login utility pages.
-  { path: "/asset-management", Component: AssetManagementForm },
-  { path: "/asset-profile/:employeeId", Component: AssetProfile },
-  { path: "/vendor-profile/:recordId", Component: VendorAssetProfile },
 
   { path: "/candidate-portal", Component: CandidatePortal },
   // Recruitment - candidate / interviewer token forms
@@ -295,18 +242,12 @@ export const router = createBrowserRouter([
   { path: "/agreement/:token", Component: AgreementSignPage },
   { path: "/exit-interview/:token", Component: ExitInterviewPublicPage },
   // Export Vendor Onboarding
-  { path: "/export/vendor-registration", Component: ExportVendorRegistrationForm },
-  { path: "/export-vendor-registration", Component: ExportVendorRegistrationForm },
   // Export Inquiry - vendor-facing form (token-based Ocean Freight)
-  { path: "/export/inquiry-form", Component: ExportInquiryForms },
   // Export Inquiry - package-based multi-form portal
-  { path: "/export/inquiry", Component: ExportInquiryFormPage },
   // Admin HR forms
   { path: "/esi-form", Component: ESIForm1 },
   { path: "/epf-form", Component: EPFDeclarationForm },
   { path: "/nomination-form", Component: EPFForm2 },
-  { path: "/vendor-registration", Component: VendorRegistrationPage },
-  { path: "/vendor-registration-success", Component: VendorRegistrationSuccess },
     ],
   },
 ]);

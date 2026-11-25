@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from "react";
 import { refreshAccess } from "../../utils/auth";
 import { Outlet, useLocation, useSearchParams } from "react-router";
 import TopNavbar from "./TopNavbar";
+import AreaGate from "./AreaGate";
 import LeftSidebar from "./LeftSidebar";
 import CopilotPanel from "./CopilotPanel";
 import NotificationToaster from "./NotificationToaster";
@@ -110,7 +111,7 @@ function AppShellInner() {
                 </div>
               }
             >
-              <Outlet />
+              <AreaGate><Outlet /></AreaGate>
             </Suspense>
           </div>
         </main>

@@ -9,6 +9,7 @@ import { normaliseHiring } from "../utils/hiringType";
 import { normaliseBrief } from "../utils/roleBrief";
 import { titleCaseRole } from "../utils/titleCase";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+import { usersHolding } from "../utils/areaAccess";
 
 /**
  * Manpower requisition.
@@ -81,7 +82,7 @@ export const createRequisition = async (req: HrmsRequest, res: Response) => {
                 jdFileUrl: /^https?:\/\//i.test(String(b.jdFileUrl ?? "")) ? String(b.jdFileUrl).slice(0, 1000) : null, jdFileName: text(b.jdFileName, 200), organizationId: DEFAULT_ORG_ID,
             },
         });
-        const hr = await prisma.user.findMany({ where: { OR: [{ role: Role.HR }, { department_id: "dept-hr" }] }, select: { employee_id: true } });
+        const hr = await usersHolding("manpower", "edit");
         for (const id of [...new Set(hr.map((x) => x.employee_id).filter(Boolean) as string[])]) {
             await NotificationService.send({
                 recipientEmployeeId: id, type: "requisition_pending", title: `Requisition ${row.reqNo}: ${vacancies} x ${designation}`,
