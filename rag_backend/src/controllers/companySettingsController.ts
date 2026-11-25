@@ -1,3 +1,5 @@
+import { propagateShiftSettings } from "../services/shiftSettings.service";
+import { PolicyConfigService } from "../services/policyConfig.service";
 import { Response } from "express";
 import { HrmsRequest } from "../middleware/rbac";
 import prisma from "../prisma/client";
@@ -57,6 +59,13 @@ export const updateOrganizationSettings = async (req: HrmsRequest, res: Response
             ...(attendanceDayCutoffHour !== undefined ? { attendanceDayCutoffHour } : {}),
         },
     });
+    // The shift is the same thing as the Policy Configuration shift keys: keep them in step.
+    const shiftChanged: Record<string, unknown> = {};
+    if (defaultShiftStartTime !== undefined) shiftChanged["attendance.shift.start_time"] = defaultShiftStartTime;
+    if (defaultShiftEndTime !== undefined) shiftChanged["attendance.shift.end_time"] = defaultShiftEndTime;
+    if (defaultGraceMinutes !== undefined) shiftChanged["attendance.shift.grace_minutes"] = Number(defaultGraceMinutes);
+    if (defaultMinDailyHours !== undefined) shiftChanged["attendance.shift.min_daily_hours"] = Number(defaultMinDailyHours);
+    if (Object.keys(shiftChanged).length) { await propagateShiftSettings(shiftChanged, orgId); PolicyConfigService.clearCache(); }
     await AuditService.logAction({
         userId: req.user?.id, action: "Updated company settings", moduleName: "HRMS.CompanySettings",
         recordId: orgId, previousValue: before, newValue: org,

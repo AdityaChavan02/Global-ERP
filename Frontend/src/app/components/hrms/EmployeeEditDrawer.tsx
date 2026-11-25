@@ -1,3 +1,4 @@
+import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useState } from "react";
 import { FileText, Loader2 } from "lucide-react";
 
@@ -33,6 +34,7 @@ export function EmployeeEditDrawer({
   onSaved?: (empNo: string, patch: Partial<EmployeeData>) => void;
 }) {
   const [data, setData] = useState<Partial<EmployeeData>>({});
+  const shift = useOfficeShift();
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -222,7 +224,7 @@ export function EmployeeEditDrawer({
                       >
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="OFFICE_STAFF">Office Staff (09:30 - 18:30)</SelectItem>
+                          <SelectItem value="OFFICE_STAFF">Office Staff ({shift.start} - {shift.end})</SelectItem>
                           <SelectItem value="OPERATOR">Operator (2 Shifts: 08:00-20:00 / 20:00-08:00)</SelectItem>
                           <SelectItem value="HOUSEKEEPING">Housekeeping (08:00 - 16:00)</SelectItem>
                           <SelectItem value="CUSTOM">Custom (HR sets the timing)</SelectItem>

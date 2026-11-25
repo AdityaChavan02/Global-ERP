@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classifyOfficeMonth, OfficePenaltyDay, OfficePenaltyRules } from "../../src/utils/attendancePenaltyRules";
 
-const rules: OfficePenaltyRules = {
+const baseRules: OfficePenaltyRules = {
     nightShiftFromMinutes: 15 * 60,
     graceEndMinutes: 9 * 60 + 45,
     lateCutoffMinutes: 10 * 60,
@@ -10,15 +10,18 @@ const rules: OfficePenaltyRules = {
     shortDayAllowance: 1,
 };
 
+const rules: OfficePenaltyRules = baseRules;
+
 /** India wall-clock "HH:mm" on a given day, as the instant the device would store. */
 const ist = (day: number, hhmm: string) => {
     const [h, m] = hhmm.split(":").map(Number);
     return new Date(Date.UTC(2026, 9, day, h - 5, m - 30));
 };
 const key = (day: number) => `2026-10-${String(day).padStart(2, "0")}`;
-const day = (d: number, arrival: string | null, hours: number | null, excluded = false): OfficePenaltyDay => ({
+const day = (d: number, arrival: string | null, hours: number | null, excluded = false, leftAt?: string): OfficePenaltyDay => ({
     key: key(d),
     punchIn: arrival ? ist(d, arrival) : null,
+    punchOut: arrival && hours !== null ? (leftAt ? ist(d, leftAt) : new Date(ist(d, arrival).getTime() + hours * 3600000)) : null,
     hoursWorked: hours,
     excluded,
     isWeeklyOff: false,
@@ -40,13 +43,15 @@ describe("office penalty rules", () => {
         expect(out.get(key(5))!.isLate).toBe(true);
     });
 
-    it("makes every arrival after 10:00 a half day, whatever the count", () => {
+    it("(switch off) makes every arrival after 10:00 a half day, whatever the count", () => {
+        const rules = { ...baseRules, freeLatesApplyAfterCutoff: false };
         const out = classifyOfficeMonth([day(2, "10:05", 8.5), day(3, "10:30", 8.5)], rules);
         expect(out.get(key(2))!.penalty).toBe("HALF_DAY");
         expect(out.get(key(3))!.penalty).toBe("HALF_DAY");
     });
 
-    it("does not let after-10:00 arrivals use up the free minor lates", () => {
+    it("(switch off) does not let after-10:00 arrivals use up the free lates", () => {
+        const rules = { ...baseRules, freeLatesApplyAfterCutoff: false };
         const days = [day(2, "10:20", 8.5), day(3, "09:50", 8.5), day(4, "09:50", 8.5), day(5, "09:50", 8.5)];
         const out = classifyOfficeMonth(days, rules);
         expect(out.get(key(3))!.penalty).toBe("NONE");
@@ -110,5 +115,54 @@ describe("office penalty rules", () => {
         ];
         const out = classifyOfficeMonth(days, rules);
         for (const d of days) expect(out.get(d.key)!.penalty).toBe("NONE");
+    });
+});
+
+describe("HR rules from 2026-11-25: free lates and short leave", () => {
+    it("late six times: the first three are grace, only the last three cost half a day", () => {
+        const days = [2, 3, 4, 5, 6, 7].map((d) => day(d, "09:50", 8.5));
+        const out = classifyOfficeMonth(days, rules);
+        expect([2, 3, 4].map((d) => out.get(key(d))!.penalty)).toEqual(["NONE", "NONE", "NONE"]);
+        expect([5, 6, 7].map((d) => out.get(key(d))!.penalty)).toEqual(["HALF_DAY", "HALF_DAY", "HALF_DAY"]);
+        for (const d of [2, 3, 4, 5, 6, 7]) expect(out.get(key(d))!.isLate).toBe(true); // all are lates; the first three are marked free by penalty NONE
+    });
+    it("lates after 10:00 also use the free lates (default)", () => {
+        const out = classifyOfficeMonth([day(2, "10:20", 8.5), day(3, "10:30", 8.5), day(4, "09:50", 8.5), day(5, "10:05", 8.5)], rules);
+        expect([2, 3, 4].map((d) => out.get(key(d))!.penalty)).toEqual(["NONE", "NONE", "NONE"]);
+        expect(out.get(key(5))!.penalty).toBe("HALF_DAY");
+    });
+    it("with the switch off, a late after 10:00 is a half day every time and does not use a free late", () => {
+        const old = { ...rules, freeLatesApplyAfterCutoff: false };
+        const out = classifyOfficeMonth([day(2, "10:05", 8.5), day(3, "10:30", 8.5), day(4, "09:50", 8.5), day(5, "09:50", 8.5), day(6, "09:50", 8.5), day(7, "09:50", 8.5)], old);
+        expect(out.get(key(2))!.penalty).toBe("HALF_DAY");
+        expect(out.get(key(3))!.penalty).toBe("HALF_DAY");
+        expect([4, 5, 6].map((d) => out.get(key(d))!.penalty)).toEqual(["NONE", "NONE", "NONE"]);
+        expect(out.get(key(7))!.penalty).toBe("HALF_DAY");
+    });
+    it("a short leave: left at 15:00 or later, not late after 10:00, once a month", () => {
+        const out = classifyOfficeMonth([day(2, "09:30", 5.5, false, "15:00"), day(3, "09:30", 5.6, false, "15:06")], rules);
+        expect(out.get(key(2))!.penalty).toBe("NONE");
+        expect(out.get(key(2))!.isShortHours).toBe(true);
+        expect(out.get(key(3))!.penalty).toBe("HALF_DAY"); // the second one in the month
+    });
+    it("leaving before 15:00 on a short day is a half day and does not use the short leave", () => {
+        const out = classifyOfficeMonth([day(2, "09:30", 4.5, false, "14:00"), day(3, "09:30", 5.5, false, "15:00")], rules);
+        expect(out.get(key(2))!.penalty).toBe("HALF_DAY");
+        expect(out.get(key(3))!.penalty).toBe("NONE");
+    });
+    it("a short day after arriving later than 10:00 cannot be a short leave", () => {
+        const out = classifyOfficeMonth([day(2, "10:10", 5, false, "15:10")], rules);
+        expect(out.get(key(2))!.penalty).toBe("HALF_DAY");
+    });
+    it("a short leave is not used up on a day already cut for lateness", () => {
+        const days = [2, 3, 4, 5].map((d) => day(d, "09:50", 8.5)); // fourth late is cut
+        const short = day(6, "09:30", 5.5, false, "15:00");
+        const out = classifyOfficeMonth([...days, short], rules);
+        expect(out.get(key(5))!.penalty).toBe("HALF_DAY");
+        expect(out.get(key(6))!.penalty).toBe("NONE"); // the short leave was still available
+    });
+    it("a missing punch-out gives no short leave", () => {
+        const d = { ...day(2, "09:30", 5.5), punchOut: null };
+        expect(classifyOfficeMonth([d], rules).get(key(2))!.penalty).toBe("HALF_DAY");
     });
 });

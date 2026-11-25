@@ -3,7 +3,7 @@ import { AuditService } from "./audit.service";
 import { startOfDay } from "./attendance.service";
 import { recomputePenalties, monthRangeOf, istDateKey } from "./attendancePenalty.service";
 import { istMinutesOf } from "../utils/attendancePenaltyRules";
-import { refreshRecentStoredPayslips } from "./payslipRefresh.service";
+import { markPayrollDirty } from "./payrollRefreshQueue";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService } from "./policyConfig.service";
 import { overtimeHoursForDay } from "../utils/payrollRules";
@@ -1004,9 +1004,9 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
             console.error(`[biometric] reconcile fold failed for ${employeeId} ${calendarDateKey(date)}:`, err);
         }
     }
-    await recomputePenalties([...new Set(ordered.map((d) => d.employeeId))]);
+    if (ordered.length) await recomputePenalties([...new Set(ordered.map((d) => d.employeeId))], { from: ordered[0].date, to: new Date(ordered[ordered.length - 1].date.getTime() + 86399999) });
     // Saved payslips follow the attendance they were built from.
-    await refreshRecentStoredPayslips();
+    for (const d of ordered) markPayrollDirty([d.employeeId], d.date);
 
     return { reResolved, foldedDays };
 }

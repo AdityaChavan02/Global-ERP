@@ -1,3 +1,4 @@
+import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Button } from "../ui/button";
@@ -47,6 +48,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function AddEmployeeDialog({ open, onClose, onCreated, departments, companies, initial }: Props) {
+  const shift = useOfficeShift();
   const [f, setF] = useState(EMPTY);
   const [nextEmpno, setNextEmpno] = useState("");
   const [saving, setSaving] = useState(false);
@@ -170,7 +172,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                 <Select value={f.employeeClass} onValueChange={(v) => set("employeeClass", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="OFFICE_STAFF">Office staff (09:30 - 18:30)</SelectItem>
+                    <SelectItem value="OFFICE_STAFF">Office staff ({shift.start} - {shift.end})</SelectItem>
                     <SelectItem value="OPERATOR">Operator (day / night shift)</SelectItem>
                     <SelectItem value="HOUSEKEEPING">Housekeeping (08:00 - 16:00)</SelectItem>
                     <SelectItem value="CUSTOM">Custom (set the timing)</SelectItem>

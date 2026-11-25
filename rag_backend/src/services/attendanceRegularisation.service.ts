@@ -1,5 +1,5 @@
 import prisma from "../prisma/client";
-import { refreshRecentStoredPayslips } from "./payslipRefresh.service";
+import { markPayrollDirty } from "./payrollRefreshQueue";
 import { NotificationService } from "./notification.service";
 
 export class RegularisationError extends Error {}
@@ -63,7 +63,7 @@ export async function createRegularisation(empno: string, input: CreateRegularis
         }).catch(() => { /* the request is filed regardless */ });
     }
 
-    void refreshRecentStoredPayslips();
+    markPayrollDirty([row.employeeId], row.date);
     return row;
 }
 
@@ -253,7 +253,7 @@ export async function createHrRegularisation(
         dedupeKey: `regularisation-hr:${row.id}`,
     }).catch(() => { /* correction stands regardless */ });
 
-    void refreshRecentStoredPayslips();
+    markPayrollDirty([row.employeeId], row.date);
     return row;
 }
 

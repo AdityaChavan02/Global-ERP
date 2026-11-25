@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { refreshStoredPayslipsForMonth } from "../services/payslipRefresh.service";
+import { markPayrollDirty } from "../services/payrollRefreshQueue";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 
@@ -74,7 +74,7 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
                 }),
             ),
         );
-        void refreshStoredPayslipsForMonth(Number(month.slice(5, 7)), Number(month.slice(0, 4)));
+        markPayrollDirty(clean.map((i) => i.empNo), { month: Number(month.slice(5, 7)), year: Number(month.slice(0, 4)) });
         return res.status(200).json({ success: true, saved: clean.length });
     } catch (error) {
         console.error("Advance deductions save error:", error);

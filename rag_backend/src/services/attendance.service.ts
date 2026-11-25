@@ -6,7 +6,7 @@ import { NotificationService } from "./notification.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { ensureHolidaysForYear } from "./holiday.service";
 import { recomputePenalties, monthRangeOf, istDateKey } from "./attendancePenalty.service";
-import { refreshRecentStoredPayslips } from "./payslipRefresh.service";
+import { markPayrollDirty } from "./payrollRefreshQueue";
 
 export class AttendanceValidationError extends Error {
     constructor(message: string) {
@@ -192,7 +192,7 @@ export async function punchOut(employeeId: string, now: Date = new Date()) {
         data: { punchOut: now, hoursWorked, isShortHours, isRedDay },
     });
     await recomputePenalties([employeeId], monthRangeOf(today));
-    void refreshRecentStoredPayslips();
+    markPayrollDirty([employeeId], today);
 
     await AuditService.logAction({
         action: "Punched Out",
@@ -464,11 +464,14 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
 
     let presentDays = 0;
     let lateDays = 0;
+    let graceLateDays = 0; // late, but one of the free lates of the month: nothing was cut
+    let shortLeaveDays = 0; // short day forgiven as a short leave
     let absentDays = 0;
     for (const rec of records) {
         if (rec.punchIn) {
             presentDays++;
-            if (rec.isLate) lateDays++;
+            if (rec.isLate) { lateDays++; if (rec.penalty === "NONE") graceLateDays++; }
+            else if (rec.isShortHours && rec.penalty === "NONE") shortLeaveDays++;
         }
     }
     for (const d of workingDates) {
@@ -482,7 +485,8 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
     const redDays = records.filter((r) => r.isRedDay).length;
     const halfDayPenalties = records.filter((r) => r.penalty === "HALF_DAY").length;
     const fullDayPenalties = records.filter((r) => r.penalty === "FULL_DAY").length;
-    const rawScore = 100 - lateDays * latePenaltyPoints - absentDays * absentPenaltyPoints;
+    // Grace lates are not counted against the person: only lates that cost a half day lower the score.
+    const rawScore = 100 - (lateDays - graceLateDays) * latePenaltyPoints - absentDays * absentPenaltyPoints;
     const complianceScore = Math.max(0, Math.min(100, rawScore));
 
     return {
@@ -490,6 +494,8 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
         rangeStart: range.gte,
         rangeEnd: effectiveEnd,
         complianceScore,
+        graceLateDays,
+        shortLeaveDays,
         presentDays,
         lateDays,
         absentDays,
@@ -519,7 +525,7 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
 
     const [y, m] = month.split("-").map(Number);
     const daysInMonth = new Date(y, m, 0).getDate();
-    const heatStrip: { date: string; status: string; punchIn?: string | null; punchOut?: string | null; punchIn2?: string | null; punchOut2?: string | null; hoursWorked?: number | null; isLate?: boolean }[] = [];
+    const heatStrip: { date: string; status: string; punchIn?: string | null; punchOut?: string | null; punchIn2?: string | null; punchOut2?: string | null; hoursWorked?: number | null; isLate?: boolean; penalty?: string }[] = [];
     for (let day = 1; day <= daysInMonth; day++) {
         const d = new Date(y, m - 1, day);
         const iso = toISODateKey(d);
@@ -534,7 +540,10 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
         } else if (current.joinedOn && iso < current.joinedOn) {
             status = "FUTURE"; // before joining: nothing to show
         } else if (rec && rec.punchIn) {
-            status = rec.isLate ? "LATE" : "PRESENT";
+            // A late that cost nothing is a grace late; a short day forgiven is a short leave.
+            if (rec.isLate) status = rec.penalty !== "NONE" ? "LATE" : "GRACE_LATE";
+            else if (rec.isShortHours) status = rec.penalty !== "NONE" ? "LATE" : "SHORT_LEAVE";
+            else status = "PRESENT";
         } else if (isWeekOff) {
             status = "WEEKEND";
         } else if (current.holidayKeys.has(iso)) {
@@ -554,6 +563,7 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
             punchOut2: (rec as any)?.punchOut2?.toISOString() ?? null,
             hoursWorked: rec?.hoursWorked ?? null,
             isLate: rec?.isLate ?? false,
+            penalty: rec?.penalty ?? "NONE",
         });
     }
 
@@ -588,6 +598,8 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
         timeframeComplianceScore: avgScore,
         presentDays: current.presentDays,
         lateDays: current.lateDays,
+        graceLateDays: current.graceLateDays,
+        shortLeaveDays: current.shortLeaveDays,
         absentDays: current.absentDays,
         redDays: current.redDays,
         halfDayPenalties: current.halfDayPenalties,

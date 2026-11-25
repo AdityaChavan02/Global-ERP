@@ -1,3 +1,4 @@
+import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { formatHM } from "../../utils/hoursFormat";
 import { useEffect, useState, useMemo } from "react";
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, LineChart, Line } from "recharts";
@@ -84,15 +85,18 @@ function scoreVariant(score: number): "success" | "warning" | "critical" {
   return "critical";
 }
 
-/** Punch-in status band: on time or early is green, up to 15 min is grace period (green), 15-30 min is late (yellow), >30 min is major late (red). */
-function punchStatus(minutesFromShiftStart: number): { variant: "success" | "warning" | "critical"; label: string } {
+/** Punch-in status band, from the saved settings: on time or early is green, up to the grace period is green, after it is late (yellow), after the late cut-off is a major late (red). */
+function punchStatus(minutesFromShiftStart: number, shift: { start: string; graceMinutes: number; lateCutoff: string }): { variant: "success" | "warning" | "critical"; label: string } {
+  const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const grace = shift.graceMinutes;
+  const cutoff = toMin(shift.lateCutoff) - toMin(shift.start);
   if (minutesFromShiftStart <= 0) {
     return { variant: "success", label: minutesFromShiftStart === 0 ? "On Time" : `${Math.abs(minutesFromShiftStart)}m Early` };
   }
-  if (minutesFromShiftStart <= 15) {
+  if (minutesFromShiftStart <= grace) {
     return { variant: "success", label: `${minutesFromShiftStart}m (Grace)` };
   }
-  if (minutesFromShiftStart <= 30) {
+  if (minutesFromShiftStart <= cutoff) {
     return { variant: "warning", label: `${minutesFromShiftStart}m Late` };
   }
   return { variant: "critical", label: `${minutesFromShiftStart}m Late` };
@@ -101,6 +105,10 @@ function punchStatus(minutesFromShiftStart: number): { variant: "success" | "war
 const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"], string> = {
   PRESENT: "bg-good text-white",
   LATE: "bg-warn text-white",
+  // A late that cost nothing (one of the free lates of the month): pale yellow, so it is never mistaken for a cut day.
+  GRACE_LATE: "bg-yellow-100 text-yellow-900 ring-1 ring-inset ring-yellow-400",
+  // A short day forgiven as a short leave.
+  SHORT_LEAVE: "bg-teal-100 text-teal-900 ring-1 ring-inset ring-teal-400",
   ABSENT: "bg-red-600 text-white",
   ON_LEAVE: "bg-blue-500 text-white",
   HOLIDAY: "bg-yellow-300 text-yellow-950",
@@ -175,7 +183,9 @@ function ComplianceHeatStrip({
       </div>
       <div className="flex flex-wrap items-center gap-3 mt-2 text-caption text-muted-foreground">
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-good inline-block" /> Present</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-warn inline-block" /> Late</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-yellow-100 ring-1 ring-inset ring-yellow-400 inline-block" /> Grace late (free, nothing cut)</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-warn inline-block" /> Late (half day cut)</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-teal-100 ring-1 ring-inset ring-teal-400 inline-block" /> Short leave (full day)</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-red-600 inline-block" /> Absent</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-muted inline-block" style={WEEKLY_OFF_CROSS_STYLE} /> Weekly off</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-yellow-300 inline-block" /> Holiday</span>
@@ -195,6 +205,7 @@ function ComplianceDrawer({
   onClose: () => void;
 }) {
   const [month, setMonth] = useState(currentMonth());
+  const shift = useOfficeShift();
   const [timeframe, setTimeframe] = useState("6month");
   const [detail, setDetail] = useState<ComplianceDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -240,8 +251,8 @@ function ComplianceDrawer({
     const dayData = detail?.heatStrip.find((h) => h.date === date);
     setSelectedDay(date);
     setShowReconcileForm(false);
-    setRegPunchIn(toLocalInput(dayData?.punchIn) ?? `${date}T09:30`);
-    setRegPunchOut(toLocalInput(dayData?.punchOut) ?? `${date}T18:30`);
+    setRegPunchIn(toLocalInput(dayData?.punchIn) ?? `${date}T${shift.start}`);
+    setRegPunchOut(toLocalInput(dayData?.punchOut) ?? `${date}T${shift.end}`);
     setRegNote("");
   };
 
@@ -349,8 +360,8 @@ function ComplianceDrawer({
     setSelectedDay(dateStr);
     setShowReconcileForm(false);
     const dayData = detail?.heatStrip.find((h) => h.date === dateStr);
-    setRegPunchIn(toLocalInput(dayData?.punchIn) ?? `${dateStr}T09:30`);
-    setRegPunchOut(toLocalInput(dayData?.punchOut) ?? `${dateStr}T18:30`);
+    setRegPunchIn(toLocalInput(dayData?.punchIn) ?? `${dateStr}T${shift.start}`);
+    setRegPunchOut(toLocalInput(dayData?.punchOut) ?? `${dateStr}T${shift.end}`);
     setRegNote("");
   };
 
@@ -409,7 +420,7 @@ function ComplianceDrawer({
                 </div>
                 <div className="rounded-field border border-border p-3 bg-card">
                   <div className="text-caption text-muted-foreground">Late Count</div>
-                  <div className="text-page-title font-medium text-foreground">{detail.lateDays}</div>
+                  <div className="text-page-title font-medium text-foreground">{detail.lateDays}{detail.graceLateDays ? <span className="ml-1 text-caption text-muted-foreground">({detail.graceLateDays} free)</span> : null}</div>
                 </div>
                 <div className="rounded-field border border-border p-3 bg-card">
                   <div className="text-caption text-muted-foreground">Red Days</div>
@@ -509,14 +520,14 @@ function ComplianceDrawer({
                           variant={
                             selectedDayData.status === "PRESENT"
                               ? "success"
-                              : selectedDayData.status === "LATE"
+                              : selectedDayData.status === "LATE" || selectedDayData.status === "GRACE_LATE" || selectedDayData.status === "SHORT_LEAVE"
                               ? "warning"
                               : selectedDayData.status === "WEEKEND"
                               ? "outline"
                               : "critical"
                           }
                         >
-                          {selectedDayData.status}
+                          {selectedDayData.status === "GRACE_LATE" ? "Grace late (free)" : selectedDayData.status === "SHORT_LEAVE" ? "Short leave" : selectedDayData.status}
                         </Badge>
                       </div>
                       {!showReconcileForm && (
@@ -646,6 +657,7 @@ function ComplianceDrawer({
 }
 
 export default function AttendanceComplianceHrms() {
+  const shift = useOfficeShift();
   const [selectedDate, setSelectedDate] = useState<string>(getTodayIso());
   const [orgOverview, setOrgOverview] = useState<OrgAttendanceOverviewRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -807,8 +819,8 @@ export default function AttendanceComplianceHrms() {
                 </TableCell>
                 <TableCell>
                   {row.punchInToday && row.minutesFromShiftStart != null ? (
-                    <Badge variant={punchStatus(row.minutesFromShiftStart).variant}>
-                      {punchStatus(row.minutesFromShiftStart).label}
+                    <Badge variant={punchStatus(row.minutesFromShiftStart, shift).variant}>
+                      {punchStatus(row.minutesFromShiftStart, shift).label}
                     </Badge>
                   ) : row.workMode !== "OFFICE" ? (
                     <Badge variant="outline" className="text-muted-foreground">
@@ -1109,8 +1121,8 @@ export default function AttendanceComplianceHrms() {
                             </TableCell>
                             <TableCell>
                               {row.punchInToday && row.minutesFromShiftStart != null ? (
-                                <Badge variant={punchStatus(row.minutesFromShiftStart).variant}>
-                                  {punchStatus(row.minutesFromShiftStart).label}
+                                <Badge variant={punchStatus(row.minutesFromShiftStart, shift).variant}>
+                                  {punchStatus(row.minutesFromShiftStart, shift).label}
                                 </Badge>
                               ) : row.workMode !== "OFFICE" ? (
                                 <Badge variant="outline" className="text-muted-foreground">

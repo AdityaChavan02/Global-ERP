@@ -1,3 +1,4 @@
+import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Download, Wallet, Edit } from "lucide-react";
@@ -30,7 +31,7 @@ const EMP_TYPE_OPTS = [
   { value: "CONTRACT", label: "Contract" },
 ];
 const EMPLOYEE_CLASS_OPTS = [
-  { value: "OFFICE_STAFF", label: "Office Staff (09:30 - 18:30)" },
+  { value: "OFFICE_STAFF", label: "Office Staff" },
   { value: "OPERATOR", label: "Operator (2 Shifts: 08:00-20:00 / 20:00-08:00)" },
   { value: "HOUSEKEEPING", label: "Housekeeping (08:00 - 16:00)" },
   { value: "CUSTOM", label: "Custom (times set in the employee edit screen)" },
@@ -96,6 +97,7 @@ export default function EmployeeMasterList() {
     setEmployees((prev) => prev.map((e) => (e.EMPNO === row.EMPNO ? { ...e, [columnKey]: value } : e)));
   };
 
+const shift = useOfficeShift();  const classOpts = EMPLOYEE_CLASS_OPTS.map((o) => (o.value === "OFFICE_STAFF" ? { ...o, label: `Office Staff (${shift.start} - ${shift.end})` } : o));
   const columns: DataTableColumn<HrmsEmployee>[] = [
     {
       key: "EMPNO",
@@ -143,9 +145,9 @@ export default function EmployeeMasterList() {
         if (cls === "CUSTOM") {
           return <Badge variant="outline" className="border-teal-400 text-teal-700 bg-teal-50">Custom ({(emp as any).customShiftStart ?? "?"}-{(emp as any).customShiftEnd ?? "?"})</Badge>;
         }
-        return <Badge variant="outline" className="border-blue-400 text-blue-700 bg-blue-50">Office Staff (9:30-6:30)</Badge>;
+        return <Badge variant="outline" className="border-blue-400 text-blue-700 bg-blue-50">Office Staff ({shift.start}-{shift.end})</Badge>;
       },
-      editable: { type: "combobox", options: EMPLOYEE_CLASS_OPTS },
+      editable: { type: "combobox", options: classOpts },
     },
     {
       key: "status",

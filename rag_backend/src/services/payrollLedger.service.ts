@@ -180,11 +180,11 @@ let lastSyncAt = 0;
  * already adjusted against lost days. Only `used` is rewritten (previous year and generated stay as they are).
  * Throttled: attendance changes call this often.
  */
-export async function syncLeaveBalancesFromLedger(now: Date = new Date(), force = false): Promise<number> {
+export async function syncLeaveBalancesFromLedger(now: Date = new Date(), force = false, onlyEmpNos?: string[]): Promise<number> {
     if (!force && Date.now() - lastSyncAt < 5 * 60_000) return 0;
     lastSyncAt = Date.now();
     const emps = await prisma.employee.findMany({
-        where: { status: "ACTIVE", deletedAt: null, contractorId: null, NOT: { employmentType: "CONTRACTOR_LABOR" } },
+        where: { status: "ACTIVE", deletedAt: null, contractorId: null, NOT: { employmentType: "CONTRACTOR_LABOR" }, ...(onlyEmpNos ? { EMPNO: { in: onlyEmpNos } } : {}) },
         select: { EMPNO: true },
     });
     const ids = emps.map((e) => e.EMPNO);

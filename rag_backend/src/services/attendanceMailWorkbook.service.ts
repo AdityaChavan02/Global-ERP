@@ -14,7 +14,9 @@ import { istMinutesOf } from "../utils/attendancePenaltyRules";
  */
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const LATE_FILL = "D4A017"; // dark yellow
+const LATE_FILL = "D4A017"; // dark yellow: a late that cost half a day
+const GRACE_FILL = "FFF2B3"; // pale yellow: a free (grace) late, nothing cut
+const SHORT_FILL = "B7E4DC"; // pale teal: a short leave, paid as a full day
 const solid = (rgb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb: `FF${rgb}` } });
 const thin: Partial<ExcelJS.Borders> = { top: { style: "thin", color: { argb: "FFD0D5DD" } }, left: { style: "thin", color: { argb: "FFD0D5DD" } }, bottom: { style: "thin", color: { argb: "FFD0D5DD" } }, right: { style: "thin", color: { argb: "FFD0D5DD" } } };
 const HEAD = "1A448C";
@@ -40,6 +42,8 @@ interface Rules {
     graceEnd: number; // minutes after midnight; arrival up to here is on time
     cutoff: number; // minutes; arrival after this costs a half day at once
     freeDays: number;
+    freeAfterCutoff: boolean; // lates after the cut-off also use the free lates
+    shortLeaveAt: number; // minutes; leaving at or after this on a short day is a short leave
     minFull: number;
     shortAllowance: number;
 }
@@ -83,7 +87,7 @@ function addEmployeeSheet(
     ws.getCell("A2").font = { bold: true, size: 11 };
     ws.getCell("A2").alignment = { indent: 1 };
     ws.mergeCells("A3:K3");
-    ws.getCell("A3").value = "Dark yellow = late arrival.   Red = absent.   Yellow = weekly off.   Orange = holiday.   Blue = leave.   Navy = half day.";
+    ws.getCell("A3").value = "Pale yellow = free (grace) late, nothing cut.   Dark yellow = late, half day cut.   Pale teal = short leave (full day).   Red = absent.   Yellow = weekly off.   Orange = holiday.   Blue = leave.   Navy = half day.";
     ws.getCell("A3").font = { italic: true, size: 9, color: { argb: "FF6B7280" } };
     ws.getCell("A3").alignment = { indent: 1 };
 
@@ -117,13 +121,15 @@ function addEmployeeSheet(
         if (late) {
             lateCount++;
             const major = arrival > rules.cutoff;
-            if (!major) minorSeen++;
-            const why = major ? `after ${clock(rules.cutoff)}` : `minor late ${minorSeen}`;
-            const cut = rec?.penalty && rec.penalty !== "NONE" ? penaltyWords(rec.penalty) : "no cut (free)";
+            const countsFree = !major || rules.freeAfterCutoff;
+            if (countsFree) minorSeen++;
+            const why = !countsFree ? `after ${clock(rules.cutoff)}` : `late no. ${minorSeen} this month`;
+            const cut = rec?.penalty && rec.penalty !== "NONE" ? penaltyWords(rec.penalty) : `no cut (free late ${minorSeen} of ${rules.freeDays})`;
             notes.push(`Late (came at ${inTime}, ${why}) - ${cut}`);
             lateDays.push({ day: d.day, time: inTime, penalty: rec?.penalty ?? "NONE", why, major });
         }
-        if (rec?.isShortHours && rec.punchIn && !late) notes.push(`Short day (${hours ?? 0} h, under ${rules.minFull} h)${rec.penalty && rec.penalty !== "NONE" ? " - half day cut" : " - forgiven (one a month)"}`);
+        const shortLeaveUsed = !!rec?.isShortHours && !!rec.punchIn && rec.penalty === "NONE";
+        if (rec?.isShortHours && rec.punchIn) notes.push(shortLeaveUsed ? `Short leave (left at ${outTime}, ${hours ?? 0} h) - paid as a full day` : `Short day (${hours ?? 0} h, under ${rules.minFull} h) - half day cut`);
         if (cell?.unpaidOff) { notes.push("Not paid: absent the day before and after"); lostOffs.push(d.day); }
         if (cell?.weeklyOffDay && (code === "P" || code === "HA")) {
             const h = hours ?? 0;
@@ -148,8 +154,11 @@ function addEmployeeSheet(
             c.fill = solid(styleCode.fill); c.font = { size: 10, bold: true, color: { argb: `FF${styleCode.font}` } };
         }
         if (late) {
-            for (const ci of [1, 2, 4, 7]) { const c = ws.getCell(r, ci); c.fill = solid(LATE_FILL); c.font = { size: 10, bold: true }; }
-            const c = ws.getCell(r, 4); c.fill = solid(LATE_FILL);
+            // A free (grace) late is pale yellow; a late that cost half a day is dark yellow.
+            const fill = rec?.penalty && rec.penalty !== "NONE" ? LATE_FILL : GRACE_FILL;
+            for (const ci of [1, 2, 4, 7]) { const c = ws.getCell(r, ci); c.fill = solid(fill); c.font = { size: 10, bold: true }; }
+        } else if (shortLeaveUsed) {
+            for (const ci of [1, 2, 5, 6, 7]) { const c = ws.getCell(r, ci); c.fill = solid(SHORT_FILL); c.font = { size: 10, bold: true }; }
         }
     });
     const endRow = 7 + days.length;
@@ -205,8 +214,8 @@ function addEmployeeSheet(
         if (halfDays.length) line("Half days", `Half day on ${halfDays.map((d) => ordinal(d)).join(", ")}. Half a day is paid and half is not.`, `${halfDays.length * 0.5} day(s)`, "cut");
         if (lostOffs.length) line("Weekly off / holiday not paid", `${lostOffs.map((d) => ordinal(d)).join(", ")}: you were absent the working day before and after, so the day off in between is not paid (sandwich rule).`, `${lostOffs.length} day(s)`, "cut");
         if (lateDays.length) {
-            line("Late arrivals", (year * 12 + month < 2026 * 12 + 11) ? `Coming in after ${clock(rules.graceEnd)} is late. The cut applied to each late day is the one recorded at the time and is shown on each line below. You were late ${lateDays.length} time(s).` : `On time is up to ${clock(rules.graceEnd)}. Coming between ${clock(rules.graceEnd)} and ${clock(rules.cutoff)} is a minor late: the first ${rules.freeDays} in a month are free, the rest cost half a day. Coming after ${clock(rules.cutoff)} costs half a day every time. You were late ${lateDays.length} time(s).`, `${lateDays.length} late`);
-            lateDays.forEach((l) => line(`   Late - ${ordinal(l.day)} ${MONTHS[month - 1].slice(0, 3)}`, `Came at ${l.time} (${l.why}). ${l.penalty === "NONE" ? "This is one of the free minor lates, so nothing is cut." : `So ${penaltyWords(l.penalty)}.`}`, l.penalty === "FULL_DAY" ? "-1 day" : l.penalty === "HALF_DAY" ? "-0.5 day" : "No cut", l.penalty === "NONE" ? "good" : "cut"));
+            line("Late arrivals", `On time is up to ${clock(rules.graceEnd)}. Coming after that is late. The first ${rules.freeDays} lates in a month are free (grace): nothing is cut and they are shown in pale yellow. From the next late on, each one costs half a day (dark yellow).${rules.freeAfterCutoff ? "" : ` Coming after ${clock(rules.cutoff)} always costs half a day and does not use up a free late.`} You were late ${lateDays.length} time(s).`, `${lateDays.length} late`);
+            lateDays.forEach((l) => line(`   Late - ${ordinal(l.day)} ${MONTHS[month - 1].slice(0, 3)}`, `Came at ${l.time} (${l.why}). ${l.penalty === "NONE" ? "This is one of the free lates of the month, so nothing is cut." : `So ${penaltyWords(l.penalty)}.`}`, l.penalty === "FULL_DAY" ? "-1 day" : l.penalty === "HALF_DAY" ? "-0.5 day" : "No cut", l.penalty === "NONE" ? "good" : "cut"));
         }
         if (workedOffs.length || pay.arrearDays || pay.arrearAdjusted) {
             line("Arrears (weekly offs you worked)", `A weekly off you work is saved as arrear: over 6 hours is a full day, over 4 hours is half a day, 4 hours or less is nothing. Arrears are used first to cover lost days, before any leave balance. Earned this month: ${r2(pay.arrearDays)}. Used to cover lost days this month: ${r2(pay.arrearAdjusted)}. Left to use later: ${r2(pay.arrearBalance)}.`, `${r2(pay.arrearAdjusted)} used`, pay.arrearAdjusted > 0 ? "good" : "");
@@ -245,7 +254,7 @@ export async function buildAttendanceWorkbook(
     await loadExplainPolicy();
     const reg = await buildMonthlyRegister({ year, month, empnos: empNos, today: new Date() });
     const o = await officeRules();
-    const rules: Rules = { graceEnd: o.graceEndMinutes, cutoff: o.lateCutoffMinutes, freeDays: o.freeMinorLateDays, minFull: o.minFullHours, shortAllowance: o.shortDayAllowance };
+    const rules: Rules = { graceEnd: o.graceEndMinutes, cutoff: o.lateCutoffMinutes, freeDays: o.freeMinorLateDays, freeAfterCutoff: o.freeLatesApplyAfterCutoff !== false, shortLeaveAt: o.shortLeaveCutoffMinutes ?? 15 * 60, minFull: o.minFullHours, shortAllowance: o.shortDayAllowance };
     const records = await prisma.attendanceRecord.findMany({
         where: { employeeId: { in: empNos }, date: { gte: new Date(year, month - 1, 1), lte: new Date(year, month, 0, 23, 59, 59, 999) } },
         select: { employeeId: true, date: true, punchIn: true, punchOut: true, punchIn2: true, punchOut2: true, hoursWorked: true, isLate: true, isShortHours: true, penalty: true, needsReview: true },

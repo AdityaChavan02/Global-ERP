@@ -1,3 +1,4 @@
+import { officeShiftController } from "../controllers/officeShiftController";
 import { Router } from "express";
 import {
     punchInController,
@@ -43,6 +44,7 @@ const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
 // Employee self-service (spec 6.4): punch in/out and view my own records.
 router.post("/attendance/punch-in", ...globalMiddlewares, punchInController);
 router.post("/attendance/punch-out", ...globalMiddlewares, punchOutController);
+router.get("/attendance/office-shift", ...globalMiddlewares, officeShiftController);
 router.get("/attendance/my-records", ...globalMiddlewares, listMyAttendance);
 router.get("/attendance/my-summary", ...globalMiddlewares, getMyAttendanceSummary);
 

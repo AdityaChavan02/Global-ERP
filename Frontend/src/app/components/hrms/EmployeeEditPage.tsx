@@ -1,3 +1,4 @@
+import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -13,6 +14,7 @@ import { hrmsApi } from "../../services/hrmsApi";
 import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
 
 export default function EmployeeEditPage() {
+  const shift = useOfficeShift();
   const { empNo } = useParams<{ empNo: string }>();
   const navigate = useNavigate();
   const [data, setData] = useState<Partial<EmployeeData>>({});
@@ -129,7 +131,7 @@ export default function EmployeeEditPage() {
                     <SelectValue placeholder="Select shift class" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="OFFICE_STAFF">Office Staff (09:30 - 18:30)</SelectItem>
+                    <SelectItem value="OFFICE_STAFF">Office Staff ({shift.start} - {shift.end})</SelectItem>
                     <SelectItem value="OPERATOR">Operator (Day / Night Shifts)</SelectItem>
                     <SelectItem value="HOUSEKEEPING">Housekeeping (08:00 - 16:00)</SelectItem>
                   </SelectContent>

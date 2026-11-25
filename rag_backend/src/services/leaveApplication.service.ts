@@ -597,8 +597,8 @@ export async function approveLeaveOnBehalf(leaveApplicationId: string, hrEmpno: 
     try {
         const { clearArrearsCache } = await import("./arrears.service");
         clearArrearsCache();
-        const { refreshRecentStoredPayslips } = await import("./payslipRefresh.service");
-        void refreshRecentStoredPayslips().catch(() => undefined);
+        const { markPayrollDirty } = await import("./payrollRefreshQueue");
+        markPayrollDirty([app.employeeId], app.startDate);
     } catch { /* payroll refreshes on its own schedule */ }
     return done;
 }

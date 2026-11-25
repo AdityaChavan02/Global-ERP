@@ -1,15 +1,15 @@
 /**
  * Office-staff attendance penalties, per calendar month.
  *
- * Rules (confirmed with HR, 2026-11-04):
+ * Rules (HR, updated 2026-11-25):
  *  - Arrival up to the grace end (shift start + grace, 09:45) is on time.
- *  - Arrival after the grace end and up to the cut-off (10:00) is a minor late.
- *    The first `freeMinorLateDays` minor lates in a month are free; each one
- *    after that is a half day.
- *  - Arrival after the cut-off is a half day every time, whatever the count.
- *    These do not use up the free minor lates.
- *  - A worked day of at least `minFullHours` is a full day. A shorter day is a
- *    half day, except that `shortDayAllowance` such day(s) a month are forgiven.
+ *  - Every later arrival is a late. The first `freeMinorLateDays` lates in a month (3) are grace: nothing is cut.
+ *    From the next late on, each one is a half day. So a person late six times pays half a day for the last three only.
+ *    (With `freeLatesApplyAfterCutoff` off, an arrival after the 10:00 cut-off is a half day every time and does not
+ *    use up the free lates, which was the rule until 2026-11-25.)
+ *  - A worked day of at least `minFullHours` is a full day. A shorter day is a half day, except a SHORT LEAVE: the
+ *    person left at or after `shortLeaveCutoffMinutes` (15:00) and was not late after the 10:00 cut-off in the
+ *    morning. `shortDayAllowance` short leaves a month (1) count as a full day.
  *  - One penalty per day at most. Office staff never get a full-day penalty.
  *
  * Days that are holidays or not yet counted are passed in as `excluded`: they
@@ -24,6 +24,8 @@ export interface OfficePenaltyDay {
     /** Calendar day as YYYY-MM-DD (India date). */
     key: string;
     punchIn: Date | null;
+    /** Last punch-out of the day, if any (used for short leave). */
+    punchOut?: Date | null;
     hoursWorked: number | null;
     excluded: boolean;
     /** Weekly off (Thursday for office staff). Worked on it: late only after the cut-off, and never paid less. */
@@ -42,6 +44,10 @@ export interface OfficePenaltyRules {
     freeMinorLateDays: number;
     minFullHours: number;
     shortDayAllowance: number;
+    /** Lates after the cut-off also use up the free lates (default). Off: they are a half day every time. */
+    freeLatesApplyAfterCutoff?: boolean;
+    /** Minutes after midnight (IST): leaving at or after this on a short day is a short leave. Default 15:00. */
+    shortLeaveCutoffMinutes?: number;
 }
 
 export interface OfficeDayResult {
@@ -76,8 +82,10 @@ export function classifyOfficeMonth(
     const out = new Map<string, OfficeDayResult>();
     const ordered = [...days].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 
-    let minorLates = 0;
-    let shortDays = 0;
+    let lates = 0; // lates counted against the free allowance
+    let shortLeaves = 0; // short leaves used this month
+    const freeAfterCutoff = rules.freeLatesApplyAfterCutoff !== false;
+    const shortLeaveFrom = rules.shortLeaveCutoffMinutes ?? 15 * 60;
 
     for (const d of ordered) {
         if (d.excluded || !d.punchIn) {
@@ -102,18 +110,24 @@ export function classifyOfficeMonth(
 
         let penalty: PenaltyKind = "NONE";
 
+        const afterCutoff = arrival > rules.lateCutoffMinutes + g;
         if (isLate) {
-            if (arrival > rules.lateCutoffMinutes + g) {
+            if (afterCutoff && !freeAfterCutoff) {
                 penalty = "HALF_DAY";
             } else {
-                minorLates += 1;
-                if (minorLates > rules.freeMinorLateDays) penalty = "HALF_DAY";
+                // The first lates of the month are grace; from the next one on each is a half day.
+                lates += 1;
+                if (lates > rules.freeMinorLateDays) penalty = "HALF_DAY";
             }
         }
 
         if (isShortHours) {
-            shortDays += 1;
-            if (shortDays > rules.shortDayAllowance) penalty = "HALF_DAY";
+            // Short leave: left at or after the cut-off (15:00) and was not late after 10:00 in the morning.
+            const leftAt = d.punchOut ? istMinutesOf(d.punchOut) : null;
+            const qualifies = !afterCutoff && leftAt !== null && leftAt >= shortLeaveFrom;
+            if (penalty !== "NONE") { /* already a half day for lateness: no short leave is used up */ }
+            else if (qualifies && shortLeaves < rules.shortDayAllowance) shortLeaves += 1;
+            else penalty = "HALF_DAY";
         }
 
         out.set(d.key, { isLate, isShortHours, isRedDay: isLate || isShortHours, penalty });

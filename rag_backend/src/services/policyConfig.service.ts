@@ -51,14 +51,20 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "leave.birthday_bonus.days": 1,
     "leave.anniversary_bonus.days": 1,
     "attendance.shift.start_time": "09:30",
-    "attendance.shift.end_time": "18:30",
+    "attendance.shift.end_time": "18:00",
     "attendance.shift.grace_minutes": 15,
-    "attendance.shift.min_daily_hours": 9,
+    "attendance.shift.min_daily_hours": 8.25,
     // Office staff (HR, 2026-11-04): arrival up to shift start + grace is on time; up to this
     // cut-off it is a minor late, of which the first `free_minor_days` a month are free and the
     // rest are half days; after the cut-off every late is a half day.
     "attendance.late.cutoff_time": "10:00",
     "attendance.late.free_minor_days": 3,
+    // HR 2026-11-25: the free lates count every late arrival (after 09:45), including those after the cut-off. Off: after the
+    // cut-off every late is a half day and does not use up a free late.
+    "attendance.late.free_days_apply_after_cutoff": true,
+    // Short leave: on a short day, leaving at or after this time (and not arriving after the late cut-off) counts as a full day,
+    // `attendance.short_day.monthly_allowance` times a month.
+    "attendance.short_leave.cutoff_time": "15:00",
     // A worked day of at least this many hours is a full day. A shorter day is a half day,
     // except `monthly_allowance` such day(s) a month are forgiven.
     "attendance.short_day.min_full_hours": 6,
@@ -144,7 +150,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "attendance.birthday_paid_leave.enabled": true,
     // Shift times by class (24-hour HH:MM)
     "attendance.class.office.start_time": "09:30",
-    "attendance.class.office.end_time": "18:30",
+    "attendance.class.office.end_time": "18:00",
     "attendance.class.housekeeping.start_time": "08:00",
     "attendance.class.housekeeping.end_time": "16:00",
     "attendance.class.operator_day.start_time": "08:00",
@@ -306,7 +312,12 @@ export class PolicyConfigService {
             })),
         ]);
         CACHE.clear();
+        // The office shift is kept the same in Company Settings and in both groups of Policy Configuration.
+        const { propagateShiftSettings } = await import("./shiftSettings.service");
+        if (await propagateShiftSettings(Object.fromEntries(real.map((c) => [c.key, c.value])), organizationId)) CACHE.clear();
         void notifySeniorOfPolicyChange(batchId, real.length, actor.actorLabel ?? "HR");
+        // Recalculate only what these settings touch, in the background and only for open months.
+        void import("./policyChangeEffects.service").then((m) => m.applyPolicyChangeEffects(real.map((c) => c.key))).catch((e) => console.error("[policy] follow-up recalculation failed:", e));
         return { saved: real.length, errors };
     }
 
@@ -331,8 +342,11 @@ async function notifySeniorOfPolicyChange(batchId: string, count: number, by: st
     try {
         const { NotificationService } = await import("./notification.service");
         const seniors = await prisma.user.findMany({ where: { role: { in: ["MANAGEMENT", "SENIOR_MANAGER"] as any } }, select: { employee_id: true } });
+        const ids = seniors.map((s) => s.employee_id).filter(Boolean) as string[];
+        const known = new Set((await prisma.employee.findMany({ where: { EMPNO: { in: ids } }, select: { EMPNO: true } })).map((e) => e.EMPNO));
         for (const s of seniors) {
-            if (!s.employee_id) continue;
+            // A login with no employee record cannot receive a notification: skip it and carry on with the others.
+            if (!s.employee_id || !known.has(s.employee_id)) continue;
             await NotificationService.send({
                 recipientEmployeeId: s.employee_id,
                 type: "policy_changed",
@@ -341,7 +355,7 @@ async function notifySeniorOfPolicyChange(batchId: string, count: number, by: st
                 severity: "info",
                 requiresAction: false,
                 dedupeKey: `policy-change:${batchId}:${s.employee_id}`,
-            } as any);
+            } as any).catch((e: unknown) => console.error("[policy] could not notify", s.employee_id, e));
         }
     } catch (e) {
         console.error("[policy] senior notification failed:", e);

@@ -3,7 +3,7 @@ import prisma from "../prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
 import { arrearsLedger, clearArrearsCache, ARREARS_START } from "../services/arrears.service";
 import { getLeaveSheet } from "../services/leaveSheet.service";
-import { refreshStoredPayslipsForMonth } from "../services/payslipRefresh.service";
+import { markPayrollDirty } from "../services/payrollRefreshQueue";
 
 // GET /attendance/arrears?month=&year= : weekly-off days worked, used and left, for the financial year.
 export const getArrearsController = async (req: HrmsRequest, res: Response) => {
@@ -62,7 +62,7 @@ export const addArrearCreditController = async (req: HrmsRequest, res: Response)
         data: { employeeId: emp.EMPNO, workDate: when, days: d, note: note ? String(note).slice(0, 300) : null, createdBy: req.user?.id ?? null },
     });
     clearArrearsCache();
-    refreshStoredPayslipsForMonth(when.getMonth() + 1, when.getFullYear()).catch(() => undefined);
+    markPayrollDirty([emp.EMPNO], when);
     return res.status(201).json({ success: true, data: row });
 };
 
@@ -71,7 +71,7 @@ export const deleteArrearCreditController = async (req: HrmsRequest, res: Respon
     if (!row) return res.status(404).json({ success: false, message: "Entry not found." });
     await prisma.arrearCredit.delete({ where: { id: row.id } });
     clearArrearsCache();
-    refreshStoredPayslipsForMonth(row.workDate.getMonth() + 1, row.workDate.getFullYear()).catch(() => undefined);
+    markPayrollDirty([row.employeeId], row.workDate);
     return res.json({ success: true });
 };
 

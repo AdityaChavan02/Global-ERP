@@ -345,8 +345,11 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     const monthStart = new Date(year, month - 1, 1);
     const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
 
+// A refresh for a few people builds only their part of the period, not the whole company's.
+    const onlyEmpNos = req.query.empnos ? String(req.query.empnos).split(",").map((s) => s.trim()).filter(Boolean) : null;
     const activeEmployees = await prisma.employee.findMany({
       where: {
+        ...(onlyEmpNos ? { EMPNO: { in: onlyEmpNos } } : {}),
         OR: [
           { status: "ACTIVE" },
           { exitDate: { gte: monthStart } },
@@ -389,6 +392,8 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       },
     });
 
+// Hours of a double (day plus night) shift that are normal pay; the rest is overtime. From Policy Configuration.
+    const doubleShiftHours = Number(await PolicyConfigService.get<number>("payroll.double_shift.regular_hours")) || 8;
     const lopByEmpNo: Record<string, number> = {};
     const otHoursByEmpNo: Record<string, number> = {};
     const advanceByEmpNo: Record<string, number> = {};
@@ -409,7 +414,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       for (const r of empRecords) {
         totalOT += overtimeHoursForDay({
           eligible: emp.overtimeEligible || emp.shiftPattern === "DOUBLE",
-          thresholdHours: emp.overtimeThresholdHours ?? (emp.shiftPattern === "DOUBLE" ? 8 : null),
+          thresholdHours: emp.overtimeThresholdHours ?? (emp.shiftPattern === "DOUBLE" ? doubleShiftHours : null),
           hoursWorked: r.hoursWorked,
         });
       }

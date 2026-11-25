@@ -27,7 +27,7 @@ export function monthRangeOf(instant: Date): { from: Date; to: Date } {
 }
 
 export async function officeRules(): Promise<OfficePenaltyRules & { officeStart: number; grace: number; officeMinFull: number }> {
-    const [org, cutoff, freeMinor, minFull, allowance] = await Promise.all([
+    const [org, cutoff, freeMinor, minFull, allowance, shortLeaveCut, freeAfterCutoff, graceMin] = await Promise.all([
         prisma.organization.findUnique({
             where: { id: DEFAULT_ORG_ID },
             select: { defaultShiftStartTime: true, defaultGraceMinutes: true },
@@ -36,10 +36,13 @@ export async function officeRules(): Promise<OfficePenaltyRules & { officeStart:
         PolicyConfigService.get<number>("attendance.late.free_minor_days"),
         PolicyConfigService.get<number>("attendance.short_day.min_full_hours"),
         PolicyConfigService.get<number>("attendance.short_day.monthly_allowance"),
+        PolicyConfigService.get<string>("attendance.short_leave.cutoff_time"),
+        PolicyConfigService.get<boolean>("attendance.late.free_days_apply_after_cutoff"),
+        PolicyConfigService.get<number>("attendance.shift.grace_minutes"),
     ]);
     const officeStartPolicy = await PolicyConfigService.get<string>("attendance.class.office.start_time");
     const start = hhmmToMinutes(/^([01]\d|2[0-3]):[0-5]\d$/.test(officeStartPolicy ?? "") ? officeStartPolicy : (org?.defaultShiftStartTime ?? "09:30"));
-    const grace = org?.defaultGraceMinutes ?? 15;
+    const grace = Number.isFinite(graceMin) ? graceMin : (org?.defaultGraceMinutes ?? 15);
     return {
         officeStart: start,
         grace,
@@ -50,6 +53,8 @@ export async function officeRules(): Promise<OfficePenaltyRules & { officeStart:
         freeMinorLateDays: freeMinor,
         minFullHours: minFull,
         shortDayAllowance: allowance,
+        freeLatesApplyAfterCutoff: freeAfterCutoff !== false,
+        shortLeaveCutoffMinutes: hhmmToMinutes(/^([01]\d|2[0-3]):[0-5]\d$/.test(shortLeaveCut ?? "") ? shortLeaveCut : "15:00"),
     };
 }
 
@@ -84,6 +89,7 @@ export async function recomputePenalties(
         const dow = new Date(`${key}T00:00:00Z`).getUTCDay();
         return weekOffDays.includes(dow === 0 ? 7 : dow);
     };
+    const countsAllRedDays = (await PolicyConfigService.get<boolean>("attendance.late_escalation.counts_all_red_days")) !== false;
     const missingInLateOn = (await PolicyConfigService.get<boolean>("attendance.missing_punch_in.counts_as_late")) !== false;
     const contractorIds = new Set(employees.filter((e) => e.contractorId || e.employmentType === "CONTRACTOR_LABOR").map((e) => e.EMPNO));
     const holidayKeys = new Set(holidays.map((h) => istDateKey(h.date)));
@@ -97,7 +103,7 @@ export async function recomputePenalties(
         const recs = await prisma.attendanceRecord.findMany({
             where: { employeeId, ...(range ? { date: { gte: range.from, lte: range.to } } : {}) },
             orderBy: { date: "asc" },
-            select: { id: true, date: true, punchIn: true, punchOut: true, hoursWorked: true, isLate: true, isShortHours: true, isRedDay: true, penalty: true },
+            select: { id: true, date: true, punchIn: true, punchOut: true, punchOut2: true, hoursWorked: true, isLate: true, isShortHours: true, isRedDay: true, penalty: true },
         });
 
         if (contractorIds.has(employeeId)) {
@@ -126,6 +132,7 @@ export async function recomputePenalties(
                     graceEndMinutes: custom.startMinutes + rules.grace,
                     lateCutoffMinutes: custom.startMinutes + (rules.lateCutoffMinutes - rules.officeStart),
                     minFullHours: custom.minDailyHours,
+                    shortLeaveCutoffMinutes: custom.startMinutes + ((rules.shortLeaveCutoffMinutes ?? 15 * 60) - rules.officeStart),
                 }
                 : rules;
             const graceMap = await graceMapFor([employeeId], effectiveFrom || "2000-01-01", "2100-01-01");
@@ -135,6 +142,7 @@ export async function recomputePenalties(
                         key: istDateKey(r.date),
                         // No way-in scan but a way-out scan: counted as arriving just after the grace time.
                         punchIn: r.punchIn ?? (r.punchOut && missingInLateOn ? new Date(new Date(istDateKey(r.date) + "T00:00:00Z").getTime() - IST_OFFSET_MS + (empRules.graceEndMinutes + 1) * 60000) : null),
+                        punchOut: r.punchOut2 ?? r.punchOut,
                         hoursWorked: r.hoursWorked,
                         excluded: holidayKeys.has(istDateKey(r.date)),
                         isWeeklyOff: isWeekOff(istDateKey(r.date)),
@@ -164,7 +172,7 @@ export async function recomputePenalties(
             const m = r.date.getFullYear() * 12 + r.date.getMonth();
             if (m !== month) { month = m; ordinal = 0; }
             let want: PenaltyKind | string = "NONE";
-            if (r.isRedDay) {
+            if (countsAllRedDays ? r.isRedDay : r.isLate) {
                 ordinal++;
                 if (ordinal <= freeDays) want = "NONE";
                 else if (ordinal === freeDays + 1) want = day4;

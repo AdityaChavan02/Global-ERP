@@ -31,9 +31,9 @@ export type PayPeriod = {
 };
 
 /** The salary page's own period data, produced by the same endpoint the page calls. */
-export async function loadPayPeriod(month: number, year: number): Promise<PayPeriod | null> {
+export async function loadPayPeriod(month: number, year: number, empNos?: string[]): Promise<PayPeriod | null> {
     let body: any = null;
-    const req = { query: { month: String(month), year: String(year) } } as unknown as Request;
+    const req = { query: { month: String(month), year: String(year), ...(empNos?.length ? { empnos: empNos.join(",") } : {}) } } as unknown as Request;
     const res = {
         status() { return this; },
         json(d: any) { body = d; return this; },
@@ -49,7 +49,7 @@ export async function refreshStoredPayslip(
     year: number,
     period: PayPeriod,
     pfRows: { key: string; value: unknown }[],
-    opts: { createIfMissing?: boolean } = {},
+    opts: { createIfMissing?: boolean; dryRun?: boolean; out?: (fields: Record<string, unknown>) => void } = {},
 ): Promise<boolean> {
     const row = await prisma.payslip.findUnique({
         where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } },
@@ -136,6 +136,7 @@ export async function refreshStoredPayslip(
             netPayable: result.netPayable,
             ...fullEarningsOf(result),
     };
+opts.out?.(fields);    if (opts.dryRun) return true; // worked out and handed back, nothing saved
     await prisma.payslip.upsert({
         where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } },
         update: fields,

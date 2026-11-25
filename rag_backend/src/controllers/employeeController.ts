@@ -668,6 +668,11 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       if (parseHhmm(s) === null || parseHhmm(e) === null || s === e) {
         return res.status(400).json({ message: "For a custom shift, give a start time and a different end time (HH:MM)." });
       }
+      // 09:30 to 06:00 is almost always 18:00 typed as 06:00. A shift that runs past midnight and is longer than 16 hours is refused.
+      const sMin = parseHhmm(s) as number, eMin = parseHhmm(e) as number;
+      if (eMin <= sMin && (eMin + 24 * 60 - sMin) / 60 > 16) {
+        return res.status(400).json({ message: `A shift from ${s} to ${e} would be ${Math.round((eMin + 24 * 60 - sMin) / 60)} hours long. If the shift ends in the evening, enter the time in 24-hour form (for example 18:00, not 06:00).` });
+      }
     }
 
     updateData.updatedBy = req.user?.email || "Admin";

@@ -1,3 +1,4 @@
+import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -38,6 +39,7 @@ export function RegulariseDrawer({
   initialDate?: string | null;
 }) {
   const [date, setDate] = useState<string | null>(initialDate ?? null);
+  const shift = useOfficeShift();
   const [record, setRecord] = useState<AttendanceRecord | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [punchIn, setPunchIn] = useState<string | undefined>();
@@ -68,8 +70,8 @@ export function RegulariseDrawer({
         if (cancelled) return;
         const found = (res.data ?? []).find((r) => r.date.slice(0, 10) === date) ?? null;
         setRecord(found);
-        setPunchIn(toLocalInput(found?.punchIn ?? null) ?? (found ? undefined : `${date}T09:30`));
-        setPunchOut(toLocalInput(found?.punchOut ?? null) ?? (found ? undefined : `${date}T18:30`));
+        setPunchIn(toLocalInput(found?.punchIn ?? null) ?? (found ? undefined : `${date}T${shift.start}`));
+        setPunchOut(toLocalInput(found?.punchOut ?? null) ?? (found ? undefined : `${date}T${shift.end}`));
         setLoadedFor(date);
       })
       .catch(() => { if (!cancelled) { setRecord(null); setLoadedFor(date); } });

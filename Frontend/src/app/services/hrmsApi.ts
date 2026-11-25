@@ -503,6 +503,8 @@ export interface ComplianceDetail {
   timeframeComplianceScore?: number;
   presentDays: number;
   lateDays: number;
+  graceLateDays?: number;
+  shortLeaveDays?: number;
   absentDays: number;
   redDays: number;
   halfDayPenalties: number;
@@ -512,11 +514,12 @@ export interface ComplianceDetail {
   todayHoursWorked?: number | null;
   heatStrip: {
     date: string;
-    status: "FUTURE" | "WEEKEND" | "HOLIDAY" | "ON_LEAVE" | "ABSENT" | "LATE" | "PRESENT";
+    status: "FUTURE" | "WEEKEND" | "HOLIDAY" | "ON_LEAVE" | "ABSENT" | "LATE" | "GRACE_LATE" | "SHORT_LEAVE" | "PRESENT";
     punchIn?: string | null;
     punchOut?: string | null;
     hoursWorked?: number | null;
     isLate?: boolean;
+    penalty?: string;
   }[];
   barCounts: { present: number; late: number; absent: number };
   trend: { month: string; score: number }[];
