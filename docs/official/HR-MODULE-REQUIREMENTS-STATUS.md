@@ -68,6 +68,6 @@ Depth: **Deep** = full flow with approvals, records, documents and access rules,
 | 61 | Full and final settlement tracking | 75% | Medium | Existing |
 | 62 | Exit records and document storage | 70% | Medium | Existing |
 
-Counting each item at its percentage, the module list is about **66% complete** overall. Deep: 27 items. Medium: 21. Surface: 14. Not built: 0.
+Counting each item at its percentage, the module list is about **70% complete** overall. Deep: 28 items. Medium: 22. Surface: 12. Not built: 0.
 
 Known gaps to close next: reports (7, 33, 42), salary history screen (21), training in the employee profile (41), automatic reminders (43, 47), apprentice record type (26), relieving and termination letter numbering (58), candidate-side offer decline page (18), JD file on requisitions (3).
