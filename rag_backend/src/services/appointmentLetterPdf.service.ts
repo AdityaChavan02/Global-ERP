@@ -1,8 +1,8 @@
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
-import { ENGINEERING_CLUSTER_LOGO, SUKHAKARTA_MANAGED_LOGO } from "../config/companyLogos";
+import { ENGINEERING_CLUSTER_LOGO } from "../config/companyLogos";
 
 /**
- * Appointment letter on the Sukhakarta letterhead, drawn directly (no browser needed).
+ * Appointment letter on the company letterhead, drawn directly (no browser needed).
  * The terms follow the kind of hiring: an intern gets a fixed-period contract, a junior gets a
  * probation period after which they become permanent, anyone else a permanent appointment.
  * The wording is a standard template: the company's lawyer should confirm it before general use.
@@ -22,6 +22,8 @@ export interface AppointmentLetterData {
     issueDate?: string; // dd/mm/yyyy, today when missing
     signatoryName?: string | null;
     signatoryTitle?: string | null;
+    /** Number from the letter register (ECP/HR/APPT/2026-27/001). Missing on a preview. */
+    letterNo?: string | null;
 }
 
 const INK = rgb(0.12, 0.14, 0.2);
@@ -93,14 +95,13 @@ export function appointmentTerms(d: AppointmentLetterData): { heading: string; i
 export async function renderAppointmentLetter(d: AppointmentLetterData): Promise<Buffer> {
     const doc = await PDFDocument.create();
     doc.setTitle(`Appointment letter - ${safe(d.candidateName)}`);
-    doc.setAuthor("Sukhakarta Gen. Engg Cluster Private Limited");
+    doc.setAuthor("Engineering Cluster Pune");
     const reg = await doc.embedFont(StandardFonts.Helvetica);
     const bold = await doc.embedFont(StandardFonts.HelveticaBold);
     const W = 595.28, H = 841.89, M = 56, CW = W - M * 2;
     const logos: { left: any; right: any } = { left: null, right: null };
     try {
         const l = dataUrlBytes(ENGINEERING_CLUSTER_LOGO); if (l) logos.left = await doc.embedPng(l);
-        const r = dataUrlBytes(SUKHAKARTA_MANAGED_LOGO); if (r) logos.right = await doc.embedPng(r);
     } catch { /* decoration only */ }
 
     let page: PDFPage = doc.addPage([W, H]);
@@ -109,7 +110,7 @@ export async function renderAppointmentLetter(d: AppointmentLetterData): Promise
     const letterhead = (p: PDFPage) => {
         if (logos.left) { const h = 34, w = Math.min((logos.left.width / logos.left.height) * h, 120); p.drawImage(logos.left, { x: M, y: H - 78, width: w, height: h }); }
         if (logos.right) { const h = 30, w = Math.min((logos.right.width / logos.right.height) * h, 110); p.drawImage(logos.right, { x: W - M - w, y: H - 76, width: w, height: h }); }
-        const t = "SUKHAKARTA GEN. ENGG CLUSTER PRIVATE LIMITED";
+        const t = "ENGINEERING CLUSTER PUNE";
         p.drawText(t, { x: (W - bold.widthOfTextAtSize(t, 11)) / 2, y: H - 56, size: 11, font: bold, color: INK });
         const a = "J535, Near Gavali Matha, MIDC, Bhosari, Pune, Pimpri-Chinchwad, Maharashtra 411026";
         p.drawText(a, { x: (W - reg.widthOfTextAtSize(a, 7.5)) / 2, y: H - 70, size: 7.5, font: reg, color: MUTED });
@@ -154,7 +155,7 @@ export async function renderAppointmentLetter(d: AppointmentLetterData): Promise
 
     const issue = d.issueDate || new Date().toLocaleDateString("en-GB");
     page.drawText(`Date: ${safe(issue)}`, { x: W - M - reg.widthOfTextAtSize(`Date: ${safe(issue)}`, 9.5), y, size: 9.5, font: reg, color: INK });
-    page.drawText(`Ref: SGEC/HR/APPT/${new Date().getFullYear()}`, { x: M, y, size: 9.5, font: reg, color: MUTED });
+    page.drawText(`Ref: ${d.letterNo || "assigned when the letter is sent"}`, { x: M, y, size: 9.5, font: reg, color: MUTED });
     y -= 30;
     para(`To,\n${safe(d.candidateName)}`, 10.5, bold, INK, 12);
 
@@ -195,7 +196,7 @@ export async function renderAppointmentLetter(d: AppointmentLetterData): Promise
 
     para("Please sign and return a copy of this letter as your acceptance of the terms above. We look forward to working with you.", 10, reg, INK, 16);
     ensure(90);
-    para("For Sukhakarta Gen. Engg Cluster Private Limited", 10, bold, INK, 36);
+    para("For Engineering Cluster Pune", 10, bold, INK, 36);
     page.drawLine({ start: { x: M, y: y + 22 }, end: { x: M + 150, y: y + 22 }, thickness: 0.7, color: MUTED });
     para(`${safe(d.signatoryName) || "Authorised signatory"}${d.signatoryTitle ? "\n" + safe(d.signatoryTitle) : "\nHuman Resources"}`, 9.5, reg, INK, 14);
     ensure(50);

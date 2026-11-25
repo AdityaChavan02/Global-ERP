@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
 import { useForceLightTheme } from "../../../theme/useForceLightTheme";
-import { SUKHAKARTA_MANAGED_LOGO } from "../../lib/docTemplates/companyLogos";
+import { ENGINEERING_CLUSTER_LOGO } from "../../lib/docTemplates/companyLogos";
 
 type State = "loading" | "ready" | "submitted" | "error";
 
@@ -21,8 +21,8 @@ export default function PublicFormShell({
     <div className="light min-h-screen bg-muted px-4 py-10" style={{ colorScheme: "light" }}>
       <div className="mx-auto w-full max-w-2xl">
         <div className="mb-5 flex items-center justify-between rounded-card px-5 py-4" style={{ background: "linear-gradient(135deg,#1a448c,#2a62b8)" }}>
-          <img src={SUKHAKARTA_MANAGED_LOGO} alt="Sukhakarta" className="h-10 rounded-field bg-white px-2 py-1" />
-          <span className="text-caption text-right" style={{ color: "#dbe6fb" }}>Sukhakarta Gen. Engg Cluster<br />Private Limited</span>
+          <img src={ENGINEERING_CLUSTER_LOGO} alt="Engineering Cluster Pune" className="h-10 rounded-field bg-white px-2 py-1" />
+          <span className="text-caption text-right" style={{ color: "#dbe6fb" }}>Engineering Cluster Pune<br />Private Limited</span>
         </div>
 
         <div className="bg-card border border-border rounded-card shadow-raised p-6 sm:p-8" style={{ borderTop: "4px solid #1a448c" }}>

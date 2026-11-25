@@ -14,7 +14,7 @@ import { buildAttendanceWorkbook, PayFigures } from "./attendanceMailWorkbook.se
  * Payslips go out from the finance address. Only payslips of the departments in scope are touched.
  */
 
-export const COMPANY_NAME = "Sukhakarta Gen. Engg Cluster Pvt. Ltd.";
+export const COMPANY_NAME = "Engineering Cluster Pune";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MAX_PDFS_PER_MAIL = 25;
 

@@ -966,7 +966,7 @@ function SendOfferDialog({
         ) : (
           <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
             <div className="rounded-field border border-border bg-muted/40 p-4 space-y-1.5 text-caption">
-              <p className="text-label text-foreground">Sukhakarta Gen. Engg Cluster Private Limited - Offer of Employment</p>
+              <p className="text-label text-foreground">Engineering Cluster Pune - Offer of Employment</p>
               <p>Dear {candidate.name},</p>
               <p>We are pleased to offer you the position of <b>{designation}</b>{candidate.department ? ` in ${candidate.department}` : ""} at an annual CTC of <b>INR {ctcNum ? ctcNum.toLocaleString("en-IN") : "-"}</b>, with a start date of <b>{joining || "-"}</b>. The full salary structure, including statutory deductions and your net take-home, is set out below.</p>
               <p className="text-muted-foreground">The candidate receives this by email with a link to accept. Acceptance is recorded with a typed-name signature and timestamp.</p>

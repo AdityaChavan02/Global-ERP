@@ -276,7 +276,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             <div className="border-l border-card/30 pl-5">
               <h1 className="text-xl font-bold">Ocean Freight Inquiry Form</h1>
               <p className="text-xs opacity-70">
-                Sukhakarta Gen. Engg Cluster Private Limited &nbsp;|&nbsp; FCL - 20/40/ODC &amp; LCL Consolidation (NVOCC) &nbsp;|&nbsp; Export-Import &amp; Logistics Division
+                Engineering Cluster Pune &nbsp;|&nbsp; FCL - 20/40/ODC &amp; LCL Consolidation (NVOCC) &nbsp;|&nbsp; Export-Import &amp; Logistics Division
               </p>
             </div>
           </div>
@@ -811,7 +811,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
 
         {/* Footer */}
         <div className="text-center py-4 text-xs text-muted-foreground/70 uppercase tracking-wider">
-          Confidential - Sukhakarta Gen. Engg Cluster Private Limited | Mumbai, India
+          Confidential - Engineering Cluster Pune | Mumbai, India
         </div>
       </div>
     </div>

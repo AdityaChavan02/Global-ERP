@@ -149,6 +149,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Hiring",
     icon: RiUserSearchFill,
     items: [
+      { id: "hr-manpower", label: "Manpower Requisition", path: "/hrms/manpower", icon: RiUserSearchFill, visible: (u) => isHr(u) || isManagerOrAbove(u) || isSenior(u) },
       { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
       { id: "hr-recruitment-logs", label: "Forms & Logs", path: "/hrms/recruitment-logs", icon: RiInboxArchiveFill, visible: (u) => hasArea(u, "recruitment") },
       { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: (u) => hasArea(u, "onboarding") },

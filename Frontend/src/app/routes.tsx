@@ -56,6 +56,7 @@ const ManagementInsightsPage = lazy(() => import("./components/hrms/ManagementIn
 const TeamReviews = lazy(() => import("./components/hrms/TeamReviews"));
 const AttendanceHrms = lazy(() => import("./components/hrms/AttendanceHrms"));
 const LateStayHrms = lazy(() => import("./components/hrms/LateStayHrms"));
+const ManpowerRequisitionHrms = lazy(() => import("./components/hrms/ManpowerRequisitionHrms"));
 const AttendanceComplianceHrms = lazy(() => import("./components/hrms/AttendanceComplianceHrms"));
 const BiometricDevicesHrms = lazy(() => import("./components/hrms/BiometricDevicesHrms"));
 const DocumentsHrms = lazy(() => import("./components/hrms/DocumentsHrms"));
@@ -208,6 +209,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/my-reimbursement", Component: ReimbursementHrms },
       { path: "/hrms/my-attendance", Component: AttendanceHrms },
       { path: "/hrms/late-stay", Component: LateStayHrms },
+      { path: "/hrms/manpower", Component: ManpowerRequisitionHrms },
       { path: "/hrms/my-documents", Component: DocumentsHrms },
       { path: "/hrms/my-it-assets", Component: ITAssetsHrms },
       { path: "/hrms/my-grievance", Component: GrievanceHrms },

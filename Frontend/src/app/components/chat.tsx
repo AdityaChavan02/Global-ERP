@@ -281,7 +281,7 @@ const predefinedResponses: Record<string, { intro: string; tableData: TableData 
     },
   },
   "Show AI team members and specializations": {
-    intro: "Here is the current Artificial Intelligence vertical team at Sukhakarta Gen. Engg Cluster Private Limited:",
+    intro: "Here is the current Artificial Intelligence vertical team at Engineering Cluster Pune:",
     tableData: {
       headers: ["Name", "Role", "Level", "Specialization", "Email"],
       rows: [
@@ -1249,7 +1249,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
       // HS Code queries
       if (lowerTrimmed.includes("hs code") || lowerTrimmed.includes("harmonized") || lowerTrimmed.includes("customs code") || lowerTrimmed.includes("duty code"))
-        return { text: "Here is the HS Code reference table for construction and MEP materials commonly exported by Sukhakarta Gen. Engg Cluster Private Limited:", tableData: hsCodeData };
+        return { text: "Here is the HS Code reference table for construction and MEP materials commonly exported by Engineering Cluster Pune:", tableData: hsCodeData };
 
       // Compliance checklist
       if (lowerTrimmed.includes("compliance") || lowerTrimmed.includes("checklist") || lowerTrimmed.includes("export doc") || lowerTrimmed.includes("lut") || lowerTrimmed.includes("iec") || lowerTrimmed.includes("shipping bill"))
@@ -2554,7 +2554,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
             <div className="h-full flex flex-col items-center justify-center px-6 py-12">
               <div className="flex flex-col items-center mb-8">
                 <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "2.5rem", letterSpacing: "0.05em", lineHeight: 1 }}>global-erp</span>
-                <span style={{ fontFamily: "var(--font-sans)", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by Sukhakarta Gen. Engg Cluster Private Limited</span>
+                <span style={{ fontFamily: "var(--font-sans)", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by Engineering Cluster Pune</span>
               </div>
               <h1 className="text-4xl text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)" }}>
                 {(() => {
@@ -3026,7 +3026,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
               </div>
             </div>
             </GlowField>
-            <p className="text-center text-caption text-muted-foreground/70 mt-2">Sukhakarta Gen. Engg Cluster Private Limited AI can make mistakes. Please verify important information.</p>
+            <p className="text-center text-caption text-muted-foreground/70 mt-2">Engineering Cluster Pune AI can make mistakes. Please verify important information.</p>
           </form>
         </div>
       </div>

@@ -248,7 +248,7 @@ export async function buildAttendanceWorkbook(
     }
 
     const wb = new ExcelJS.Workbook();
-    wb.creator = "Sukhakarta Gen. Engg Cluster Pvt. Ltd.";
+    wb.creator = "Engineering Cluster Pune";
     const used = new Set<string>();
     const rows = empNos.map((e) => reg.rows.find((r) => r.empNo === e)).filter(Boolean) as any[];
 

@@ -1139,7 +1139,7 @@ export default function VendorRegistrationForm({
               <Building2 className="w-4 h-4 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-caption text-primary-foreground/60 font-semibold tracking-widest uppercase">Sukhakarta Gen. Engg Cluster Private Limited</p>
+              <p className="text-caption text-primary-foreground/60 font-semibold tracking-widest uppercase">Engineering Cluster Pune</p>
               <p className="text-xs font-semibold text-primary-foreground">Vendor Onboarding</p>
             </div>
           </div>

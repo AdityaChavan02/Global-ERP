@@ -254,7 +254,7 @@ export const getEmployeeFilterOptions = async (_req: AuthRequest, res: Response)
         data: {
             departments: departments.map((d) => d.department).filter(Boolean),
             employeeClasses: classes.map((c) => c.employeeClass).filter(Boolean),
-            companies: [{ value: "sukhakarta", label: "Sukhakarta Engineering" }, ...contractors.map((c) => ({ value: `contractor:${c.id}`, label: c.name }))],
+            companies: [{ value: "sukhakarta", label: "Engineering Cluster Pune" }, ...contractors.map((c) => ({ value: `contractor:${c.id}`, label: c.name }))],
             levels: [
                 { value: "JUNIOR", label: "Junior" },
                 { value: "MANAGER", label: "Manager" },

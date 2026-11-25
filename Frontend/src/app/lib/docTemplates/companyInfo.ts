@@ -8,7 +8,7 @@
 // Edit these with your own company's real details - they print on every
 // generated offer letter, NDA, and vendor/export document.
 export const COMPANY_INFO = {
-  name: "Sukhakarta Gen. Engg Cluster Private Limited",
+  name: "Engineering Cluster Pune",
   gstin: "",
   addressLines: [
     "J535, Near Gavali Matha, MIDC, Bhosari, Pune, Pimpri-Chinchwad, Maharashtra 411026",

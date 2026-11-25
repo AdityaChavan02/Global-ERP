@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
-import { ENGINEERING_CLUSTER_LOGO, SUKHAKARTA_MANAGED_LOGO } from "../config/companyLogos";
+import { ENGINEERING_CLUSTER_LOGO } from "../config/companyLogos";
 
 /**
  * Payslip PDF, drawn directly (no browser needed). A4 portrait, content centred with generous margins:
@@ -95,7 +95,7 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
     const doc = await PDFDocument.create();
     const monthName = MONTHS[Math.min(11, Math.max(0, (d.payMonth || 1) - 1))];
     doc.setTitle(`Payslip ${safe(d.employeeName)} ${monthName} ${d.payYear}`);
-    doc.setAuthor("Sukhakarta Gen. Engg Cluster Private Limited");
+    doc.setAuthor("Engineering Cluster Pune");
     doc.setSubject(`Payslip for ${monthName} ${d.payYear}`);
     const page = doc.addPage([595.28, 841.89]);
     const reg = await doc.embedFont(StandardFonts.Helvetica);
@@ -127,15 +127,8 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
             const h = 34, w = (img.width / img.height) * h;
             page.drawImage(img, { x: M, y: y - 26, width: Math.min(w, 120), height: h });
         }
-        const right = dataUrlBytes(SUKHAKARTA_MANAGED_LOGO);
-        if (right) {
-            const img = /image\/png/i.test(SUKHAKARTA_MANAGED_LOGO) ? await doc.embedPng(right) : await doc.embedJpg(right);
-            const h = 30, w = (img.width / img.height) * h;
-            const ww = Math.min(w, 110);
-            page.drawImage(img, { x: W - M - ww, y: y - 24, width: ww, height: h });
-        }
     } catch { /* logos are decoration only */ }
-    textCenter("SUKHAKARTA GEN. ENGG CLUSTER PRIVATE LIMITED", W / 2, y - 6, 11, bold, INK);
+    textCenter("ENGINEERING CLUSTER PUNE", W / 2, y - 6, 11, bold, INK);
     textCenter("J535, Near Gavali Matha, MIDC, Bhosari, Pune, Pimpri-Chinchwad, Maharashtra 411026", W / 2, y - 20, 7.5, reg, MUTED);
     y -= 44;
     rule(y, M, W - M, ACCENT, 1.4);
@@ -274,7 +267,7 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
     const sigY = Math.min(y - 20, 150);
     rule(sigY, W - M - 150, W - M, MUTED, 0.7);
     textRight("Authorised signatory", W - M, sigY - 12, 8, reg, MUTED);
-    textRight("For Sukhakarta Gen. Engg Cluster Pvt. Ltd.", W - M, sigY + 8, 8, bold, INK);
+    textRight("For Engineering Cluster Pune", W - M, sigY + 8, 8, bold, INK);
     textCenter("This is a computer-generated payslip and does not require a physical signature.", W / 2, 46, 7.2, reg, MUTED);
     textCenter(`Generated ${new Date().toLocaleDateString("en-GB")} | ${safe(d.employeeName)} | ${safe(d.empNo)}`, W / 2, 35, 6.8, reg, MUTED);
 

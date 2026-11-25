@@ -1,0 +1,13 @@
+import { Router } from "express";
+import { authMiddleware } from "../middleware/authMiddleware";
+import { requireAuth, loadEmployeeContext } from "../middleware/rbac";
+import { listRequisitions, createRequisition, decideRequisition, closeRequisition } from "../controllers/requisitionController";
+
+// Manpower requisitions: heads raise, HR decides, senior management views. Each handler checks who is calling.
+const router = Router();
+router.use(authMiddleware, requireAuth, loadEmployeeContext);
+router.get("/", listRequisitions);
+router.post("/", createRequisition);
+router.post("/:id/decide", decideRequisition);
+router.post("/:id/close", closeRequisition);
+export default router;

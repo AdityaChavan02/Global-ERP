@@ -8,7 +8,7 @@ import type { Payslip } from "../services/payslipApi";
 import { formatPayMonth } from "./payslipCalculator";
 import { computePf } from "./pfRule";
 import { fetchPayslipPdf } from "./payslipPdfClient";
-import { ENGINEERING_CLUSTER_LOGO, SUKHAKARTA_MANAGED_LOGO } from "../lib/docTemplates/companyLogos";
+import { ENGINEERING_CLUSTER_LOGO } from "../lib/docTemplates/companyLogos";
 
 export const inr = (n: number) =>
   `₹${(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -361,7 +361,6 @@ export function buildPayslipHtml(p: Payslip | any): string {
           </div>
         </td>
         <td class="logo-right-cell">
-          <img src="${SUKHAKARTA_MANAGED_LOGO}" alt="Managed by Sukhakarta" class="logo-right-img" />
         </td>
       </tr>
     </table>

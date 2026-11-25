@@ -745,7 +745,6 @@ export default function PayslipGenerationHrms() {
                   <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">EMPNO</th>
                   <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Employee Name</th>
                   <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Designation</th>
-                  <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">Annual CTC</th>
                   <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">Monthly Gross</th>
                   <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">Days in Month</th>
                   <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Days actually worked/payable (e.g. 9 for mid-month exit)">
@@ -814,9 +813,6 @@ export default function PayslipGenerationHrms() {
                           <div className="text-caption text-muted-foreground">{record.form.department || ""}</div>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">{record.form.designation || "-"}</td>
-                        <td className="px-4 py-3 text-right font-medium font-mono text-foreground">
-                          ₹{ctcVal.toLocaleString("en-IN")}
-                        </td>
                         <td className="px-4 py-3 text-right font-medium font-mono text-foreground">
                           ₹{result.fullMonthly.grossEarnings.toLocaleString("en-IN")}
                         </td>

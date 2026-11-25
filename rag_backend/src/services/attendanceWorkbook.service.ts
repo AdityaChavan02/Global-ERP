@@ -34,7 +34,7 @@ function safeName(name: string): string {
 }
 
 const COMPANY_TITLE: Record<WorkbookCompany, string> = {
-    sukhakarta: "SUKHAKARTA ENGINEERING",
+    sukhakarta: "ENGINEERING CLUSTER PUNE",
     swami: "SWAMI MANPOWER",
     shivanya: "SHIVANYA ENTERPRISES",
 };

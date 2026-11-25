@@ -3,7 +3,7 @@
 // Kept separate from hrDocumentBuilders.ts (the statutory facsimiles).
 // Consumed by generatePdfFromHtml() via the DownloadPdfButton.
 
-import { SUKHAKARTA_MANAGED_LOGO } from "../lib/docTemplates/companyLogos";
+import { ENGINEERING_CLUSTER_LOGO } from "../lib/docTemplates/companyLogos";
 import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 type Val = string | number | boolean | null | undefined;
@@ -64,7 +64,7 @@ export function buildFormDoc(title: string, sections: DocSection[]): string {
     table.grid tbody tr:nth-child(even) td { background: #f7f9fc; }
     .foot { margin-top: 26px; padding-top: 10px; border-top: 1px solid #e5e7eb; font-size: 9px; color: #9ca3af; text-align: center; }
   </style></head><body>
-    <div class="band"><img src="${SUKHAKARTA_MANAGED_LOGO}" alt="Sukhakarta" /><div class="co">${CO}<div class="addr">${ADDR}</div></div></div>
+    <div class="band"><img src="${ENGINEERING_CLUSTER_LOGO}" alt="Engineering Cluster Pune" /><div class="co">${CO}<div class="addr">${ADDR}</div></div></div>
     <div class="page">
       <div class="titlebar"><h1>${esc(title)}</h1></div>
       ${body}

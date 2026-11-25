@@ -75,7 +75,7 @@ export function companyOf(emp: {
     const cName = emp.contractor?.name ?? "";
     const lower = cName.toLowerCase();
     if (!emp.contractorId && emp.employmentType !== "CONTRACTOR_LABOR") {
-        return { key: "sukhakarta", label: "Sukhakarta Engineering" };
+        return { key: "sukhakarta", label: "Engineering Cluster Pune" };
     }
     if (lower.includes("swami")) return { key: "swami", label: cName };
     if (lower.includes("shivanya")) return { key: "shivanya", label: cName };

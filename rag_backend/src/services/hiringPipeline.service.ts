@@ -158,7 +158,7 @@ export class HiringPipeline {
         };
         const emailed = await sendEmail({
             to: sub.email,
-            subject: "Sukhakarta Gen. Engg Cluster - Complete your onboarding",
+            subject: "Engineering Cluster Pune - Complete your onboarding",
             html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
         <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>

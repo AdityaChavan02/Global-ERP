@@ -397,7 +397,7 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
             : null;
 
         const contractorName = emp.contractor?.name ?? (emp.contractorId ? "Contractor" : null);
-        const companyGroup = isContractor ? (contractorName ?? "Contractors") : "Sukhakarta Engineering";
+        const companyGroup = isContractor ? (contractorName ?? "Contractors") : "Engineering Cluster Pune";
 
         return {
             empNo: emp.EMPNO,
@@ -751,7 +751,7 @@ export async function exportAttendanceRecords(params: {
         const d = new Date(r.date);
         const dayName = DAY_NAMES[d.getDay()];
         const dateStr = `${toISODateKey(d)} (${dayName})`;
-        const company = emp?.contractor?.name ?? "Sukhakarta Engineering";
+        const company = emp?.contractor?.name ?? "Engineering Cluster Pune";
 
         let status = "ABSENT";
         if (r.punchIn) {

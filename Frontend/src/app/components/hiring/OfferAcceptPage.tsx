@@ -80,7 +80,7 @@ export default function OfferAcceptPage() {
             html={() => buildOfferLetterDoc(offer, { rows: ctcRows })}
           />
           <p className="text-caption text-muted-foreground">
-            By accepting, you confirm your intent to join Sukhakarta Gen. Engg Cluster Private Limited on the terms above. This
+            By accepting, you confirm your intent to join Engineering Cluster Pune on the terms above. This
             acceptance and its timestamp are recorded.
           </p>
           <div className="space-y-1">

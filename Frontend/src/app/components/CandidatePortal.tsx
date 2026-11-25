@@ -191,7 +191,7 @@ export default function CandidatePortal() {
         <div className="bg-card rounded-card shadow-flat border border-border p-6 mb-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <div>
-              <h1 className="text-section font-semibold text-primary">Sukhakarta Gen. Engg Cluster</h1>
+              <h1 className="text-section font-semibold text-primary">Engineering Cluster Pune</h1>
               <p className="text-caption text-muted-foreground mt-0.5">Candidate Onboarding Portal</p>
             </div>
           </div>

@@ -1016,7 +1016,6 @@ export default function AdminDashboard({
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee Name</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Designation</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Department</th>
-                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">CTC (P.A.)</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Saved</th>
                       {showMasterActions && <th className="px-4 py-3 w-12" aria-label="Row actions" />}
                     </tr>
@@ -1024,13 +1023,13 @@ export default function AdminDashboard({
                   <tbody className="divide-y divide-border">
                     {masterLoading ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
                           Loading employees...
                         </td>
                       </tr>
                     ) : filteredMasterData.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
                           {masterData.length === 0 ? "No employees saved yet" : "No employees match these filters"}
                         </td>
                       </tr>
@@ -1049,20 +1048,6 @@ export default function AdminDashboard({
                           </td>
                           <td className="px-4 py-3 text-foreground">{record.form.designation || "-"}</td>
                           <td className="px-4 py-3 text-foreground">{record.form.department || "-"}</td>
-                          <td className="px-4 py-3 text-foreground font-medium">
-                            {record.ctcPA ? (
-                              <div>
-                                <span className="font-semibold text-good text-caption">
-                                  ₹{Number(record.ctcPA).toLocaleString('en-IN')}
-                                </span>
-                                <span className="block text-caption text-muted-foreground/70">
-                                  ₹{Math.round(Number(record.ctcPA) / 12).toLocaleString('en-IN')}/mo
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-caption text-muted-foreground/70">-</span>
-                            )}
-                          </td>
                           <td className="px-4 py-3 text-foreground">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
                           {showMasterActions && (
                           <td className="px-4 py-3">

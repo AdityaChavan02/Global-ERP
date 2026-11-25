@@ -738,7 +738,7 @@ export default function AttendanceComplianceHrms() {
     });
   }, [orgOverview, departmentFilter, statusFilter, search]);
 
-  // Bifurcate rows into Sukhakarta Engineering, Swami Manpower, and Shivanya Enterprises
+  // Bifurcate rows into Engineering Cluster Pune, Swami Manpower, and Shivanya Enterprises
   const sukhakartaRows = useMemo(() => {
     return filtered.filter((r) => !r.isContractor);
   }, [filtered]);
@@ -1066,7 +1066,7 @@ export default function AttendanceComplianceHrms() {
                                 <ChevronRight className="h-4 w-4 text-primary" />
                               )}
                               <Building2 className="h-4 w-4 text-primary" />
-                              <span>Sukhakarta Engineering</span>
+                              <span>Engineering Cluster Pune</span>
                               <Badge variant="outline" className="ml-2 font-normal text-caption">
                                 {sukhakartaRows.length} Permanent Staff
                               </Badge>
@@ -1230,7 +1230,7 @@ export default function AttendanceComplianceHrms() {
                 <Label className="text-caption block">Companies</Label>
                 <div className="space-y-2 rounded-field border border-border bg-card p-3">
                   {[
-                    { key: "sukhakarta", label: "Sukhakarta Engineering (company payroll)" },
+                    { key: "sukhakarta", label: "Engineering Cluster Pune (company payroll)" },
                     { key: "swami", label: "Swami Manpower" },
                     { key: "shivanya", label: "Shivanya Enterprises" },
                   ].map((c) => (

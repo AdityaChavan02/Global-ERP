@@ -15,7 +15,7 @@ export const COMPANY_SITE = process.env.COMPANY_WEBSITE || "https://www.enggclus
 /** What the candidate sees: from the role, never the internal notes. */
 export function briefOf(role: any, candidateName: string) {
     return {
-        company: "Sukhakarta Gen. Engg Cluster Private Limited",
+        company: "Engineering Cluster Pune",
         website: COMPANY_SITE,
         candidateName,
         title: role.title,
@@ -67,7 +67,7 @@ export const sendRoleBrief = async (req: AuthRequest, res: Response) => {
         const url = `${origin(req)}/role-brief?token=${token}`;
         const brief = briefOf(role, candidate.name);
         const emailed = await sendEmail({
-            to: candidate.email, subject: `${role.title} at Sukhakarta Gen. Engg Cluster - role details and tentative pay`,
+            to: candidate.email, subject: `${role.title} at Engineering Cluster Pune - role details and tentative pay`,
             html: briefEmailHtml(brief, url), purpose: "recruitment", department: "HR",
         });
         const updated = await db(req).recruitmentCandidate.update({

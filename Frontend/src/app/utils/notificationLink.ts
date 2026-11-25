@@ -40,6 +40,8 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
     case "recruitment_role":
     case "recruitment_candidate":
       return "/hrms/recruitment-requests";
+    case "ManpowerRequisition":
+      return "/hrms/manpower";
     case "LateStayGrace":
       return "/hrms/late-stay";
     case "ExitCase":

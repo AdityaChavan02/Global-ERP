@@ -9,7 +9,7 @@ import { StoredOnboardingForm, FormState } from "../components/OnboardingFormMod
 import esicLogo from "../../imports/image-17.jpg";
 import sharedLogo from "../../imports/image-16.png";
 import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
-import { ENGINEERING_CLUSTER_LOGO, SUKHAKARTA_MANAGED_LOGO } from "../lib/docTemplates/companyLogos";
+import { ENGINEERING_CLUSTER_LOGO } from "../lib/docTemplates/companyLogos";
 import { numberToWords, formatMoney, buildPayslipHtml as renderPayslipHtml } from "./payslipDoc";
 
 export const buildPayslipHtml = (data: any) => {

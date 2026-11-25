@@ -10,6 +10,7 @@ import { normaliseHiring } from "../utils/hiringType";
 import { normaliseBrief, pickBrief, BRIEF_KEYS } from "../utils/roleBrief";
 import { letterDataFrom } from "./appointmentLetterController";
 import { renderAppointmentLetter } from "../services/appointmentLetterPdf.service";
+import { issueLetter, LETTER_SERIES } from "../services/letterNumber.service";
 
 // Recruitment / Interview Tracker. HR-department only (route guard +
 // rls.is_hr() policy). Candidates and interviewers never authenticate here;
@@ -55,7 +56,7 @@ async function emailForm(opts: {
       </p>
       <p style="font-size:12px;color:#6b7280">If the button does not work, paste this link into your browser:<br>${opts.url}</p>
     </div>`;
-  return sendEmail({ to: opts.to, subject: `Sukhakarta Gen. Engg Cluster - ${opts.formLabel}`, html, department: "HR", purpose: "recruitment" });
+  return sendEmail({ to: opts.to, subject: `Engineering Cluster Pune - ${opts.formLabel}`, html, department: "HR", purpose: "recruitment" });
 }
 
 // ── Roles ────────────────────────────────────────────────────────────────
@@ -91,7 +92,7 @@ async function notifyJdRequest(role: { id: string; title: string; department: st
   if (to) {
     fireAndForget(() => sendEmail({
       to,
-      subject: `Sukhakarta Gen. Engg Cluster - Job description requested: ${role.title}`,
+      subject: `Engineering Cluster Pune - Job description requested: ${role.title}`,
       html: `<div>
         <h2 style="margin:0 0 12px 0;font-size:20px;color:#1a448c;">Job description requested</h2>
         <p>HR has asked you for the job description for <strong>${role.title}</strong>${role.department ? ` (${role.department})` : ""}.</p>
@@ -673,6 +674,12 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
     if (!candidate) return res.status(404).json({ success: false, error: "Candidate not found" });
     const letter = letterDataFrom(candidate, req.body);
     if (!letter.data) return res.status(400).json({ success: false, error: letter.error });
+
+    // The letter gets its number now, and the number is kept in the letter register.
+    const series = candidate.hiringType === "INTERN" ? LETTER_SERIES.INTERNSHIP : LETTER_SERIES.APPOINTMENT;
+    const existing = await prisma.hrLetter.findFirst({ where: { candidateId: candidate.id, series }, orderBy: { issuedAt: "desc" } });
+    const issued = existing ?? await issueLetter({ series, subjectName: candidate.name, candidateId: candidate.id, issuedBy: actor(req), details: { designation: letter.data.designation, joiningDate: letter.data.joiningDate } });
+    letter.data.letterNo = issued.letterNo;
 
     let onboardingId = candidate.onboardingCandidateId;
     if (!onboardingId) {

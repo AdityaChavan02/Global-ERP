@@ -3224,6 +3224,7 @@ model RecruitmentRole {
   roleSummary      String? @map("role_summary")
   responsibilities String?
   requirements     String?
+  requisitionId    String? @map("requisition_id")
 
   candidates RecruitmentCandidate[]
 
@@ -3812,4 +3813,67 @@ model LateStayGrace {
   @@unique([employeeId, workDate])
   @@index([status])
   @@map("hr_late_stay_grace")
+}
+
+/// One counter per letter series and financial year, so numbers like ECP/HR/OFFER/2026-27/001 never repeat.
+model LetterCounter {
+  series         String
+  fy             String
+  lastSeq        Int    @default(0) @map("last_seq")
+  organizationId String @default("default-org") @map("organization_id")
+
+  @@id([organizationId, series, fy])
+  @@map("hr_letter_counters")
+}
+
+/// Register of every numbered letter issued.
+model HrLetter {
+  id             String   @id @default(uuid())
+  letterNo       String   @map("letter_no")
+  series         String
+  subjectName    String?  @map("subject_name")
+  employeeId     String?  @map("employee_id")
+  candidateId    String?  @map("candidate_id")
+  issuedBy       String?  @map("issued_by")
+  issuedAt       DateTime @default(now()) @map("issued_at")
+  details        Json?
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@unique([organizationId, letterNo])
+  @@index([series])
+  @@map("hr_letters")
+}
+
+/// A department head's request for new people. HR approves; approval opens a recruitment role. The director only views.
+model ManpowerRequisition {
+  id               String    @id @default(uuid())
+  reqNo            String    @map("req_no")
+  department       String
+  designation      String
+  vacancies        Int       @default(1)
+  reason           String // NEW_POSITION | REPLACEMENT | EXPANSION | PROJECT | OTHER
+  reasonDetail     String?   @map("reason_detail")
+  hiringType       String?   @map("hiring_type")
+  qualification    String?
+  experience       String?
+  roleSummary      String?   @map("role_summary")
+  responsibilities String?
+  requirements     String?
+  workMode         String?   @map("work_mode")
+  requiredBy       String?   @map("required_by")
+  salaryMin        Int?      @map("salary_min")
+  salaryMax        Int?      @map("salary_max")
+  status           String    @default("PENDING_HR") // PENDING_HR | APPROVED | REJECTED | RECRUITMENT_IN_PROGRESS | CLOSED
+  raisedBy         String    @map("raised_by")
+  raisedAt         DateTime  @default(now()) @map("raised_at")
+  decidedBy        String?   @map("decided_by")
+  decidedAt        DateTime? @map("decided_at")
+  decisionNote     String?   @map("decision_note")
+  roleId           String?   @map("role_id")
+  organizationId   String    @default("default-org") @map("organization_id")
+
+  @@unique([organizationId, reqNo])
+  @@index([status])
+  @@index([department])
+  @@map("hr_manpower_requisitions")
 }
