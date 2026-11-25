@@ -28,6 +28,7 @@ import {
   decideFinalApproval,
 } from "../controllers/recruitmentController";
 
+import { listRescissionReasons, recordRescission, listRescissions } from "../controllers/offerRescissionController";
 import { sendRoleBrief } from "../controllers/roleBriefController";
 import { previewAppointmentLetter } from "../controllers/appointmentLetterController";
 import { listInterviewers, addRound, removeRound, updateRound, addCandidateNote, deleteCandidateNote } from "../controllers/recruitmentRoundsController";
@@ -54,6 +55,9 @@ router.post("/candidates/application-form", sendApplicationForm);
 router.get("/candidates/:id", getCandidate);
 router.patch("/candidates/:id", updateCandidate);
 router.get("/interviewers", listInterviewers);
+router.get("/rescission-reasons", listRescissionReasons);
+router.get("/rescissions", listRescissions);
+router.post("/candidates/:id/offer-rescinded", recordRescission);
 router.post("/candidates/:id/rounds", addRound);
 router.delete("/candidates/:id/rounds/:n", removeRound);
 router.patch("/candidates/:id/rounds/:n", updateRound);

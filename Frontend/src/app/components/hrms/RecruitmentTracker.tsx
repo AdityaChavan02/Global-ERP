@@ -23,6 +23,8 @@ import OfferSalaryTable from "../hiring/OfferSalaryTable";
 import HiringTypeFields, { hiringPayload, hiringLabel } from "./HiringTypeFields";
 import { RoundExtras, RoundPlanBar, CandidateNotes } from "./InterviewPlanParts";
 import AppointmentLetterDialog from "./AppointmentLetterDialog";
+import { NewSalaryDialog } from "./SalaryDecisionsHrms";
+import OfferWithdrawDialog from "./OfferWithdrawDialog";
 import RoleBriefFields, { BriefForm, emptyBrief, briefPayload, briefFromRole } from "./RoleBriefFields";
 import {
   recruitmentApi,
@@ -681,6 +683,8 @@ function CandidateDetail({
   const [busy, setBusy] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
   const [apptOpen, setApptOpen] = useState(false);
+  const [salaryOpen, setSalaryOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
   const allCleared = candidate.rounds.length > 0 && candidate.rounds.every((r) => r.status === "Cleared");
   const appSub = candidate.submissions.find((s) => s.formType === "interview_application");
 
@@ -821,11 +825,19 @@ function CandidateDetail({
             <ArrowRight className="w-3.5 h-3.5" /> Send Appointment Letter
           </Button>
         )}
+        {(allCleared || candidate.stage === "Offer") && candidate.stage !== "Onboarding" && candidate.stage !== "Hired" && candidate.stage !== "Withdrawn" && (
+          <Button size="xs" variant="secondary" onClick={() => setSalaryOpen(true)}>Salary approval</Button>
+        )}
+        {candidate.stage === "Offer" && (
+          <Button size="xs" variant="ghost" onClick={() => setWithdrawOpen(true)}>Candidate withdrew</Button>
+        )}
         {candidate.onboardingCandidateId && (
           <Badge variant="secondary">In onboarding</Badge>
         )}
       </div>
 
+      {salaryOpen && <NewSalaryDialog open candidate={{ id: candidate.id, name: candidate.name, positionTitle: candidate.positionTitle }} onClose={() => setSalaryOpen(false)} onDone={() => notify.success("Find it under Salary Decisions.")} />}
+      {withdrawOpen && <OfferWithdrawDialog candidateId={candidate.id} name={candidate.name} onClose={() => setWithdrawOpen(false)} onDone={(c) => { setWithdrawOpen(false); if (c) onPatch(c); onRefreshStats(); }} />}
       {apptOpen && (
         <AppointmentLetterDialog
           candidate={candidate}

@@ -16,6 +16,8 @@ export const LETTER_SERIES = {
     RELIEVING: "RELIEVING",
     TERMINATION: "TERMINATION",
     REQUISITION: "REQ",
+    CERTIFICATE: "CERT",
+    IDCARD: "IDCARD",
 } as const;
 export type LetterSeries = (typeof LETTER_SERIES)[keyof typeof LETTER_SERIES];
 

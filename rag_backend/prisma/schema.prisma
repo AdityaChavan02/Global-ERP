@@ -3877,3 +3877,274 @@ model ManpowerRequisition {
   @@index([department])
   @@map("hr_manpower_requisitions")
 }
+
+/// A salary decision. HR collects the head's quote and its own, the director approves an amount, finance confirms it.
+/// Finance confirming fixes the salary: the employee master (or the candidate's offer) takes the confirmed amount.
+model SalaryProposal {
+  id              String    @id @default(uuid())
+  kind            String // NEW_HIRE | REVISION | PROMOTION
+  employeeId      String?   @map("employee_id")
+  candidateId     String?   @map("candidate_id")
+  subjectName     String    @map("subject_name")
+  department      String?
+  designationFrom String?   @map("designation_from")
+  designationTo   String?   @map("designation_to")
+  previousCtc     Int?      @map("previous_ctc") // only finance and the director ever see this
+  hodQuote        Int?      @map("hod_quote")
+  hrQuote         Int?      @map("hr_quote")
+  verbalNote      String?   @map("verbal_note")
+  effectiveDate   String?   @map("effective_date")
+  status          String    @default("DRAFT") // DRAFT | PENDING_DIRECTOR | PENDING_FINANCE | FIXED | REJECTED
+  directorAmount  Int?      @map("director_amount")
+  directorNote    String?   @map("director_note")
+  directorBy      String?   @map("director_by")
+  directorAt      DateTime? @map("director_at")
+  financeAmount   Int?      @map("finance_amount")
+  financeNote     String?   @map("finance_note")
+  financeBy       String?   @map("finance_by")
+  financeAt       DateTime? @map("finance_at")
+  letterNo        String?   @map("letter_no")
+  createdBy       String    @map("created_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  organizationId  String    @default("default-org") @map("organization_id")
+
+  @@index([status])
+  @@index([employeeId])
+  @@index([candidateId])
+  @@map("hr_salary_proposals")
+}
+
+/// Why a candidate turned an offer down, and what HR did about it.
+model OfferRescission {
+  id             String   @id @default(uuid())
+  candidateId    String   @map("candidate_id")
+  reason         String
+  note           String?
+  followUp       String?  @map("follow_up")
+  recordedBy     String?  @map("recorded_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@index([candidateId])
+  @@map("hr_offer_rescissions")
+}
+
+/// A skill HR tracks (editable list). Used for training needs and gap analysis.
+model HrSkill {
+  id             String   @id @default(uuid())
+  name           String
+  category       String?
+  createdBy      String?  @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@map("hr_skills")
+}
+
+/// A training: internal or external (with vendor, link and cost).
+model Training {
+  id            String   @id @default(uuid())
+  title         String
+  kind          String   @default("INTERNAL") // INTERNAL | EXTERNAL
+  description   String?
+  trainer       String?
+  vendor        String?
+  link          String?
+  venue         String?
+  cost          Int?
+  costNote      String?  @map("cost_note")
+  startDate     String?  @map("start_date")
+  endDate       String?  @map("end_date")
+  durationHours Float?   @map("duration_hours")
+  status        String   @default("PLANNED") // PLANNED | ONGOING | COMPLETED | CANCELLED
+  skillIds      String[] @default([]) @map("skill_ids")
+  planYear      String?  @map("plan_year")
+  createdBy     String?  @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  organizationId String  @default("default-org") @map("organization_id")
+  assignments   TrainingAssignment[]
+
+  @@index([status])
+  @@map("hr_trainings")
+}
+
+/// One person on one training: attendance, result, certificate and their feedback.
+model TrainingAssignment {
+  id                 String    @id @default(uuid())
+  trainingId         String    @map("training_id")
+  training           Training  @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  employeeId         String    @map("employee_id")
+  status             String    @default("ASSIGNED") // ASSIGNED | ATTENDED | COMPLETED | NO_SHOW
+  assignedBy         String?   @map("assigned_by")
+  assignedAt         DateTime  @default(now()) @map("assigned_at")
+  completedAt        DateTime? @map("completed_at")
+  score              Float?
+  certificateNo      String?   @map("certificate_no")
+  feedbackRating     Int?      @map("feedback_rating")
+  feedbackComment    String?   @map("feedback_comment")
+  effectivenessNote  String?   @map("effectiveness_note")
+  organizationId     String    @default("default-org") @map("organization_id")
+
+  @@unique([trainingId, employeeId])
+  @@index([employeeId])
+  @@map("hr_training_assignments")
+}
+
+/// Required and current level (0-5) of a skill for one person: the basis of the gap analysis.
+model EmployeeSkill {
+  employeeId     String   @map("employee_id")
+  skillId        String   @map("skill_id")
+  requiredLevel  Int      @default(0) @map("required_level")
+  currentLevel   Int      @default(0) @map("current_level")
+  ratedBy        String?  @map("rated_by")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@id([organizationId, employeeId, skillId])
+  @@map("hr_employee_skills")
+}
+
+/// The standard induction checklist (HR edits it). A new induction copies these items.
+model InductionTemplate {
+  id             String @id @default(uuid())
+  title          String
+  owner          String @default("HR") // HR | HOD | EMPLOYEE | IT
+  dueDays        Int    @default(1) @map("due_days")
+  sort           Int    @default(0)
+  organizationId String @default("default-org") @map("organization_id")
+
+  @@map("hr_induction_template")
+}
+
+model Induction {
+  id             String          @id @default(uuid())
+  employeeId     String          @unique @map("employee_id")
+  startDate      String          @map("start_date")
+  status         String          @default("IN_PROGRESS") // IN_PROGRESS | COMPLETE
+  startedBy      String?         @map("started_by")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  organizationId String          @default("default-org") @map("organization_id")
+  tasks          InductionTask[]
+
+  @@map("hr_inductions")
+}
+
+model InductionTask {
+  id             String    @id @default(uuid())
+  inductionId    String    @map("induction_id")
+  induction      Induction @relation(fields: [inductionId], references: [id], onDelete: Cascade)
+  title          String
+  owner          String
+  dueDate        String?   @map("due_date")
+  doneAt         DateTime? @map("done_at")
+  doneBy         String?   @map("done_by")
+  remarks        String?
+  sort           Int       @default(0)
+  organizationId String    @default("default-org") @map("organization_id")
+
+  @@map("hr_induction_tasks")
+}
+
+/// Each employee ID card issued (the number of the card and how long it is valid).
+model IdCard {
+  id             String   @id @default(uuid())
+  employeeId     String   @map("employee_id")
+  cardNo         String   @map("card_no")
+  issuedOn       String   @map("issued_on")
+  validTo        String?  @map("valid_to")
+  status         String   @default("ACTIVE") // ACTIVE | REPLACED | LOST | RETURNED
+  issuedBy       String?  @map("issued_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@index([employeeId])
+  @@map("hr_id_cards")
+}
+
+/// Uniform, safety shoes and other protective items issued to a person.
+model IssuedItem {
+  id           String   @id @default(uuid())
+  employeeId   String   @map("employee_id")
+  itemType     String   @map("item_type") // UNIFORM | SAFETY_SHOES | PPE
+  itemName     String   @map("item_name")
+  size         String?
+  quantity     Int      @default(1)
+  issuedOn     String   @map("issued_on")
+  replaceDueOn String?  @map("replace_due_on")
+  replacedOn   String?  @map("replaced_on")
+  status       String   @default("ISSUED") // ISSUED | REPLACED | RETURNED | LOST
+  remarks      String?
+  issuedBy     String?  @map("issued_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  organizationId String @default("default-org") @map("organization_id")
+
+  @@index([employeeId])
+  @@map("hr_issued_items")
+}
+
+/// A day on which a person did not wear the required item. Logged by hand, one row per person, day and item.
+model ComplianceLog {
+  id             String   @id @default(uuid())
+  employeeId     String   @map("employee_id")
+  logDate        String   @map("log_date")
+  itemType       String   @map("item_type")
+  remarks        String?
+  loggedBy       String?  @map("logged_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@unique([employeeId, logDate, itemType])
+  @@map("hr_compliance_log")
+}
+
+/// A yearly appraisal round.
+model ReviewCycle {
+  id             String      @id @default(uuid())
+  name           String
+  fy             String
+  status         String      @default("OPEN") // OPEN | CLOSED
+  createdBy      String?     @map("created_by")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  organizationId String      @default("default-org") @map("organization_id")
+  appraisals     Appraisal[]
+
+  @@unique([organizationId, fy])
+  @@map("hr_review_cycles")
+}
+
+/// One person's appraisal in a cycle: self review, then HOD, HR and finance ratings, then the director's final decision.
+model Appraisal {
+  id              String      @id @default(uuid())
+  cycleId         String      @map("cycle_id")
+  cycle           ReviewCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  employeeId      String      @map("employee_id")
+  department      String?
+  status          String      @default("SELF") // SELF | HOD | HR | FINANCE | DIRECTOR | CLOSED
+  selfText        String?     @map("self_text")
+  selfAt          DateTime?   @map("self_at")
+  hodRating       Int?        @map("hod_rating")
+  hodComment      String?     @map("hod_comment")
+  hodBy           String?     @map("hod_by")
+  hodAt           DateTime?   @map("hod_at")
+  hrRating        Int?        @map("hr_rating")
+  hrComment       String?     @map("hr_comment")
+  hrBy            String?     @map("hr_by")
+  hrAt            DateTime?   @map("hr_at")
+  finRating       Int?        @map("fin_rating")
+  finComment      String?     @map("fin_comment")
+  finBy           String?     @map("fin_by")
+  finAt           DateTime?   @map("fin_at")
+  strengths       String?
+  improvements    String?
+  improvementPlan String?     @map("improvement_plan")
+  directorRating  Int?        @map("director_rating")
+  directorNote    String?     @map("director_note")
+  directorBy      String?     @map("director_by")
+  directorAt      DateTime?   @map("director_at")
+  snapshot        Json?
+  organizationId  String      @default("default-org") @map("organization_id")
+
+  @@unique([cycleId, employeeId])
+  @@index([employeeId])
+  @@map("hr_appraisals")
+}

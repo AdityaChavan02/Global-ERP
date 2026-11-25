@@ -124,8 +124,8 @@ export const ceoOverview = async (req: AuthRequest, res: Response) => {
 export const sendOffer = async (req: AuthRequest, res: Response) => {
     try {
         const b = req.body ?? {};
-        if (!b.annualCtc || !b.joiningDate) {
-            return res.status(400).json({ success: false, message: "annualCtc and joiningDate are required." });
+        if (!b.joiningDate) {
+            return res.status(400).json({ success: false, message: "joiningDate is required." });
         }
         const out = await HiringPipeline.sendOffer(req, String(req.params.id), b);
         return res.status(201).json({ success: true, ...out });

@@ -1,3 +1,4 @@
+import { issueLetter, LETTER_SERIES } from "./letterNumber.service";
 import crypto from "crypto";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
@@ -46,6 +47,15 @@ export class HiringPipeline {
     ) {
         const candidate = await prisma.recruitmentCandidate.findUnique({ where: { id: candidateId } });
         if (!candidate) throw new Error("Candidate not found");
+        // The salary in an offer is the one finance confirmed, never a figure typed here.
+        const fixed = await prisma.salaryProposal.findFirst({ where: { candidateId, kind: "NEW_HIRE", status: "FIXED" }, orderBy: { financeAt: "desc" } });
+        if (!fixed || !fixed.financeAmount) throw new Error("The salary for this candidate has not been approved yet. Start the salary approval first; the offer can go once finance confirms it.");
+        terms = { ...terms, annualCtc: String(fixed.financeAmount) };
+        if (!terms.offerLetterNumber) {
+            const existing = await prisma.hrLetter.findFirst({ where: { candidateId, series: "OFFER" }, orderBy: { issuedAt: "desc" } });
+            const issued = existing ?? await issueLetter({ series: LETTER_SERIES.OFFER, subjectName: candidate.name, candidateId, details: { annualCtc: fixed.financeAmount } });
+            terms = { ...terms, offerLetterNumber: issued.letterNo };
+        }
 
         const acceptToken = token();
         const offer = await prisma.offerLetter.create({
