@@ -1,26 +1,8 @@
 /** Statutory and overtime rules shared by payslip generation. Pure functions, no I/O. */
 
-export interface PfPolicy {
-    /** Basic pay above this is "capped": contribution stops growing. */
-    wageCeilingMonthly: number;
-    /** The capped contribution, charged once basic pay is above the ceiling. */
-    capMonthly: number;
-    /** Share of basic pay below the ceiling (0.12 = 12%). */
-    rate: number;
-}
-
-export const DEFAULT_PF_POLICY: PfPolicy = { wageCeilingMonthly: 15000, capMonthly: 1800, rate: 0.12 };
-
-/**
- * Provident fund on a month's basic pay.
- *   basic above the ceiling  -> the fixed cap (1800 today, 3000 if HR changes it)
- *   basic at/below ceiling   -> rate x basic (12%)
- */
-export function computePf(basicPay: number, policy: PfPolicy = DEFAULT_PF_POLICY): number {
-    if (!Number.isFinite(basicPay) || basicPay <= 0) return 0;
-    if (basicPay > policy.wageCeilingMonthly) return Math.round(policy.capMonthly);
-    return Math.round(basicPay * policy.rate);
-}
+// The provident fund rule lives in one place (payroll/pfRule.ts); this re-export keeps older imports working.
+export { DEFAULT_PF_POLICY, computePf } from "./payroll/pfRule";
+export type { PfPolicy } from "./payroll/pfRule";
 
 export interface OvertimeInput {
     eligible: boolean;

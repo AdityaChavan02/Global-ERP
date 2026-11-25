@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import prisma from "../prisma/client";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { getAccessTier } from "../middleware/accessScope";
+import { hrWho } from "./hrAccess";
 
 /**
  * "Who sees what" in one place.
@@ -114,8 +115,23 @@ export async function loadGrants(userId: number | undefined): Promise<AreaGrants
   return cleanGrants(u?.areaAccess);
 }
 
+/**
+ * Salary and payroll (every rupee amount: CTC, salary structures, payslips, advances, bonus) belong to the finance
+ * department. Being in the HR department does NOT open it. Finance holds it in full, senior management can view it,
+ * and anyone else only if the area is granted to them on their access record.
+ */
+export async function payrollLevelFor(req: HrmsRequest): Promise<AreaLevel | null> {
+  const who = await hrWho(req);
+  if (who.isFinance) return "edit";
+  const granted = (await loadGrants(req.user?.id)).payroll;
+  if (granted === "edit") return "edit";
+  if (who.isDirector) return "view";
+  return granted === "view" ? "view" : null;
+}
+
 /** What this request's user may do in an area. Null = nothing. */
 export async function areaLevelFor(req: HrmsRequest, area: Area): Promise<AreaLevel | null> {
+  if (area === "payroll") return payrollLevelFor(req);
   if (isHrDepartmentUser(req)) return "edit";
   const granted = (await loadGrants(req.user?.id))[area];
   if (granted === "edit") return "edit";
@@ -142,13 +158,26 @@ export const requireArea = (area: Area) => async (req: HrmsRequest, res: Respons
   }
 };
 
+/** A person's own record, or someone who holds the payroll area (finance, senior management). HR alone does not. */
+export const ownerOrPayroll = (param: string) => async (req: HrmsRequest, res: Response, next: NextFunction) => {
+  if (!req.user?.id) return res.status(401).json({ success: false, message: "Authentication required" });
+  try {
+    const own = req.user.employee_id ?? req.user.empno ?? "";
+    if (own && String(req.params[param]) === own) return next();
+    if (await payrollLevelFor(req)) return next();
+    return res.status(403).json({ success: false, message: "Salary and payslips are visible to the person themselves and to finance only." });
+  } catch (e) { next(e); }
+};
+
 /** The areas a user holds with their level, as shown in the app (nav and screens). */
 export async function effectiveAreas(req: HrmsRequest): Promise<AreaGrants> {
   const out: AreaGrants = {};
   const tier = getAccessTier(req);
   const grants = await loadGrants(req.user?.id);
   const hr = isHrDepartmentUser(req);
+  const payroll = await payrollLevelFor(req);
   for (const a of AREAS) {
+    if (a === "payroll") { if (payroll) out.payroll = payroll; continue; }
     const lvl: AreaLevel | null = hr ? "edit" : grants[a] === "edit" ? "edit" : tier === "SENIOR" ? "view" : grants[a] ?? null;
     if (lvl) out[a] = lvl;
   }

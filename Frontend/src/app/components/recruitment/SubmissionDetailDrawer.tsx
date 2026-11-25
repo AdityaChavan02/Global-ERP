@@ -228,8 +228,6 @@ export default function SubmissionDetailDrawer({
                     </div>
                   );
                 })}
-                  </div>
-                ))}
                 {current.formType === "interview_feedback" && <HrReviewBlock submission={current} />}
               </>
             )}

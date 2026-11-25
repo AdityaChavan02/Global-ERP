@@ -30,7 +30,8 @@ import {
   requireEmployeeMasterRecordReadAccess,
 } from "../middleware/rbac";
 import { createRateLimiter } from "../middleware/rateLimit";
-import { requireArea } from "../utils/areaAccess";
+import { requireArea, ownerOrPayroll } from "../utils/areaAccess";
+import { hideMoneyFromNonPayroll } from "../middleware/moneyVisibility";
 
 const router = Router();
 
@@ -53,15 +54,15 @@ router.get("/onboarding/submission/:id", getOnboardingSubmissionById);
 // Employee Master is shared: Admin can read every row; HR manages it.
 router.post("/employee/approve", authMiddleware, requireAuth, requireArea("onboarding"), approveOnboarding);
 router.post("/employees/import", authMiddleware, requireAuth, requireHrDepartment, importEmployees);
-router.get("/employees", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployees);
+router.get("/employees", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, hideMoneyFromNonPayroll, getEmployees);
 router.post("/employees", authMiddleware, requireAuth, requireHrDepartment, createEmployeeManually);
 router.get("/employees/next-empno", authMiddleware, requireAuth, requireHrDepartment, getNextEmployeeNumber);
 router.get("/employees/filter-options", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployeeFilterOptions);
 router.get("/employees/stats", authMiddleware, requireAuth, requireHrDepartment, getEmployeeStats);
 router.get("/employees/designations", authMiddleware, requireAuth, requireHrDepartment, getDesignations);
 router.get("/employees/export.csv", authMiddleware, requireAuth, requireHrDepartment, exportEmployeesCsv);
-router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterRecordReadAccess("empNo", { allowManagerOfTarget: true }), getEmployeeByEmpNo);
-router.put("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartment, updateEmployee);
+router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterRecordReadAccess("empNo", { allowManagerOfTarget: true }), hideMoneyFromNonPayroll, getEmployeeByEmpNo);
+router.put("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartment, hideMoneyFromNonPayroll, updateEmployee);
 router.delete("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartment, deleteEmployee);
 router.post("/employee/:empNo/reveal-pii", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeOwnership("empNo"), revealPiiRateLimit, revealEmployeePiiField);
 router.post("/employee/:empNo/send-login-details", authMiddleware, requireAuth, requireHrDepartment, sendLoginDetailsHandler);
@@ -70,7 +71,7 @@ router.post("/employee/:empNo/send-login-details", authMiddleware, requireAuth, 
 // HR-only. Reads are self-or-HR ONLY - deliberately no
 // allowManagerOfTarget, since salary is explicitly excluded from the
 // "basic fields" a reporting manager may see (RBAC matrix, Section 3.2).
-router.post("/employee/:empNo/salary-structure", authMiddleware, requireAuth, requireHrDepartment, createSalaryStructureForEmployee);
-router.get("/employee/:empNo/salary-structure", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeOwnership("empNo"), getSalaryStructureForEmployee);
+router.post("/employee/:empNo/salary-structure", authMiddleware, requireAuth, requireArea("payroll"), createSalaryStructureForEmployee);
+router.get("/employee/:empNo/salary-structure", authMiddleware, requireAuth, loadEmployeeContext, ownerOrPayroll("empNo"), getSalaryStructureForEmployee);
 
 export default router;

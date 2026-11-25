@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { getCurrentPayPeriod } from "../controllers/payslipController";
 import { calculatePayslip, PayStructureMonthly, PayPolicy } from "../utils/payroll/payslipCalculator";
 import { pfPolicyFromConfig } from "../utils/payroll/pfRule";
+import { ctcPolicyFromConfig } from "../utils/payroll/ctcCalculator";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { syncLeaveBalancesFromLedger } from "./payrollLedger.service";
 
@@ -83,6 +84,7 @@ export async function refreshStoredPayslip(
             advanceDeduction: period.advanceByEmpNo[empNo] ?? 0,
             overtimeEligible: !!period.otEligibleByEmpNo[empNo],
             pfPolicy: pfPolicyFromConfig(pfRows),
+            ctcPolicy: ctcPolicyFromConfig(pfRows),
             esiRates: period.esiRates ?? {
                 employee: Number(pfRows.find((r) => r.key === "ctc.esi_employee_percent_of_gross")?.value ?? 0.0075),
                 employer: Number(pfRows.find((r) => r.key === "ctc.esi_employer_percent_of_gross")?.value ?? 0.0325),

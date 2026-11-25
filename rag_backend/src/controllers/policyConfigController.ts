@@ -1,3 +1,4 @@
+import { payrollLevelFor } from "../utils/areaAccess";
 import { Response } from "express";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { PolicyConfigService } from "../services/policyConfig.service";
@@ -7,9 +8,18 @@ export const listPolicyConfig = async (_req: AuthRequest, res: Response) => {
     res.status(200).json({ success: true, data: rows });
 };
 
+// Pay and statutory rates (PF, ESI, PT, CTC split, overtime, payroll switches) are finance's to change.
+const isMoneyKey = (k: string) => /^(payroll|ctc|statutory)\./.test(k);
+async function mayChangeMoneyKeys(req: AuthRequest, keys: string[]): Promise<boolean> {
+    if (!keys.some(isMoneyKey)) return true;
+    return (await payrollLevelFor(req as any)) === "edit";
+}
+const MONEY_DENIED = "Pay and statutory settings can be changed by the finance department only. Nothing was saved.";
+
 export const updatePolicyConfig = async (req: AuthRequest, res: Response) => {
     const { key } = req.params;
     const { value } = req.body as { value: unknown };
+    if (!(await mayChangeMoneyKeys(req, [String(key)]))) return res.status(403).json({ success: false, message: MONEY_DENIED });
     if (value === undefined) {
         return res.status(400).json({ success: false, message: "value is required." });
     }
@@ -32,6 +42,7 @@ export const updatePolicyConfigBatch = async (req: AuthRequest, res: Response) =
         return res.status(400).json({ success: false, message: "There is nothing to save." });
     }
     if (changes.length > 300) return res.status(400).json({ success: false, message: "Too many changes at once." });
+    if (!(await mayChangeMoneyKeys(req, changes.map((c) => String(c.key))))) return res.status(403).json({ success: false, message: MONEY_DENIED });
     try {
         const out = await PolicyConfigService.setMany(
             changes.map((c) => ({ key: String(c.key), value: c.value, label: c.label ? String(c.label).slice(0, 160) : undefined })),

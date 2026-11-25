@@ -21,7 +21,7 @@ import {
 import PageContainer from "../shell/PageContainer";
 import { buildPayslipHtml } from "../../utils/hrDocumentBuilders";
 import { formatPayMonth, calculatePayslip, PayslipExtraOptions } from "../../utils/payslipCalculator";
-import { PfPolicy, DEFAULT_PF_POLICY, pfPolicyFromConfig } from "../../utils/pfRule";
+import { CtcPolicy, DEFAULT_CTC_POLICY, ctcPolicyFromConfig } from "../../utils/ctcCalculator";
 import type { PayStructureMonthly } from "../../utils/payslipCalculator";
 import { hrmsApi } from "../../services/hrmsApi";
 import {
@@ -89,7 +89,7 @@ export default function PayslipGenerationHrms() {
   const [dayBreakdownMap, setDayBreakdownMap] = useState<Record<string, { holiday: number; weeklyOff: number; leave: number; worked?: number; arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number; leaveAdjusted?: number }>>({});
   const [structureMap, setStructureMap] = useState<Record<string, PayStructureMonthly>>({});
   const [leaveMap, setLeaveMap] = useState<Record<string, { earned: number; takenThisMonth: number; balance: number }>>({});
-  const [pfPolicy, setPfPolicy] = useState<PfPolicy>(DEFAULT_PF_POLICY);
+  const [ctcPolicy, setCtcPolicy] = useState<CtcPolicy>(DEFAULT_CTC_POLICY);
   const [payPolicy, setPayPolicy] = useState<any>(undefined);
   const [hourlyRateMap, setHourlyRateMap] = useState<Record<string, number>>({});
   const [scopeDepartments, setScopeDepartments] = useState<string[]>([]);
@@ -147,8 +147,8 @@ export default function PayslipGenerationHrms() {
   useEffect(() => {
     hrmsApi
       .listPolicyConfig()
-      .then((res) => setPfPolicy(pfPolicyFromConfig(res.data as any)))
-      .catch(() => setPfPolicy(DEFAULT_PF_POLICY));
+      .then((res) => setCtcPolicy(ctcPolicyFromConfig(res.data as any)))
+      .catch(() => setCtcPolicy(DEFAULT_CTC_POLICY));
   }, []);
 
   // Load employee master records
@@ -361,7 +361,8 @@ export default function PayslipGenerationHrms() {
     otHours,
     advanceDeduction,
     overtimeEligible: !!otEligibleMap[empId],
-    pfPolicy,
+    pfPolicy: ctcPolicy.pf,
+    ctcPolicy,
     payPolicy,
     esiRates,
     overtimeHourlyRate: hourlyRateMap[empId],

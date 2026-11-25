@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
 import { HiringPipeline } from "../services/hiringPipeline.service";
+import { loadCtcPolicy } from "../services/payrollPolicy.service";
 import { NotificationService } from "../services/notification.service";
 import { RESCISSION_REASONS } from "./offerRescissionController";
 
@@ -26,6 +27,7 @@ export const getOffer = async (req: Request, res: Response) => {
             offerLetterNumber: offer.offer_letter_number,
             acceptedAt: offer.accepted_at,
             acceptanceName: offer.acceptance_name,
+            policy: await loadCtcPolicy(),
         },
     });
 };

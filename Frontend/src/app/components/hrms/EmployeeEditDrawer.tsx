@@ -10,10 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 
 import { notify } from "../ui/notify";
 import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
-import { calculateCTCBreakdown } from "../../utils/ctcCalculator";
-import { buildPayslipHtml } from "../../utils/hrDocumentBuilders";
-import { downloadHtmlAsPdf } from "../../utils/pdfUtils";
+import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { EmployeeDocumentsPanel } from "./EmployeeDocumentsPanel";
+import { getCurrentUser, canEditArea } from "../../utils/auth";
 
 const rupee = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -65,23 +64,51 @@ export function EmployeeEditDrawer({
   const loading = open && !!empNo && loadedFor !== empNo && !error;
   const set = (field: keyof EmployeeData, value: string) => setData((p) => ({ ...p, [field]: value }));
 
-  const buildPatch = (): Partial<EmployeeData> => {
-    const ctc = ctcInput.trim();
-    if (!ctc) return data;
-    const num = Number(ctc);
-    return {
-      ...data,
-      ctcPA: ctc,
-      ctcBreakdown: calculateCTCBreakdown(Number.isNaN(num) ? 0 : num) as unknown as EmployeeData["ctcBreakdown"],
-    };
+  // The CTC figures come from the server, from the same calculation payroll uses, so what is shown is what is paid.
+  type Calc = { basis: "SAME_SHAPE" | "STANDARD_SPLIT"; monthly: Record<string, number> };
+  const [calc, setCalc] = useState<Calc | null>(null);
+  const [calcError, setCalcError] = useState<string | null>(null);
+  const [payslipUrl, setPayslipUrl] = useState<string | null>(null);
+  const [payslipBusy, setPayslipBusy] = useState(false);
+  useEffect(() => {
+    const ctc = Number(ctcInput.replace(/[^\d.]/g, ""));
+    if (!open || !empNo || !(ctc > 0)) { setCalc(null); setCalcError(null); return; }
+    let alive = true;
+    const t = setTimeout(() => {
+      request<{ success: boolean; basis: Calc["basis"]; monthly: Calc["monthly"]; message?: string }>(`/payroll-calc/structure-preview`, { method: "POST", body: JSON.stringify({ empNo, ctc }) })
+        .then((r) => { if (!alive) return; if (r.success) { setCalc({ basis: r.basis, monthly: r.monthly }); setCalcError(null); } else { setCalc(null); setCalcError(r.message || "Could not work this out."); } })
+        .catch((e) => { if (alive) { setCalc(null); setCalcError(e?.message || "Could not work this out."); } });
+    }, 350);
+    return () => { alive = false; clearTimeout(t); };
+  }, [ctcInput, open, empNo]);
+
+  const closePayslip = () => { if (payslipUrl) URL.revokeObjectURL(payslipUrl); setPayslipUrl(null); };
+  const previewPayslip = async () => {
+    const ctc = Number(ctcInput.replace(/[^\d.]/g, ""));
+    if (!empNo || !(ctc > 0)) return;
+    setPayslipBusy(true);
+    try {
+      const send = () => fetch(`${API_BASE}/payroll-calc/sample-payslip`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ empNo, ctc }) });
+      let r = await send();
+      if (r.status === 401 && (await refreshOnce())) r = await send();
+      if (!r.ok) { notify.error((await r.json().catch(() => ({})))?.message || "Could not draw the payslip."); return; }
+      closePayslip();
+      setPayslipUrl(URL.createObjectURL(await r.blob()));
+    } catch { notify.error("Could not draw the payslip."); }
+    finally { setPayslipBusy(false); }
   };
+
+  const m = calc?.monthly ?? {};
+  const totalDed = m.totalDeductions ?? 0;
 
   const handleSave = async () => {
     if (!empNo) return;
     setSaving(true);
     setError(null);
     try {
-      const patch = buildPatch();
+      // The CTC is saved as typed; payroll recalculates from it on the server. The old derived breakdown is no longer stored.
+      const { ctcBreakdown: _stale, ...rest } = data as Partial<EmployeeData> & { ctcBreakdown?: unknown };
+      const patch: Partial<EmployeeData> = ctcInput.trim() && canEditArea(getCurrentUser(), "payroll") ? { ...rest, ctcPA: ctcInput.trim() } : rest;
       await updateEmployee(empNo, patch);
       notify.success("Employee record updated.");
       onSaved?.(empNo, patch);
@@ -93,51 +120,9 @@ export function EmployeeEditDrawer({
     }
   };
 
-  const previewPayslip = () => {
-    const num = Number(ctcInput);
-    const breakdown = calculateCTCBreakdown(Number.isNaN(num) ? 0 : num);
-    const m = breakdown.monthlyBreakdown || {};
-    const now = new Date();
-    downloadHtmlAsPdf(
-      buildPayslipHtml({
-        employeeCode: empNo ?? "",
-        employeeName: data.name || "Employee",
-        dateOfJoining: (data.employment as { doj?: string }[] | undefined)?.[0]?.doj || "-",
-        designation: data.designation || "N/A",
-        workingDays: 26,
-        lopDays: 0,
-        bankName: data.bankName || "-",
-        bankAccount: data.bankAccountNumber || "-",
-        uan: data.uanNumber || "-",
-        pan: data.panNo || "-",
-        payMonth: now.toLocaleString("default", { month: "long", year: "numeric" }),
-        earnings: [
-          { name: "Basic Salary", amount: m.basicSalary || 0, ytd: (m.basicSalary || 0) * 12 },
-          { name: "House Rent Allowance (HRA)", amount: m.hra || 0, ytd: (m.hra || 0) * 12 },
-          { name: "Conveyance Allowance", amount: m.conveyanceAllowance || 0, ytd: (m.conveyanceAllowance || 0) * 12 },
-          { name: "Medical Allowance", amount: m.medicalAllowance || 0, ytd: (m.medicalAllowance || 0) * 12 },
-          { name: "Special / Flexi Allowance", amount: m.flexiAllowance || 0, ytd: (m.flexiAllowance || 0) * 12 },
-        ],
-        deductions: [
-          { name: "Provident Fund (EPF)", amount: m.pf || 0, ytd: (m.pf || 0) * 12 },
-          { name: "Professional Tax (PT)", amount: m.pt || 0, ytd: (m.pt || 0) * 12 },
-          { name: "ESI Contribution", amount: m.esi || 0, ytd: (m.esi || 0) * 12 },
-          { name: "TDS / Income Tax", amount: m.tds || 0, ytd: (m.tds || 0) * 12 },
-        ],
-        employerContributes: [
-          { name: "Employer PF Contribution", amount: m.pfEmployer || 0, ytd: (m.pfEmployer || 0) * 12 },
-        ],
-      }),
-      "Payslip.pdf",
-    );
-  };
-
-  const ctcNum = Number(ctcInput);
-  const bd = calculateCTCBreakdown(Number.isNaN(ctcNum) ? 0 : ctcNum);
-  const m = bd.monthlyBreakdown || {};
-  const totalDed = (m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0);
 
   return (
+    <>
     <ResizableDrawer
       open={open}
       onClose={onClose}
@@ -306,6 +291,7 @@ export function EmployeeEditDrawer({
                   </div>
                 </section>
 
+                {canEditArea(getCurrentUser(), "payroll") && (
                 <section>
                   <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Salary</h3>
                   <div className="space-y-5">
@@ -323,18 +309,18 @@ export function EmployeeEditDrawer({
                           />
                         </div>
                         <p className="mt-1 text-caption text-muted-foreground">
-                          Every monthly earning and statutory deduction is derived below. Saved with the record.
+                          {calcError ? <span className="text-crit">{calcError}</span> : calc?.basis === "SAME_SHAPE" ? "Worked out the way payroll pays this person: their salary structure at this CTC, with PF and ESI from Policy Configuration. Saved with the record." : "No salary structure yet: the standard split of this CTC, with PF and ESI from Policy Configuration."}
                         </p>
                       </div>
-                      <Button size="sm" variant="secondary" onClick={previewPayslip} disabled={!ctcInput.trim()}>
-                        <FileText className="h-3.5 w-3.5" /> Preview monthly payslip
+                      <Button size="sm" variant="secondary" onClick={previewPayslip} disabled={!calc || payslipBusy}>
+                        {payslipBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />} Preview monthly payslip
                       </Button>
                     </div>
 
                     <div className="grid grid-cols-3 gap-3">
                       <div className="rounded-field border border-good/20 bg-good-soft p-3 text-center">
                         <div className="text-caption font-semibold text-good">Gross Monthly</div>
-                        <div className="mt-0.5 text-section font-semibold text-good">{rupee(m.grossSalary || 0)}</div>
+                        <div className="mt-0.5 text-section font-semibold text-good">{rupee(m.gross || 0)}</div>
                       </div>
                       <div className="rounded-field border border-crit/20 bg-crit-soft p-3 text-center">
                         <div className="text-caption font-semibold text-crit">Monthly Deductions</div>
@@ -342,7 +328,7 @@ export function EmployeeEditDrawer({
                       </div>
                       <div className="rounded-field border border-primary/20 bg-primary/5 p-3 text-center">
                         <div className="text-caption font-semibold text-primary">Net Take-Home</div>
-                        <div className="mt-0.5 text-section font-semibold text-primary">{rupee(m.netSalary || 0)}</div>
+                        <div className="mt-0.5 text-section font-semibold text-primary">{rupee(m.net || 0)}</div>
                       </div>
                     </div>
 
@@ -352,13 +338,13 @@ export function EmployeeEditDrawer({
                           <span>Monthly Earnings</span><span>Amount (₹)</span>
                         </div>
                         <div className="divide-y divide-border text-caption">
-                          <BreakRow label="Basic Salary (50%)" value={m.basicSalary} />
+                          <BreakRow label="Basic Salary" value={m.basic} />
                           <BreakRow label="House Rent Allowance (HRA)" value={m.hra} />
-                          <BreakRow label="Conveyance Allowance" value={m.conveyanceAllowance} />
-                          <BreakRow label="Medical Allowance" value={m.medicalAllowance} />
-                          <BreakRow label="Special / Flexi Allowance" value={m.flexiAllowance} />
+                          <BreakRow label="Conveyance Allowance" value={m.conveyance} />
+                          <BreakRow label="Medical Allowance" value={m.medical} />
+                          <BreakRow label="Special / Flexi Allowance" value={m.flexi} />
                           <div className="flex justify-between border-t bg-good-soft/50 px-3 py-2 font-semibold text-good">
-                            <span>Gross Monthly Salary</span><span>{rupee(m.grossSalary || 0)}</span>
+                            <span>Gross Monthly Salary</span><span>{rupee(m.gross || 0)}</span>
                           </div>
                         </div>
                       </div>
@@ -367,7 +353,7 @@ export function EmployeeEditDrawer({
                           <span>Monthly Deductions</span><span>Amount (₹)</span>
                         </div>
                         <div className="divide-y divide-border text-caption">
-                          <BreakRow label="Employee PF (12%)" value={m.pf} tone="crit" />
+                          <BreakRow label="Employee PF" value={m.pf} tone="crit" />
                           <BreakRow label="Professional Tax (PT)" value={m.pt} tone="crit" />
                           <BreakRow label="Employee ESI" value={m.esi} tone="crit" />
                           <BreakRow label="Income Tax / TDS" value={m.tds} tone="crit" />
@@ -382,6 +368,7 @@ export function EmployeeEditDrawer({
                     </div>
                   </div>
                 </section>
+                )}
 
                 <section>
                   <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Documents</h3>
@@ -400,6 +387,10 @@ export function EmployeeEditDrawer({
         )}
       </div>
     </ResizableDrawer>
+    <ResizableDrawer open={!!payslipUrl} onClose={closePayslip} title="Sample payslip" subtitle="A full month with no loss of pay" size="wide">
+      {payslipUrl && <iframe title="Sample payslip" src={payslipUrl} className="h-[calc(100vh-7rem)] w-full border-0" />}
+    </ResizableDrawer>
+    </>
   );
 }
 

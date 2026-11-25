@@ -84,7 +84,7 @@ export const hiringApi = {
 // Public token pages
 export const publicHiringApi = {
   getOffer: (token: string) =>
-    request<{ success: boolean; offer: { candidateName: string; department: string; designation: string; annualCtc: string; joiningDate: string; offerLetterNumber: string | null; acceptedAt: string | null; acceptanceName: string | null }; error?: string }>(
+    request<{ success: boolean; offer: { candidateName: string; department: string; designation: string; annualCtc: string; joiningDate: string; offerLetterNumber: string | null; acceptedAt: string | null; acceptanceName: string | null; policy?: import("../utils/ctcCalculator").CtcPolicy }; error?: string }>(
       `/public/offer/${token}`,
     ),
   acceptOffer: (token: string, name: string) =>

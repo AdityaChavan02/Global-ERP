@@ -1,5 +1,5 @@
 import { parseHhmm } from "../utils/customShift";
-import { setContractorWorkerRate } from "../services/salaryStructure.service";
+import { setContractorWorkerRate, reviseStructureForCtc } from "../services/salaryStructure.service";
 import { syncLoginLevel } from "../utils/loginLevel";
 import { Request, Response } from "express";
 import { Prisma, Role } from "@prisma/client";
@@ -683,6 +683,15 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       const rate = Number(String(updateData.ctcPA ?? "").replace(/[^\d.]/g, "")) / 12;
       if (rate > 0 && String(updateData.ctcPA) !== String(existing.ctcPA)) {
         await setContractorWorkerRate(empNo as string, rate, { userId: req.user?.id, actorLabel: req.user?.email || "HR" });
+      }
+    }
+
+    // A changed CTC must reach payroll: the person's salary structure moves to the new CTC (same shape, policy-driven PF/ESI).
+    if ("ctcPA" in updateData && updatedEmployee.employmentType !== "CONTRACTOR_LABOR" && String(updateData.ctcPA) !== String(existing.ctcPA)) {
+      const newCtc = Number(String(updateData.ctcPA ?? "").replace(/[^\d.]/g, ""));
+      if (newCtc > 0) {
+        await reviseStructureForCtc(empNo as string, newCtc, { userId: req.user?.id, actorLabel: req.user?.email || "HR" }, "CTC changed in Employee Master")
+          .catch((e) => console.error("[employee.update] structure revision failed:", e));
       }
     }
 

@@ -144,14 +144,15 @@ export type AreaKey =
 /** True when the person can open an HR area (HR-department logins hold every area). */
 export function hasArea(user: CurrentUser | null, area: AreaKey): boolean {
   if (!user) return false;
-  if (isHr(user)) return true;
+  // Salary and payroll belong to finance: being in the HR department does not open it.
+  if (area !== "payroll" && isHr(user)) return true;
   return !!user.areas?.[area];
 }
 
 /** True when the person can change things in an HR area, not just look. */
 export function canEditArea(user: CurrentUser | null, area: AreaKey): boolean {
   if (!user) return false;
-  if (isHr(user)) return true;
+  if (area !== "payroll" && isHr(user)) return true;
   return user.areas?.[area] === "edit";
 }
 

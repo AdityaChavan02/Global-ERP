@@ -8,6 +8,7 @@ import { NotificationService } from "../services/notification.service";
 import { issueLetter, LETTER_SERIES } from "../services/letterNumber.service";
 import { renderSalaryLetter } from "../services/salaryLetterPdf.service";
 import { AuditService } from "../services/audit.service";
+import { reviseStructureForCtc } from "../services/salaryStructure.service";
 
 /**
  * Salary decisions: new-hire offers, revisions (increments) and promotions.
@@ -194,6 +195,7 @@ export const financeDecision = async (req: HrmsRequest, res: Response) => {
         if (p.employeeId) {
             // The salary is now fixed in the employee master and therefore in payroll.
             await prisma.employee.update({ where: { EMPNO: p.employeeId }, data: { ctcPA: String(amount), ...(p.kind === "PROMOTION" && p.designationTo ? { designation: p.designationTo } : {}) } });
+            await reviseStructureForCtc(p.employeeId, amount, { userId: req.user?.id, actorLabel: req.user?.email || "Finance" }, `${p.kind === "PROMOTION" ? "Promotion" : "Revision"} confirmed by finance`);
             const l = await issueLetter({ series: p.kind === "PROMOTION" ? LETTER_SERIES.PROMOTION : LETTER_SERIES.REVISION, subjectName: p.subjectName, employeeId: p.employeeId, issuedBy: who.empno, details: { proposalId: p.id, effectiveDate: effective } });
             letterNo = l.letterNo;
         } else if (p.candidateId) {

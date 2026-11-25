@@ -1,8 +1,8 @@
 /**
  * Provident fund rule used on payslips (kept identical to the backend's
  * payrollRules.ts; both read the same HR-editable policy values):
- *   basic above the wage ceiling -> the fixed cap (1800 today; HR can change it to 3000)
- *   basic at or below the ceiling -> rate x basic (12%)
+ *   basic at or above the wage ceiling -> the fixed cap (1800 today; HR can change it to 3000)
+ *   basic below the ceiling -> rate x basic (12%)
  */
 export interface PfPolicy {
   wageCeilingMonthly: number;
@@ -14,7 +14,8 @@ export const DEFAULT_PF_POLICY: PfPolicy = { wageCeilingMonthly: 15000, capMonth
 
 export function computePf(basicPay: number, policy: PfPolicy = DEFAULT_PF_POLICY): number {
   if (!Number.isFinite(basicPay) || basicPay <= 0) return 0;
-  if (basicPay > policy.wageCeilingMonthly) return Math.round(policy.capMonthly);
+  // At or above the ceiling the fixed cap is charged; below it, the rate of basic.
+  if (basicPay >= policy.wageCeilingMonthly) return Math.round(policy.capMonthly);
   return Math.round(basicPay * policy.rate);
 }
 

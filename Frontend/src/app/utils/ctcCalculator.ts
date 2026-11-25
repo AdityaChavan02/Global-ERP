@@ -1,3 +1,5 @@
+import { PfPolicy, DEFAULT_PF_POLICY, computePf, pfPolicyFromConfig } from "./pfRule";
+
 export interface CTCBreakdown {
   // Employee side
   basicSalary: number;
@@ -31,9 +33,67 @@ export interface CTCBreakdown {
   monthlyBreakdown: Record<string, number>;
 }
 
+/**
+ * Every rate and amount the CTC split depends on. They come from Policy Configuration (see
+ * ctcPolicyFromConfig); the defaults below are only the fallback when a key is missing.
+ */
+export interface CtcPolicy {
+  basicPercentOfCtc: number;
+  hraPercentOfBasic: number;
+  conveyanceAnnual: number;
+  medicalAnnual: number;
+  ptAnnual: number;
+  gratuityPercentOfBasic: number;
+  esiEmployeePercent: number;
+  esiEmployerPercent: number;
+  esiCeilingMonthly: number;
+  /** PF ceiling, cap and the employee rate. */
+  pf: PfPolicy;
+  /** Employer PF rate below the ceiling (above it the same fixed cap applies). */
+  pfEmployerRate: number;
+}
+
+export const DEFAULT_CTC_POLICY: CtcPolicy = {
+  basicPercentOfCtc: 0.5,
+  hraPercentOfBasic: 0.5,
+  conveyanceAnnual: 19200,
+  medicalAnnual: 15000,
+  ptAnnual: 2400,
+  gratuityPercentOfBasic: 0.0481,
+  esiEmployeePercent: 0.0075,
+  esiEmployerPercent: 0.0325,
+  esiCeilingMonthly: 21000,
+  pf: DEFAULT_PF_POLICY,
+  pfEmployerRate: 0.12,
+};
+
+/** Reads the CTC and statutory values out of the policy-config rows; missing keys keep their defaults. */
+export function ctcPolicyFromConfig(rows: { key: string; value: unknown }[] | undefined): CtcPolicy {
+  const num = (key: string, fallback: number) => {
+    const v = rows?.find((r) => r.key === key)?.value;
+    return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+  };
+  const d = DEFAULT_CTC_POLICY;
+  return {
+    basicPercentOfCtc: num("ctc.basic_da_percent_of_ctc", d.basicPercentOfCtc),
+    hraPercentOfBasic: num("ctc.hra_percent_of_basic_da", d.hraPercentOfBasic),
+    conveyanceAnnual: num("ctc.conveyance_annual", d.conveyanceAnnual),
+    medicalAnnual: num("ctc.medical_annual", d.medicalAnnual),
+    ptAnnual: num("ctc.pt_annual", d.ptAnnual),
+    gratuityPercentOfBasic: num("ctc.gratuity_percent_of_basic_da", d.gratuityPercentOfBasic),
+    esiEmployeePercent: num("ctc.esi_employee_percent_of_gross", d.esiEmployeePercent),
+    esiEmployerPercent: num("ctc.esi_employer_percent_of_gross", d.esiEmployerPercent),
+    esiCeilingMonthly: num("statutory.esi_wage_ceiling_monthly", d.esiCeilingMonthly),
+    pf: pfPolicyFromConfig(rows),
+    pfEmployerRate: num("ctc.pf_employer_percent_of_basic_da", d.pfEmployerRate),
+  };
+}
+
 interface CTCCalculationOptions {
   tdsOverride?: number | null;
   employmentType?: string;
+  /** Rates and amounts from Policy Configuration. Left out, the long-standing defaults apply. */
+  policy?: CtcPolicy;
 }
 
 export function calculateCTCBreakdown(
@@ -41,20 +101,22 @@ export function calculateCTCBreakdown(
   options: CTCCalculationOptions = {}
 ): CTCBreakdown {
   const safeCTC = Number.isFinite(ctcAmount) ? Math.max(0, ctcAmount) : 0;
+  const pol = options.policy ?? DEFAULT_CTC_POLICY;
 
-  const basicPlusDa = safeCTC * 0.5;
+  const basicPlusDa = safeCTC * pol.basicPercentOfCtc;
   const basicSalary = basicPlusDa;
   const da = 0;
-  const hra = basicPlusDa * 0.5;
+  const hra = basicPlusDa * pol.hraPercentOfBasic;
   // A zero or missing CTC has no fixed allowances either (it must not produce a payslip out of nothing).
   const hasCtc = safeCTC > 0;
-  const conveyanceAllowance = hasCtc ? 19200 : 0;
+  const conveyanceAllowance = hasCtc ? pol.conveyanceAnnual : 0;
   const conveyance = conveyanceAllowance;
-  const medicalAllowance = hasCtc ? 1250 * 12 : 0;
-  const pt = hasCtc ? 2400 : 0;
-  const pf = basicPlusDa * 0.12;
-  const pfEmployer = basicPlusDa * 0.12;
-  const gratuity = (basicPlusDa / 12) * 0.0481 * 12;
+  const medicalAllowance = hasCtc ? pol.medicalAnnual : 0;
+  const pt = hasCtc ? pol.ptAnnual : 0;
+  // PF follows the company rule: the fixed cap when basic reaches the ceiling, the rate below it.
+  const pf = computePf(basicPlusDa / 12, pol.pf) * 12;
+  const pfEmployer = computePf(basicPlusDa / 12, { ...pol.pf, rate: pol.pfEmployerRate }) * 12;
+  const gratuity = basicPlusDa * pol.gratuityPercentOfBasic;
   const reimbursement = 0;
   const variable = 0;
 
@@ -65,7 +127,7 @@ export function calculateCTCBreakdown(
       hra -
       conveyanceAllowance -
       medicalAllowance -
-      pf -
+      pfEmployer -
       gratuity -
       reimbursement -
       variable
@@ -75,13 +137,13 @@ export function calculateCTCBreakdown(
     basicPlusDa + hra + conveyanceAllowance + medicalAllowance + flexiAllowance;
   const grossMonthly = grossSalary / 12;
 
-  // ESI covers employees whose gross wages are at or below 21,000/month, charged on gross wages
-  // (0.75% employee, 3.25% employer). CONTRACT staff are covered through their contractor.
+  // ESI covers employees whose gross wages are at or below the ceiling, charged on gross wages
+  // (rates from Policy Configuration). CONTRACT staff are covered through their contractor.
   let esi = 0;
   let esiEmployer = 0;
-  if (options.employmentType !== "CONTRACT" && grossMonthly <= 21000) {
-    esi = grossSalary * 0.0075;
-    esiEmployer = grossSalary * 0.0325;
+  if (options.employmentType !== "CONTRACT" && grossMonthly <= pol.esiCeilingMonthly) {
+    esi = grossSalary * pol.esiEmployeePercent;
+    esiEmployer = grossSalary * pol.esiEmployerPercent;
   }
   const autoTds = calculateNewRegimeTDS(grossSalary);
   const tds =

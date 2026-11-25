@@ -1,4 +1,4 @@
-import { CTCBreakdown, calculateCTCBreakdown } from "./ctcCalculator";
+import { CTCBreakdown, CtcPolicy, calculateCTCBreakdown } from "./ctcCalculator";
 import { PfPolicy, DEFAULT_PF_POLICY, computePf } from "./pfRule";
 
 export interface PayslipResult {
@@ -135,6 +135,8 @@ export interface PayslipExtraOptions {
   overtimeHoursPerDay?: number;
   /** PF ceiling / cap / rate from Policy Configuration. */
   pfPolicy?: PfPolicy;
+  /** All CTC and statutory values from Policy Configuration (used when there is no salary structure). */
+  ctcPolicy?: CtcPolicy;
   /** Holiday and weekly-off day counts for the month (from the attendance register). */
   dayBreakdown?: {
     holiday: number; weeklyOff: number; leave: number;
@@ -174,6 +176,7 @@ export function calculatePayslip(
   const breakdown = calculateCTCBreakdown(annualCtc, {
     employmentType: employee.employmentType,
     tdsOverride: opts?.tdsOverride ?? 0,
+    policy: opts?.ctcPolicy,
   });
   const s = opts?.structure;
   // With a salary structure, the components are the company's own figures (gross = structure gross).
@@ -204,7 +207,7 @@ export function calculatePayslip(
   const fullMedical = m.medicalAllowance || 0;
   const fullFlexi = m.flexiAllowance || 0;
   const fullGross = m.grossSalary || 0;
-  const pfPolicy = opts?.pfPolicy ?? DEFAULT_PF_POLICY;
+  const pfPolicy = opts?.pfPolicy ?? opts?.ctcPolicy?.pf ?? DEFAULT_PF_POLICY;
   // PF applies to everyone on the company payroll (12% of basic when basic is under the ceiling).
   // Only contract workers, who are paid through their contractor, are left out when the structure has no PF.
   const pfOff = (!!s && !s.pfEnabled && employee.employmentType === "CONTRACTOR_LABOR") || opts?.payPolicy?.pfEnabled === false;

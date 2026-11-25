@@ -19,6 +19,7 @@ import { ResizableDrawer } from "../ui/resizable-drawer";
 import { notify } from "../ui/notify";
 import { DEPARTMENT_NAMES } from "../../config/departments";
 import { buildOfferSalaryRows } from "../../utils/ctcCalculator";
+import { usePayrollPolicy } from "../../hooks/usePayrollPolicy";
 import OfferSalaryTable from "../hiring/OfferSalaryTable";
 import HiringTypeFields, { hiringPayload, hiringLabel } from "./HiringTypeFields";
 import { RoundExtras, RoundPlanBar, CandidateNotes } from "./InterviewPlanParts";
@@ -933,7 +934,8 @@ function SendOfferDialog({
   const [busy, setBusy] = useState(false);
 
   const ctcNum = Number(String(ctc).replace(/[^\d.]/g, "")) || 0;
-  const salaryRows = ctcNum > 0 ? buildOfferSalaryRows(ctcNum) : [];
+  const payrollPolicy = usePayrollPolicy();
+  const salaryRows = ctcNum > 0 ? buildOfferSalaryRows(ctcNum, { policy: payrollPolicy }) : [];
 
   const send = async () => {
     setBusy(true);

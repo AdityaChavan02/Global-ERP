@@ -70,7 +70,7 @@ export default function OfferAcceptPage() {
   };
 
   const ctcRows = offer
-    ? buildOfferSalaryRows(Number(String(offer.annualCtc).replace(/[^\d.]/g, "")) || 0)
+    ? buildOfferSalaryRows(Number(String(offer.annualCtc).replace(/[^\d.]/g, "")) || 0, { policy: offer.policy })
     : [];
 
   return (

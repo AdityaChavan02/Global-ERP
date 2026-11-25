@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Briefcase, UserCheck } from "lucide-react";
 import { calculateCTCBreakdown } from "../utils/ctcCalculator";
+import { usePayrollPolicy } from "../hooks/usePayrollPolicy";
 import { useFormNavigation } from "../hooks/useFormNavigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -19,6 +20,7 @@ export default function OfferLetterForm({ onClose, onSubmit, initial }: OfferLet
   useFormNavigation(containerRef);
 
   const [employmentType, setEmploymentType] = useState<"fulltime" | "consultant">("fulltime");
+  const payrollPolicy = usePayrollPolicy();
   const [formData, setFormData] = useState(() => ({
     name: "",
     email: "",
@@ -45,7 +47,7 @@ export default function OfferLetterForm({ onClose, onSubmit, initial }: OfferLet
     const tdsOverride = formData.tdsOverridePA.trim()
       ? parseFloat(formData.tdsOverridePA)
       : null;
-    const breakdown = calculateCTCBreakdown(ctc, { tdsOverride });
+    const breakdown = calculateCTCBreakdown(ctc, { tdsOverride, policy: payrollPolicy });
 
     return {
       ctc,
