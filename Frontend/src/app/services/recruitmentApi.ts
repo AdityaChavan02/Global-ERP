@@ -60,6 +60,7 @@ export interface RecruitmentRole extends RoleJd {
   candidateCount: number;
   activeCount: number;
   hiredCount: number;
+hiringType?: string | null;  contractMonths?: number | null;  probationMonths?: number | null;
   byStage: Record<string, number>;
 }
 
@@ -114,6 +115,7 @@ export const recruitmentApi = {
   createRole: (body: {
     title: string; department?: string; headcount?: number; status?: RoleStatus; targetStartDate?: string; notes?: string;
     jdRequestFromEmpno?: string; jdRequestFromName?: string; jdRequestNote?: string;
+    hiringType?: string; contractMonths?: number; probationMonths?: number;
   }) =>
     request<{ success: boolean; role: RecruitmentRole }>(`/recruitment/roles`, j(body)),
   updateRole: (id: string, body: Partial<Pick<RecruitmentRole, "title" | "department" | "headcount" | "status" | "targetStartDate" | "notes">>) =>
@@ -293,4 +295,28 @@ export const publicRecruitmentFormApi = {
     }>(`/public/recruitment-form/${token}`),
   submit: (token: string, formData: Record<string, unknown>) =>
     request<{ success: boolean; error?: string }>(`/public/recruitment-form/${token}`, j({ formData })),
+};
+
+// ── Department head's hiring: /api/recruitment-requests/hod ──────────────────
+
+export interface HodCandidate {
+  id: string; name: string; email: string; phone: string | null; stage: string; source: string | null;
+  expectedCtc: string | null; hiringType: string | null; applicationDecision: string | null; finalApprovalStatus: string | null; updatedAt: string;
+  rounds: { roundNumber: number; kind: string | null; status: string; outcome: string | null; scheduledAt: string | null; interviewerName: string | null }[];
+}
+export interface HodRole {
+  id: string; title: string; department: string | null; headcount: number; status: string; targetStartDate: string | null; notes: string | null;
+  jdFileUrl: string | null; jdFileName: string | null; jdSubmittedAt: string | null;
+  hiringType: string | null; contractMonths: number | null; probationMonths: number | null; updatedAt: string;
+  candidates: HodCandidate[];
+}
+
+export const hodHiringApi = {
+  overview: () => request<{ success: boolean; isHead: boolean; department: string | null; roles: HodRole[]; titles: string[] }>(`/recruitment-requests/hod`),
+  createRole: (body: { title: string; headcount?: number; targetStartDate?: string; notes?: string; hiringType?: string; contractMonths?: number; probationMonths?: number; jdFileUrl?: string; jdFileName?: string }) =>
+    request<{ success: boolean; role?: HodRole; error?: string }>(`/recruitment-requests/hod/roles`, j(body)),
+  setJd: (roleId: string, body: { fileUrl: string; fileName?: string }) =>
+    request<{ success: boolean; error?: string }>(`/recruitment-requests/hod/roles/${roleId}/jd`, j(body)),
+  addCandidate: (roleId: string, body: { name: string; email: string; phone?: string; source?: string; expectedCtc?: string }) =>
+    request<{ success: boolean; error?: string }>(`/recruitment-requests/hod/roles/${roleId}/candidates`, j(body)),
 };

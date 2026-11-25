@@ -2,6 +2,9 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { X, ChevronLeft, ChevronRight, Check, Upload } from 'lucide-react';
 import { useFormNavigation } from "../hooks/useFormNavigation";
 import { uploadImage } from "../utils/supabaseStorage";
+import { Combobox } from "./ui/combobox";
+import { DEPARTMENT_NAMES } from "../config/departments";
+import { INDIA_STATES, CITIES_BY_STATE, ALL_CITIES, NATIONALITIES, COUNTRIES } from "../config/indiaGeo";
 
 // ─── Stepper Steps ────────────────────────────────────────────────────────────
 
@@ -75,10 +78,16 @@ export interface FormState {
   aadhaar: string;
   weddingAnniversary: string;
   presentAddress: string;
+  presentCity: string;
+  presentState: string;
+  presentPincode: string;
   presentTelephone: string;
   presentMobile: string;
   presentEmail: string;
   permanentAddress: string;
+  permanentCity: string;
+  permanentState: string;
+  permanentPincode: string;
   permanentTelephone: string;
   permanentMobile: string;
   permanentEmail: string;
@@ -154,6 +163,12 @@ export const initialForm: FormState = {
   bloodGroup: '',
   aadhaar: '',
   weddingAnniversary: '',
+  presentCity: '',
+  presentState: '',
+  presentPincode: '',
+  permanentCity: '',
+  permanentState: '',
+  permanentPincode: '',
   presentAddress: '',
   presentTelephone: '',
   presentMobile: '',
@@ -347,12 +362,12 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
             <input type="text" className={inputClass} value={form.name} onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))} placeholder="Enter full name" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Nationality"><input type="text" className={inputClass} value={form.nationality} onChange={(e) => setForm((prev) => ({ ...prev, nationality: e.target.value }))} placeholder="e.g. Indian" /></Field>
+            <Field label="Nationality"><Combobox value={form.nationality} onChange={(v) => setForm((prev) => ({ ...prev, nationality: v }))} options={NATIONALITIES} allowCreate placeholder="Select" searchPlaceholder="Search..." /></Field>
             {showEmployeeNumber && (
               <Field label="Employee Number (Admin Only)"><input type="text" className={inputClass + ' border-primary bg-primary/5'} value={form.employeeNumber} onChange={(e) => setForm((prev) => ({ ...prev, employeeNumber: e.target.value }))} placeholder="EMP-XXXX" /></Field>
             )}
             <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm((prev) => ({ ...prev, reportingManager: e.target.value }))} /></Field>
-            <Field label="Department"><input type="text" className={inputClass} value={form.department} onChange={(e) => setForm((prev) => ({ ...prev, department: e.target.value }))} /></Field>
+            <Field label="Department"><Combobox value={form.department} onChange={(v) => setForm((prev) => ({ ...prev, department: v }))} options={DEPARTMENT_NAMES} allowCreate placeholder="Select" searchPlaceholder="Search..." /></Field>
             <Field label="Date of Birth"><input type="date" className={inputClass} value={form.dateOfBirth} onChange={(e) => setForm((prev) => ({ ...prev, dateOfBirth: e.target.value }))} /></Field>
             <Field label="Grade"><input type="text" className={inputClass} value={form.grade} onChange={(e) => setForm((prev) => ({ ...prev, grade: e.target.value }))} /></Field>
             <Field label="Marital Status">
@@ -382,13 +397,27 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
           <div className="space-y-2">
             <p className="text-xs font-semibold text-muted-foreground">Present Address</p>
             <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.presentAddress} onChange={(e) => setForm((prev) => ({ ...prev, presentAddress: e.target.value }))} /></Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="State"><Combobox value={form.presentState} onChange={(v) => setForm((prev) => ({ ...prev, presentState: v, presentCity: CITIES_BY_STATE[v]?.includes(prev.presentCity) ? prev.presentCity : '' }))} options={INDIA_STATES} placeholder="Select state" searchPlaceholder="Search state..." /></Field>
+              <Field label="City"><Combobox value={form.presentCity} onChange={(v) => setForm((prev) => ({ ...prev, presentCity: v }))} options={form.presentState && CITIES_BY_STATE[form.presentState] ? CITIES_BY_STATE[form.presentState] : ALL_CITIES} allowCreate placeholder="Select or type city" searchPlaceholder="Search city..." /></Field>
+            </div>
+            <Field label="PIN Code"><input type="text" inputMode="numeric" maxLength={6} className={inputClass} value={form.presentPincode} onChange={(e) => setForm((prev) => ({ ...prev, presentPincode: e.target.value.replace(/\D/g, '') }))} placeholder="6 digits" /></Field>
             <Field label="Telephone No."><input type="text" className={inputClass} value={form.presentTelephone} onChange={(e) => setForm((prev) => ({ ...prev, presentTelephone: e.target.value }))} /></Field>
             <Field label="Mobile No."><input type="text" className={inputClass} value={form.presentMobile} onChange={(e) => setForm((prev) => ({ ...prev, presentMobile: e.target.value }))} /></Field>
             <Field label="Personal Email ID"><input type="email" className={inputClass} value={form.presentEmail} onChange={(e) => setForm((prev) => ({ ...prev, presentEmail: e.target.value }))} /></Field>
           </div>
           <div className="space-y-2">
             <p className="text-xs font-semibold text-muted-foreground">Permanent Address</p>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+              <input type="checkbox" onChange={(e) => { if (e.target.checked) setForm((prev) => ({ ...prev, permanentAddress: prev.presentAddress, permanentCity: prev.presentCity, permanentState: prev.presentState, permanentPincode: prev.presentPincode, permanentMobile: prev.permanentMobile || prev.presentMobile, permanentEmail: prev.permanentEmail || prev.presentEmail })); }} />
+              Same as present address
+            </label>
             <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.permanentAddress} onChange={(e) => setForm((prev) => ({ ...prev, permanentAddress: e.target.value }))} /></Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="State"><Combobox value={form.permanentState} onChange={(v) => setForm((prev) => ({ ...prev, permanentState: v, permanentCity: CITIES_BY_STATE[v]?.includes(prev.permanentCity) ? prev.permanentCity : '' }))} options={INDIA_STATES} placeholder="Select state" searchPlaceholder="Search state..." /></Field>
+              <Field label="City"><Combobox value={form.permanentCity} onChange={(v) => setForm((prev) => ({ ...prev, permanentCity: v }))} options={form.permanentState && CITIES_BY_STATE[form.permanentState] ? CITIES_BY_STATE[form.permanentState] : ALL_CITIES} allowCreate placeholder="Select or type city" searchPlaceholder="Search city..." /></Field>
+            </div>
+            <Field label="PIN Code"><input type="text" inputMode="numeric" maxLength={6} className={inputClass} value={form.permanentPincode} onChange={(e) => setForm((prev) => ({ ...prev, permanentPincode: e.target.value.replace(/\D/g, '') }))} placeholder="6 digits" /></Field>
             <Field label="Telephone No."><input type="text" className={inputClass} value={form.permanentTelephone} onChange={(e) => setForm((prev) => ({ ...prev, permanentTelephone: e.target.value }))} /></Field>
             <Field label="Mobile No."><input type="text" className={inputClass} value={form.permanentMobile} onChange={(e) => setForm((prev) => ({ ...prev, permanentMobile: e.target.value }))} /></Field>
             <Field label="Personal Email ID"><input type="email" className={inputClass} value={form.permanentEmail} onChange={(e) => setForm((prev) => ({ ...prev, permanentEmail: e.target.value }))} /></Field>
@@ -606,14 +635,14 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
             <Field label="Passport No."><input type="text" className={inputClass} value={form.passportNo} onChange={(e) => setForm({ ...form, passportNo: e.target.value })} /></Field>
             <Field label="Issue Date"><input type="date" className={inputClass} value={form.passportIssueDate} onChange={(e) => setForm({ ...form, passportIssueDate: e.target.value })} /></Field>
             <Field label="Expiry Date"><input type="date" className={inputClass} value={form.passportExpiry} onChange={(e) => setForm({ ...form, passportExpiry: e.target.value })} /></Field>
-            <Field label="Place / Country of Issue"><input type="text" className={inputClass} value={form.passportIssuedAt} onChange={(e) => setForm({ ...form, passportIssuedAt: e.target.value })} /></Field>
+            <Field label="Place / Country of Issue"><Combobox value={form.passportIssuedAt} onChange={(v) => setForm({ ...form, passportIssuedAt: v })} options={[...ALL_CITIES, ...COUNTRIES]} allowCreate placeholder="Select or type" searchPlaceholder="Search..." /></Field>
           </div>
           <div className="space-y-3">
             <p className="text-xs font-semibold text-muted-foreground">Driving License Details</p>
             <Field label="Driving License No."><input type="text" className={inputClass} value={form.licenseNo} onChange={(e) => setForm({ ...form, licenseNo: e.target.value })} /></Field>
             <Field label="Issue Date"><input type="date" className={inputClass} value={form.licenseIssueDate} onChange={(e) => setForm({ ...form, licenseIssueDate: e.target.value })} /></Field>
             <Field label="Expiry Date"><input type="date" className={inputClass} value={form.licenseExpiry} onChange={(e) => setForm({ ...form, licenseExpiry: e.target.value })} /></Field>
-            <Field label="Place / Country of Issue"><input type="text" className={inputClass} value={form.licenseIssuedAt} onChange={(e) => setForm({ ...form, licenseIssuedAt: e.target.value })} /></Field>
+            <Field label="Place / Country of Issue"><Combobox value={form.licenseIssuedAt} onChange={(v) => setForm({ ...form, licenseIssuedAt: v })} options={[...ALL_CITIES, ...COUNTRIES]} allowCreate placeholder="Select or type" searchPlaceholder="Search..." /></Field>
           </div>
         </div>
       </div>
@@ -725,7 +754,7 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
           I hereby solemnly declare that the information furnished above is true and if found incorrect, even after appointment, my services may be terminated without prior notice, as breach of trust.
         </p>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Place"><input type="text" className={inputClass} value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} placeholder="City" /></Field>
+          <Field label="Place"><Combobox value={form.place} onChange={(v) => setForm({ ...form, place: v })} options={ALL_CITIES} allowCreate placeholder="Select or type city" searchPlaceholder="Search city..." /></Field>
           <Field label="Date"><input type="date" className={inputClass} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
         </div>
         <div className="mt-4">
@@ -844,7 +873,7 @@ export default function OnboardingFormModal({
         <div className="flex items-center justify-between px-8 py-6 border-b border-border flex-shrink-0">
           <div>
             <h2 className="text-section text-foreground">
-              Your Company Name
+              Sukhakarta Gen. Engg Cluster Private Limited
             </h2>
             <p className="text-caption text-muted-foreground mt-0.5">Employee Information Form</p>
           </div>

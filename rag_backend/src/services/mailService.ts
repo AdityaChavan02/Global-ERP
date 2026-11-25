@@ -279,70 +279,31 @@ export const emailTemplates = {
     candidateLinkEmail: (
         candidateName: string,
         department: string,
-        links: { portal: string; onboarding: string; esi: string; epf: string; nomination: string }
+        links: { portal: string; onboarding: string; esi: string; epf: string; nomination: string },
+        terms?: string
     ) => ({
-        subject: `Global-ERP Onboarding - ${department} Department`,
+        subject: `Welcome to Sukhakarta Gen. Engg Cluster - your joining forms`,
         html: `
-      <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; color: #333;">
-        <h2 style="color: #0066cc;">Welcome to Global-ERP Onboarding, ${candidateName}!</h2>
-        
-        <p>Dear ${candidateName},</p>
-        
-        <p>We are excited to have you join the <strong>${department}</strong> department at Global-ERP. 
-        To complete your onboarding process, please access the following forms:</p>
-        
-        <div style="background-color: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <h3 style="color: #0066cc; margin-top: 0;">📋 Required Forms</h3>
-          
-          <div style="margin: 15px 0; padding: 10px; background-color: white; border-left: 4px solid #0066cc; border-radius: 4px;">
-            <strong>1. Candidate Portal</strong><br>
-            <p style="margin: 5px 0; font-size: 14px;">General information and documents</p>
-            <a href="${links.portal}" style="background-color: #0066cc; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Access Portal</a>
-          </div>
-
-          <div style="margin: 15px 0; padding: 10px; background-color: white; border-left: 4px solid #00aa00; border-radius: 4px;">
-            <strong>2. Employee Onboarding Form</strong><br>
-            <p style="margin: 5px 0; font-size: 14px;">Employee information and personal details</p>
-            <a href="${links.onboarding}" style="background-color: #00aa00; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Fill Form</a>
-          </div>
-
-          <div style="margin: 15px 0; padding: 10px; background-color: white; border-left: 4px solid #ff6600; border-radius: 4px;">
-            <strong>3. ESI Form (Employee State Insurance)</strong><br>
-            <p style="margin: 5px 0; font-size: 14px;">Social security and insurance details</p>
-            <a href="${links.esi}" style="background-color: #ff6600; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Fill Form</a>
-          </div>
-
-          <div style="margin: 15px 0; padding: 10px; background-color: white; border-left: 4px solid #9933cc; border-radius: 4px;">
-            <strong>4. EPF Form (Employee Provident Fund)</strong><br>
-            <p style="margin: 5px 0; font-size: 14px;">Pension and retirement fund declaration</p>
-            <a href="${links.epf}" style="background-color: #9933cc; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Fill Form</a>
-          </div>
-
-          <div style="margin: 15px 0; padding: 10px; background-color: white; border-left: 4px solid #cc3333; border-radius: 4px;">
-            <strong>5. Nomination and Declaration Form</strong><br>
-            <p style="margin: 5px 0; font-size: 14px;">Nomination for insurance and declaration</p>
-            <a href="${links.nomination}" style="background-color: #cc3333; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Fill Form</a>
-          </div>
-        </div>
-
-        <div style="background-color: #fffacd; padding: 15px; border-radius: 4px; border-left: 4px solid #ff6600; margin: 20px 0;">
-          <p style="margin: 0;"><strong>⚠️ Important:</strong> Please complete all forms as soon as possible. 
-          These forms are essential for your employment records and benefits enrollment.</p>
-        </div>
-
-        <p style="color: #666; font-size: 14px;">If you have any questions or face any issues accessing the forms, 
-        please contact the HR department.</p>
-        
-        <br>
-        <p>Best regards,<br><strong>Global-ERP HR Team</strong></p>
-        
-        <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
-        <p style="font-size: 12px; color: #999; text-align: center;">
-          This is an automated message. Please do not reply to this email.
-        </p>
-      </div>
+      <h2 style="margin:0 0 4px 0;font-size:22px;color:#1a448c;">Welcome aboard, ${candidateName}</h2>
+      <p style="margin:0 0 16px 0;color:#6b7280;font-size:13px;">${department ? department + " department" : "Joining forms"}</p>
+      <p>We are delighted that you are joining Sukhakarta Gen. Engg Cluster Private Limited.${terms ? " " + terms : ""}</p>
+      <p>To finish your joining, please fill the forms below. Your details are carried from one form to the next, so you only type them once.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px 0;">${[
+        ["1", "Candidate portal", "Upload your documents and see your progress.", "L.portal", "Open"],
+        ["2", "Employee information form", "Your personal, education and work details.", "L.onboarding", "Fill form"],
+        ["3", "ESI form", "Employee State Insurance details.", "L.esi", "Fill form"],
+        ["4", "EPF form", "Provident fund declaration.", "L.epf", "Fill form"],
+        ["5", "Nomination and declaration", "Your nominees and declaration.", "L.nomination", "Fill form"],
+      ].map(([n, t, note, k, label]) => {
+        const L = links as Record<string, string>;
+        const href = L[k.split(".")[1]];
+        return `<tr><td style="padding:0 0 12px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e8f2;border-radius:10px;"><tr><td style="padding:14px 16px;"><div style="font-size:12px;color:#1a448c;font-weight:600;letter-spacing:0.4px;">STEP ${n}</div><div style="font-size:15px;font-weight:600;color:#1f2937;margin:2px 0;">${t}</div><div style="font-size:13px;color:#6b7280;">${note}</div></td><td align="right" style="padding:14px 16px;white-space:nowrap;"><a href="${href}" style="background:#1a448c;color:#ffffff;padding:9px 18px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;display:inline-block;">${label}</a></td></tr></table></td></tr>`;
+      }).join("")}</table>
+      <p style="background:#fff8e6;border-left:4px solid #d4a017;padding:12px 14px;border-radius:6px;font-size:13px;margin:16px 0;">Please complete the forms within a few days. They are needed for your employment records and benefits.</p>
+      <p style="color:#6b7280;font-size:13px;">If a link does not open or you need help, reply to this email and our HR team will help you.</p>
+      <p style="margin-top:22px;">Warm regards,<br><strong>HR Team</strong><br>Sukhakarta Gen. Engg Cluster Private Limited</p>
     `,
-        text: `Welcome ${candidateName}! Please access your onboarding forms: Portal: ${links.portal}, Onboarding: ${links.onboarding}, ESI: ${links.esi}, EPF: ${links.epf}, Nomination: ${links.nomination}`,
+        text: `Welcome ${candidateName}! Please complete your joining forms. Portal: ${links.portal}  Employee form: ${links.onboarding}  ESI: ${links.esi}  EPF: ${links.epf}  Nomination: ${links.nomination}`,
     }),
 
     vendorRegistrationLinkEmail: (
@@ -521,12 +482,14 @@ export const sendCandidateLinks = async (
     candidateName: string,
     department: string,
     links: { portal: string; onboarding: string; esi: string; epf: string; nomination: string },
-    senderDepartment?: string
+    senderDepartment?: string,
+    terms?: string
 ) => {
-    const template = emailTemplates.candidateLinkEmail(candidateName, department, links);
+    const template = emailTemplates.candidateLinkEmail(candidateName, department, links, terms);
     return sendEmail({
         to: email,
         department: senderDepartment || "Admin",
+        purpose: "recruitment",
         ...template,
     });
 };

@@ -1,3 +1,4 @@
+import { fetchOnboardingForm, fillEmpty, nominationFromOnboarding } from "../utils/onboardingPrefill";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { SharedLogo } from "./SharedLogo";
@@ -148,8 +149,8 @@ export default function EPFForm2() {
       getNominationSubmission(candidateId).then(res => {
         if (res.success && res.data && res.data.formData) {
           setForm(res.data.formData);
-        }
-      }).catch(() => console.log("No existing nomination form found"))
+        } else { fetchOnboardingForm(candidateId).then((o) => { if (o) setForm((prev: any) => fillEmpty(prev, nominationFromOnboarding(o))); }); }
+      }).catch(() => { fetchOnboardingForm(candidateId!).then((o) => { if (o) setForm((prev: any) => fillEmpty(prev, nominationFromOnboarding(o))); }); })
         .finally(() => setDataLoaded(true));
       return;
     }

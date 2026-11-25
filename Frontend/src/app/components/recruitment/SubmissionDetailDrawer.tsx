@@ -22,7 +22,7 @@ const LABELS: Record<string, string> = {
   willingToRelocate: "Willing to relocate", keySkills: "Key skills", certifications: "Certifications",
   majorProjects: "Major projects", education: "Education", employmentHistory: "Employment history",
   keyStrengths: "Key strengths", areasForDevelopment: "Areas for development", careerObjective: "Career objective",
-  whyJoin: "Why join Your Company Name", educationRows: "Education", employmentRows: "Employment history",
+  whyJoin: "Why join Sukhakarta Gen. Engg Cluster Private Limited", educationRows: "Education", employmentRows: "Employment history",
   interviewerName: "Interviewer", recommendation: "Recommendation", recommendedPosition: "Recommended position",
   recommendedCtc: "Recommended CTC", expectedJoiningDate: "Expected joining date", strengths: "Strengths observed",
   concerns: "Concerns / gaps", comments: "Additional comments",

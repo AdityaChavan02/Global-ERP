@@ -3210,6 +3210,11 @@ model RecruitmentRole {
   jdFileName          String?   @map("jd_file_name")
   jdSubmittedAt       DateTime? @map("jd_submitted_at")
 
+  // INTERN | JUNIOR | MANAGER | PERMANENT. Interns: fixed-duration contract. Juniors: probation, then permanent.
+  hiringType      String? @map("hiring_type")
+  contractMonths  Int?    @map("contract_months")
+  probationMonths Int?    @map("probation_months")
+
   candidates RecruitmentCandidate[]
 
   organizationId String       @default("default-org") @map("organization_id")
@@ -3251,6 +3256,11 @@ model RecruitmentCandidate {
   applicationDecisionBy   String? // EMPNO of the reviewer
   applicationDecisionNote String?
   applicationDecisionAt   DateTime?
+
+  // Copied from the role when the candidate is added; can be changed per candidate.
+  hiringType      String? @map("hiring_type")
+  contractMonths  Int?    @map("contract_months")
+  probationMonths Int?    @map("probation_months")
 
   // Final approval after interviews.
   finalApprovalEmpno  String? // CEO or Hiring Manager

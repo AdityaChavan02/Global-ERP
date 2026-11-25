@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, FileText, Paperclip, Clock, ThumbsUp, ThumbsDown, ExternalLink } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
+import HodHiringSection from "./HodHiringSection";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
@@ -219,6 +220,7 @@ export default function RecruitmentRequests() {
   return (
     <PageContainer title="Recruitment Requests">
       <div className="space-y-6">
+        <HodHiringSection />
         <div className="flex items-center justify-between">
           <p className="text-caption text-muted-foreground">
             {pendingJd.length + pendingApps.length > 0

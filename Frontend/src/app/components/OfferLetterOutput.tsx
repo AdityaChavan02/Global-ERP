@@ -105,7 +105,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         ? `Your monthly gross fees (Cost to company) will be of Rs. ${fmt(data.monthlyGrossFee)} /- (a breakup of which is enclosed in Annexure A).`
         : `Your initial compensation package includes an Annual CTC of Rs. ${fmt(data.ctc)} /- (a breakup of which is enclosed in Annexure A).`,
       `You will be joining on or before ${formatDate(data.doj)}, only beyond which it stands cancelled, unless either party communicates or mutually agrees to the said delay beforehand, in writing.`,
-      `${COMPANY_INFO.name} Private Limited, is a global EPC firm in India, renowned for delivering innovative, integrated, and reliable engineering & construction solutions.`,
+      `${COMPANY_INFO.name}, is a global EPC firm in India, renowned for delivering innovative, integrated, and reliable engineering & construction solutions.`,
       `This journey at ${COMPANY_INFO.name} is going to be challenging, rewarding, and exciting. It is our pleasure to have a talent like you come on board.`,
       "We look forward to your joining our organization. Your detailed appointment letter will be issued to you at the time of your joining.",
       `Please sign a copy of this letter (in duplicate) and return it to us by ${formatDate(data.signByDate)}, as a sign of acceptance.`,
@@ -143,7 +143,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
     y += 6;
     pdf.text("Yours truly,", margin, y); y += 5;
     pdf.setFont("helvetica", "bold");
-    pdf.text(`For ${COMPANY_INFO.name} Private Limited,`, margin, y); y += 5;
+    pdf.text(`For ${COMPANY_INFO.name},`, margin, y); y += 5;
     // Signature as underline text (no image to avoid PDF corruption)
     pdf.setFont("helvetica", "italic");
     pdf.setFontSize(10);
@@ -430,7 +430,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         </p>
 
         <p>
-          {COMPANY_INFO.name} Private Limited, is a global EPC firm in India,
+          {COMPANY_INFO.name}, is a global EPC firm in India,
           renowned for delivering innovative, integrated, and reliable engineering &amp;
           construction solutions. As a trusted partner, we pride ourselves on bringing
           fresh perspectives and agile approaches to the industry offering end-to-end
@@ -494,7 +494,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
 
       <div style={{ marginTop: "24px" }}>
         <p style={{ margin: "0 0 8px 0" }}>Yours truly,</p>
-        <p style={{ marginBottom: "8px" }}><strong>For {COMPANY_INFO.name} Private Limited,</strong></p>
+        <p style={{ marginBottom: "8px" }}><strong>For {COMPANY_INFO.name},</strong></p>
         <div style={{ height: "100px", marginBottom: "8px", display: "flex", alignItems: "center" }}>
           <img src={signatureImage} alt="Signature" style={{ height: "100%", width: "auto" }} />
         </div>

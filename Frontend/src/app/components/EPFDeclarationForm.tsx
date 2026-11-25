@@ -1,3 +1,4 @@
+import { fetchOnboardingForm, fillEmpty, epfFromOnboarding } from "../utils/onboardingPrefill";
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { SharedLogo } from './SharedLogo';
@@ -98,8 +99,8 @@ const EPFDeclarationForm: React.FC = () => {
       getEPFSubmission(candidateId).then(res => {
         if (res.success && res.data && res.data.formData) {
           setFormData(res.data.formData);
-        }
-      }).catch(() => console.log("No existing EPF form found"))
+        } else { fetchOnboardingForm(candidateId).then((o) => { if (o) setFormData((prev: any) => fillEmpty(prev, epfFromOnboarding(o))); }); }
+      }).catch(() => { fetchOnboardingForm(candidateId!).then((o) => { if (o) setFormData((prev: any) => fillEmpty(prev, epfFromOnboarding(o))); }); })
         .finally(() => setDataLoaded(true));
       return;
     }

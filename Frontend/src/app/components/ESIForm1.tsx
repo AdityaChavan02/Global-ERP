@@ -1,3 +1,4 @@
+import { fetchOnboardingForm, fillEmpty, esiFromOnboarding } from "../utils/onboardingPrefill";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { FormSubmitHeader } from "./FormSubmitHeader";
@@ -205,8 +206,8 @@ export default function ESIForm1() {
       getESISubmission(candidateId).then(res => {
         if (res.success && res.data && res.data.formData) {
           setForm(res.data.formData);
-        }
-      }).catch(() => console.log("No existing ESI form found"))
+        } else { fetchOnboardingForm(candidateId).then((o) => { if (o) setForm((prev: any) => fillEmpty(prev, esiFromOnboarding(o))); }); }
+      }).catch(() => { fetchOnboardingForm(candidateId!).then((o) => { if (o) setForm((prev: any) => fillEmpty(prev, esiFromOnboarding(o))); }); })
         .finally(() => setDataLoaded(true));
       return;
     }

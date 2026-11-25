@@ -6,19 +6,28 @@ import { AuthRequest } from "../middleware/authMiddleware";
 import { sendEmail, sendCandidateLinks } from "../services/mailService";
 import { titleCaseRole, roleTitleKey } from "../utils/titleCase";
 import { fireAndForget } from "../utils/fireAndForget";
+import { normaliseHiring } from "../utils/hiringType";
 
 // Recruitment / Interview Tracker. HR-department only (route guard +
 // rls.is_hr() policy). Candidates and interviewers never authenticate here;
 // they fill the emailed forms through /api/public/recruitment-form/:token,
 // which runs on the bypass client.
 
-const ROUND_KIND: Record<number, string> = { 1: "HR", 2: "Technical", 3: "Final" };
-const TOTAL_ROUNDS = 3;
+export const ROUND_KIND: Record<number, string> = { 1: "HR", 2: "Technical", 3: "Final" };
+export const TOTAL_ROUNDS = 3;
 
 const db = (req: AuthRequest): typeof prisma => (req.db as typeof prisma | undefined) ?? prisma;
 const actor = (req: AuthRequest) => req.user?.employee_id ?? req.user?.empno ?? "";
 const clientOrigin = (req: AuthRequest) =>
   req.get("origin") || process.env.CLIENT_URL || "http://localhost:5173";
+
+/** One sentence telling the candidate what kind of employment they are joining on. */
+function hiringSentence(c: { hiringType?: string | null; contractMonths?: number | null; probationMonths?: number | null }): string | undefined {
+  if (c.hiringType === "INTERN") return `You are joining as an intern on a fixed-term contract${c.contractMonths ? ` of ${c.contractMonths} months` : ""}.`;
+  if (c.hiringType === "JUNIOR") return `You are joining as a junior colleague with a probation period${c.probationMonths ? ` of ${c.probationMonths} months` : ""}, after which you will be made a permanent employee.`;
+  if (c.hiringType === "MANAGER") return "You are joining as a manager.";
+  return undefined;
+}
 
 function newToken() {
   return crypto.randomBytes(24).toString("hex");
@@ -32,23 +41,24 @@ async function emailForm(opts: {
   extra?: string;
 }) {
   const html = `
-    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
-      <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>
+    <div>
+      <h2 style="margin:0 0 12px 0;font-size:20px;color:#1a448c;">${opts.formLabel}</h2>
       <p>Hello ${opts.candidateName || "there"},</p>
       <p>${opts.extra || `Please complete the <strong>${opts.formLabel}</strong> using the secure link below.`}</p>
       <p style="margin:24px 0">
-        <a href="${opts.url}" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">
+        <a href="${opts.url}" style="background:#1a448c;color:#ffffff;padding:12px 26px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block">
           Open the ${opts.formLabel}
         </a>
       </p>
       <p style="font-size:12px;color:#6b7280">If the button does not work, paste this link into your browser:<br>${opts.url}</p>
     </div>`;
-  return sendEmail({ to: opts.to, subject: `{{ORGANIZATION_NAME}} ${opts.formLabel}`, html, department: "HR", purpose: "recruitment" });
+  return sendEmail({ to: opts.to, subject: `Sukhakarta Gen. Engg Cluster - ${opts.formLabel}`, html, department: "HR", purpose: "recruitment" });
 }
 
 // ── Roles ────────────────────────────────────────────────────────────────
 const ROLE_STATUSES = ["JD Pending", "Open", "On Hold", "Filled", "Closed"];
 const ROLE_EDITABLE = ["title", "department", "headcount", "status", "targetStartDate", "notes"] as const;
+const HIRING_KEYS = ["hiringType", "contractMonths", "probationMonths"] as const;
 
 /** Resolve an employee's login / contact email for a best-effort notice mail. */
 async function employeeEmail(empno: string): Promise<string | null> {
@@ -78,12 +88,12 @@ async function notifyJdRequest(role: { id: string; title: string; department: st
   if (to) {
     fireAndForget(() => sendEmail({
       to,
-      subject: `{{ORGANIZATION_NAME}} - Job description requested: ${role.title}`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
-        <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>
+      subject: `Sukhakarta Gen. Engg Cluster - Job description requested: ${role.title}`,
+      html: `<div>
+        <h2 style="margin:0 0 12px 0;font-size:20px;color:#1a448c;">Job description requested</h2>
         <p>HR has asked you for the job description for <strong>${role.title}</strong>${role.department ? ` (${role.department})` : ""}.</p>
         ${note ? `<p style="color:#374151">Note from HR: ${note}</p>` : ""}
-        <p style="margin:24px 0"><a href="${origin}/hrms/recruitment-requests" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Open Recruitment requests</a></p>
+        <p style="margin:24px 0"><a href="${origin}/hrms/recruitment-requests" style="background:#1a448c;color:#ffffff;padding:12px 26px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block">Open Recruitment requests</a></p>
       </div>`,
       department: "HR",
       purpose: "recruitment",
@@ -110,6 +120,7 @@ export const listRoles = async (req: AuthRequest, res: Response) => {
         jdRequestedFrom: r.jdRequestedFrom, jdRequestedFromName: r.jdRequestedFromName,
         jdRequestNote: r.jdRequestNote, jdRequestedAt: r.jdRequestedAt,
         jdFileUrl: r.jdFileUrl, jdFileName: r.jdFileName, jdSubmittedAt: r.jdSubmittedAt,
+        hiringType: r.hiringType, contractMonths: r.contractMonths, probationMonths: r.probationMonths,
         candidateCount: r.candidates.length, activeCount: active, hiredCount: hired, byStage,
       };
     });
@@ -141,6 +152,7 @@ export const createRole = async (req: AuthRequest, res: Response) => {
         status: jdFrom ? "JD Pending" : (b.status || "Open"),
         targetStartDate: b.targetStartDate || null,
         notes: b.notes?.trim() || null,
+        ...normaliseHiring(b),
         createdBy: actor(req),
         ...(jdFrom
           ? {
@@ -196,6 +208,7 @@ export const updateRole = async (req: AuthRequest, res: Response) => {
     const b = req.body ?? {};
     const data: any = {};
     for (const f of ROLE_EDITABLE) if (f in b) data[f] = f === "headcount" ? Math.max(1, Math.floor(+b[f] || 1)) : b[f];
+    if (HIRING_KEYS.some((k) => k in b)) Object.assign(data, normaliseHiring(b));
     if (data.status && !ROLE_STATUSES.includes(data.status)) {
       return res.status(400).json({ success: false, error: `status must be one of ${ROLE_STATUSES.join(", ")}` });
     }
@@ -279,10 +292,10 @@ export const createCandidate = async (req: AuthRequest, res: Response) => {
     const b = req.body ?? {};
     // A candidate is added to a role. positionTitle / department default from
     // the role when not given explicitly (the role is the source of truth).
-    let role: { id: string; title: string; department: string | null; status: string } | null = null;
+    let role: { id: string; title: string; department: string | null; status: string; hiringType: string | null; contractMonths: number | null; probationMonths: number | null } | null = null;
     if (b.roleId) {
       role = await db(req).recruitmentRole.findUnique({
-        where: { id: String(b.roleId) }, select: { id: true, title: true, department: true, status: true },
+        where: { id: String(b.roleId) }, select: { id: true, title: true, department: true, status: true, hiringType: true, contractMonths: true, probationMonths: true },
       });
       if (!role) return res.status(400).json({ success: false, error: "role not found" });
       if (role.status === "JD Pending") {
@@ -314,6 +327,7 @@ export const createCandidate = async (req: AuthRequest, res: Response) => {
         department: b.department ?? role?.department ?? null,
         source: b.source ?? null,
         expectedCtc: b.expectedCtc ?? null,
+        ...normaliseHiring("hiringType" in b ? b : { hiringType: role?.hiringType, contractMonths: role?.contractMonths, probationMonths: role?.probationMonths }),
         notes: b.notes ?? null,
         createdBy: actor(req),
         rounds: {
@@ -695,6 +709,7 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
             candidate.department || "HR/ADMIN",
             links,
             "HR",
+            hiringSentence(candidate),
           ).catch((e) => {
             console.error("[Recruitment] startOnboarding: candidate email failed:", e);
             return false;

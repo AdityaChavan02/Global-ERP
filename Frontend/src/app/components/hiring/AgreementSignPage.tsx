@@ -72,7 +72,7 @@ export default function AgreementSignPage() {
             html={() => buildAgreementDoc(ag as unknown as Record<string, unknown>)}
           />
           <p className="text-caption text-muted-foreground">
-            This is your employment agreement with Your Company Name Design and Build. Your typed name below is your
+            This is your employment agreement with Sukhakarta Gen. Engg Cluster Private Limited and Build. Your typed name below is your
             signature; it is recorded with a timestamp.
           </p>
           <div className="space-y-1">

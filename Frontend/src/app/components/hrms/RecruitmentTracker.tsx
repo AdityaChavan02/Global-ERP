@@ -20,6 +20,7 @@ import { notify } from "../ui/notify";
 import { DEPARTMENT_NAMES } from "../../config/departments";
 import { buildOfferSalaryRows } from "../../utils/ctcCalculator";
 import OfferSalaryTable from "../hiring/OfferSalaryTable";
+import HiringTypeFields, { hiringPayload, hiringLabel } from "./HiringTypeFields";
 import {
   recruitmentApi,
   RecruitmentCandidate,
@@ -341,14 +342,19 @@ export default function RecruitmentTracker() {
 function RolesTable({
   roles, loading, onOpen, onNew,
 }: { roles: RecruitmentRole[]; loading: boolean; onOpen: (id: string) => void; onNew: () => void }) {
+  const [deptFilter, setDeptFilter] = useState("");
+  const departments = Array.from(new Set(roles.map((r) => r.department).filter(Boolean) as string[])).sort();
+  const shown = deptFilter ? roles.filter((r) => r.department === deptFilter) : roles;
   return (
     <div className="overflow-hidden">
+{departments.length > 0 && (        <div className="flex items-center gap-2 px-3 py-2 max-w-sm">          <Combobox value={deptFilter || "__all"} onChange={(v) => setDeptFilter(v === "__all" ? "" : v)} options={["__all", ...departments].map((d) => ({ value: d, label: d === "__all" ? "All departments" : d }))} placeholder="All departments" searchPlaceholder="Search departments..." />        </div>      )}
       <div className="overflow-x-auto">
         <table className="w-full text-caption">
           <thead>
             <tr>
               <th className="text-left px-3 py-2">Role</th>
               <th className="text-left px-3 py-2">Department</th>
+              <th className="text-left px-3 py-2">Hiring</th>
               <th className="text-left px-3 py-2">Headcount</th>
               <th className="text-left px-3 py-2">Candidates</th>
               <th className="text-left px-3 py-2">Status</th>
@@ -357,13 +363,13 @@ function RolesTable({
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading roles.</td></tr>
-            ) : roles.length === 0 ? (
+              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Loading roles.</td></tr>
+            ) : shown.length === 0 ? (
               <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">
                 No roles yet. <button onClick={onNew} className="text-primary hover:underline">Open your first role</button>.
               </td></tr>
             ) : (
-              roles.map((r) => (
+              shown.map((r) => (
                 <tr key={r.id} onClick={() => onOpen(r.id)} className="border-t border-border cursor-pointer hover:bg-muted/40 transition-colors">
                   <td className="px-3 py-2">
                     <div className="inline-flex items-center gap-1.5 text-label text-foreground">
@@ -371,6 +377,7 @@ function RolesTable({
                     </div>
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{r.department || "-"}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{hiringLabel(r.hiringType) || "-"}</td>
                   <td className="px-3 py-2 text-muted-foreground tabular">{r.hiredCount}/{r.headcount}</td>
                   <td className="px-3 py-2 text-muted-foreground tabular">
                     {r.activeCount} active{r.candidateCount !== r.activeCount ? ` · ${r.candidateCount} total` : ""}
@@ -518,6 +525,7 @@ function NewRoleDialog({
   const [notes, setNotes] = useState("");
   const [jdFrom, setJdFrom] = useState("");
   const [jdNote, setJdNote] = useState("");
+  const [hiring, setHiring] = useState({ hiringType: "", months: "" });
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -529,6 +537,7 @@ function NewRoleDialog({
         department: department.trim() || undefined,
         headcount: Math.max(1, parseInt(headcount) || 1),
         notes: notes.trim() || undefined,
+        ...hiringPayload(hiring.hiringType, hiring.months),
         ...(jdFrom
           ? {
               jdRequestFromEmpno: jdFrom,
@@ -539,7 +548,7 @@ function NewRoleDialog({
       });
       if (!res.success) { notify.error("Could not open the role."); return; }
       onCreated(res.role);
-      setTitle(""); setDepartment(""); setHeadcount("1"); setNotes(""); setJdFrom(""); setJdNote("");
+      setTitle(""); setDepartment(""); setHeadcount("1"); setNotes(""); setJdFrom(""); setJdNote(""); setHiring({ hiringType: "", months: "" });
       notify.success(jdFrom ? "Role opened, job description requested." : "Role opened.");
     } catch {
       notify.error("Could not reach the server.");
@@ -587,6 +596,7 @@ function NewRoleDialog({
               <Input type="number" min={1} value={headcount} onChange={(e) => setHeadcount(e.target.value)} />
             </div>
           </div>
+          <HiringTypeFields hiringType={hiring.hiringType} months={hiring.months} onChange={setHiring} />
           <div className="space-y-1">
             <Label>Notes (optional)</Label>
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Context for this opening" />
@@ -898,7 +908,7 @@ function SendOfferDialog({
         ) : (
           <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
             <div className="rounded-field border border-border bg-muted/40 p-4 space-y-1.5 text-caption">
-              <p className="text-label text-foreground">Your Company Name Design and Build - Offer of Employment</p>
+              <p className="text-label text-foreground">Sukhakarta Gen. Engg Cluster Private Limited - Offer of Employment</p>
               <p>Dear {candidate.name},</p>
               <p>We are pleased to offer you the position of <b>{designation}</b>{candidate.department ? ` in ${candidate.department}` : ""} at an annual CTC of <b>INR {ctcNum ? ctcNum.toLocaleString("en-IN") : "-"}</b>, with a start date of <b>{joining || "-"}</b>. The full salary structure, including statutory deductions and your net take-home, is set out below.</p>
               <p className="text-muted-foreground">The candidate receives this by email with a link to accept. Acceptance is recorded with a typed-name signature and timestamp.</p>

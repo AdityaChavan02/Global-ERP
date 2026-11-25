@@ -377,7 +377,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         <div className="border-l border-card/30 pl-5">
                             <h1 className="text-xl font-bold">Air Freight Inquiry Form</h1>
                             <p className="text-xs opacity-70">
-                                Your Company Name &nbsp;|&nbsp; EPC &amp; Merchandise Exporter &nbsp;|&nbsp; Export-Import &amp; Logistics Supply Chain Division
+                                Sukhakarta Gen. Engg Cluster Private Limited &nbsp;|&nbsp; EPC &amp; Merchandise Exporter &nbsp;|&nbsp; Export-Import &amp; Logistics Supply Chain Division
                             </p>
                         </div>
                     </div>
@@ -892,7 +892,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
 
                 {/* Footer */}
                 <div className="text-center py-4 text-xs text-muted-foreground/70 uppercase tracking-wider">
-                    Confidential - Your Company Name | Mumbai, India
+                    Confidential - Sukhakarta Gen. Engg Cluster Private Limited | Mumbai, India
                 </div>
             </div>
         </div>
