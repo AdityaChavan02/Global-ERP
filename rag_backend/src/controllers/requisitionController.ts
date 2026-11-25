@@ -77,7 +77,8 @@ export const createRequisition = async (req: HrmsRequest, res: Response) => {
                 qualification: text(b.qualification, 300), experience: text(b.experience, 200), roleSummary: brief.roleSummary,
                 responsibilities: brief.responsibilities, requirements: brief.requirements, workMode: brief.workMode,
                 requiredBy: /^\d{4}-\d{2}-\d{2}$/.test(String(b.requiredBy ?? "")) ? String(b.requiredBy) : null,
-                salaryMin, salaryMax: salaryMax ?? salaryMin, raisedBy: who.empno, organizationId: DEFAULT_ORG_ID,
+                salaryMin, salaryMax: salaryMax ?? salaryMin, raisedBy: who.empno,
+                jdFileUrl: /^https?:\/\//i.test(String(b.jdFileUrl ?? "")) ? String(b.jdFileUrl).slice(0, 1000) : null, jdFileName: text(b.jdFileName, 200), organizationId: DEFAULT_ORG_ID,
             },
         });
         const hr = await prisma.user.findMany({ where: { OR: [{ role: Role.HR }, { department_id: "dept-hr" }] }, select: { employee_id: true } });
@@ -114,7 +115,7 @@ export const decideRequisition = async (req: HrmsRequest, res: Response) => {
             const role = await prisma.recruitmentRole.create({
                 data: {
                     title: r.designation, department: r.department, headcount: r.vacancies, status: "Open", targetStartDate: r.requiredBy,
-                    notes: `Requisition ${r.reqNo}${r.reasonDetail ? ": " + r.reasonDetail : ""}`, createdBy: who.empno, requisitionId: r.id,
+                    notes: `Requisition ${r.reqNo}${r.reasonDetail ? ": " + r.reasonDetail : ""}${r.jdFileUrl ? `. Job description file: ${r.jdFileUrl}` : ""}`, createdBy: who.empno, requisitionId: r.id,
                     hiringType: r.hiringType, workMode: r.workMode, ctcMin: r.salaryMin, ctcMax: r.salaryMax,
                     roleSummary: r.roleSummary, responsibilities: r.responsibilities, requirements: [r.requirements, r.qualification && `Qualification: ${r.qualification}`, r.experience && `Experience: ${r.experience}`].filter(Boolean).join("\n") || null,
                     jdRequestedFrom: r.raisedBy, jdSubmittedAt: new Date(),

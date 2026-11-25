@@ -26,6 +26,7 @@ const EMP_TYPE_OPTS = [
   { value: "PERMANENT", label: "Permanent" },
   { value: "PROBATION", label: "Probation" },
   { value: "INTERN", label: "Intern" },
+  { value: "APPRENTICE", label: "Apprentice" },
   { value: "CONTRACT", label: "Contract" },
 ];
 const EMPLOYEE_CLASS_OPTS = [

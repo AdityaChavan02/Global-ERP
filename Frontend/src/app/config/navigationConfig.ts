@@ -151,6 +151,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     icon: RiUserSearchFill,
     items: [
       { id: "hr-salary-decisions", label: "Salary Decisions", path: "/hrms/salary-decisions", icon: RiMoneyDollarCircleFill, visible: (u) => isHr(u) || isSenior(u) || u?.employee_id === "EMP006" },
+      { id: "hr-reports", label: "HR Reports", path: "/hrms/reports", icon: RiBarChartBoxFill, visible: (u) => isHr(u) || isSenior(u) || u?.employee_id === "EMP006" },
       { id: "hr-training", label: "Training", path: "/hrms/training", icon: RiStarFill, visible: isHr },
       { id: "hr-induction", label: "Induction", path: "/hrms/induction", icon: RiTeamFill, visible: (u) => isHr(u) || isManagerOrAbove(u) },
       { id: "hr-records", label: "Uniform, Shoes, ID Cards", path: "/hrms/employee-records", icon: RiShieldCheckFill, visible: (u) => isHr(u) || isManagerOrAbove(u) },

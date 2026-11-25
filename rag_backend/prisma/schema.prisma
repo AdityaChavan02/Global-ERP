@@ -206,6 +206,7 @@ enum EmploymentType {
   PERMANENT
   PROBATION
   INTERN
+  APPRENTICE
   CONTRACT
   // Supplied by a labor Contractor (see Employee.contractorId) - the company
   // pays the contractor a lump sum, not this person directly, so payroll
@@ -3863,6 +3864,8 @@ model ManpowerRequisition {
   requiredBy       String?   @map("required_by")
   salaryMin        Int?      @map("salary_min")
   salaryMax        Int?      @map("salary_max")
+  jdFileUrl        String?   @map("jd_file_url")
+  jdFileName       String?   @map("jd_file_name")
   status           String    @default("PENDING_HR") // PENDING_HR | APPROVED | REJECTED | RECRUITMENT_IN_PROGRESS | CLOSED
   raisedBy         String    @map("raised_by")
   raisedAt         DateTime  @default(now()) @map("raised_at")
@@ -3921,6 +3924,7 @@ model OfferRescission {
   reason         String
   note           String?
   followUp       String?  @map("follow_up")
+  source         String   @default("HR") // HR | CANDIDATE (declined on the offer page)
   recordedBy     String?  @map("recorded_by")
   createdAt      DateTime @default(now()) @map("created_at")
   organizationId String   @default("default-org") @map("organization_id")

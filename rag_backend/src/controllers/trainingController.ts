@@ -4,6 +4,7 @@ import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { NotificationService } from "../services/notification.service";
 import { issueLetter, LETTER_SERIES } from "../services/letterNumber.service";
 import { renderCertificate } from "../services/certificatePdf.service";
+import { sendTrainingReminders } from "../jobs/hrFollowUp.job";
 
 /**
  * Training. HR runs it: skills, the training calendar, who is assigned (people, a department or everyone), attendance,
@@ -174,19 +175,8 @@ export const certificatePdf = async (req: HrmsRequest, res: Response) => {
 /** POST /api/training/remind - HR reminds everyone with a training that is coming up or still pending. */
 export const sendReminders = async (req: HrmsRequest, res: Response) => {
     if (!hrOnly(req, res)) return;
-    const today = new Date().toISOString().slice(0, 10);
-    const soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-    const rows = await prisma.trainingAssignment.findMany({ where: { status: "ASSIGNED", training: { status: { in: ["PLANNED", "ONGOING"] } } }, include: { training: true } });
-    let sent = 0;
-    for (const a of rows) {
-        const t = a.training;
-        const upcoming = t.startDate && t.startDate >= today && t.startDate <= soon;
-        const overdue = t.endDate && t.endDate < today;
-        if (!upcoming && !overdue) continue;
-        await NotificationService.send({ recipientEmployeeId: a.employeeId, type: "training_reminder", title: overdue ? `Pending training: ${t.title}` : `Training soon: ${t.title}`, body: overdue ? `This training ended on ${t.endDate} and is still pending for you.` : `It starts on ${t.startDate}.`, relatedEntityType: "Training", relatedEntityId: t.id, dedupeKey: `remind:${a.id}:${today}` }).catch(() => undefined);
-        sent++;
-    }
-    return res.json({ success: true, sent });
+    const r = await sendTrainingReminders();
+    return res.json({ success: true, sent: r.people, toHr: r.hr });
 };
 
 // ── Skills and gaps ─────────────────────────────────────────────────────────────

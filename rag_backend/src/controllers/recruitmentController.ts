@@ -28,6 +28,7 @@ const clientOrigin = (req: AuthRequest) =>
 /** One sentence telling the candidate what kind of employment they are joining on. */
 function hiringSentence(c: { hiringType?: string | null; contractMonths?: number | null; probationMonths?: number | null }): string | undefined {
   if (c.hiringType === "INTERN") return `You are joining as an intern on a fixed-term contract${c.contractMonths ? ` of ${c.contractMonths} months` : ""}.`;
+  if (c.hiringType === "APPRENTICE") return `You are joining as an apprentice for a fixed period of training${c.contractMonths ? ` of ${c.contractMonths} months` : ""}.`;
   if (c.hiringType === "JUNIOR") return `You are joining as a junior colleague with a probation period${c.probationMonths ? ` of ${c.probationMonths} months` : ""}, after which you will be made a permanent employee.`;
   if (c.hiringType === "MANAGER") return "You are joining as a manager.";
   return undefined;
@@ -676,7 +677,7 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
     if (!letter.data) return res.status(400).json({ success: false, error: letter.error });
 
     // The letter gets its number now, and the number is kept in the letter register.
-    const series = candidate.hiringType === "INTERN" ? LETTER_SERIES.INTERNSHIP : LETTER_SERIES.APPOINTMENT;
+    const series = candidate.hiringType === "INTERN" || candidate.hiringType === "APPRENTICE" ? LETTER_SERIES.INTERNSHIP : LETTER_SERIES.APPOINTMENT;
     const existing = await prisma.hrLetter.findFirst({ where: { candidateId: candidate.id, series }, orderBy: { issuedAt: "desc" } });
     const issued = existing ?? await issueLetter({ series, subjectName: candidate.name, candidateId: candidate.id, issuedBy: actor(req), details: { designation: letter.data.designation, joiningDate: letter.data.joiningDate } });
     letter.data.letterNo = issued.letterNo;

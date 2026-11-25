@@ -11,12 +11,14 @@ import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
 import { hodHiringApi } from "../../services/recruitmentApi";
 import { DEPARTMENT_NAMES } from "../../config/departments";
+import { uploadFile } from "../../utils/supabaseStorage";
 import HiringTypeFields, { hiringLabel, hiringPayload } from "./HiringTypeFields";
 
 interface Req {
   id: string; reqNo: string; department: string; designation: string; vacancies: number; reason: string; reasonDetail: string | null;
   hiringType: string | null; qualification: string | null; experience: string | null; roleSummary: string | null; responsibilities: string | null;
   requirements: string | null; workMode: string | null; requiredBy: string | null; salaryMin: number | null; salaryMax: number | null;
+  jdFileUrl?: string | null; jdFileName?: string | null;
   status: string; raisedByName: string; raisedAt: string; decidedByName: string | null; decidedAt: string | null; decisionNote: string | null; roleId: string | null;
 }
 const REASONS = [
@@ -37,6 +39,16 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
   const [f, setF] = useState({ department: "", designation: "", vacancies: "1", reason: "", reasonDetail: "", qualification: "", experience: "", requiredBy: "", salaryMin: "", salaryMax: "", workMode: "", roleSummary: "", responsibilities: "", requirements: "" });
   const [hiring, setHiring] = useState({ hiringType: "", months: "" });
   const [busy, setBusy] = useState(false);
+  const [jd, setJd] = useState<{ url: string; name: string } | null>(null);
+  const [jdBusy, setJdBusy] = useState(false);
+  const pickJd = async (file: File | null) => {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { notify.error("The file is larger than 10 MB."); return; }
+    setJdBusy(true);
+    try { const { downloadURL } = await uploadFile(file, "requisition-jd"); setJd({ url: downloadURL, name: file.name }); }
+    catch { notify.error("The file could not be uploaded. Try again."); }
+    finally { setJdBusy(false); }
+  };
   useEffect(() => { hodHiringApi.overview().then((r) => r.success && setTitles(r.titles)).catch(() => {}); }, []);
   const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }));
   const send = async () => {
@@ -45,7 +57,7 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
     if (isHr && !f.department) { notify.error("Choose the department."); return; }
     setBusy(true);
     try {
-      const r = await request<{ success: boolean; message?: string }>(`/requisitions`, { method: "POST", body: JSON.stringify({ ...f, vacancies: Number(f.vacancies) || 1, ...hiringPayload(hiring.hiringType, hiring.months), salaryMin: f.salaryMin || undefined, salaryMax: f.salaryMax || undefined }) });
+      const r = await request<{ success: boolean; message?: string }>(`/requisitions`, { method: "POST", body: JSON.stringify({ ...f, vacancies: Number(f.vacancies) || 1, ...hiringPayload(hiring.hiringType, hiring.months), salaryMin: f.salaryMin || undefined, salaryMax: f.salaryMax || undefined, jdFileUrl: jd?.url, jdFileName: jd?.name }) });
       if (r.success) { notify.success("Requisition sent to HR."); onDone(); onClose(); } else notify.error(r.message || "Could not save.");
     } catch (e: any) { notify.error(e?.message || "Could not save."); }
     finally { setBusy(false); }
@@ -76,6 +88,12 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
           <div className="space-y-1"><Label>About the role</Label><textarea className={area} rows={2} value={f.roleSummary} onChange={(e) => set("roleSummary", e.target.value)} /></div>
           <div className="space-y-1"><Label>Roles and responsibilities</Label><textarea className={area} rows={3} value={f.responsibilities} onChange={(e) => set("responsibilities", e.target.value)} placeholder="One duty per line" /></div>
           <div className="space-y-1"><Label>What we are looking for</Label><textarea className={area} rows={3} value={f.requirements} onChange={(e) => set("requirements", e.target.value)} /></div>
+          <div className="space-y-1">
+            <Label>Job description file (optional)</Label>
+            {jd ? <div className="flex items-center gap-2 text-caption"><a href={jd.url} target="_blank" rel="noreferrer" className="text-primary underline truncate">{jd.name}</a><Button size="xs" variant="ghost" onClick={() => setJd(null)}>Remove</Button></div>
+              : <input type="file" accept=".pdf,.doc,.docx" disabled={jdBusy} onChange={(e) => { pickJd(e.target.files?.[0] ?? null); e.target.value = ""; }} className="block text-caption" />}
+            {jdBusy && <p className="text-caption text-muted-foreground">Uploading.</p>}
+          </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -174,7 +192,7 @@ export default function ManpowerRequisitionHrms() {
                     <tr key={r.id} className="border-t border-border align-top">
                       <td className="px-3 py-2 font-mono text-muted-foreground whitespace-nowrap">{r.reqNo}</td>
                       <td className="px-3 py-2">{r.department}</td>
-                      <td className="px-3 py-2"><div className="text-label text-foreground">{r.designation}</div><div className="text-muted-foreground">{REASONS.find((x) => x.value === r.reason)?.label}{r.hiringType ? ` · ${hiringLabel(r.hiringType)}` : ""}</div>{r.reasonDetail && <div className="text-muted-foreground">{r.reasonDetail}</div>}</td>
+                      <td className="px-3 py-2"><div className="text-label text-foreground">{r.designation}</div><div className="text-muted-foreground">{REASONS.find((x) => x.value === r.reason)?.label}{r.hiringType ? ` · ${hiringLabel(r.hiringType)}` : ""}</div>{r.reasonDetail && <div className="text-muted-foreground">{r.reasonDetail}</div>}{r.jdFileUrl && <a href={r.jdFileUrl} target="_blank" rel="noreferrer" className="text-primary underline">Job description: {r.jdFileName || "file"}</a>}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{r.vacancies} vacanc{r.vacancies === 1 ? "y" : "ies"}{r.requiredBy ? <div className="text-muted-foreground">by {fmt(r.requiredBy)}</div> : null}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{r.salaryMin ? `${inr(r.salaryMin)}${r.salaryMax && r.salaryMax !== r.salaryMin ? ` to ${inr(r.salaryMax)}` : ""}` : "-"}</td>
                       <td className="px-3 py-2">{r.raisedByName}<div className="text-muted-foreground">{fmt(r.raisedAt)}</div></td>

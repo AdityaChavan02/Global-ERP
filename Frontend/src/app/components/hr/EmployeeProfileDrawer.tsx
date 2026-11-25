@@ -6,6 +6,7 @@ import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
 import { tasksApi, Task } from "../../services/tasksApi";
 import { Avatar } from "../ui/avatar";
 import { Mail, Phone, Briefcase, Activity, CheckCircle, Clock, Pencil } from "lucide-react";
+import { request } from "../../services/apiClient";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "secondary"> = {
   ACTIVE: "success", ON_LEAVE: "warning", EXITED: "secondary",
@@ -33,10 +34,16 @@ export function EmployeeProfileDrawer({
   const [employee, setEmployee] = useState<HrmsEmployee | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [training, setTraining] = useState<{ data: any[]; completed: number; hours: number } | null>(null);
 
   useEffect(() => {
     if (!empNo) return;
     let alive = true;
+    setTraining(null);
+    // Only HR and senior management are allowed; anyone else gets a refusal and the section stays hidden.
+    request<{ success: boolean; data: any[]; completed: number; hours: number }>(`/hr-reports/training-of/${encodeURIComponent(empNo)}`)
+      .then((r) => { if (alive && r.success) setTraining({ data: r.data, completed: r.completed, hours: r.hours }); })
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     Promise.all([
@@ -141,6 +148,32 @@ export function EmployeeProfileDrawer({
                 </div>
               </div>
             </div>
+
+            {training && (
+              <div>
+                <h3 className="text-overline text-muted-foreground mb-2">Training history</h3>
+                {training.data.length === 0 ? (
+                  <p className="text-body text-muted-foreground">No training assigned yet.</p>
+                ) : (
+                  <>
+                    <p className="text-caption text-muted-foreground mb-2">{training.completed} completed · {training.hours} hours</p>
+                    <div className="space-y-2">
+                      {training.data.map((t) => (
+                        <div key={t.id} className="p-3 border border-border rounded-field bg-card flex justify-between items-center gap-3">
+                          <div className="min-w-0">
+                            <p className="text-body font-medium truncate">{t.title}</p>
+                            <p className="text-caption text-muted-foreground">
+                              {t.startDate || "Date not set"}{t.durationHours ? ` · ${t.durationHours} h` : ""}{t.trainer ? ` · ${t.trainer}` : ""}{t.score != null ? ` · score ${t.score}` : ""}{t.certificateNo ? ` · certificate ${t.certificateNo}` : ""}
+                            </p>
+                          </div>
+                          <span className="shrink-0 px-2 py-0.5 text-overline rounded-pill bg-muted text-muted-foreground">{String(t.status).replace(/_/g, " ")}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             <div>
               <h3 className="text-overline text-muted-foreground mb-2">Current tasks</h3>

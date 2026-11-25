@@ -4,6 +4,7 @@ import { Combobox } from "../ui/combobox";
 
 export const HIRING_OPTIONS = [
   { value: "INTERN", label: "Intern", hint: "Fixed-duration contract" },
+  { value: "APPRENTICE", label: "Apprentice", hint: "Fixed-duration training" },
   { value: "JUNIOR", label: "Junior", hint: "Probation, then permanent" },
   { value: "MANAGER", label: "Manager", hint: "Permanent" },
   { value: "PERMANENT", label: "Other permanent role", hint: "Permanent" },
@@ -21,20 +22,22 @@ export default function HiringTypeFields({
         <Label>Kind of hiring</Label>
         <Combobox
           value={hiringType}
-          onChange={(v) => onChange({ hiringType: v, months: v === "INTERN" || v === "JUNIOR" ? months || "6" : "" })}
+          onChange={(v) => onChange({ hiringType: v, months: v === "INTERN" || v === "APPRENTICE" || v === "JUNIOR" ? months || "6" : "" })}
           options={HIRING_OPTIONS}
           placeholder="Select the kind of hiring"
           searchPlaceholder="Search..."
         />
       </div>
-      {(hiringType === "INTERN" || hiringType === "JUNIOR") && (
+      {(hiringType === "INTERN" || hiringType === "APPRENTICE" || hiringType === "JUNIOR") && (
         <div className="space-y-1">
-          <Label>{hiringType === "INTERN" ? "Contract length (months)" : "Probation (months)"}</Label>
+          <Label>{hiringType === "JUNIOR" ? "Probation (months)" : hiringType === "APPRENTICE" ? "Apprenticeship length (months)" : "Contract length (months)"}</Label>
           <Input type="number" min={1} max={60} value={months} onChange={(e) => onChange({ hiringType, months: e.target.value })} />
           <p className="text-caption text-muted-foreground">
             {hiringType === "INTERN"
               ? "Interns are on a fixed-duration contract that ends after these months."
-              : "After probation the junior is converted to a permanent employee."}
+              : hiringType === "APPRENTICE"
+                ? "Apprentices are engaged for a fixed period of training, with a stipend."
+                : "After probation the junior is converted to a permanent employee."}
           </p>
         </div>
       )}
@@ -47,7 +50,7 @@ export function hiringPayload(hiringType: string, months: string) {
   const m = Math.max(1, Math.min(60, parseInt(months) || 6));
   return {
     hiringType: hiringType || undefined,
-    ...(hiringType === "INTERN" ? { contractMonths: m } : {}),
+    ...(hiringType === "INTERN" || hiringType === "APPRENTICE" ? { contractMonths: m } : {}),
     ...(hiringType === "JUNIOR" ? { probationMonths: m } : {}),
   };
 }

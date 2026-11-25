@@ -24,6 +24,7 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
         relievingDate: new Date().toISOString().split("T")[0],
         reportingManager: "",
         reason: "",
+        letterType: "RELIEVING",
     });
 
     const set = (key: string, value: string) => setFormData((prev) => ({ ...prev, [key]: value }));
@@ -44,6 +45,12 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                     <div className="flex items-center gap-2 text-label text-primary">
                         <Briefcase className="w-4 h-4" />
                         Employee Details
+                    </div>
+
+                    <div className="flex gap-2">
+                        {([["RELIEVING", "Relieving letter"], ["TERMINATION", "Termination letter"]] as const).map(([v, label]) => (
+                            <Button key={v} type="button" size="sm" variant={formData.letterType === v ? "default" : "outline"} onClick={() => set("letterType", v)}>{label}</Button>
+                        ))}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -75,7 +82,7 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                             Cancel
                         </Button>
                         <Button type="submit" className="flex-1">
-                            Generate Relieving Letter
+                            Generate {formData.letterType === "TERMINATION" ? "Termination" : "Relieving"} Letter
                         </Button>
                     </div>
                 </form>

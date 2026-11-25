@@ -37,7 +37,7 @@ export function briefOf(role: any, candidateName: string) {
 export function briefEmailHtml(b: ReturnType<typeof briefOf>, acceptUrl: string): string {
     const row = (k: string, v?: string | null) => v ? `<tr><td style="padding:7px 0;color:#6b7280;width:38%;vertical-align:top;font-size:13px;">${k}</td><td style="padding:7px 0;font-weight:600;color:#1f2937;font-size:14px;">${esc(v)}</td></tr>` : "";
     const block = (h: string, v?: string | null) => v ? `<h3 style="margin:20px 0 6px 0;font-size:15px;color:#1a448c;">${h}</h3><div style="font-size:14px;color:#374151;">${para(v)}</div>` : "";
-    const kind = b.hiringType === "INTERN" ? `Internship${b.contractMonths ? `, ${b.contractMonths} months` : ""}` : b.hiringType === "JUNIOR" ? `Junior role${b.probationMonths ? `, ${b.probationMonths} months probation then permanent` : ""}` : null;
+    const kind = b.hiringType === "INTERN" ? `Internship${b.contractMonths ? `, ${b.contractMonths} months` : ""}` : b.hiringType === "APPRENTICE" ? `Apprenticeship${b.contractMonths ? `, ${b.contractMonths} months` : ""}` : b.hiringType === "JUNIOR" ? `Junior role${b.probationMonths ? `, ${b.probationMonths} months probation then permanent` : ""}` : null;
     return `
 <h2 style="margin:0 0 4px 0;font-size:22px;color:#1a448c;">${esc(b.title)}</h2>
 <p style="margin:0 0 14px 0;color:#6b7280;font-size:13px;">${esc(b.company)}${b.department ? " · " + esc(b.department) : ""}</p>

@@ -13,6 +13,7 @@ const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
   PERMANENT: "Permanent",
   PROBATION: "Probation",
   INTERN: "Intern",
+  APPRENTICE: "Apprentice",
   CONTRACT: "Contract",
 };
 const GENDER_LABELS: Record<string, string> = {

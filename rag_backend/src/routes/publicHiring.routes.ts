@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getOffer, acceptOffer, getAgreement, signAgreement } from "../controllers/publicHiringController";
+import { getOffer, acceptOffer, declineOffer, declineReasons, getAgreement, signAgreement } from "../controllers/publicHiringController";
 import {
     getExitInterviewByToken,
     submitExitInterviewByToken,
@@ -11,6 +11,8 @@ const router = Router();
 
 router.get("/public/offer/:token", getOffer);
 router.post("/public/offer/:token/accept", acceptOffer);
+router.post("/public/offer/:token/decline", declineOffer);
+router.get("/public/offer-decline-reasons", declineReasons);
 router.get("/public/agreement/:token", getAgreement);
 router.post("/public/agreement/:token/sign", signAgreement);
 router.get("/public/exit-interview/:token", getExitInterviewByToken);

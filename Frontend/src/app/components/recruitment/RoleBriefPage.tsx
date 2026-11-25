@@ -47,7 +47,7 @@ export default function RoleBriefPage() {
     finally { setBusy(false); }
   };
 
-  const kind = brief?.hiringType === "INTERN" ? `Internship${brief.contractMonths ? `, ${brief.contractMonths} months` : ""}` : brief?.hiringType === "JUNIOR" ? `Junior role${brief.probationMonths ? `, ${brief.probationMonths} months probation, then permanent` : ""}` : null;
+  const kind = brief?.hiringType === "INTERN" ? `Internship${brief.contractMonths ? `, ${brief.contractMonths} months` : ""}` : brief?.hiringType === "APPRENTICE" ? `Apprenticeship${brief.contractMonths ? `, ${brief.contractMonths} months` : ""}` : brief?.hiringType === "JUNIOR" ? `Junior role${brief.probationMonths ? `, ${brief.probationMonths} months probation, then permanent` : ""}` : null;
 
   return (
     <PublicFormShell

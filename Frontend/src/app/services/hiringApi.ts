@@ -89,6 +89,9 @@ export const publicHiringApi = {
     ),
   acceptOffer: (token: string, name: string) =>
     request<{ success: boolean; alreadyAccepted?: boolean; error?: string }>(`/public/offer/${token}/accept`, j({ name })),
+  declineOffer: (token: string, reason: string, note: string) =>
+    request<{ success: boolean; error?: string }>(`/public/offer/${token}/decline`, j({ reason, note })),
+  declineReasons: () => request<{ success: boolean; data: string[] }>(`/public/offer-decline-reasons`),
   getAgreement: (token: string) =>
     request<{ success: boolean; agreement: { candidateName: string; department: string | null; designation: string | null; joiningDate: string | null; status: string; ceoSignatureName: string | null; ceoSignedAt: string | null; candidateSignatureName: string | null; candidateSignedAt: string | null }; error?: string }>(
       `/public/agreement/${token}`,

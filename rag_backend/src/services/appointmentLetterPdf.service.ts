@@ -54,6 +54,20 @@ export function appointmentTerms(d: AppointmentLetterData): { heading: string; i
         ["Conduct and compliance", "You will follow the company's code of conduct, safety rules and policies, and carry out the lawful instructions given to you."],
         ["Documents", "This appointment is subject to the verification of the documents and details you have given. Please complete the joining forms sent to you before or on your joining date."],
     ];
+    if (d.hiringType === "APPRENTICE") {
+        return {
+            heading: "LETTER OF APPOINTMENT - APPRENTICESHIP",
+            intro: `We are pleased to engage you as ${safe(d.designation)} (Apprentice) for a fixed period of training.`,
+            clauses: [
+                ["Period", `Your apprenticeship is for ${months} month${months === 1 ? "" : "s"} from ${safe(d.joiningDate)}. It ends on its own on the last day of this period without any further notice. It may be extended only in writing.`],
+                ["Stipend", `You will receive ${pay}.`],
+                ["Training", "You will be trained on the job under a named supervisor and your progress will be reviewed during the period."],
+                ["Nature of engagement", "This is a training engagement for a fixed period. It does not promise permanent employment unless the company says so in writing."],
+                ["Ending early", "Either side may end the apprenticeship earlier by giving 7 days' written notice."],
+                ...common,
+            ],
+        };
+    }
     if (d.hiringType === "INTERN") {
         return {
             heading: "LETTER OF APPOINTMENT - INTERNSHIP",

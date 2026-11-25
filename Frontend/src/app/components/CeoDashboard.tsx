@@ -11,7 +11,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "./ui/chart";
 import { hiringApi, CeoOverview } from "../services/hiringApi";
 
 const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
-  PERMANENT: "Permanent", PROBATION: "Probation", INTERN: "Intern", CONTRACT: "Contract",
+  PERMANENT: "Permanent", PROBATION: "Probation", INTERN: "Intern", APPRENTICE: "Apprentice", CONTRACT: "Contract",
 };
 
 function fmtDate(iso: string | null): string {

@@ -977,6 +977,7 @@ export default function AdminDashboard({
                     { value: "PERMANENT", label: "Permanent" },
                     { value: "PROBATION", label: "Probation / Trainee" },
                     { value: "INTERN", label: "Intern" },
+                    { value: "APPRENTICE", label: "Apprentice" },
                     { value: "CONTRACT", label: "Contract" },
                     { value: "CONTRACTOR_LABOR", label: "Contractor labour" },
                   ],

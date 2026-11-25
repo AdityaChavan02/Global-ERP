@@ -5,13 +5,14 @@
  *   MANAGER    permanent, with the usual probation if one is set
  *   PERMANENT  any other permanent role
  */
-export const HIRING_TYPES = ["INTERN", "JUNIOR", "MANAGER", "PERMANENT"] as const;
+export const HIRING_TYPES = ["INTERN", "APPRENTICE", "JUNIOR", "MANAGER", "PERMANENT"] as const;
 export type HiringType = (typeof HIRING_TYPES)[number];
 export const DEFAULT_CONTRACT_MONTHS = 6;
 export const DEFAULT_PROBATION_MONTHS = 6;
 
 export const HIRING_LABEL: Record<HiringType, string> = {
     INTERN: "Intern (fixed-duration contract)",
+    APPRENTICE: "Apprentice (fixed-duration training)",
     JUNIOR: "Junior (probation, then permanent)",
     MANAGER: "Manager",
     PERMANENT: "Permanent employee",
@@ -28,7 +29,7 @@ export function normaliseHiring(input: { hiringType?: unknown; contractMonths?: 
 } {
     const t = String(input.hiringType ?? "").toUpperCase();
     const hiringType = (HIRING_TYPES as readonly string[]).includes(t) ? (t as HiringType) : null;
-    if (hiringType === "INTERN") return { hiringType, contractMonths: months(input.contractMonths, DEFAULT_CONTRACT_MONTHS), probationMonths: null };
+    if (hiringType === "INTERN" || hiringType === "APPRENTICE") return { hiringType, contractMonths: months(input.contractMonths, DEFAULT_CONTRACT_MONTHS), probationMonths: null };
     if (hiringType === "JUNIOR") return { hiringType, contractMonths: null, probationMonths: months(input.probationMonths, DEFAULT_PROBATION_MONTHS) };
     if (hiringType) return { hiringType, contractMonths: null, probationMonths: months(input.probationMonths, null) };
     return { hiringType: null, contractMonths: null, probationMonths: null };

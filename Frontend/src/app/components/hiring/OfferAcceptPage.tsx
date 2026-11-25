@@ -20,6 +20,25 @@ export default function OfferAcceptPage() {
   const [name, setName] = useState("");
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  const [reasons, setReasons] = useState<string[]>([]);
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+
+  const openDecline = () => {
+    setDeclining(true); setError(null);
+    if (!reasons.length) publicHiringApi.declineReasons().then((r) => r.success && setReasons(r.data)).catch(() => {});
+  };
+  const decline = async () => {
+    if (!reason) { setError("Please choose a reason."); return; }
+    setBusy(true);
+    try {
+      const r = await publicHiringApi.declineOffer(token, reason, note.trim());
+      if (r.success) setDeclined(true); else setError(r.error ?? "Could not record your reply.");
+    } catch { setError("Could not reach the server."); }
+    finally { setBusy(false); }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -96,6 +115,29 @@ export default function OfferAcceptPage() {
           )}
           <Button type="submit" className="w-full" disabled={busy}>{busy ? "Submitting." : "Accept the offer"}</Button>
         </form>
+      )}
+      {offer && state === "ready" && (
+        <div className="mt-6 border-t border-border pt-4 space-y-3">
+          {declined ? (
+            <p className="text-caption text-foreground">Thank you for letting us know. We have recorded your reply and HR has been told.</p>
+          ) : !declining ? (
+            <button type="button" onClick={openDecline} className="text-caption text-muted-foreground underline">I am not able to accept this offer</button>
+          ) : (
+            <div className="space-y-2">
+              <Label className="text-caption">Why are you not accepting?</Label>
+              <select value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-field border border-border bg-background px-3 py-2 text-caption">
+                <option value="">Choose a reason</option>
+                {reasons.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+              <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything you would like to add (optional)" />
+              {error && <div className="rounded-field border border-crit/20 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" onClick={decline} disabled={busy}>{busy ? "Sending." : "Decline the offer"}</Button>
+                <Button type="button" variant="ghost" onClick={() => setDeclining(false)} disabled={busy}>Back</Button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </PublicFormShell>
   );

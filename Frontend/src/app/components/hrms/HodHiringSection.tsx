@@ -154,7 +154,7 @@ function RoleCard({ role, onChanged, onAdd }: { role: HodRole; onChanged: () => 
     finally { setBusy(false); }
   };
   const kind = hiringLabel(role.hiringType);
-  const detail = role.hiringType === "INTERN" && role.contractMonths ? `${role.contractMonths}-month contract` : role.hiringType === "JUNIOR" && role.probationMonths ? `${role.probationMonths}-month probation` : "";
+  const detail = (role.hiringType === "INTERN" || role.hiringType === "APPRENTICE") && role.contractMonths ? `${role.contractMonths}-month ${role.hiringType === "APPRENTICE" ? "apprenticeship" : "contract"}` : role.hiringType === "JUNIOR" && role.probationMonths ? `${role.probationMonths}-month probation` : "";
   return (
     <div className="rounded-card border border-border bg-card">
       <button className="w-full flex items-center justify-between gap-3 p-4 text-left" onClick={() => setOpen((v) => !v)}>

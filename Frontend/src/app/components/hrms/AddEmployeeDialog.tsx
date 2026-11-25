@@ -160,6 +160,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                     <SelectItem value="PERMANENT">Permanent</SelectItem>
                     <SelectItem value="PROBATION">Probation / Trainee</SelectItem>
                     <SelectItem value="INTERN">Intern</SelectItem>
+                    <SelectItem value="APPRENTICE">Apprentice</SelectItem>
                     <SelectItem value="CONTRACT">Contract</SelectItem>
                     <SelectItem value="CONTRACTOR_LABOR">Contractor labour</SelectItem>
                   </SelectContent>

@@ -9,7 +9,7 @@ export interface HrmsEmployee {
   department?: string | null;
   dateOfJoining?: string | null;
   status?: "ACTIVE" | "ON_LEAVE" | "EXITED";
-  employmentType?: "PERMANENT" | "PROBATION" | "INTERN" | "CONTRACT";
+  employmentType?: "PERMANENT" | "PROBATION" | "INTERN" | "APPRENTICE" | "CONTRACT";
   workMode?: "OFFICE" | "ONSITE" | "REMOTE";
   employeeClass?: "OFFICE_STAFF" | "OPERATOR" | "HOUSEKEEPING" | string | null;
   customShiftStart?: string | null;

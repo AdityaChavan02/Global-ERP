@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
 import { HiringPipeline } from "../services/hiringPipeline.service";
+import { NotificationService } from "../services/notification.service";
+import { RESCISSION_REASONS } from "./offerRescissionController";
 
 // Public, unauthenticated. The candidate opens the offer / agreement by its
 // token and signs with a typed name. Bypass client on purpose - the token is
@@ -39,6 +41,39 @@ export const acceptOffer = async (req: Request, res: Response) => {
         return res.status(400).json({ success: false, error: e.message });
     }
 };
+
+/** POST /api/public/offer/:token/decline  { reason, note? } - the candidate turns the offer down themselves. */
+export const declineOffer = async (req: Request, res: Response) => {
+    try {
+        const offer = await prisma.offerLetter.findUnique({ where: { acceptance_token: String(req.params.token) } });
+        if (!offer) return res.status(404).json({ success: false, error: "This offer link is not valid." });
+        if (offer.accepted_at) return res.status(400).json({ success: false, error: "You have already accepted this offer. Please contact HR to withdraw." });
+        const reason = String(req.body?.reason ?? "").trim();
+        if (!RESCISSION_REASONS.includes(reason)) return res.status(400).json({ success: false, error: "Choose a reason from the list." });
+        const note = String(req.body?.note ?? "").trim().slice(0, 1000) || null;
+        const candId = offer.recruitment_candidate_id;
+        if (candId) {
+            await prisma.offerRescission.create({ data: { candidateId: candId, reason, note, source: "CANDIDATE", recordedBy: null } });
+            await prisma.recruitmentCandidate.update({ where: { id: candId }, data: { stage: "Withdrawn" } }).catch(() => undefined);
+        }
+        await prisma.offerLetter.update({ where: { id: offer.id }, data: { acceptance_token: null } });
+        const hr = await prisma.user.findMany({ where: { OR: [{ role: "HR" }, { department_id: "dept-hr" }] }, select: { employee_id: true } });
+        for (const id of [...new Set(hr.map((x) => x.employee_id).filter(Boolean) as string[])]) {
+            await NotificationService.send({
+                recipientEmployeeId: id, type: "offer_declined", title: `${offer.candidate_name} declined the offer`,
+                body: `${offer.candidate_name} (${offer.designation}) turned the offer down. Reason: ${reason}${note ? `. ${note}` : ""}`,
+                relatedEntityType: "OfferLetter", relatedEntityId: String(offer.id), requiresAction: true, dedupeKey: `offer-declined:${offer.id}:${id}`,
+            }).catch(() => undefined);
+        }
+        return res.json({ success: true });
+    } catch (e: any) {
+        console.error("[publicHiring] decline error:", e);
+        return res.status(500).json({ success: false, error: "Could not record your reply." });
+    }
+};
+
+/** GET /api/public/offer-decline-reasons */
+export const declineReasons = (_req: Request, res: Response) => res.json({ success: true, data: RESCISSION_REASONS });
 
 /** GET /api/public/agreement/:token */
 export const getAgreement = async (req: Request, res: Response) => {

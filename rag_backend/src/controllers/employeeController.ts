@@ -219,7 +219,7 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
         reportingManagerId: form.reportingManagerId || null,
         dateOfJoining: form.dateOfJoining ? new Date(form.dateOfJoining) : null,
         gender: form.gender && ["MALE", "FEMALE", "OTHER"].includes(form.gender) ? form.gender : null,
-        employmentType: form.employmentType && ["PERMANENT", "PROBATION", "INTERN", "CONTRACT"].includes(form.employmentType)
+        employmentType: form.employmentType && ["PERMANENT", "PROBATION", "INTERN", "APPRENTICE", "CONTRACT"].includes(form.employmentType)
           ? form.employmentType
           : "PROBATION",
         probationEndDate: form.probationEndDate ? new Date(form.probationEndDate) : null,
