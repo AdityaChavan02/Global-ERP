@@ -57,10 +57,11 @@ export async function refreshStoredPayslip(
 
     const emp = await prisma.employee.findUnique({
         where: { EMPNO: empNo },
-        select: { name: true, designation: true, department: true, ctcPA: true, employmentType: true },
+        select: { name: true, designation: true, department: true, ctcPA: true, employmentType: true, contractorId: true },
     });
     const ctc = Number(String(emp?.ctcPA ?? "").replace(/[^\d.]/g, ""));
     if (!emp || !(ctc > 0)) return false;
+    if (emp.contractorId || (emp.employmentType as string) === "CONTRACTOR_LABOR") return false; // contract workers: attendance sheet only
 
     const totalDays = period.totalDays;
     const lopDays = Math.min(totalDays, period.lopByEmpNo[empNo] ?? 0);

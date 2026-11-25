@@ -109,3 +109,28 @@ export const deleteCandidateNote = async (req: AuthRequest, res: Response) => {
 };
 
 export const ROUND_KIND_OPTIONS = KINDS;
+
+/** GET /api/recruitment/interviewers - department heads, managers and HR people HR can pick as interviewers. */
+export const listInterviewers = async (req: AuthRequest, res: Response) => {
+    try {
+        const users = await prisma.user.findMany({
+            where: { role: { in: ["TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "HR"] } },
+            select: { employee_id: true, role: true, email: true },
+        });
+        const ids = users.map((u) => u.employee_id).filter(Boolean) as string[];
+        const emps = await prisma.employee.findMany({
+            where: { EMPNO: { in: ids }, deletedAt: null, exitDate: null },
+            select: { EMPNO: true, name: true, department: true, designation: true, presentEmail: true, permanentEmail: true },
+            orderBy: { name: "asc" },
+        });
+        const real = (e?: string | null) => (e && !/@erp\.local$/i.test(e) ? e : "");
+        const roleBy = new Map(users.map((u) => [u.employee_id, u.role]));
+        const data = emps.map((e) => ({
+            empNo: e.EMPNO, name: e.name.trim(), department: e.department, designation: e.designation,
+            email: real(e.presentEmail) || real(e.permanentEmail) || "", level: roleBy.get(e.EMPNO) === "HR" ? "HR" : "Head or manager",
+        }));
+        return res.json({ success: true, data });
+    } catch (e: any) {
+        return res.status(500).json({ success: false, error: "Could not load interviewers." });
+    }
+};

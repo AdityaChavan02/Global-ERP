@@ -28,8 +28,9 @@ import {
   decideFinalApproval,
 } from "../controllers/recruitmentController";
 
+import { sendRoleBrief } from "../controllers/roleBriefController";
 import { previewAppointmentLetter } from "../controllers/appointmentLetterController";
-import { addRound, removeRound, updateRound, addCandidateNote, deleteCandidateNote } from "../controllers/recruitmentRoundsController";
+import { listInterviewers, addRound, removeRound, updateRound, addCandidateNote, deleteCandidateNote } from "../controllers/recruitmentRoundsController";
 
 // Recruitment / Interview Tracker. HR department only; every query runs
 // through the RLS-bound req.db client (rls.is_hr() policy).
@@ -52,6 +53,7 @@ router.post("/candidates", createCandidate);
 router.post("/candidates/application-form", sendApplicationForm);
 router.get("/candidates/:id", getCandidate);
 router.patch("/candidates/:id", updateCandidate);
+router.get("/interviewers", listInterviewers);
 router.post("/candidates/:id/rounds", addRound);
 router.delete("/candidates/:id/rounds/:n", removeRound);
 router.patch("/candidates/:id/rounds/:n", updateRound);
@@ -63,6 +65,7 @@ router.post("/candidates/:id/rounds/:n/feedback-form", sendFeedbackForm);
 router.post("/candidates/:id/final-approval", requestFinalApproval);
 router.post("/candidates/:id/decide-final-approval", decideFinalApproval);
 router.post("/candidates/:id/appointment-letter/preview", previewAppointmentLetter);
+router.post("/candidates/:id/role-brief", sendRoleBrief);
 router.post("/candidates/:id/start-onboarding", startOnboarding);
 
 export default router;

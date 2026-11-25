@@ -1,4 +1,5 @@
 import prisma from "../prisma/client";
+import { graceMapFor } from "./lateStay.service";
 import { PolicyConfigService } from "./policyConfig.service";
 import { customShiftOf } from "../utils/customShift";
 import {
@@ -127,6 +128,7 @@ export async function recomputePenalties(
                     minFullHours: custom.minDailyHours,
                 }
                 : rules;
+            const graceMap = await graceMapFor([employeeId], effectiveFrom || "2000-01-01", "2100-01-01");
             for (const monthRecs of byMonth.values()) {
                 const result = classifyOfficeMonth(
                     monthRecs.map((r) => ({
@@ -136,6 +138,7 @@ export async function recomputePenalties(
                         hoursWorked: r.hoursWorked,
                         excluded: holidayKeys.has(istDateKey(r.date)),
                         isWeeklyOff: isWeekOff(istDateKey(r.date)),
+                        graceMinutes: graceMap.get(`${employeeId}|${istDateKey(r.date)}`) ?? 0,
                     })),
                     empRules,
                 );

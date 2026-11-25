@@ -9,6 +9,9 @@ import {
 // candidate onboarding token routes).
 const router = Router();
 
+import { getRoleBrief, answerRoleBrief } from "../controllers/roleBriefController";
+router.get("/public/role-brief/:token", getRoleBrief);
+router.post("/public/role-brief/:token", answerRoleBrief);
 router.get("/public/recruitment-form/:token", getRecruitmentFormByToken);
 router.post("/public/recruitment-form/:token", submitRecruitmentFormByToken);
 

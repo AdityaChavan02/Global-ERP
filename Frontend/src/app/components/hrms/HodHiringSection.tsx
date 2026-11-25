@@ -10,6 +10,7 @@ import { notify } from "../ui/notify";
 import { uploadFile } from "../../utils/supabaseStorage";
 import { hodHiringApi, HodRole, HodCandidate } from "../../services/recruitmentApi";
 import HiringTypeFields, { hiringLabel, hiringPayload } from "./HiringTypeFields";
+import RoleBriefFields, { BriefForm, emptyBrief, briefPayload } from "./RoleBriefFields";
 
 const SOURCES = ["Referral", "Job Portal", "Consultant", "Walk-in", "Social media", "Other"];
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "");
@@ -38,6 +39,7 @@ function OpenRoleDialog({ open, onOpenChange, titles, onDone }: { open: boolean;
   const [headcount, setHeadcount] = useState("1");
   const [notes, setNotes] = useState("");
   const [hiring, setHiring] = useState({ hiringType: "", months: "" });
+  const [brief, setBrief] = useState<BriefForm>(emptyBrief);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -49,10 +51,10 @@ function OpenRoleDialog({ open, onOpenChange, titles, onDone }: { open: boolean;
     try {
       let jd: { jdFileUrl?: string; jdFileName?: string } = {};
       if (file) { const { downloadURL } = await uploadFile(file, "recruitment-jd"); jd = { jdFileUrl: downloadURL, jdFileName: file.name }; }
-      const res = await hodHiringApi.createRole({ title: titleCase(title), headcount: Math.max(1, parseInt(headcount) || 1), notes: notes.trim() || undefined, ...hiringPayload(hiring.hiringType, hiring.months), ...jd });
+      const res = await hodHiringApi.createRole({ title: titleCase(title), headcount: Math.max(1, parseInt(headcount) || 1), notes: notes.trim() || undefined, ...hiringPayload(hiring.hiringType, hiring.months), ...briefPayload(brief), ...jd });
       if (!res.success) { notify.error(res.error || "Could not open the role."); return; }
       notify.success("Role opened.");
-      setTitle(""); setHeadcount("1"); setNotes(""); setHiring({ hiringType: "", months: "" }); setFile(null);
+      setTitle(""); setHeadcount("1"); setNotes(""); setHiring({ hiringType: "", months: "" }); setBrief(emptyBrief); setFile(null);
       onOpenChange(false); onDone();
     } catch { notify.error("Could not open the role. Try again."); }
     finally { setBusy(false); }
@@ -60,7 +62,7 @@ function OpenRoleDialog({ open, onOpenChange, titles, onDone }: { open: boolean;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Open a role</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
@@ -68,6 +70,7 @@ function OpenRoleDialog({ open, onOpenChange, titles, onDone }: { open: boolean;
             <Combobox value={title} onChange={(v) => setTitle(titleCase(v))} allowCreate options={titles} placeholder="Select or type a role" searchPlaceholder="Search or type a role..." />
           </div>
           <HiringTypeFields hiringType={hiring.hiringType} months={hiring.months} onChange={setHiring} />
+          <RoleBriefFields value={brief} onChange={setBrief} />
           <div className="space-y-1">
             <Label>Number of people needed</Label>
             <Input type="number" min={1} value={headcount} onChange={(e) => setHeadcount(e.target.value)} />

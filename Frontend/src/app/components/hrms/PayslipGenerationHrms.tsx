@@ -340,6 +340,8 @@ export default function PayslipGenerationHrms() {
     return masterData.filter((r) => {
       const ctc = Number(r.ctcPA || 0);
       if (ctc <= 0) return false;
+      // Contract workers get an attendance sheet only, never a payslip.
+      if (r.form.employmentType === "CONTRACTOR_LABOR" || (r.form as any).contractorId) return false;
       // Payroll runs only for the departments in scope (Policy Configuration); blank means everyone.
       if (scopeDepartments.length > 0 && !scopeDepartments.some((s) => s.toLowerCase() === String(r.form.department ?? "").trim().toLowerCase())) return false;
       if (searchQuery.trim()) {

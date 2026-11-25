@@ -28,6 +28,8 @@ export interface OfficePenaltyDay {
     excluded: boolean;
     /** Weekly off (Thursday for office staff). Worked on it: late only after the cut-off, and never paid less. */
     isWeeklyOff: boolean;
+    /** Approved late-stay grace for this day, in minutes: lateness is measured that much later and the short-day hours are reduced by it. */
+    graceMinutes?: number;
 }
 
 export interface OfficePenaltyRules {
@@ -94,13 +96,14 @@ export function classifyOfficeMonth(
             continue;
         }
 
-        const isLate = arrival > rules.graceEndMinutes;
-        const isShortHours = d.hoursWorked !== null && d.hoursWorked < rules.minFullHours;
+        const g = Math.max(0, d.graceMinutes ?? 0);
+        const isLate = arrival > rules.graceEndMinutes + g;
+        const isShortHours = d.hoursWorked !== null && d.hoursWorked < rules.minFullHours - g / 60;
 
         let penalty: PenaltyKind = "NONE";
 
         if (isLate) {
-            if (arrival > rules.lateCutoffMinutes) {
+            if (arrival > rules.lateCutoffMinutes + g) {
                 penalty = "HALF_DAY";
             } else {
                 minorLates += 1;

@@ -134,7 +134,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "payroll.overtime.enabled": true,
     "payroll.double_shift.regular_hours": 8,
     "payroll.arrears.enabled": true,
-    "payroll.leave_adjustment.enabled": false,
+    "payroll.leave_adjustment.enabled": true,
     // Attendance rules
     "attendance.sandwich_rule.enabled": true,
     "attendance.half_day_leave_late_cut.enabled": true,
@@ -174,7 +174,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // Off: HR adds every holiday by hand. On: the fixed national holidays and Diwali are added automatically each year.
     "holiday.auto_add.enabled": false,
     // Payroll runs for these departments only (comma separated; blank = everyone). Payslips are emailed for these only.
-    "payroll.scope_departments": "Laser",
+    "payroll.scope_departments": "",
     // Payslips are emailed only after the confirmer has confirmed the month. The confirmer is an employee number.
     "payroll.require_confirmation": true,
     "payroll.confirmer_empno": "EMP006",

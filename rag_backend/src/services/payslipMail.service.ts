@@ -98,6 +98,7 @@ export async function planPayslipMail(month: number, year: number, explicitEmpNo
         const e = empBy.get(s.empNo);
         if (!e || !(inScope(e.department) || explicit.has(e.EMPNO))) continue; // a person picked by name is always included
         if (!(s.paidDays > 0)) continue; // a payslip for nobody who worked is not mailed
+        if (e.contractorId || (e.employmentType as string) === "CONTRACTOR_LABOR") continue; // contract workers get no payslip
         const department = String(e.department ?? "").trim();
         const contractWorker = !!e.contractorId || e.employmentType === "CONTRACTOR_LABOR";
         // An address on the internal login domain (erp.local) is a sign-in name, not a mailbox.

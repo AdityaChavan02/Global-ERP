@@ -3215,6 +3215,16 @@ model RecruitmentRole {
   contractMonths  Int?    @map("contract_months")
   probationMonths Int?    @map("probation_months")
 
+  // What the candidate is told before the application form: work mode, place, hours, pay range, duties.
+  workMode         String? @map("work_mode") // ONSITE | HYBRID | OFFSITE
+  workLocation     String? @map("work_location")
+  workingHours     String? @map("working_hours")
+  ctcMin           Int?    @map("ctc_min")
+  ctcMax           Int?    @map("ctc_max")
+  roleSummary      String? @map("role_summary")
+  responsibilities String?
+  requirements     String?
+
   candidates RecruitmentCandidate[]
 
   organizationId String       @default("default-org") @map("organization_id")
@@ -3261,6 +3271,12 @@ model RecruitmentCandidate {
   hiringType      String? @map("hiring_type")
   contractMonths  Int?    @map("contract_months")
   probationMonths Int?    @map("probation_months")
+
+  // Role details and tentative pay sent to the candidate; the application form follows only after they accept.
+  briefToken       String?   @unique @map("brief_token")
+  briefSentAt      DateTime? @map("brief_sent_at")
+  briefAcceptedAt  DateTime? @map("brief_accepted_at")
+  briefDeclinedAt  DateTime? @map("brief_declined_at")
 
   // Final approval after interviews.
   finalApprovalEmpno  String? // CEO or Hiring Manager
@@ -3775,4 +3791,25 @@ model PayrollConfirmation {
 
   @@unique([organizationId, payMonth, payYear, scope])
   @@map("hr_payroll_confirmations")
+}
+
+/// Grace for the day after a late stay: approved by HR, relaxes that day's late mark and short-day cut.
+model LateStayGrace {
+  id             String    @id @default(uuid())
+  employeeId     String    @map("employee_id")
+  workDate       String    @map("work_date") // India date the person stayed late
+  appliesOn      String    @map("applies_on") // India date the grace applies to (the next day)
+  stayedMinutes  Int       @map("stayed_minutes")
+  graceMinutes   Int       @default(0) @map("grace_minutes")
+  reason         String
+  status         String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  requestedAt    DateTime  @default(now()) @map("requested_at")
+  decidedBy      String?   @map("decided_by")
+  decidedAt      DateTime? @map("decided_at")
+  decisionNote   String?   @map("decision_note")
+  organizationId String    @default("default-org") @map("organization_id")
+
+  @@unique([employeeId, workDate])
+  @@index([status])
+  @@map("hr_late_stay_grace")
 }

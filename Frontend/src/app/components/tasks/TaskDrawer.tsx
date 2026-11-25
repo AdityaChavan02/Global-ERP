@@ -1,3 +1,4 @@
+import { notify } from "../ui/notify";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, Check, MessageSquare, Play, Square, Clock, X, Flag, Paperclip, Send } from "lucide-react";
 import { ResizableDrawer } from "../ui/resizable-drawer";
@@ -95,6 +96,10 @@ export default function TaskDrawer({
       setTask(res.task);
       setTitle(res.task.title);
       setDesc(res.task.description ?? "");
+    } catch {
+      // The task was deleted or is not visible to this person (an old notification can point at it): close quietly.
+      notify.error("This task is no longer available.");
+      onClose();
     } finally {
       setLoading(false);
     }

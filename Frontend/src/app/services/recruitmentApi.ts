@@ -62,6 +62,8 @@ export interface RecruitmentRole extends RoleJd {
   activeCount: number;
   hiredCount: number;
 hiringType?: string | null;  contractMonths?: number | null;  probationMonths?: number | null;
+  workMode?: string | null; workLocation?: string | null; workingHours?: string | null; ctcMin?: number | null; ctcMax?: number | null;
+  roleSummary?: string | null; responsibilities?: string | null; requirements?: string | null;
   byStage: Record<string, number>;
 }
 
@@ -93,6 +95,8 @@ export interface RecruitmentCandidate {
   rounds: InterviewRound[];
   submissions: RecruitmentFormSubmission[];
   notesLog?: { id: string; note: string; authorName: string | null; authorEmpno: string | null; createdAt: string }[];
+  briefSentAt?: string | null; briefAcceptedAt?: string | null; briefDeclinedAt?: string | null;
+  hiringType?: string | null;
 }
 
 export interface RecruitmentStats {
@@ -118,9 +122,10 @@ export const recruitmentApi = {
     title: string; department?: string; headcount?: number; status?: RoleStatus; targetStartDate?: string; notes?: string;
     jdRequestFromEmpno?: string; jdRequestFromName?: string; jdRequestNote?: string;
     hiringType?: string; contractMonths?: number; probationMonths?: number;
+    workMode?: string; workLocation?: string; workingHours?: string; ctcMin?: number; ctcMax?: number; roleSummary?: string; responsibilities?: string; requirements?: string;
   }) =>
     request<{ success: boolean; role: RecruitmentRole }>(`/recruitment/roles`, j(body)),
-  updateRole: (id: string, body: Partial<Pick<RecruitmentRole, "title" | "department" | "headcount" | "status" | "targetStartDate" | "notes">>) =>
+  updateRole: (id: string, body: Partial<Pick<RecruitmentRole, "title" | "department" | "headcount" | "status" | "targetStartDate" | "notes">> & Record<string, unknown>) =>
     request<{ success: boolean; role: RecruitmentRole }>(`/recruitment/roles/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   requestJd: (id: string, body: { fromEmpno: string; fromName?: string; note?: string }) =>
     request<{ success: boolean; role: RecruitmentRole }>(`/recruitment/roles/${id}/request-jd`, j(body)),
@@ -148,6 +153,10 @@ export const recruitmentApi = {
     request<{ success: boolean; submission: RecruitmentFormSubmission; emailed: boolean; url: string; error?: string }>(
       `/recruitment/candidates/application-form`, j(body),
     ),
+  listInterviewers: () =>
+    request<{ success: boolean; data: { empNo: string; name: string; department: string | null; designation: string | null; email: string; level: string }[] }>(`/recruitment/interviewers`),
+  sendRoleBrief: (id: string) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate; emailed: boolean; url: string; error?: string }>(`/recruitment/candidates/${id}/role-brief`, j({})),
   addRound: (id: string, kind?: string) =>
     request<{ success: boolean; candidate: RecruitmentCandidate; error?: string }>(`/recruitment/candidates/${id}/rounds`, j({ kind })),
   removeRound: (id: string, n: number) =>
@@ -325,7 +334,7 @@ export interface HodRole {
 
 export const hodHiringApi = {
   overview: () => request<{ success: boolean; isHead: boolean; department: string | null; roles: HodRole[]; titles: string[] }>(`/recruitment-requests/hod`),
-  createRole: (body: { title: string; headcount?: number; targetStartDate?: string; notes?: string; hiringType?: string; contractMonths?: number; probationMonths?: number; jdFileUrl?: string; jdFileName?: string }) =>
+  createRole: (body: { title: string; headcount?: number; targetStartDate?: string; notes?: string; hiringType?: string; contractMonths?: number; probationMonths?: number; jdFileUrl?: string; jdFileName?: string } & Record<string, unknown>) =>
     request<{ success: boolean; role?: HodRole; error?: string }>(`/recruitment-requests/hod/roles`, j(body)),
   setJd: (roleId: string, body: { fileUrl: string; fileName?: string }) =>
     request<{ success: boolean; error?: string }>(`/recruitment-requests/hod/roles/${roleId}/jd`, j(body)),

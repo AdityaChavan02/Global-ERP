@@ -9,6 +9,7 @@ import { PolicyConfigService } from "./policyConfig.service";
 import { overtimeHoursForDay } from "../utils/payrollRules";
 import { customShiftOf } from "../utils/customShift";
 import { shiftPunches, PunchMode } from "../utils/punchPairing";
+import { graceMinutesFor } from "./lateStay.service";
 
 /**
  * Biometric attendance ingestion (eSSL / ZKTeco ADMS "push" protocol).
@@ -617,7 +618,7 @@ function calendarDateKey(d: Date): string {
 /** Late = punched in after the shift's own start time + its grace period.
  *  The shift always starts on `dayStart`'s calendar date, whether or not
  *  it crosses midnight (only the END spills into the next day). */
-function isPunchInLateForShift(punchIn: Date, dayStart: Date, shift: EffectiveShift): boolean {
+function isPunchInLateForShift(punchIn: Date, dayStart: Date, shift: EffectiveShift, extraGraceMinutes = 0): boolean {
     const istPunch = new Date(punchIn.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
     const punchHour = istPunch.getHours();
     const punchMinute = istPunch.getMinutes();
@@ -630,7 +631,7 @@ function isPunchInLateForShift(punchIn: Date, dayStart: Date, shift: EffectiveSh
         punchTotalMin += 24 * 60;
     }
 
-    return punchTotalMin > (shiftTotalMin + shift.graceMinutes);
+    return punchTotalMin > (shiftTotalMin + shift.graceMinutes + extraGraceMinutes);
 }
 
 export type ResolveClass = "matched" | "matched-inactive" | "unmatched";
@@ -886,7 +887,8 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
 
     // No way-in scan counts as arriving after the grace time: late.
     const missingInLate = (await PolicyConfigService.get<boolean>("attendance.missing_punch_in.counts_as_late")) !== false;
-    const isLate = backfilled ? false : (punchIn ? isPunchInLateForShift(punchIn, dayStart, shiftForDay) : missingInLate);
+    const lateStayGrace = await graceMinutesFor(employeeId, dayStart.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })).catch(() => 0);
+    const isLate = backfilled ? false : (punchIn ? isPunchInLateForShift(punchIn, dayStart, shiftForDay, lateStayGrace) : missingInLate);
     const isShortHours = backfilled || hoursWorked === null
         ? false
         : hoursWorked < shiftForDay.minDailyHours;

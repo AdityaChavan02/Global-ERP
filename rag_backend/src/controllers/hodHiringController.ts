@@ -6,6 +6,7 @@ import { NotificationService } from "../services/notification.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { titleCaseRole, roleTitleKey } from "../utils/titleCase";
 import { normaliseHiring } from "../utils/hiringType";
+import { normaliseBrief } from "../utils/roleBrief";
 import { ROUND_KIND, TOTAL_ROUNDS } from "./recruitmentController";
 
 // Department head's hiring: a head opens a role for their own department, adds the job
@@ -97,6 +98,7 @@ export const hodCreateRole = async (req: AuthRequest, res: Response) => {
                 jdFileName: jdFileUrl ? String(b.jdFileName ?? "").trim() || null : null,
                 jdSubmittedAt: jdFileUrl ? new Date() : null,
                 ...normaliseHiring(b),
+                ...normaliseBrief(b),
             },
         });
         await prisma.recruitmentRoleTitle.upsert({

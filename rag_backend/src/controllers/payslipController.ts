@@ -15,6 +15,8 @@ const prisma = new PrismaClient();
 export const generatePayslip = async (req: Request, res: Response) => {
   try {
     const data = req.body;
+    const isContract = async (empNo: unknown) => { const e = await prisma.employee.findUnique({ where: { EMPNO: String(empNo) }, select: { contractorId: true, employmentType: true } }); return !!e && (!!e.contractorId || e.employmentType === "CONTRACTOR_LABOR"); };
+    if (await isContract(data.empNo)) return res.status(400).json({ success: false, message: "Contract workers do not get payslips. Only their attendance sheet is kept." });
     // Validate required fields
     if (!data.empNo || !data.payMonth || !data.payYear) {
       return res.status(400).json({ success: false, message: "empNo, payMonth, and payYear are required" });
@@ -135,6 +137,8 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
     
     for (const data of payslips) {
       try {
+        const emp = await prisma.employee.findUnique({ where: { EMPNO: String(data.empNo) }, select: { contractorId: true, employmentType: true } });
+        if (emp && (emp.contractorId || (emp.employmentType as string) === "CONTRACTOR_LABOR")) { errors.push({ empNo: data.empNo, error: "Contract workers do not get payslips" }); continue; }
         const payslip = await prisma.payslip.upsert({
           where: {
             empNo_payMonth_payYear: {

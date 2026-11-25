@@ -23,6 +23,7 @@ import OfferSalaryTable from "../hiring/OfferSalaryTable";
 import HiringTypeFields, { hiringPayload, hiringLabel } from "./HiringTypeFields";
 import { RoundExtras, RoundPlanBar, CandidateNotes } from "./InterviewPlanParts";
 import AppointmentLetterDialog from "./AppointmentLetterDialog";
+import RoleBriefFields, { BriefForm, emptyBrief, briefPayload, briefFromRole } from "./RoleBriefFields";
 import {
   recruitmentApi,
   RecruitmentCandidate,
@@ -112,6 +113,7 @@ export default function RecruitmentTracker() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [newRoleOpen, setNewRoleOpen] = useState(false);
+  const [detailsRole, setDetailsRole] = useState<RecruitmentRole | null>(null);
 
   const selectedRole = roles.find((r) => r.id === selectedRoleId) ?? null;
 
@@ -206,6 +208,7 @@ export default function RecruitmentTracker() {
               {selectedRole.status !== "JD Pending" && (
                 <RoleStatusPicker role={selectedRole} onChanged={() => fetchAll(true)} />
               )}
+              <Button size="xs" variant="secondary" onClick={() => setDetailsRole(selectedRole)}>Role details and CTC</Button>
               <Button
                 size="xs"
                 className="text-white"
@@ -330,12 +333,42 @@ export default function RecruitmentTracker() {
         role={selectedRole}
         onCreated={(c) => { patchLocal(c); setSelectedId(c.id); fetchAll(true); }}
       />
+      <RoleDetailsDialog role={detailsRole} onClose={() => setDetailsRole(null)} onSaved={() => fetchAll(true)} />
       <NewRoleDialog
         open={newRoleOpen}
         onOpenChange={setNewRoleOpen}
         onCreated={(r) => { setNewRoleOpen(false); setRoles((prev) => [{ ...r, candidateCount: 0, activeCount: 0, hiredCount: 0, byStage: {} }, ...prev]); setSelectedRoleId(r.id); }}
       />
     </PageContainer>
+  );
+}
+
+function RoleDetailsDialog({ role, onClose, onSaved }: { role: RecruitmentRole | null; onClose: () => void; onSaved: () => void }) {
+  const [brief, setBrief] = useState<BriefForm>(emptyBrief);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (role) setBrief(briefFromRole(role)); }, [role?.id]);
+  const save = async () => {
+    if (!role) return;
+    setBusy(true);
+    try {
+      const b = briefPayload(brief);
+      const res = await recruitmentApi.updateRole(role.id, { workMode: b.workMode ?? "", workLocation: b.workLocation ?? "", workingHours: b.workingHours ?? "", ctcMin: b.ctcMin ?? "", ctcMax: b.ctcMax ?? "", roleSummary: b.roleSummary ?? "", responsibilities: b.responsibilities ?? "", requirements: b.requirements ?? "" });
+      if (res.success) { notify.success("Role details saved."); onSaved(); onClose(); } else notify.error("Could not save.");
+    } catch { notify.error("Could not reach the server."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Dialog open={!!role} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Role details and CTC - {role?.title}</DialogTitle></DialogHeader>
+        <p className="text-caption text-muted-foreground">These are sent to a candidate before the application form. The candidate must accept them before you send the form.</p>
+        <RoleBriefFields value={brief} onChange={setBrief} />
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={save} disabled={busy}>{busy ? "Saving." : "Save"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -528,6 +561,7 @@ function NewRoleDialog({
   const [jdFrom, setJdFrom] = useState("");
   const [jdNote, setJdNote] = useState("");
   const [hiring, setHiring] = useState({ hiringType: "", months: "" });
+  const [brief, setBrief] = useState<BriefForm>(emptyBrief);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -540,6 +574,7 @@ function NewRoleDialog({
         headcount: Math.max(1, parseInt(headcount) || 1),
         notes: notes.trim() || undefined,
         ...hiringPayload(hiring.hiringType, hiring.months),
+        ...briefPayload(brief),
         ...(jdFrom
           ? {
               jdRequestFromEmpno: jdFrom,
@@ -550,7 +585,7 @@ function NewRoleDialog({
       });
       if (!res.success) { notify.error("Could not open the role."); return; }
       onCreated(res.role);
-      setTitle(""); setDepartment(""); setHeadcount("1"); setNotes(""); setJdFrom(""); setJdNote(""); setHiring({ hiringType: "", months: "" });
+      setTitle(""); setDepartment(""); setHeadcount("1"); setNotes(""); setJdFrom(""); setJdNote(""); setHiring({ hiringType: "", months: "" }); setBrief(emptyBrief);
       notify.success(jdFrom ? "Role opened, job description requested." : "Role opened.");
     } catch {
       notify.error("Could not reach the server.");
@@ -561,7 +596,7 @@ function NewRoleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Open a role</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
@@ -599,6 +634,7 @@ function NewRoleDialog({
             </div>
           </div>
           <HiringTypeFields hiringType={hiring.hiringType} months={hiring.months} onChange={setHiring} />
+          <RoleBriefFields value={brief} onChange={setBrief} />
           <div className="space-y-1">
             <Label>Notes (optional)</Label>
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Context for this opening" />
@@ -669,6 +705,11 @@ function CandidateDetail({
     }
   };
 
+  const sendBrief = () =>
+    run(() => recruitmentApi.sendRoleBrief(candidate.id), (r: any) => (r.emailed ? "Role details and tentative CTC sent to the candidate." : "Saved, but the email could not be sent."));
+  const briefAccepted = !!candidate.briefAcceptedAt;
+  const needsBrief = !!candidate.roleId && !briefAccepted;
+
   const sendApplication = () =>
     run(async () => {
       const r = await recruitmentApi.sendApplicationForm({ candidateId: candidate.id });
@@ -691,7 +732,22 @@ function CandidateDetail({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ReminderButton entityType="RecruitmentCandidate" entityId={candidate.id} title={`${candidate.name} - ${candidate.positionTitle}`} />
-          <Button size="xs" variant="secondary" onClick={sendApplication} disabled={busy}>
+          {candidate.roleId && (
+            <>
+              <Button size="xs" variant={briefAccepted ? "outline" : "secondary"} onClick={sendBrief} disabled={busy}>
+                <Mail className="w-3.5 h-3.5" /> {candidate.briefSentAt ? "Resend role details and CTC" : "Send role details and CTC"}
+              </Button>
+              {candidate.briefAcceptedAt ? (
+                <Badge variant="success">Accepted the role details</Badge>
+              ) : candidate.briefDeclinedAt ? (
+                <Badge variant="critical">Not interested</Badge>
+              ) : candidate.briefSentAt ? (
+                <Badge variant="warning">Waiting for the candidate</Badge>
+              ) : null}
+            </>
+          )}
+          <Button size="xs" variant="secondary" onClick={sendApplication} disabled={busy || needsBrief}
+            title={needsBrief ? "The candidate must accept the role details and CTC first" : undefined}>
             <Send className="w-3.5 h-3.5" />
             {appSub ? "Resend application form" : "Send application form"}
           </Button>
@@ -951,6 +1007,8 @@ function RoundCard({
   const [when, setWhen] = useState<string | null>(round.scheduledAt ? round.scheduledAt.slice(0, 10) : null);
   const [time, setTime] = useState(round.scheduledAt ? new Date(round.scheduledAt).toTimeString().slice(0, 5) : "10:00");
   const [mode, setMode] = useState(round.mode ?? "Video");
+  const [interviewers, setInterviewers] = useState<{ empNo: string; name: string; department: string | null; designation: string | null; email: string; level: string }[]>([]);
+  useEffect(() => { recruitmentApi.listInterviewers().then((r) => r.success && setInterviewers(r.data)).catch(() => {}); }, []);
   const [busy, setBusy] = useState(false);
   const b = roundBadge(round.status);
 
@@ -1016,7 +1074,15 @@ function RoundCard({
         <div className="space-y-2">
           <div className="space-y-1">
             <Label className="text-caption">Interviewer</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Interviewer name" className="h-8 text-caption" disabled={busy || disabled} />
+            <Combobox
+              value={name}
+              onChange={(v) => { setName(v); const hit = interviewers.find((i) => i.name === v); if (hit?.email) setEmail(hit.email); }}
+              options={interviewers.map((i) => ({ value: i.name, label: i.name, hint: [i.designation, i.department].filter(Boolean).join(" · ") || i.level }))}
+              allowCreate
+              placeholder="Pick a head, manager or HR person"
+              searchPlaceholder="Search people..."
+              disabled={busy || disabled}
+            />
             <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="interviewer@company.com" className="h-8 text-caption" disabled={busy || disabled} />
           </div>
           <div className="flex items-center gap-1.5">
@@ -1085,10 +1151,16 @@ function AddCandidateDialog({
       });
       if (!res.success) { notify.error("Could not add the candidate."); return; }
       if (andSend) {
-        await recruitmentApi.sendApplicationForm({ candidateId: res.candidate.id });
-        const fresh = await recruitmentApi.getCandidate(res.candidate.id);
-        onCreated(fresh.success ? fresh.candidate : res.candidate);
-        notify.success("Candidate added and application form sent.");
+        if (role) {
+          const b = await recruitmentApi.sendRoleBrief(res.candidate.id);
+          onCreated(b.success ? b.candidate : res.candidate);
+          if (b.success) notify.success("Candidate added and role details sent."); else notify.error(b.error || "Candidate added, but the role details were not sent. Fill the role details and CTC first.");
+        } else {
+          await recruitmentApi.sendApplicationForm({ candidateId: res.candidate.id });
+          const fresh = await recruitmentApi.getCandidate(res.candidate.id);
+          onCreated(fresh.success ? fresh.candidate : res.candidate);
+          notify.success("Candidate added and application form sent.");
+        }
       } else {
         onCreated(res.candidate);
         notify.success("Candidate added.");
@@ -1142,7 +1214,7 @@ function AddCandidateDialog({
           </div>
           <label className="flex items-center gap-2 text-caption text-muted-foreground">
             <input type="checkbox" checked={andSend} onChange={(e) => setAndSend(e.target.checked)} />
-            Email the interview application form now
+            {role ? "Email the role details and tentative CTC now (the application form follows once they accept)" : "Email the interview application form now"}
           </label>
         </div>
         <DialogFooter>

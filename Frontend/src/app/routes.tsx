@@ -39,6 +39,7 @@ const RecruitmentTracker = lazy(() => import("./components/hrms/RecruitmentTrack
 const RecruitmentLogs = lazy(() => import("./components/hrms/RecruitmentLogs"));
 const RecruitmentRequests = lazy(() => import("./components/hrms/RecruitmentRequests"));
 const InterviewApplicationForm = lazy(() => import("./components/recruitment/InterviewApplicationForm"));
+const RoleBriefPage = lazy(() => import("./components/recruitment/RoleBriefPage"));
 const InterviewFeedbackForm = lazy(() => import("./components/recruitment/InterviewFeedbackForm"));
 const OnboardingHrms = lazy(() => import("./components/hrms/OnboardingHrms"));
 const OfferLettersHrms = lazy(() => import("./components/hrms/OfferLettersHrms"));
@@ -54,6 +55,7 @@ const AccessRolesHrms = lazy(() => import("./components/hrms/AccessRolesHrms"));
 const ManagementInsightsPage = lazy(() => import("./components/hrms/ManagementInsights"));
 const TeamReviews = lazy(() => import("./components/hrms/TeamReviews"));
 const AttendanceHrms = lazy(() => import("./components/hrms/AttendanceHrms"));
+const LateStayHrms = lazy(() => import("./components/hrms/LateStayHrms"));
 const AttendanceComplianceHrms = lazy(() => import("./components/hrms/AttendanceComplianceHrms"));
 const BiometricDevicesHrms = lazy(() => import("./components/hrms/BiometricDevicesHrms"));
 const DocumentsHrms = lazy(() => import("./components/hrms/DocumentsHrms"));
@@ -205,6 +207,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/my-leave", Component: LeaveHrms },
       { path: "/hrms/my-reimbursement", Component: ReimbursementHrms },
       { path: "/hrms/my-attendance", Component: AttendanceHrms },
+      { path: "/hrms/late-stay", Component: LateStayHrms },
       { path: "/hrms/my-documents", Component: DocumentsHrms },
       { path: "/hrms/my-it-assets", Component: ITAssetsHrms },
       { path: "/hrms/my-grievance", Component: GrievanceHrms },
@@ -266,6 +269,7 @@ export const router = createBrowserRouter([
   { path: "/candidate-portal", Component: CandidatePortal },
   // Recruitment - candidate / interviewer token forms
   { path: "/interview-application", Component: InterviewApplicationForm },
+  { path: "/role-brief", Component: RoleBriefPage },
   { path: "/interview-feedback", Component: InterviewFeedbackForm },
   // Hiring pipeline - candidate token pages
   { path: "/offer/:token", Component: OfferAcceptPage },

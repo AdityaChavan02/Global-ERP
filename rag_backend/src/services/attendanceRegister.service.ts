@@ -242,8 +242,12 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         padded.forEach((c, i) => {
             if (allDays[i].isWeeklyOff && !isContractorStaff) {
                 c.weeklyOffDay = true;
-                // an arrear is earned only when the person worked more than 6 hours that day
-                if ((recordByEmpDay.get(`${emp.EMPNO}|${allDays[i].key}`)?.hours ?? 0) <= 6) c.shortOffDay = true;
+                // From Nov 2026: more than 6 hours worked = a full arrear day, more than 4 hours = half, otherwise none.
+                // Earlier months keep the old rule (the credit stays undefined).
+                if (year * 12 + month >= 2026 * 12 + 11) {
+                    const h = recordByEmpDay.get(`${emp.EMPNO}|${allDays[i].key}`)?.hours ?? 0;
+                    c.arrearCredit = h > 6 ? 1 : h > 4 ? 0.5 : 0;
+                }
             }
         });
         if (sandwichOn !== false) applySandwichRule(padded);

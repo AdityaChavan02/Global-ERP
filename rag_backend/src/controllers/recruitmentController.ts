@@ -7,6 +7,7 @@ import { sendEmail, sendCandidateLinks } from "../services/mailService";
 import { titleCaseRole, roleTitleKey } from "../utils/titleCase";
 import { fireAndForget } from "../utils/fireAndForget";
 import { normaliseHiring } from "../utils/hiringType";
+import { normaliseBrief, pickBrief, BRIEF_KEYS } from "../utils/roleBrief";
 import { letterDataFrom } from "./appointmentLetterController";
 import { renderAppointmentLetter } from "../services/appointmentLetterPdf.service";
 
@@ -123,6 +124,7 @@ export const listRoles = async (req: AuthRequest, res: Response) => {
         jdRequestNote: r.jdRequestNote, jdRequestedAt: r.jdRequestedAt,
         jdFileUrl: r.jdFileUrl, jdFileName: r.jdFileName, jdSubmittedAt: r.jdSubmittedAt,
         hiringType: r.hiringType, contractMonths: r.contractMonths, probationMonths: r.probationMonths,
+        workMode: r.workMode, workLocation: r.workLocation, workingHours: r.workingHours, ctcMin: r.ctcMin, ctcMax: r.ctcMax, roleSummary: r.roleSummary, responsibilities: r.responsibilities, requirements: r.requirements,
         candidateCount: r.candidates.length, activeCount: active, hiredCount: hired, byStage,
       };
     });
@@ -155,6 +157,7 @@ export const createRole = async (req: AuthRequest, res: Response) => {
         targetStartDate: b.targetStartDate || null,
         notes: b.notes?.trim() || null,
         ...normaliseHiring(b),
+        ...normaliseBrief(b),
         createdBy: actor(req),
         ...(jdFrom
           ? {
@@ -211,6 +214,7 @@ export const updateRole = async (req: AuthRequest, res: Response) => {
     const data: any = {};
     for (const f of ROLE_EDITABLE) if (f in b) data[f] = f === "headcount" ? Math.max(1, Math.floor(+b[f] || 1)) : b[f];
     if (HIRING_KEYS.some((k) => k in b)) Object.assign(data, normaliseHiring(b));
+    if (BRIEF_KEYS.some((k) => k in b)) Object.assign(data, pickBrief(b));
     if (data.status && !ROLE_STATUSES.includes(data.status)) {
       return res.status(400).json({ success: false, error: `status must be one of ${ROLE_STATUSES.join(", ")}` });
     }
@@ -423,6 +427,7 @@ export const sendApplicationForm = async (req: AuthRequest, res: Response) => {
       });
     }
 
+if (candidate.roleId && !candidate.briefAcceptedAt) {      return res.status(409).json({ success: false, error: candidate.briefSentAt ? "The candidate has not accepted the role details yet. The application form can go out once they accept." : "Send the role details and tentative CTC first. The application form can go out once the candidate accepts them." });    }
     const token = newToken();
     const submission = await db(req).recruitmentFormSubmission.create({
       data: {
