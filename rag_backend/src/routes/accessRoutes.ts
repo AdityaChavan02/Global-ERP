@@ -5,18 +5,23 @@ import {
     getManagementInsightsController, getRecipientsController, getDepartmentDetailController, getEmployeeDetailController,
     sendNudgeController, actOnIssueController, performanceScoresController, myPerformanceController, saveReviewController, teamReviewsController, requireSenior, requireHrOrManager, policyChangesController,
 } from "../controllers/managementInsightsController";
-import { getMyAccess, listPresets, listAccessUsers, setAccessPreset } from "../controllers/accessController";
+import { getMyModules, getRegistry, getTemplates, saveTemplate, resetTemplate, searchUsers, getUserAccess, saveUserAccess } from "../controllers/accessConfigController";
+import { requireArea } from "../utils/areaAccess";
 
 // Per-route middleware (see accountAccess.routes.ts for why not router.use()).
 const router = Router();
 const authed = [authMiddleware, requireAuth, loadEmployeeContext];
-const hr = [authMiddleware, requireAuth, requireHrDepartment];
+const configure = [authMiddleware, requireAuth, requireArea("access_roles")];
 const senior = [authMiddleware, requireAuth, loadEmployeeContext, requireSenior];
+router.get("/access/me", ...authed, getMyModules);
+router.get("/access/registry", ...configure, getRegistry);
+router.get("/access/templates", ...configure, getTemplates);
+router.put("/access/templates/:kind/:key", ...configure, saveTemplate);
+router.delete("/access/templates/:kind/:key", ...configure, resetTemplate);
+router.get("/access/users", ...configure, searchUsers);
+router.get("/access/users/:id", ...configure, getUserAccess);
+router.put("/access/users/:id", ...configure, saveUserAccess);
 
-router.get("/access/me", ...authed, getMyAccess);
-router.get("/access/presets", ...hr, listPresets);
-router.get("/access/users", ...hr, listAccessUsers);
-router.put("/access/users/:id", ...hr, loadEmployeeContext, setAccessPreset);
 
 // Senior management only: the numbers, drill-downs, reminders and acting on issues.
 router.get("/insights/management", ...senior, getManagementInsightsController);

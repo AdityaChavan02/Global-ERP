@@ -1,3 +1,4 @@
+import { requireArea } from "../utils/areaAccess";
 import express from "express";
 import {
     sendGeneralEmail,
@@ -24,7 +25,7 @@ router.post("/mail/welcome", sendWelcome);
 router.post("/mail/password-reset", sendPasswordReset);
 
 // Route to send offer letter email - HRMS spec 5.5: HR only.
-router.post("/mail/offer-letter", authMiddleware, requireAuth, requireHrDepartment, sendOfferLetter);
+router.post("/mail/offer-letter", authMiddleware, requireAuth, requireArea("company_settings"), sendOfferLetter);
 
 // Route to send employee onboarding email
 router.post("/mail/onboarding", sendOnboarding);

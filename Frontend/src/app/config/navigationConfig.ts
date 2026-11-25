@@ -222,14 +222,13 @@ export const MY_HR_ITEMS: NavItem[] = [
   { id: "my-leave", label: "Leave", path: "/hrms/my-leave", icon: RiCalendar2Fill, visible: always },
   { id: "my-reimbursement", label: "Reimbursements", path: "/hrms/my-reimbursement", icon: RiRefundFill, visible: always },
   { id: "my-attendance", label: "Attendance", path: "/hrms/my-attendance", icon: RiTimeFill, visible: always },
-  { id: "my-late-stay", label: "Late-Stay Grace", path: "/hrms/late-stay", icon: RiTimeFill, visible: always },
+  { id: "my-late-stay", label: "Late-Stay Grace", path: "/hrms/my-late-stay", icon: RiTimeFill, visible: always },
   { id: "my-trainings", label: "My Trainings", path: "/hrms/my-trainings", icon: RiStarFill, visible: always },
-  { id: "my-performance", label: "Performance Review", path: "/hrms/performance", icon: RiStarFill, visible: always },
-  { id: "my-induction", label: "My Induction", path: "/hrms/induction", icon: RiTeamFill, visible: always },
+  { id: "my-performance", label: "Performance Review", path: "/hrms/my-performance", icon: RiStarFill, visible: always },
+  { id: "my-induction", label: "My Induction", path: "/hrms/my-induction", icon: RiTeamFill, visible: always },
   { id: "my-documents", label: "Documents", path: "/hrms/my-documents", icon: RiFolderUserFill, visible: always },
-  { id: "my-it-assets", label: "IT Assets", path: "/hrms/my-it-assets", icon: RiComputerFill, visible: always },
+  { id: "my-it-assets", label: "Assets", path: "/hrms/my-it-assets", icon: RiComputerFill, visible: always },
   { id: "my-grievance", label: "Raise an Issue", path: "/hrms/my-grievance", icon: RiFeedbackFill, visible: always },
-  { id: "my-recruitment-requests", label: "Recruitment Requests", path: "/hrms/recruitment-requests", icon: RiFileUserFill, visible: always },
   { id: "company-policies", label: "Company Policies", path: "/hrms/my-company-policies", icon: RiBook2Fill, visible: always },
 ];
 

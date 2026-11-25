@@ -1,3 +1,4 @@
+import { requireArea } from "../utils/areaAccess";
 import { Router } from "express";
 import { AuditService } from "../services/audit.service";
 import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
@@ -14,7 +15,7 @@ const router = Router();
 // that reaches this router regardless of path, including ones meant for
 // routers mounted later (e.g. leave, notifications), 403-ing non-HR
 // users out of completely unrelated endpoints.
-router.use("/offer-letters", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb);
+router.use("/offer-letters", authMiddleware, requireAuth, requireArea("recruitment"), attachRlsDb);
 
 // Get all offer letters
 router.get("/offer-letters", async (req, res) => {

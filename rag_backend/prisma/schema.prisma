@@ -4159,3 +4159,18 @@ model Appraisal {
   @@index([employeeId])
   @@map("hr_appraisals")
 }
+
+/// What a role or a department can see and do, per module: { module: { level: "view" | "edit", scope: "ALL" | "BELOW" } }.
+/// A person's own grants (User.areaAccess) are applied on top.
+model AccessTemplate {
+  id             String   @id @default(uuid())
+  kind           String // ROLE | DEPARTMENT
+  key            String // a role name, or a department name
+  grants         Json     @default("{}")
+  updatedBy      String?  @map("updated_by")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@unique([organizationId, kind, key])
+  @@map("hr_access_templates")
+}

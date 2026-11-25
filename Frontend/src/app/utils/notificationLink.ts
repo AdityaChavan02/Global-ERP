@@ -2,7 +2,7 @@ import { HrmsNotification } from "../services/hrmsApi";
 
 // relatedEntityType -> the route that shows that entity. Kept in one place so
 // the toaster, the panel and the desktop notification all deep-link the same.
-export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" | "relatedEntityId">): string | null {
+export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" | "relatedEntityId"> & { type?: string }): string | null {
   const id = n.relatedEntityId ?? "";
   switch (n.relatedEntityType) {
     case "task":
@@ -41,9 +41,10 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
     case "recruitment_candidate":
       return "/hrms/recruitment-requests";
     case "Appraisal":
-      return "/hrms/performance";
+      // Your own review (self review, result) lives in My HR; a review waiting on you for someone else is in HR.
+      return n.type === "appraisal_self" || n.type === "appraisal_done" ? "/hrms/my-performance" : "/hrms/performance";
     case "Induction":
-      return "/hrms/induction";
+      return n.type === "induction_started" ? "/hrms/my-induction" : "/hrms/induction";
     case "IssuedItem":
       return "/hrms/employee-records";
     case "Training":
@@ -53,7 +54,7 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
     case "ManpowerRequisition":
       return "/hrms/manpower";
     case "LateStayGrace":
-      return "/hrms/late-stay";
+      return n.type === "late_stay_decided" ? "/hrms/my-late-stay" : "/hrms/late-stay";
     case "ExitCase":
       return "/hrms/exit/checklist";
     case "AssetAssignment":

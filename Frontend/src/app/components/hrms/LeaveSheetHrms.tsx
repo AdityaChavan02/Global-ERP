@@ -70,7 +70,7 @@ export default function LeaveSheetHrms() {
             </Select>
           </div>
           <p className="text-caption text-muted-foreground max-w-md">
-            Generated and utilised are casual leave days, April to March. Balance = previous year + generated − utilised.
+            Generated and utilised are earned leave days, April to March. Balance = previous year + generated − utilised.
           </p>
         </div>
 

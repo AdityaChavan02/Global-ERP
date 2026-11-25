@@ -97,9 +97,6 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         if (params.leaveType === LeaveType.EL) {
             throw new LeaveValidationError("Employees on probation do not have Earned Leave access.");
         }
-        if (params.leaveType === LeaveType.CL || params.leaveType === LeaveType.SL) {
-            throw new LeaveValidationError("Employees on probation apply for CL/SL as combined probation leave, not standard CL/SL.");
-        }
     }
 
     // Comp-off: validate the specific credit up front (never a pooled
@@ -185,18 +182,19 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         }
     }
 
+    // Who approves, in order. A person under a department head: the head first, then HR (Dipali). A department head or
+    // anyone senior: the director. A person with no head set: HR. "DEPARTMENT_HEAD" in Policy Configuration stops after the head.
     const stagesConfig = await PolicyConfigService.get<string>("leave.approval.stages");
+    const applicantUser = await prisma.user.findFirst({ where: { employee_id: params.employeeId }, select: { role: true } });
+    const heads = await resolveApproverCandidates(params.employeeId, ApprovalStage.MANAGER);
+    const isHead = !!applicantUser && ["TEAM_LEADER", "HR", "SENIOR_MANAGER", "MANAGEMENT", "ADMIN", "DIRECTOR"].includes(String(applicantUser.role));
     let baseStages: ApprovalStage[];
-    if (stagesConfig === "DEPARTMENT_HEAD") {
-        // The department head approves their people's leave; a department head's own leave goes to the director only.
-        const applicantUser = await prisma.user.findFirst({ where: { employee_id: params.employeeId }, select: { role: true } });
-        const heads = await resolveApproverCandidates(params.employeeId, ApprovalStage.MANAGER);
-        const isHead = !!applicantUser && ["TEAM_LEADER", "HR", "SENIOR_MANAGER", "MANAGEMENT", "ADMIN", "DIRECTOR"].includes(String(applicantUser.role));
-        baseStages = isHead || heads.length === 0 ? [ApprovalStage.DIRECTOR] : [ApprovalStage.MANAGER];
-    } else {
-        baseStages = stagesConfig === "MANAGER_THEN_HR" ? [ApprovalStage.MANAGER, ApprovalStage.HR] : [ApprovalStage.HR];
-    }
-    const stages = isPlannedOverride && stagesConfig !== "DEPARTMENT_HEAD" ? [ApprovalStage.MANAGEMENT_OVERRIDE, ...baseStages] : baseStages;
+    if (isHead) baseStages = [ApprovalStage.DIRECTOR];
+    else if (heads.length === 0) baseStages = [ApprovalStage.HR];
+    else if (stagesConfig === "DEPARTMENT_HEAD") baseStages = [ApprovalStage.MANAGER];
+    else if (stagesConfig === "HR") baseStages = [ApprovalStage.HR];
+    else baseStages = [ApprovalStage.MANAGER, ApprovalStage.HR];
+    const stages = isPlannedOverride && !["DEPARTMENT_HEAD", "MANAGER_THEN_HR"].includes(String(stagesConfig)) ? [ApprovalStage.MANAGEMENT_OVERRIDE, ...baseStages] : baseStages;
 
     const application = await prisma.$transaction(async (tx) => {
         const app = await tx.leaveApplication.create({
@@ -262,19 +260,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         return approveLeaveOnBehalf(application.id, params.approvedByHrEmpno);
     }
 
-    if (employee.reportingManagerId) {
-        await NotificationService.send({
-            recipientEmployeeId: employee.reportingManagerId,
-            type: "leave_approval_pending",
-            title: `Leave request from ${employee.name}`,
-            body: `${employee.name} applied for ${requestedDays} day(s) of ${params.leaveType} leave (${params.startDate.toISOString().slice(0, 10)} to ${params.endDate.toISOString().slice(0, 10)}).`,
-            relatedEntityType: "LeaveApplication",
-            relatedEntityId: application.id,
-            severity: "info",
-            requiresAction: true,
-            dedupeKey: `leave-pending:${application.id}`,
-        });
-    }
+// Tell whoever has to decide first (the head, HR or the director), not just the named reporting manager.    await notifyStageApprovers(application.id, params.employeeId, employee.name, stages[0], requestedDays, params.leaveType, params.startDate, params.endDate);
 
     return application;
 }
@@ -348,6 +334,7 @@ export async function decideLeaveApplication(params: {
         });
     }
 
+// Approved by this stage but another stage is still to come (the head approved, HR is next): tell the next approvers and the applicant.    if (!result.fullyDecided && (result as { nextStage?: ApprovalStage }).nextStage) {        const emp = await prisma.employee.findUnique({ where: { EMPNO: application.employeeId }, select: { name: true } });        await notifyStageApprovers(application.id, application.employeeId, emp?.name?.trim() ?? application.employeeId, (result as { nextStage: ApprovalStage }).nextStage, requestedDays, String(application.leaveType), application.startDate, application.endDate);        await NotificationService.send({ recipientEmployeeId: application.employeeId, type: "leave_progress", title: "Your leave was approved by your department head", body: "It is now with HR for the final approval.", relatedEntityType: "LeaveApplication", relatedEntityId: application.id, dedupeKey: `leave-progress:${application.id}` }).catch(() => undefined);    }    // A fully approved leave is now paid leave: the payslip and the leave balance follow it.    if (result.fullyDecided && result.status === "APPROVED") {        try {            const { clearArrearsCache } = await import("./arrears.service");            clearArrearsCache();            const { markPayrollDirty } = await import("./payrollRefreshQueue");            markPayrollDirty([application.employeeId], application.startDate);        } catch { /* payroll catches up on the next change */ }    }
     if (result.fullyDecided) {
         await NotificationService.send({
             recipientEmployeeId: application.employeeId,
@@ -601,4 +588,21 @@ export async function approveLeaveOnBehalf(leaveApplicationId: string, hrEmpno: 
         markPayrollDirty([app.employeeId], app.startDate);
     } catch { /* payroll refreshes on its own schedule */ }
     return done;
+}
+
+/** Tells everyone who may decide the given stage that a leave is waiting for them. */
+async function notifyStageApprovers(applicationId: string, applicantId: string, applicantName: string, stage: ApprovalStage, days: number, leaveType: string, start: Date, end: Date): Promise<void> {
+    try {
+        const who = (await resolveApproverCandidates(applicantId, stage)).filter((e) => e !== applicantId);
+        const label = leaveType === "CL" ? "earned" : leaveType.toLowerCase();
+        for (const id of who) {
+            await NotificationService.send({
+                recipientEmployeeId: id, type: "leave_approval_pending",
+                title: `Leave request from ${applicantName}`,
+                body: `${applicantName} applied for ${days} day(s) of ${label} leave (${start.toISOString().slice(0, 10)} to ${end.toISOString().slice(0, 10)}).${stage === ApprovalStage.HR ? " The department head has approved it." : ""}`,
+                relatedEntityType: "LeaveApplication", relatedEntityId: applicationId, severity: "info", requiresAction: true,
+                dedupeKey: `leave-pending:${applicationId}:${stage}:${id}`,
+            }).catch(() => undefined);
+        }
+    } catch (e) { console.error("[leave] could not notify approvers:", e); }
 }

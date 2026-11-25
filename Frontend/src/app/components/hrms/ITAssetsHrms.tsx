@@ -43,7 +43,7 @@ const HEALTH_VARIANTS: Record<AssetHealthStatus, StatusVariant> = {
 
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString() : "-");
 
-/** My IT Assets: the asset's holder reports their own health - a
+/** My Assets: the asset's holder reports their own health - a
  * dropdown + reason (required unless Working Fine) + note, plus photo
  * upload. HR never sets this. */
 function MyAssetsSection() {
@@ -110,7 +110,7 @@ function MyAssetsSection() {
   return (
     <Card className="border-border">
       <CardContent className="pt-6">
-        <div className="text-overline text-muted-foreground mb-3">My IT Assets</div>
+        <div className="text-overline text-muted-foreground mb-3">My Assets</div>
         <div className="overflow-x-auto min-w-0">
           <Table>
             <TableHeader>
@@ -491,7 +491,7 @@ export function AssetRegisterSectionWrapper() {
 
 export default function ITAssetsHrms() {
   return (
-    <PageContainer title="My IT Assets">
+    <PageContainer title="My Assets">
       <MyAssetsSection />
     </PageContainer>
   );

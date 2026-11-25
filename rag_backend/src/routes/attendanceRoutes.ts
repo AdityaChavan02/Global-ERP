@@ -69,36 +69,36 @@ router.post("/attendance/arrears/credits", ...globalMiddlewares, requireArea("at
 router.delete("/attendance/arrears/credits/:id", ...globalMiddlewares, requireArea("attendance"), deleteArrearCreditController);
 router.get("/attendance/register", ...globalMiddlewares, requireManagerOrAbove, getMonthlyRegisterController);
 router.get("/attendance/register/export", ...globalMiddlewares, requireManagerOrAbove, exportMonthlyRegisterController);
-router.get("/attendance/workbook/export", ...globalMiddlewares, requireHrDepartment, exportAttendanceWorkbookController);
+router.get("/attendance/workbook/export", ...globalMiddlewares, requireArea("attendance"), exportAttendanceWorkbookController);
 router.get("/employee/:empNo/attendance/register", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getEmployeeRegisterController);
 router.get("/employee/:empNo/attendance/register/export", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), exportEmployeeRegisterController);
 
 // HR only: biometric (eSSL) device registry, enroll-number map, batch
 // ingest (LAN bridge / re-import), unmapped-punch queue and reconcile.
 // The device itself pushes to /iclock/* with no auth (iclock.routes.ts).
-router.get("/attendance/biometric/devices", ...globalMiddlewares, requireHrDepartment, listDevices);
-router.post("/attendance/biometric/devices", ...globalMiddlewares, requireHrDepartment, createDevice);
-router.patch("/attendance/biometric/devices/:id", ...globalMiddlewares, requireHrDepartment, updateDevice);
-router.post("/attendance/biometric/devices/:id/test-poll", ...globalMiddlewares, requireHrDepartment, testPollDevice);
-router.get("/attendance/biometric/enrollments", ...globalMiddlewares, requireHrDepartment, listEnrollments);
-router.post("/attendance/biometric/enrollments", ...globalMiddlewares, requireHrDepartment, createEnrollment);
-router.delete("/attendance/biometric/enrollments/:id", ...globalMiddlewares, requireHrDepartment, deleteEnrollment);
-router.get("/attendance/biometric/device-users", ...globalMiddlewares, requireHrDepartment, listDeviceUsers);
-router.get("/attendance/biometric/unenrolled-employees", ...globalMiddlewares, requireHrDepartment, listUnenrolledEmployees);
-router.post("/attendance/biometric/devices/:id/repull-roster", ...globalMiddlewares, requireHrDepartment, repullDeviceRoster);
-router.get("/attendance/biometric/unmapped", ...globalMiddlewares, requireHrDepartment, listUnmappedPunches);
-router.post("/attendance/biometric/remap", ...globalMiddlewares, requireHrDepartment, remapPunchCode);
-router.post("/attendance/biometric/reconcile", ...globalMiddlewares, requireHrDepartment, reconcileNow);
-router.post("/attendance/device-events", ...globalMiddlewares, requireHrDepartment, ingestDeviceEvents);
+router.get("/attendance/biometric/devices", ...globalMiddlewares, requireArea("attendance"), listDevices);
+router.post("/attendance/biometric/devices", ...globalMiddlewares, requireArea("attendance"), createDevice);
+router.patch("/attendance/biometric/devices/:id", ...globalMiddlewares, requireArea("attendance"), updateDevice);
+router.post("/attendance/biometric/devices/:id/test-poll", ...globalMiddlewares, requireArea("attendance"), testPollDevice);
+router.get("/attendance/biometric/enrollments", ...globalMiddlewares, requireArea("attendance"), listEnrollments);
+router.post("/attendance/biometric/enrollments", ...globalMiddlewares, requireArea("attendance"), createEnrollment);
+router.delete("/attendance/biometric/enrollments/:id", ...globalMiddlewares, requireArea("attendance"), deleteEnrollment);
+router.get("/attendance/biometric/device-users", ...globalMiddlewares, requireArea("attendance"), listDeviceUsers);
+router.get("/attendance/biometric/unenrolled-employees", ...globalMiddlewares, requireArea("attendance"), listUnenrolledEmployees);
+router.post("/attendance/biometric/devices/:id/repull-roster", ...globalMiddlewares, requireArea("attendance"), repullDeviceRoster);
+router.get("/attendance/biometric/unmapped", ...globalMiddlewares, requireArea("attendance"), listUnmappedPunches);
+router.post("/attendance/biometric/remap", ...globalMiddlewares, requireArea("attendance"), remapPunchCode);
+router.post("/attendance/biometric/reconcile", ...globalMiddlewares, requireArea("attendance"), reconcileNow);
+router.post("/attendance/device-events", ...globalMiddlewares, requireArea("attendance"), ingestDeviceEvents);
 
 // HR only: org-wide today's-status report.
 // Managers see their own department only (the controller narrows the rows); HR and Senior see everyone.
 router.get("/attendance/org-overview", ...globalMiddlewares, requireManagerOrAbove, getOrgAttendanceOverviewController);
-router.get("/attendance/org-dashboard", ...globalMiddlewares, requireHrDepartment, getOrgDashboardStatsController);
-router.get("/attendance/export", ...globalMiddlewares, requireHrDepartment, exportAttendanceRecordsController);
+router.get("/attendance/org-dashboard", ...globalMiddlewares, requireArea("attendance"), getOrgDashboardStatsController);
+router.get("/attendance/export", ...globalMiddlewares, requireArea("attendance"), exportAttendanceRecordsController);
 // HR only: F5 compliance drawer detail for one employee.
 router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getComplianceDetailController);
 // HR only: directly correct an employee's attendance for a specific day.
-router.post("/employee/:empNo/attendance/regularise", ...globalMiddlewares, requireHrDepartment, createHrRegularisationController);
+router.post("/employee/:empNo/attendance/regularise", ...globalMiddlewares, requireArea("attendance"), createHrRegularisationController);
 
 export default router;

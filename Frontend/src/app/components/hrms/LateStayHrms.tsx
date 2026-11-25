@@ -17,16 +17,6 @@ const hrs = (m: number) => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2,
 const fmt = (k: string) => new Date(`${k}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" });
 const TONE: Record<string, "success" | "warning" | "critical"> = { APPROVED: "success", PENDING: "warning", REJECTED: "critical" };
 
-function Explainer() {
-  return (
-    <div className="rounded-card border border-border bg-muted/30 p-4 text-caption text-muted-foreground space-y-1">
-      <p className="text-foreground text-label">How late-stay grace works</p>
-      <p>If you stay well beyond your shift to finish work, ask HR for grace. If HR approves, the next day you will not be marked late for as long as you stayed, and the hours needed for a full day are reduced by the same time.</p>
-      <p>Example: you stay 5 hours late today. Tomorrow you can arrive up to 5 hours late without being marked late. If you arrive only 2 hours late, nothing changes for you.</p>
-    </div>
-  );
-}
-
 function RequestForm({ onSent }: { onSent: () => void }) {
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const [date, setDate] = useState(yesterday);
@@ -121,7 +111,8 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
   );
 }
 
-export default function LateStayHrms() {
+/** mine: the person own grace requests, in My HR. manage: the requests waiting for HR to decide. */
+export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "manage" }) {
   const user = getCurrentUser();
   const hr = isHr(user);
   const [mine, setMine] = useState<Row[]>([]);
@@ -140,24 +131,24 @@ export default function LateStayHrms() {
   useEffect(() => { load(); }, [hr]);
 
   return (
-    <PageContainer title="Late-Stay Grace">
+    <PageContainer title={mode === "mine" ? "Late-Stay Grace" : "Late-Stay Approvals"}>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <p className="text-caption text-muted-foreground inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Stayed late to finish work? Ask HR so the next day's arrival is not counted as late.</p>
+          <p className="text-caption text-muted-foreground inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {mode === "mine" ? "Stayed late to finish work? Ask HR so the next day arrival is not counted as late." : "Decide who gets grace for staying late."}</p>
           <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
         </div>
-        <Explainer />
-        {hr && (
+
+        {mode === "manage" && hr && (
           <section className="space-y-2">
             <h2 className="text-section text-foreground">Requests from everyone</h2>
             <List rows={all} hr onChanged={load} />
           </section>
         )}
-        <RequestForm onSent={load} />
-        <section className="space-y-2">
+        {mode === "mine" && <RequestForm onSent={load} />}
+        {mode === "mine" && (<section className="space-y-2">
           <h2 className="text-section text-foreground">My requests</h2>
           <List rows={mine} hr={false} onChanged={load} />
-        </section>
+        </section>)}
       </div>
     </PageContainer>
   );

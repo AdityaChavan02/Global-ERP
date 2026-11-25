@@ -80,7 +80,7 @@ export type LeaveType =
   | "ANNIVERSARY_BONUS";
 
 export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
-  CL: "Casual Leave",
+  CL: "Earned Leave",
   SL: "Sick Leave",
   EL: "Earned Leave",
   COMP_OFF: "Comp-Off",

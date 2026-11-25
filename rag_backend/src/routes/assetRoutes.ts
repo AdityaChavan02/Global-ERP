@@ -1,3 +1,4 @@
+import { requireArea } from "../utils/areaAccess";
 import express from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
@@ -26,7 +27,7 @@ import {
 const router = express.Router();
 
 // IT Asset Issuance form ({{ORGANIZATION_NAME}} laptop + mobile issuance). HR department only.
-const hrOnly = [authMiddleware, requireAuth, requireHrDepartment, attachRlsDb];
+const hrOnly = [authMiddleware, requireAuth, requireArea("onboarding"), attachRlsDb];
 router.get("/assets/issuance/:empNo", ...hrOnly, getAssetIssuance);
 router.put("/assets/issuance/:empNo", ...hrOnly, upsertAssetIssuance);
 
@@ -62,6 +63,6 @@ router.post("/assets/detail/:id/photo", ...selfService, uploadDocumentMiddleware
 router.get("/assets/detail/:id", ...selfService, getAssetDetailController);
 
 // F8: HR asset register - every issued asset, to whom, when, status.
-router.get("/assets/register", ...selfService, requireHrDepartment, getAssetRegisterController);
+router.get("/assets/register", ...selfService, requireArea("onboarding"), getAssetRegisterController);
 
 export default router;

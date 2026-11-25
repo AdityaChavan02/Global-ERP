@@ -84,7 +84,51 @@ function TemplateEditor() {
   );
 }
 
-export default function InductionHrms() {
+
+/** The person's own induction checklist, in My HR: what has been done, what is waiting for them, and who owns each item. */
+function MyInduction() {
+  const me = getCurrentUser();
+  const empNo = me?.employee_id ?? "";
+  const [data, setData] = useState<{ name: string; induction: { status: string; startDate: string; tasks: Task[] } | null; canTick: { hr: boolean; hod: boolean; employee: boolean } } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const load = () => { setLoading(true); return request<any>(`/induction/of/${empNo}`).then((r) => r.success && setData(r)).catch(() => undefined).finally(() => setLoading(false)); };
+  useEffect(() => { if (empNo) load(); else setLoading(false); }, [empNo]);
+  const tick = async (t: Task, done: boolean) => {
+    try { const r = await request<{ success: boolean; message?: string }>(`/induction/tasks/${t.id}`, { method: "PATCH", body: JSON.stringify({ done }) }); if (r.success) await load(); else notify.error(r.message || "Could not save."); } catch { notify.error("Could not save."); }
+  };
+  const today_ = today();
+  const tasks = data?.induction?.tasks ?? [];
+  const doneCount = tasks.filter((t) => t.doneAt).length;
+  return (
+    <PageContainer title="My Induction">
+      <div className="space-y-4 max-w-2xl">
+        {loading && !data ? <p className="text-caption text-muted-foreground">Loading.</p> : !data?.induction ? (
+          <div className="rounded-card border border-dashed border-border p-10 text-center text-caption text-muted-foreground">No induction has been started for you.</div>
+        ) : (
+          <>
+            <div className="rounded-card border border-border bg-card p-4">
+              <div className="flex items-center justify-between"><span className="text-label text-foreground">{doneCount} of {tasks.length} done</span><span className="text-caption text-muted-foreground">Started {data.induction.startDate}{data.induction.status === "COMPLETE" ? " · Complete" : ""}</span></div>
+              <div className="mt-2 h-1.5 rounded bg-muted overflow-hidden"><div className="h-full bg-good" style={{ width: `${tasks.length ? (doneCount / tasks.length) * 100 : 0}%` }} /></div>
+            </div>
+            <div className="space-y-1.5">
+              {tasks.map((t) => (
+                <div key={t.id} className="flex items-start gap-3 rounded-field border border-border px-3 py-2">
+                  <button disabled={t.owner !== "EMPLOYEE" || !data.canTick.employee} onClick={() => tick(t, !t.doneAt)} className={`mt-0.5 h-5 w-5 shrink-0 rounded border flex items-center justify-center ${t.doneAt ? "bg-good border-good text-white" : "border-border"} disabled:opacity-60`}>{t.doneAt && <Check className="w-3 h-3" />}</button>
+                  <div className="flex-1">
+                    <div className={`text-caption ${t.doneAt ? "line-through text-muted-foreground" : "text-foreground"}`}>{t.title}</div>
+                    <div className="text-caption text-muted-foreground">{t.owner === "EMPLOYEE" ? "You" : OWNER_LABEL[t.owner] ?? t.owner}{t.dueDate ? ` · by ${t.dueDate}` : ""}</div>
+                  </div>
+                  {!t.doneAt && t.dueDate && t.dueDate < today_ && <Badge variant="critical">Overdue</Badge>}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </PageContainer>
+  );
+}
+function InductionManage() {
   const me = getCurrentUser();
   const hr = isHr(me);
   const [tab, setTab] = useState<"list" | "template">("list");
@@ -96,7 +140,7 @@ export default function InductionHrms() {
   const [error, setError] = useState<string | null>(null);
   const load = async () => {
     setLoading(true); setError(null);
-    try { const r = await request<{ success: boolean; data: Row[]; waiting: any[]; message?: string }>(`/induction`); if (r.success) { setRows(r.data); setWaiting(r.waiting); } else setError(r.message || "Could not load."); } catch { setError("mine"); }
+    try { const r = await request<{ success: boolean; data: Row[]; waiting: any[]; message?: string }>(`/induction`); if (r.success) { setRows(r.data.filter((x) => x.employeeId !== me?.employee_id)); setWaiting(r.waiting); } else setError(r.message || "Could not load."); } catch { setError("mine"); }
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
@@ -130,4 +174,9 @@ export default function InductionHrms() {
       <StartDialog open={starting !== undefined} preset={starting ?? undefined} onClose={() => setStarting(undefined)} onDone={load} />
     </PageContainer>
   );
+}
+
+/** mine: the person's own checklist in My HR. manage: everyone else's, for HR and department heads. */
+export default function InductionHrms({ mode = "manage" }: { mode?: "mine" | "manage" }) {
+  return mode === "mine" ? <MyInduction /> : <InductionManage />;
 }

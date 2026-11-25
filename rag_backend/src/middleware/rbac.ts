@@ -46,6 +46,8 @@ export const requireRole = (...roles: Role[]) => {
  */
 export const isHrDepartmentUser = (req: AuthRequest): boolean => {
     if (!req.user) return false;
+    // A person who holds the module this route belongs to is allowed through the HR checks inside that route's handlers (and only there).
+    if ((req as { moduleElevated?: boolean }).moduleElevated === true) return true;
     const role = req.user.role;
     const dept = (req.user.department_id || "").toLowerCase();
     return (

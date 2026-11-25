@@ -1,3 +1,4 @@
+import { requireArea } from "../utils/areaAccess";
 import { Router } from "express";
 import {
     uploadMyDocument,
@@ -27,10 +28,10 @@ router.patch("/documents/:id/classify", ...globalMiddlewares, classifyMyDocument
 router.delete("/documents/:id", ...globalMiddlewares, deleteDocument);
 
 // HR only (spec 5.12): view or upload on behalf of any employee.
-router.get("/employee/:empNo/documents", ...globalMiddlewares, requireHrDepartment, listDocumentsForEmployee);
-router.post("/employee/:empNo/documents/upload", ...globalMiddlewares, requireHrDepartment, uploadDocumentMiddleware, uploadDocumentForEmployee);
+router.get("/employee/:empNo/documents", ...globalMiddlewares, requireArea("documents"), listDocumentsForEmployee);
+router.post("/employee/:empNo/documents/upload", ...globalMiddlewares, requireArea("documents"), uploadDocumentMiddleware, uploadDocumentForEmployee);
 
 // HR only: org-wide document list (browse view).
-router.get("/documents/all", ...globalMiddlewares, requireHrDepartment, listAllDocuments);
+router.get("/documents/all", ...globalMiddlewares, requireArea("documents"), listAllDocuments);
 
 export default router;

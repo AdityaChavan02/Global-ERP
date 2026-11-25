@@ -46,8 +46,8 @@ export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
     label: "Leave approval workflow",
     description: "Who must approve a leave application before it's granted.",
     options: [
-      { value: "DEPARTMENT_HEAD", label: "Department head (director for a department head)" },
-      { value: "MANAGER_THEN_HR", label: "Manager, then HR (both required)" },
+      { value: "DEPARTMENT_HEAD", label: "Department head only (director for a department head)" },
+      { value: "MANAGER_THEN_HR", label: "Department head, then HR (both required; director for a department head)" },
       { value: "HR", label: "HR only" },
     ],
   },

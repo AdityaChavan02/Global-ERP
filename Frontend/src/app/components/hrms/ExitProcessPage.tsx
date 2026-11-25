@@ -1,4 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { Combobox } from "../ui/combobox";
+import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { Search, Plus, Trash2, Check } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
@@ -94,6 +97,21 @@ const SLICE_TITLE: Record<ExitSlice, string> = {
   exitInterview: "Exit Interview",
 };
 
+
+const SLICE_PATH: Record<ExitSlice, string> = {
+  checklist: "/hrms/exit/checklist",
+  exitInterview: "/hrms/exit/interview",
+  handover: "/hrms/exit/handover",
+  noDues: "/hrms/exit/no-dues",
+  settlement: "/hrms/exit/settlement",
+};
+
+/** Everyone in the company, so the person can be found by name instead of an employee number. */
+function useDirectory(): DirectoryEmployee[] {
+  const [d, setD] = useState<DirectoryEmployee[]>([]);
+  useEffect(() => { tasksApi.directory().then((r) => r.success && setD(r.employees)).catch(() => undefined); }, []);
+  return d;
+}
 type Row = Record<string, string | boolean>;
 const asRows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
 const asObj = (v: unknown): Record<string, unknown> =>
@@ -159,6 +177,9 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
   const [sliceData, setSliceData] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const directory = useDirectory();
+  const [searchParams] = useSearchParams();
+  const [person, setPerson] = useState<{ name: string; designation: string; department: string; joined: string; tenure: string; manager: string; status: string } | null>(null);
 
   const load = useCallback(async (id: string) => {
     setBusy(true);
@@ -195,6 +216,17 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
         });
         setSliceData(null);
       }
+      const raw = ((empRes as { data?: Record<string, unknown> } | null)?.data ?? empRes ?? {}) as Record<string, any>;
+      const doj = raw.dateOfJoining ? new Date(String(raw.dateOfJoining)) : null;
+      setPerson({
+        name: String(raw.name ?? header.employeeName ?? id).trim(),
+        designation: String(raw.designation ?? ""),
+        department: String(raw.department ?? ""),
+        joined: doj ? doj.toLocaleDateString("en-GB") : "",
+        tenure: doj ? String(Math.round(((Date.now() - doj.getTime()) / (365.25 * 86400000)) * 10) / 10) : "-",
+        manager: String(raw.reportingManager ?? ""),
+        status: String(raw.status ?? ""),
+      });
       setLoaded({ empNo: id });
     } catch {
       notify.error("Could not load the exit case.");
@@ -202,6 +234,7 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
       setBusy(false);
     }
   }, [slice]);
+// A link from the dashboard or from another exit form opens straight on the person.  const wanted = searchParams.get("emp");  useEffect(() => { if (wanted) { setEmpNo(wanted); void load(wanted); } }, [wanted, load]);
 
   const save = async () => {
     if (!loaded) return;
@@ -232,26 +265,54 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
   return (
     <PageContainer title={SLICE_TITLE[slice]}>
       <div className="space-y-5">
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(e) => { e.preventDefault(); if (empNo.trim()) load(empNo.trim()); }}
-        >
-          <div className="space-y-1">
-            <Label className="text-caption">Employee number</Label>
-            <Input value={empNo} onChange={(e) => setEmpNo(e.target.value)} placeholder="e.g. EMP_MECH_01" className="w-56" />
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1 w-72">
+            <Label className="text-caption">Employee</Label>
+            <Combobox
+              value={empNo}
+              onChange={(v) => { setEmpNo(v); if (v) load(v); }}
+              options={directory.map((d) => ({ value: d.EMPNO, label: d.name, hint: [d.department, d.EMPNO].filter(Boolean).join(" · ") }))}
+              placeholder="Search by name"
+              searchPlaceholder="Type a name or department..."
+            />
           </div>
-          <Button type="submit" variant="secondary" size="sm" disabled={busy}>
-            <Search className="w-3.5 h-3.5" /> Load
-          </Button>
+          {busy && <span className="text-caption text-muted-foreground">Loading.</span>}
           {loaded && xcase && <Badge variant="secondary">{xcase.status}</Badge>}
           {loaded && !notFound && (
             <ReminderButton entityType="ExitCase" entityId={loaded.empNo} title={`${SLICE_TITLE[slice]}: ${header.employeeName || loaded.empNo}`} />
           )}
-        </form>
+        </div>
 
         {notFound && (
           <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">
-            No employee found for that number.
+            No employee found.
+          </div>
+        )}
+
+        {loaded && !notFound && person && (
+          <div className="bg-card border border-border rounded-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="min-w-0">
+                <div className="text-section text-foreground truncate">{person.name}</div>
+                <div className="text-caption text-muted-foreground">{person.designation || "-"} · {person.department || "-"} · {loaded.empNo}</div>
+              </div>
+              <div className="flex flex-wrap gap-4 text-caption text-muted-foreground ml-auto">
+                <span>Joined <strong className="text-foreground">{person.joined || "-"}</strong></span>
+                <span>Years with us <strong className="text-foreground">{person.tenure}</strong></span>
+                <span>Reports to <strong className="text-foreground">{person.manager || "-"}</strong></span>
+                <span>Status <strong className="text-foreground">{person.status || "-"}</strong></span>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+              {(Object.keys(SLICE_TITLE) as ExitSlice[]).map((s) => {
+                const done = xcase && xcase[s] != null && !(Array.isArray(xcase[s]) && (xcase[s] as unknown[]).length === 0);
+                return (
+                  <Link key={s} to={`${SLICE_PATH[s]}?emp=${loaded.empNo}`} className={`inline-flex items-center gap-1.5 rounded-field border px-2.5 py-1 text-caption ${s === slice ? "border-primary bg-primary/5 text-primary" : "border-border text-foreground hover:bg-muted"}`}>
+                    {done ? <Check className="w-3 h-3 text-good" /> : <span className="w-3 h-3 rounded-full border border-border" />} {SLICE_TITLE[s]}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         )}
 

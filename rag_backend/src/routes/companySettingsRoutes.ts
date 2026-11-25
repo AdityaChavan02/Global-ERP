@@ -1,3 +1,4 @@
+import { requireArea } from "../utils/areaAccess";
 import { Router } from "express";
 import { Role } from "@prisma/client";
 import { authMiddleware } from "../middleware/authMiddleware";
@@ -37,7 +38,7 @@ router.get("/company-settings/roster", ...guard, listShiftAssignments);
 router.post("/company-settings/roster", ...guard, upsertShiftAssignment);
 router.delete("/company-settings/roster/:id", ...guard, deleteShiftAssignment);
 
-const hrGuard = [authMiddleware, requireAuth, loadEmployeeContext, requireHrDepartment];
+const hrGuard = [authMiddleware, requireAuth, loadEmployeeContext, requireArea("company_settings")];
 router.get("/company-settings/contractors", ...hrGuard, listContractors);
 router.post("/company-settings/contractors", ...hrGuard, createContractor);
 router.patch("/company-settings/contractors/:id", ...hrGuard, updateContractor);

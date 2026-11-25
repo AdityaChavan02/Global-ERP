@@ -1,0 +1,110 @@
+/**
+ * Every feature is a module. Access is a level on a module: "view" (see it) or "edit" (see it and act in it), and, for
+ * edit, a scope: ALL people, or only the people BELOW the person in the reporting line.
+ *
+ * Access comes from three places, most specific last:
+ *   1. the role template (Junior, Manager, HR, Senior management...), set by whoever configures access
+ *   2. the department template (everyone in a department)
+ *   3. the person's own grants (including "none" to take a module away)
+ */
+export const MODULE_GROUPS = ["HR", "Hiring", "Pay & Leave", "People Services", "Separation", "Setup"] as const;
+export type ModuleGroup = (typeof MODULE_GROUPS)[number];
+
+export interface ModuleDef {
+    key: string;
+    label: string;
+    group: ModuleGroup;
+    description: string;
+    /** Money or access control: no template grants it by default, only finance, the director or a grant to a person. */
+    restricted?: boolean;
+}
+
+export const MODULES: ModuleDef[] = [
+    { key: "dashboard", label: "HR Dashboard", group: "HR", description: "The HR overview: people, hiring, leave, training, attendance, with detail panels." },
+    { key: "insights", label: "Management Insights", group: "HR", description: "Company-wide numbers for senior management." },
+    { key: "hr_reports", label: "HR Reports", group: "HR", description: "Vacancy, training effectiveness, letter register." },
+    { key: "employees", label: "Employee Master", group: "HR", description: "Employee records. Salary figures are never part of this module." },
+    { key: "attendance", label: "Attendance", group: "HR", description: "Attendance of people, regularisation, compliance." },
+    { key: "late_stay", label: "Late-Stay Approvals", group: "HR", description: "Decide late-stay grace requests." },
+    { key: "performance", label: "Performance Reviews", group: "HR", description: "Rate and decide annual reviews." },
+    { key: "training", label: "Training", group: "Hiring", description: "Plan trainings, assign people, certificates, gaps." },
+    { key: "induction", label: "Induction", group: "Hiring", description: "New-joiner checklists." },
+    { key: "records", label: "Uniform, Shoes, ID Cards", group: "Hiring", description: "Issue and track uniforms, shoes, ID cards, daily compliance." },
+    { key: "manpower", label: "Manpower Requisition", group: "Hiring", description: "Raise and approve requests for new people." },
+    { key: "recruitment", label: "Recruitment", group: "Hiring", description: "Roles, candidates, interviews, offers." },
+    { key: "onboarding", label: "Onboarding", group: "Hiring", description: "Joining forms and documents." },
+    { key: "salary_decisions", label: "Salary Decisions", group: "Hiring", description: "Quotes, approvals and confirmation of salaries.", restricted: true },
+    { key: "payroll", label: "Salary & Payroll", group: "Pay & Leave", description: "Payslips, advances, bonus, CTC and salary structures.", restricted: true },
+    { key: "leave", label: "Leave Management", group: "Pay & Leave", description: "Everyone's leave, balances, applying on behalf." },
+    { key: "documents", label: "Document Center", group: "People Services", description: "Employee documents and letters." },
+    { key: "grievance", label: "Issue Management", group: "People Services", description: "Issues raised by employees." },
+    { key: "policies", label: "Company Policies & Configuration", group: "People Services", description: "Company policies and Policy Configuration." },
+    { key: "separation", label: "Exit: overview, checklist, interview, handover", group: "Separation", description: "The exit case and its forms." },
+    { key: "exit_nodues", label: "Exit: No Dues Clearance", group: "Separation", description: "Clearance by department and finance." },
+    { key: "exit_settlement", label: "Exit: Full & Final Settlement", group: "Separation", description: "Final settlement amounts.", restricted: true },
+    { key: "contractors", label: "Contractors", group: "Setup", description: "Contractors and their workers." },
+    { key: "company_settings", label: "Company Settings", group: "Setup", description: "Company details, shift, week off." },
+    { key: "access_roles", label: "Access & Roles", group: "Setup", description: "Who sees and does what.", restricted: true },
+];
+
+export const MODULE_KEYS = MODULES.map((m) => m.key);
+export const moduleDef = (key: string) => MODULES.find((m) => m.key === key);
+
+export type Level = "view" | "edit";
+export type Scope = "ALL" | "BELOW";
+export interface Grant { level: Level; scope: Scope }
+export type Grants = Record<string, Grant>;
+
+/** Roles a template can be set for. */
+export const TEMPLATE_ROLES = [
+    { key: "JUNIOR", label: "Junior / Intern" },
+    { key: "TEAM_LEADER", label: "Manager (department head)" },
+    { key: "SENIOR_MANAGER", label: "Senior manager" },
+    { key: "MANAGEMENT", label: "Senior management / Director" },
+    { key: "HR", label: "HR" },
+    { key: "ADMIN", label: "Admin login" },
+] as const;
+
+const all = (level: Level, scope: Scope = "ALL", except: string[] = []): Grants =>
+    Object.fromEntries(MODULE_KEYS.filter((k) => !except.includes(k)).map((k) => [k, { level, scope }]));
+
+/** What each role gets when nothing has been configured. Mirrors how the product behaved before access became configurable. */
+export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
+    JUNIOR: {},
+    TEAM_LEADER: {
+        employees: { level: "view", scope: "ALL" },
+        attendance: { level: "view", scope: "BELOW" },
+        induction: { level: "edit", scope: "BELOW" },
+        records: { level: "edit", scope: "BELOW" },
+        performance: { level: "edit", scope: "BELOW" },
+        manpower: { level: "edit", scope: "BELOW" },
+    },
+    SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles"]) },
+    MANAGEMENT: { ...all("view", "ALL") },
+    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "salary_decisions"]), salary_decisions: { level: "edit", scope: "ALL" } },
+    ADMIN: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles"]) },
+};
+
+export function cleanGrantValue(v: unknown): Grant | "none" | null {
+    if (v === "none") return "none";
+    if (v === "view" || v === "edit") return { level: v, scope: "ALL" }; // the older format: a level, everyone
+    if (v && typeof v === "object") {
+        const o = v as { level?: unknown; scope?: unknown };
+        if (o.level === "none") return "none";
+        if (o.level === "view" || o.level === "edit") return { level: o.level, scope: o.scope === "BELOW" ? "BELOW" : "ALL" };
+    }
+    return null;
+}
+
+/** Keeps only known modules and well-formed values. "none" survives, because it means "take this away". */
+export function cleanGrantMap(raw: unknown): Record<string, Grant | "none"> {
+    const out: Record<string, Grant | "none"> = {};
+    if (raw && typeof raw === "object") {
+        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+            if (!MODULE_KEYS.includes(k)) continue;
+            const g = cleanGrantValue(v);
+            if (g) out[k] = g;
+        }
+    }
+    return out;
+}

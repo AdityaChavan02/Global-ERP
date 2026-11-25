@@ -76,7 +76,8 @@ function ReviewDialog({ a, who, onClose, onDone }: { a: Appr | null; who: Who; o
   );
 }
 
-export default function PerformanceHrms() {
+/** mode "mine": the person own review, in My HR. mode "manage": the reviews waiting on this person for others (head, HR, finance, director). */
+export default function PerformanceHrms({ mode = "manage" }: { mode?: "mine" | "manage" }) {
   const [cycles, setCycles] = useState<Cycle[]>([]);
   const [cycleId, setCycleId] = useState("");
   const [rows, setRows] = useState<Appr[]>([]);
@@ -94,20 +95,21 @@ export default function PerformanceHrms() {
   useEffect(() => { loadCycles(); }, []);
   useEffect(() => { load(); }, [cycleId]);
   const openCycle = async () => { try { const r = await request<{ success: boolean; message?: string; appraisals?: number }>(`/appraisals/cycles`, { method: "POST", body: JSON.stringify({ fy: fy || undefined }) }); if (r.success) { notify.success(`Cycle opened for ${r.appraisals} people.`); setFy(""); await loadCycles(); } else notify.error(r.message || "Could not open."); } catch (e: any) { notify.error(e?.message || "Could not open."); } };
-  const waiting = rows.filter((r) => r.waitingOnMe);
+  const others = rows.filter((r) => r.employeeId !== who.empno);
+  const waiting = others.filter((r) => r.waitingOnMe);
   const own = rows.find((r) => r.employeeId === who.empno);
-  const shown = filter === "mine" ? waiting : rows;
+  const shown = filter === "mine" ? waiting : others;
   const cycle = cycles.find((c) => c.id === cycleId);
   return (
-    <PageContainer title="Performance Review">
+    <PageContainer title={mode === "mine" ? "My Performance Review" : "Performance Reviews"}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2"><div className="w-56"><Combobox value={cycleId} onChange={setCycleId} options={cycles.map((c) => ({ value: c.id, label: c.name, hint: c.status }))} placeholder="Choose a year" searchPlaceholder="Search..." /></div>{cycle && <span className="text-caption text-muted-foreground">{cycle.total} people{cycle.byStatus.CLOSED ? ` · ${cycle.byStatus.CLOSED} complete` : ""}</span>}</div>
           <div className="flex gap-2 items-center"><Button variant="ghost" size="sm" onClick={() => { loadCycles(); load(); }} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>{canOpen && (<><Input className="h-8 w-28" placeholder="2026-27" value={fy} onChange={(e) => setFy(e.target.value)} /><Button size="sm" onClick={openCycle}><Plus className="w-3.5 h-3.5" /> Open yearly cycle</Button></>)}</div>
         </div>
-        {own && own.status === "SELF" && <div className="rounded-card border border-primary/30 bg-primary/5 p-4 flex items-center justify-between"><div><div className="text-label text-foreground">Your self review is waiting</div><div className="text-caption text-muted-foreground">Write what you accomplished this year.</div></div><Button size="sm" onClick={() => setOpen(own)}>Write it</Button></div>}
-        {own && own.status === "CLOSED" && <div className="rounded-card border border-border p-4 flex items-center justify-between"><div><div className="text-label text-foreground">Your annual review is complete</div><div className="text-caption text-muted-foreground">Final rating {own.directorRating} / 5</div></div><Button size="sm" variant="outline" onClick={() => setOpen(own)}>See result</Button></div>}
-        {(who.isHr || who.isHead || who.isFinance || who.isDirector) && (
+        {mode === "mine" && own && own.status === "SELF" && <div className="rounded-card border border-primary/30 bg-primary/5 p-4 flex items-center justify-between"><div><div className="text-label text-foreground">Your self review is waiting</div><div className="text-caption text-muted-foreground">Write what you accomplished this year.</div></div><Button size="sm" onClick={() => setOpen(own)}>Write it</Button></div>}
+        {mode === "mine" && own && own.status === "CLOSED" && <div className="rounded-card border border-border p-4 flex items-center justify-between"><div><div className="text-label text-foreground">Your annual review is complete</div><div className="text-caption text-muted-foreground">Final rating {own.directorRating} / 5</div></div><Button size="sm" variant="outline" onClick={() => setOpen(own)}>See result</Button></div>}
+        {mode === "manage" && (who.isHr || who.isHead || who.isFinance || who.isDirector) && (
           <>
             <div className="flex gap-1.5"><Button size="sm" variant={filter === "mine" ? "default" : "outline"} onClick={() => setFilter("mine")}>Waiting for me ({waiting.length})</Button><Button size="sm" variant={filter === "all" ? "default" : "outline"} onClick={() => setFilter("all")}>Everyone I can see ({rows.length})</Button></div>
             <div className="rounded-card border border-border overflow-x-auto"><table className="w-full text-caption"><thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Person</th><th className="px-3 py-2">Stage</th><th className="px-3 py-2">Ratings</th><th className="px-3 py-2" /></tr></thead>
@@ -117,7 +119,7 @@ export default function PerformanceHrms() {
                   <td className="px-3 py-2"><Button size="xs" variant={a.waitingOnMe ? "default" : "outline"} onClick={() => setOpen(a)}>{a.waitingOnMe ? "Review" : "Open"}</Button></td></tr>))}</tbody></table></div>
           </>
         )}
-        {!own && !who.isHr && !who.isHead && !who.isFinance && !who.isDirector && <div className="rounded-card border border-dashed border-border p-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No review is open for you right now."}</div>}
+        {((mode === "mine" && !own) || (mode === "manage" && !who.isHr && !who.isHead && !who.isFinance && !who.isDirector)) && <div className="rounded-card border border-dashed border-border p-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No review is open for you right now."}</div>}
       </div>
       <ReviewDialog a={open} who={who} onClose={() => setOpen(null)} onDone={() => { load(); loadCycles(); }} />
     </PageContainer>

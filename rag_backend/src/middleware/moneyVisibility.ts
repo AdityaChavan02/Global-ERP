@@ -1,6 +1,6 @@
 import { Response, NextFunction } from "express";
 import { HrmsRequest } from "./rbac";
-import { payrollLevelFor } from "../utils/areaAccess";
+import { payrollLevelFor, areaLevelFor } from "../utils/areaAccess";
 
 /**
  * Salary figures belong to finance. On Employee Master responses the CTC fields are removed for everyone who does not
@@ -34,6 +34,31 @@ export const hideMoneyFromNonPayroll = async (req: HrmsRequest, res: Response, n
         if (!level && !viewingSelf) {
             const original = res.json.bind(res);
             res.json = ((body: unknown) => original(strip(body))) as typeof res.json;
+        }
+        next();
+    } catch (e) { next(e); }
+};
+
+/**
+ * The full and final settlement slice of an exit case is money. People who do not hold the settlement module get the rest
+ * of the case without it, and cannot overwrite it when they save.
+ */
+export const hideSettlement = async (req: HrmsRequest, res: Response, next: NextFunction) => {
+    try {
+        const level = await areaLevelFor(req, "exit_settlement");
+        if (level !== "edit" && req.body && typeof req.body === "object") delete (req.body as Record<string, unknown>).settlement;
+        if (!level) {
+            const original = res.json.bind(res);
+            const cut = (v: unknown): unknown => {
+                if (Array.isArray(v)) return v.map(cut);
+                if (v && typeof v === "object" && !(v instanceof Date)) {
+                    const o: Record<string, unknown> = {};
+                    for (const [k, x] of Object.entries(v as Record<string, unknown>)) { if (k === "settlement") continue; o[k] = cut(x); }
+                    return o;
+                }
+                return v;
+            };
+            res.json = ((body: unknown) => original(cut(body))) as typeof res.json;
         }
         next();
     } catch (e) { next(e); }

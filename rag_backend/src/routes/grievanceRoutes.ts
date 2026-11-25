@@ -1,3 +1,4 @@
+import { requireArea } from "../utils/areaAccess";
 import { Router } from "express";
 import {
     submitMyGrievance,
@@ -23,10 +24,10 @@ router.get("/grievances/assigned-to-me", ...globalMiddlewares, listAssignedToMeC
 // F7: HR-only assignment; status updates are shared with the assignee -
 // ownership/permission is enforced inside the controller/service since
 // the caller may be a non-HR assignee, not gated by requireHrDepartment.
-router.patch("/grievances/:id/assign", ...globalMiddlewares, requireHrDepartment, assignGrievanceController);
+router.patch("/grievances/:id/assign", ...globalMiddlewares, requireArea("grievance"), assignGrievanceController);
 router.patch("/grievances/:id/status", ...globalMiddlewares, updateGrievanceStatusController);
 
 // HR only (spec 5.14): the full triage queue.
-router.get("/grievances", ...globalMiddlewares, requireHrDepartment, listAllGrievancesController);
+router.get("/grievances", ...globalMiddlewares, requireArea("grievance"), listAllGrievancesController);
 
 export default router;

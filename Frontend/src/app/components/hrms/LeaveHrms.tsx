@@ -54,9 +54,10 @@ const LEAVE_STATUS_VARIANTS: Record<string, StatusVariant> = {
 };
 
 
-const UNIVERSAL_LEAVE_TYPES: LeaveType[] = ["CL", "SL", "EL", "PROBATION", "COMP_OFF"];
-const FEMALE_ONLY_LEAVE_TYPES: LeaveType[] = ["PMS", "MATERNITY", "MISCARRIAGE"];
-const MALE_ONLY_LEAVE_TYPES: LeaveType[] = ["PATERNITY"];
+// There is one kind of leave: earned leave, 1 day a month.
+const UNIVERSAL_LEAVE_TYPES: LeaveType[] = ["CL"];
+const FEMALE_ONLY_LEAVE_TYPES: LeaveType[] = [];
+const MALE_ONLY_LEAVE_TYPES: LeaveType[] = [];
 
 function leaveTypeOptionsForGender(gender: string | null | undefined): LeaveType[] {
   if (gender === "FEMALE") return [...UNIVERSAL_LEAVE_TYPES, ...FEMALE_ONLY_LEAVE_TYPES];
@@ -248,8 +249,8 @@ export default function LeaveHrms() {
   });
 
   const availableCredits = credits.filter((c) => c.status === "CREDITED");
-  const pmsBalance = balances.find((b) => b.leaveType === "PMS");
-  const otherBalances = balances.filter((b) => b.leaveType !== "PMS");
+  const pmsBalance = undefined as (typeof balances)[number] | undefined; // earned leave is the only kind
+  const otherBalances = balances.filter((b) => b.leaveType === "CL");
 
   async function handleApply(e: FormEvent) {
     e.preventDefault();

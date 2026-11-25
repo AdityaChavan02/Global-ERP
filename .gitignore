@@ -33,3 +33,7 @@ rag_backend/node_modules/
 
 # Local scratch: ad-hoc scripts and personal attendance files, never committed.
 scratch/
+
+# Local handover files: database dumps and environment copies hold logins and secrets, never commit them
+backups/
+handover/

@@ -184,6 +184,8 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // Payslips are emailed only after the confirmer has confirmed the month. The confirmer is an employee number.
     "payroll.require_confirmation": true,
     "payroll.confirmer_empno": "EMP006",
+    // The person who configures who sees and does what (Access & Roles). Always holds that module.
+    "access.configurer_empno": "EMP006",
 };
 
 // Bookkeeping keys the system writes for itself; never shown on the Policy Configuration screen.

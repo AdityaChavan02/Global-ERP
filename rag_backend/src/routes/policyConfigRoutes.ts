@@ -1,3 +1,4 @@
+import { requireArea } from "../utils/areaAccess";
 import { Router } from "express";
 import { listPolicyConfig, updatePolicyConfig, updatePolicyConfigBatch, getMailStatusController } from "../controllers/policyConfigController";
 import { authMiddleware } from "../middleware/authMiddleware";
@@ -14,7 +15,7 @@ const router = Router();
 // that reaches this router regardless of path, including ones meant for
 // routers mounted later (e.g. leave, notifications), 403-ing non-HR
 // users out of completely unrelated endpoints.
-router.use("/policy-config", authMiddleware, requireAuth, requireHrDepartment);
+router.use("/policy-config", authMiddleware, requireAuth, requireArea("policies"));
 
 router.get("/policy-config", listPolicyConfig);
 router.get("/policy-config/mail-status", getMailStatusController);

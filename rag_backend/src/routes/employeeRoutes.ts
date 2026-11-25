@@ -53,19 +53,19 @@ router.get("/onboarding/submission/:id", getOnboardingSubmissionById);
 
 // Employee Master is shared: Admin can read every row; HR manages it.
 router.post("/employee/approve", authMiddleware, requireAuth, requireArea("onboarding"), approveOnboarding);
-router.post("/employees/import", authMiddleware, requireAuth, requireHrDepartment, importEmployees);
+router.post("/employees/import", authMiddleware, requireAuth, requireArea("employees"), importEmployees);
 router.get("/employees", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, hideMoneyFromNonPayroll, getEmployees);
-router.post("/employees", authMiddleware, requireAuth, requireHrDepartment, createEmployeeManually);
-router.get("/employees/next-empno", authMiddleware, requireAuth, requireHrDepartment, getNextEmployeeNumber);
+router.post("/employees", authMiddleware, requireAuth, requireArea("employees"), createEmployeeManually);
+router.get("/employees/next-empno", authMiddleware, requireAuth, requireArea("employees"), getNextEmployeeNumber);
 router.get("/employees/filter-options", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployeeFilterOptions);
-router.get("/employees/stats", authMiddleware, requireAuth, requireHrDepartment, getEmployeeStats);
-router.get("/employees/designations", authMiddleware, requireAuth, requireHrDepartment, getDesignations);
-router.get("/employees/export.csv", authMiddleware, requireAuth, requireHrDepartment, exportEmployeesCsv);
+router.get("/employees/stats", authMiddleware, requireAuth, requireArea("employees"), getEmployeeStats);
+router.get("/employees/designations", authMiddleware, requireAuth, requireArea("employees"), getDesignations);
+router.get("/employees/export.csv", authMiddleware, requireAuth, requireArea("employees"), exportEmployeesCsv);
 router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterRecordReadAccess("empNo", { allowManagerOfTarget: true }), hideMoneyFromNonPayroll, getEmployeeByEmpNo);
-router.put("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartment, hideMoneyFromNonPayroll, updateEmployee);
-router.delete("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartment, deleteEmployee);
+router.put("/employee/:empNo", authMiddleware, requireAuth, requireArea("employees"), hideMoneyFromNonPayroll, updateEmployee);
+router.delete("/employee/:empNo", authMiddleware, requireAuth, requireArea("employees"), deleteEmployee);
 router.post("/employee/:empNo/reveal-pii", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeOwnership("empNo"), revealPiiRateLimit, revealEmployeePiiField);
-router.post("/employee/:empNo/send-login-details", authMiddleware, requireAuth, requireHrDepartment, sendLoginDetailsHandler);
+router.post("/employee/:empNo/send-login-details", authMiddleware, requireAuth, requireArea("employees"), sendLoginDetailsHandler);
 
 // Salary Structure / CTC Calculator (HRMS spec 5.3 / 6.2). Writes are
 // HR-only. Reads are self-or-HR ONLY - deliberately no

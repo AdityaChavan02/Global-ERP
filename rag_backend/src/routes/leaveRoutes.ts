@@ -46,15 +46,15 @@ router.get("/comp-off/my-credits", ...globalMiddlewares, listMyCompOffCredits);
 // HR only: view any employee's balance, and enter a past-dated
 // regularization on their behalf (never available to the employee themself).
 router.get("/employee/:empNo/leave-balance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getLeaveBalancesForEmployee);
-router.post("/employee/:empNo/leave/regularize", ...globalMiddlewares, requireHrDepartment, regularizeLeaveForEmployee);
+router.post("/employee/:empNo/leave/regularize", ...globalMiddlewares, requireArea("leave"), regularizeLeaveForEmployee);
 
 // HR only: org-wide leave report (browse/report view, not the
 // action-oriented approval queue above).
-router.get("/leave/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgLeaveOverviewController);
+router.get("/leave/org-overview", ...globalMiddlewares, requireArea("leave"), getOrgLeaveOverviewController);
 // HR leave sheet: generated and utilised by month, previous year, balance.
 router.get("/leave/sheet", ...globalMiddlewares, requireArea("leave"), getLeaveSheetController);
 // HR only: every leave application org-wide, for the searchable/filterable
 // Applications table (F4).
-router.get("/leave/all-applications", ...globalMiddlewares, requireHrDepartment, getAllLeaveApplications);
+router.get("/leave/all-applications", ...globalMiddlewares, requireArea("leave"), getAllLeaveApplications);
 
 export default router;

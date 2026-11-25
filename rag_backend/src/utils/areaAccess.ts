@@ -1,164 +1,213 @@
 import { Response, NextFunction } from "express";
 import { Role } from "@prisma/client";
 import prisma from "../prisma/client";
-import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
-import { getAccessTier } from "../middleware/accessScope";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+import { HrmsRequest } from "../middleware/rbac";
 import { hrWho } from "./hrAccess";
+import { MODULES, MODULE_KEYS, DEFAULT_ROLE_TEMPLATES, Grant, Grants, Level, cleanGrantMap } from "./modules";
+import { PolicyConfigService } from "../services/policyConfig.service";
 
 /**
- * "Who sees what" in one place.
+ * "Who sees what", in one place. Every feature is a module (utils/modules.ts). A person's access to a module is a level
+ * (view, edit) and, for edit, a scope (ALL people, or only the people BELOW them in the reporting line).
  *
- * Two layers decide it:
- *   1. The login LEVEL (Role): Junior / Manager (department head) / Senior management / HR.
- *      This decides how far attendance and leave data reaches (accessScope.ts).
- *   2. AREA grants on a person: a short list of working areas with "view" or "edit". These give one
- *      person more than their level would, e.g. a Junior who runs recruitment, onboarding and
- *      separation. HR-department logins hold every area at "edit"; Senior management holds every
- *      area at "view" (they read, they do not change).
+ *   role template  +  department template  (the higher level wins)  ->  the person's own grants replace it per module.
  *
- * A route is guarded by naming its area: requireArea("recruitment"). GET needs "view", anything
- * else needs "edit".
+ * A route is guarded by naming its module: requireArea("training"). GET needs "view", anything else needs "edit".
+ * With scope BELOW, a change aimed at a person who is not below the caller is refused.
  */
-export const AREAS = [
-  "dashboard",
-  "employees",
-  "recruitment",
-  "onboarding",
-  "attendance",
-  "payroll",
-  "leave",
-  "documents",
-  "grievance",
-  "policies",
-  "separation",
-  "contractors",
-] as const;
-export type Area = (typeof AREAS)[number];
-export type AreaLevel = "view" | "edit";
-export type AreaGrants = Partial<Record<Area, AreaLevel>>;
+export const AREAS = MODULE_KEYS;
+export type Area = string;
+export type AreaLevel = Level;
+export type AreaGrants = Record<string, Level>;
+export const AREA_LABEL: Record<string, string> = Object.fromEntries(MODULES.map((m) => [m.key, m.label]));
 
-export const AREA_LABEL: Record<Area, string> = {
-  dashboard: "HR dashboard",
-  employees: "Employee Master",
-  recruitment: "Recruitment",
-  onboarding: "Onboarding",
-  attendance: "Attendance (everyone)",
-  payroll: "Salary & Payroll",
-  leave: "Leave Management",
-  documents: "Documents",
-  grievance: "Issue Management",
-  policies: "Policies & Policy Configuration",
-  separation: "Separation (exit)",
-  contractors: "Contractors",
-};
-
-/** Ready-made access sets HR picks from instead of ticking boxes one by one. */
+/** Ready-made starting points when HR sets someone up (kept from before; the full control is per module). */
 export interface AccessPreset {
   key: string;
   label: string;
   description: string;
-  /** Login level this preset puts the person on; null = leave the login level as it is. */
   role: Role | null;
-  /** True for the HR-department login (sees and edits everything). */
   hrDepartment?: boolean;
-  grants: AreaGrants;
+  grants: Record<string, unknown>;
 }
-
 export const ACCESS_PRESETS: AccessPreset[] = [
-  {
-    key: "EMPLOYEE",
-    label: "Employee",
-    description: "Their own attendance, leave, payslips and documents only.",
-    role: Role.JUNIOR,
-    grants: {},
-  },
-  {
-    key: "DEPARTMENT_HEAD",
-    label: "Department head",
-    description:
-      "Sees attendance and leave of the people in their own department only, can ask for a correction with a reason (HR decides), plus their own My HR.",
-    role: Role.TEAM_LEADER,
-    grants: {},
-  },
-  {
-    key: "RECRUITMENT_ONBOARDING_SEPARATION",
-    label: "Recruitment, onboarding and separation",
-    description: "Works on Recruitment, Onboarding and Separation (view and edit), plus their own My HR. Nothing else in HR.",
-    role: Role.JUNIOR,
-    grants: { recruitment: "edit", onboarding: "edit", separation: "edit" },
-  },
-  {
-    key: "HR_FULL",
-    label: "HR (view and edit everything)",
-    description: "The full HR workspace: every HR screen, view and edit.",
-    role: Role.HR,
-    hrDepartment: true,
-    grants: {},
-  },
+  { key: "EMPLOYEE", label: "Employee", description: "Their own attendance, leave, payslips and documents only.", role: Role.JUNIOR, grants: {} },
+  { key: "DEPARTMENT_HEAD", label: "Department head", description: "Their own department's attendance and leave, induction, reviews and requisitions for the people below them.", role: Role.TEAM_LEADER, grants: {} },
+  { key: "RECRUITMENT_ONBOARDING_SEPARATION", label: "Recruitment, onboarding and separation", description: "Works on Recruitment, Onboarding and Separation.", role: Role.JUNIOR, grants: { recruitment: "edit", onboarding: "edit", separation: "edit" } },
+  { key: "HR_FULL", label: "HR (everything except payroll and access)", description: "The full HR workspace. Salary and payroll stay with finance.", role: Role.HR, hrDepartment: true, grants: {} },
 ];
 
-const GRANT_KEYS = new Set<string>(AREAS);
+export const cleanGrants = (raw: unknown) => cleanGrantMap(raw);
 
-export function cleanGrants(raw: unknown): AreaGrants {
-  const out: AreaGrants = {};
-  if (raw && typeof raw === "object") {
-    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-      if (GRANT_KEYS.has(k) && (v === "view" || v === "edit")) out[k as Area] = v;
-    }
+// ── templates and per-person grants, cached briefly ─────────────────────────────
+const TTL = 10_000;
+let tplCache: { at: number; map: Map<string, Grants> } | null = null;
+const userCache = new Map<number, { at: number; grants: Record<string, Grant | "none"> }>();
+const subCache = new Map<string, { at: number; set: Set<string> }>();
+export function clearAccessCache() { tplCache = null; userCache.clear(); subCache.clear(); }
+
+async function templates(): Promise<Map<string, Grants>> {
+  if (tplCache && Date.now() - tplCache.at < TTL) return tplCache.map;
+  const rows = await prisma.accessTemplate.findMany({ where: { organizationId: DEFAULT_ORG_ID } });
+  const map = new Map<string, Grants>();
+  for (const [role, g] of Object.entries(DEFAULT_ROLE_TEMPLATES)) map.set(`ROLE|${role}`, g);
+  for (const r of rows) {
+    const clean = cleanGrantMap(r.grants);
+    const g: Grants = {};
+    for (const [k, v] of Object.entries(clean)) if (v !== "none") g[k] = v;
+    map.set(`${r.kind}|${r.key}`, g); // a saved template replaces the default for that role entirely
   }
+  tplCache = { at: Date.now(), map };
+  return map;
+}
+
+export async function loadGrants(userId: number | undefined): Promise<Record<string, Grant | "none">> {
+  if (!userId) return {};
+  const hit = userCache.get(userId);
+  if (hit && Date.now() - hit.at < TTL) return hit.grants;
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { areaAccess: true } });
+  const grants = cleanGrantMap(u?.areaAccess);
+  userCache.set(userId, { at: Date.now(), grants });
+  return grants;
+}
+
+const rank = (l: Level) => (l === "edit" ? 2 : 1);
+function mergeInto(base: Grants, add: Grants | undefined) {
+  if (!add) return;
+  for (const [k, g] of Object.entries(add)) {
+    const cur = base[k];
+    if (!cur) { base[k] = { ...g }; continue; }
+    base[k] = { level: rank(g.level) > rank(cur.level) ? g.level : cur.level, scope: cur.scope === "ALL" || g.scope === "ALL" ? "ALL" : "BELOW" };
+  }
+}
+
+export interface Person { id?: number; role?: string; department_id?: string | null; employee_id?: string | null; is_ceo?: boolean }
+
+const roleTemplateKey = (role: string | undefined): string => {
+  if (role === "EMPLOYEE" || role === "JUNIOR") return "JUNIOR";
+  if (role === "DIRECTOR") return "MANAGEMENT";
+  return role ?? "JUNIOR";
+};
+
+export interface Resolved { grants: Grants; sources: Record<string, string> }
+
+/** Everything this person may do, per module, with where each piece came from. */
+export async function resolvePerson(p: Person): Promise<Resolved> {
+  const tpl = await templates();
+  const base: Grants = {};
+  const sources: Record<string, string> = {};
+  const note = (add: Grants | undefined, label: string) => { for (const k of Object.keys(add ?? {})) sources[k] = sources[k] ? `${sources[k]}, ${label}` : label; };
+
+  const roleKey = roleTemplateKey(p.role);
+  mergeInto(base, tpl.get(`ROLE|${roleKey}`)); note(tpl.get(`ROLE|${roleKey}`), `role ${roleKey}`);
+  if (p.is_ceo) { mergeInto(base, tpl.get("ROLE|MANAGEMENT")); note(tpl.get("ROLE|MANAGEMENT"), "role MANAGEMENT"); }
+  const dept = (p.department_id ?? "").toLowerCase();
+  if (roleKey !== "HR" && (dept === "dept-hr" || dept === "hr" || dept === "human resources")) { mergeInto(base, tpl.get("ROLE|HR")); note(tpl.get("ROLE|HR"), "HR department"); }
+  if (p.employee_id) {
+    const emp = await prisma.employee.findUnique({ where: { EMPNO: p.employee_id }, select: { department: true } });
+    const dt = emp?.department ? tpl.get(`DEPARTMENT|${emp.department}`) : undefined;
+    mergeInto(base, dt); note(dt, `department ${emp?.department}`);
+  }
+
+  const mine = await loadGrants(p.id);
+  for (const [k, v] of Object.entries(mine)) {
+    if (v === "none") { delete base[k]; sources[k] = "taken away for this person"; }
+    else { base[k] = v; sources[k] = "given to this person"; }
+  }
+
+  // Identities that always hold something: finance holds payroll and the final settlement; the person who configures
+  // access holds Access & Roles (so access can never be locked away from them).
+  const empno = p.employee_id ?? "";
+  if (empno) {
+    const finance = (await PolicyConfigService.get<string>("payroll.confirmer_empno")) || "EMP006";
+    if (empno === finance) for (const k of ["payroll", "exit_settlement", "salary_decisions"]) { base[k] = { level: "edit", scope: "ALL" }; sources[k] = "finance"; }
+    const configurer = (await PolicyConfigService.get<string>("access.configurer_empno")) || "EMP006";
+    if (empno === configurer) { base.access_roles = { level: "edit", scope: "ALL" }; sources.access_roles = "access administrator"; }
+  }
+  return { grants: base, sources };
+}
+
+const reqPerson = (req: HrmsRequest): Person => ({
+  id: req.user?.id, role: req.user?.role as string, department_id: req.user?.department_id ?? null,
+  employee_id: req.user?.employee_id ?? req.user?.empno ?? null, is_ceo: (req.user as { is_ceo?: boolean } | undefined)?.is_ceo,
+});
+
+/** Resolved once per request. */
+export async function grantsFor(req: HrmsRequest): Promise<Grants> {
+  const r = req as HrmsRequest & { _grants?: Grants };
+  if (!r._grants) r._grants = (await resolvePerson(reqPerson(req))).grants;
+  return r._grants;
+}
+
+/** What this request's user may do in a module. Null = nothing. */
+export async function areaLevelFor(req: HrmsRequest, area: string): Promise<Level | null> {
+  return (await grantsFor(req))[area]?.level ?? null;
+}
+
+/** Salary and payroll belong to finance (and whoever has been given the module). */
+export async function payrollLevelFor(req: HrmsRequest): Promise<Level | null> {
+  return areaLevelFor(req, "payroll");
+}
+
+// ── "below me" ───────────────────────────────────────────────────────────────
+/** Everyone below this person: their reporting line (all levels) and, for a head, their department. */
+export async function subordinatesOf(empno: string): Promise<Set<string>> {
+  const hit = subCache.get(empno);
+  if (hit && Date.now() - hit.at < 30_000) return hit.set;
+  const emps = await prisma.employee.findMany({ where: { deletedAt: null }, select: { EMPNO: true, reportingManagerId: true, department: true } });
+  const kids = new Map<string, string[]>();
+  for (const e of emps) if (e.reportingManagerId) kids.set(e.reportingManagerId, [...(kids.get(e.reportingManagerId) ?? []), e.EMPNO]);
+  const out = new Set<string>();
+  const stack = [...(kids.get(empno) ?? [])];
+  while (stack.length) { const x = stack.pop()!; if (out.has(x) || x === empno) continue; out.add(x); stack.push(...(kids.get(x) ?? [])); }
+  const me = emps.find((e) => e.EMPNO === empno);
+  const user = await prisma.user.findFirst({ where: { employee_id: empno }, select: { role: true } });
+  if (me?.department && user && ["TEAM_LEADER", "SENIOR_MANAGER"].includes(String(user.role))) {
+    for (const e of emps) if (e.department && e.department.toLowerCase() === me.department.toLowerCase() && e.EMPNO !== empno) out.add(e.EMPNO);
+  }
+  subCache.set(empno, { at: Date.now(), set: out });
   return out;
 }
 
-export async function loadGrants(userId: number | undefined): Promise<AreaGrants> {
-  if (!userId) return {};
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { areaAccess: true } });
-  return cleanGrants(u?.areaAccess);
+/** The employee numbers a request is aimed at, wherever they appear. */
+export function targetsOf(req: HrmsRequest): string[] {
+  const out = new Set<string>();
+  const add = (v: unknown) => { if (typeof v === "string" && v.trim()) out.add(v.trim()); };
+  const p = req.params as Record<string, string> | undefined;
+  add(p?.empNo); add(p?.employeeId);
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  add(b.employeeId); add(b.empNo); add(b.empno);
+  for (const k of ["employeeIds", "empNos"]) if (Array.isArray(b[k])) for (const v of b[k] as unknown[]) add(v);
+  return [...out];
 }
 
-/**
- * Salary and payroll (every rupee amount: CTC, salary structures, payslips, advances, bonus) belong to the finance
- * department. Being in the HR department does NOT open it. Finance holds it in full, senior management can view it,
- * and anyone else only if the area is granted to them on their access record.
- */
-export async function payrollLevelFor(req: HrmsRequest): Promise<AreaLevel | null> {
-  const who = await hrWho(req);
-  if (who.isFinance) return "edit";
-  const granted = (await loadGrants(req.user?.id)).payroll;
-  if (granted === "edit") return "edit";
-  if (who.isDirector) return "view";
-  return granted === "view" ? "view" : null;
-}
-
-/** What this request's user may do in an area. Null = nothing. */
-export async function areaLevelFor(req: HrmsRequest, area: Area): Promise<AreaLevel | null> {
-  if (area === "payroll") return payrollLevelFor(req);
-  if (isHrDepartmentUser(req)) return "edit";
-  const granted = (await loadGrants(req.user?.id))[area];
-  if (granted === "edit") return "edit";
-  if (getAccessTier(req) === "SENIOR") return "view";
-  return granted === "view" ? "view" : null;
-}
-
-/** Route guard: GET needs view, any change needs edit. Replaces requireHrDepartment on routes that
- *  belong to one area so a person can be given just that area. */
-export const requireArea = (area: Area) => async (req: HrmsRequest, res: Response, next: NextFunction) => {
+/** Route guard: GET needs view, any change needs edit. With scope BELOW a change aimed at someone not below the caller is refused. */
+export const requireArea = (area: string, opts: { needAll?: boolean } = {}) => async (req: HrmsRequest, res: Response, next: NextFunction) => {
   if (!req.user?.id) return res.status(401).json({ success: false, message: "Authentication required" });
   try {
-    const level = await areaLevelFor(req, area);
-    const needed: AreaLevel = req.method === "GET" || req.method === "HEAD" ? "view" : "edit";
-    if (!level || (needed === "edit" && level !== "edit")) {
-      return res.status(403).json({
-        success: false,
-        message: level ? "You can view this area but not change it." : "You do not have access to this area.",
-      });
+    const g = (await grantsFor(req))[area];
+    const read = req.method === "GET" || req.method === "HEAD";
+    if (g && opts.needAll && g.scope !== "ALL") return res.status(403).json({ success: false, message: "This needs access for everyone, not only the people below you." });
+    if (!g || (!read && g.level !== "edit")) {
+      return res.status(403).json({ success: false, message: g ? "You can view this area but not change it." : "You do not have access to this area." });
     }
+    if (!read && g.scope === "BELOW") {
+      const targets = targetsOf(req);
+      if (targets.length) {
+        const me = req.user.employee_id ?? req.user.empno ?? "";
+        const below = await subordinatesOf(me);
+        const outside = targets.filter((t) => t !== me && !below.has(t));
+        if (outside.length) return res.status(403).json({ success: false, message: "You can only make changes for the people who report to you." });
+      }
+    }
+    // Inside this route's handlers the person is treated as the HR of this one area.
+    (req as { moduleElevated?: boolean }).moduleElevated = true;
     next();
-  } catch (e) {
-    next(e);
-  }
+  } catch (e) { next(e); }
 };
 
-/** A person's own record, or someone who holds the payroll area (finance, senior management). HR alone does not. */
+/** A person's own record, or someone who holds the payroll module (finance, senior management). HR alone does not. */
 export const ownerOrPayroll = (param: string) => async (req: HrmsRequest, res: Response, next: NextFunction) => {
   if (!req.user?.id) return res.status(401).json({ success: false, message: "Authentication required" });
   try {
@@ -169,17 +218,11 @@ export const ownerOrPayroll = (param: string) => async (req: HrmsRequest, res: R
   } catch (e) { next(e); }
 };
 
-/** The areas a user holds with their level, as shown in the app (nav and screens). */
+/** The modules a user holds with their level and scope, as shown in the app (menu and screens). */
 export async function effectiveAreas(req: HrmsRequest): Promise<AreaGrants> {
-  const out: AreaGrants = {};
-  const tier = getAccessTier(req);
-  const grants = await loadGrants(req.user?.id);
-  const hr = isHrDepartmentUser(req);
-  const payroll = await payrollLevelFor(req);
-  for (const a of AREAS) {
-    if (a === "payroll") { if (payroll) out.payroll = payroll; continue; }
-    const lvl: AreaLevel | null = hr ? "edit" : grants[a] === "edit" ? "edit" : tier === "SENIOR" ? "view" : grants[a] ?? null;
-    if (lvl) out[a] = lvl;
-  }
-  return out;
+  const g = await grantsFor(req);
+  return Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v.level]));
 }
+export async function effectiveModules(req: HrmsRequest): Promise<Grants> { return grantsFor(req); }
+
+void hrWho;
