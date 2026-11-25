@@ -77,7 +77,8 @@ export async function confirmPayroll(month: number, year: number, byEmpno: strin
 }
 
 /** Works out who would get what, without sending anything. */
-export async function planPayslipMail(month: number, year: number): Promise<MailPlan> {
+export async function planPayslipMail(month: number, year: number, explicitEmpNos: string[] = []): Promise<MailPlan> {
+    const explicit = new Set(explicitEmpNos);
     const scope = await getPayrollScope();
     const inScope = (d: string | null | undefined) => scope.length === 0 || scope.some((s) => s.toLowerCase() === String(d ?? "").trim().toLowerCase());
 
@@ -95,7 +96,7 @@ export async function planPayslipMail(month: number, year: number): Promise<Mail
     const items: MailPlanItem[] = [];
     for (const s of slips) {
         const e = empBy.get(s.empNo);
-        if (!e || !inScope(e.department)) continue;
+        if (!e || !(inScope(e.department) || explicit.has(e.EMPNO))) continue; // a person picked by name is always included
         if (!(s.paidDays > 0)) continue; // a payslip for nobody who worked is not mailed
         const department = String(e.department ?? "").trim();
         const contractWorker = !!e.contractorId || e.employmentType === "CONTRACTOR_LABOR";
@@ -232,7 +233,7 @@ export async function sendPayslipMail(
     year: number,
     opts: { onlyEmpNos?: string[]; resend?: boolean; sentBy?: string } = {},
 ): Promise<SendReport> {
-    const plan = await planPayslipMail(month, year);
+    const plan = await planPayslipMail(month, year, opts.onlyEmpNos ?? []);
     if (plan.confirmation.required && !plan.confirmation.confirmed) {
         return { sent: 0, failed: 0, skipped: 0, mails: [], message: "Payroll for this month has not been confirmed yet. The confirmer must confirm it before payslips are emailed." };
     }

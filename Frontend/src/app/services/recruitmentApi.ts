@@ -16,6 +16,7 @@ export interface InterviewRound {
   status: "Locked" | "Pending" | "Scheduled" | "Completed" | "Cleared" | "Rejected" | "Cancelled";
   outcome: "Selected" | "Hold" | "Rejected" | null;
   feedbackSubmissionId: string | null;
+  remarks?: string | null;
 }
 
 export interface RecruitmentFormSubmission {
@@ -91,6 +92,7 @@ export interface RecruitmentCandidate {
   updatedAt: string;
   rounds: InterviewRound[];
   submissions: RecruitmentFormSubmission[];
+  notesLog?: { id: string; note: string; authorName: string | null; authorEmpno: string | null; createdAt: string }[];
 }
 
 export interface RecruitmentStats {
@@ -146,6 +148,16 @@ export const recruitmentApi = {
     request<{ success: boolean; submission: RecruitmentFormSubmission; emailed: boolean; url: string; error?: string }>(
       `/recruitment/candidates/application-form`, j(body),
     ),
+  addRound: (id: string, kind?: string) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate; error?: string }>(`/recruitment/candidates/${id}/rounds`, j({ kind })),
+  removeRound: (id: string, n: number) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate; error?: string }>(`/recruitment/candidates/${id}/rounds/${n}`, { method: "DELETE" }),
+  updateRound: (id: string, n: number, body: { kind?: string; remarks?: string }) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate; error?: string }>(`/recruitment/candidates/${id}/rounds/${n}`, { method: "PATCH", body: JSON.stringify(body) }),
+  addNote: (id: string, note: string) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate; error?: string }>(`/recruitment/candidates/${id}/notes`, j({ note })),
+  deleteNote: (id: string, noteId: string) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate; error?: string }>(`/recruitment/candidates/${id}/notes/${noteId}`, { method: "DELETE" }),
   scheduleRound: (id: string, n: number, body: {
     interviewerEmpno?: string; interviewerName?: string; interviewerEmail?: string; scheduledAt?: string; mode?: string;
   }) => request<{ success: boolean; round: InterviewRound }>(`/recruitment/candidates/${id}/rounds/${n}/schedule`, j(body)),
@@ -159,7 +171,7 @@ export const recruitmentApi = {
     request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates/${id}/final-approval`, j({ approverEmpno })),
   decideFinalApproval: (id: string, decision: "Approved" | "Rejected") =>
     request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates/${id}/decide-final-approval`, j({ decision })),
-  startOnboarding: (id: string, body?: { offeredCtc?: string }) =>
+  startOnboarding: (id: string, body?: { offeredCtc?: string; joiningDate?: string; designation?: string; annualCtc?: string; reportingTo?: string; workLocation?: string }) =>
     request<{ success: boolean; candidate: RecruitmentCandidate; candidatePortalUrl: string; emailed: boolean }>(`/recruitment/candidates/${id}/start-onboarding`, j(body ?? {})),
   stats: () => request<{ success: boolean; stats: RecruitmentStats }>(`/recruitment/stats`),
   listSubmissions: (params: { formType?: string; status?: string } = {}) => {

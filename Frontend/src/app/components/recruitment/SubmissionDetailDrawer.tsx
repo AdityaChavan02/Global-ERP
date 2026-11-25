@@ -85,7 +85,7 @@ function HrReviewBlock({ submission }: { submission: SubmissionDetail }) {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid grid-cols-[9rem_1fr] gap-3 py-1.5 border-b border-border/60 last:border-0">
+    <div className="grid grid-cols-[10rem_1fr] gap-3 px-3 py-2 border-b border-border/50 last:border-0 odd:bg-muted/30">
       <span className="text-caption text-muted-foreground">{label}</span>
       <span className="text-caption text-foreground whitespace-pre-wrap">{value}</span>
     </div>
@@ -149,15 +149,19 @@ export default function SubmissionDetailDrawer({
 
         {current && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-label text-foreground">{current.candidate.name}</span>
-              <span className="text-caption text-muted-foreground">{current.candidate.positionTitle}</span>
-              <Badge variant={current.status === "Submitted" ? "success" : "secondary"}>{current.status}</Badge>
-              {current.submittedAt && (
-                <span className="text-caption text-muted-foreground">
-                  submitted {new Date(current.submittedAt).toLocaleDateString()}
-                </span>
-              )}
+            <div className="rounded-card border border-border bg-primary/5 px-4 py-3" style={{ borderLeft: "4px solid var(--primary)" }}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-section text-foreground">{current.candidate.name}</div>
+                  <div className="text-caption text-muted-foreground">{current.candidate.positionTitle}{current.candidate.department ? ` · ${current.candidate.department}` : ""}</div>
+                </div>
+                <div className="text-right">
+                  <Badge variant={current.status === "Submitted" ? "success" : "secondary"}>{current.status}</Badge>
+                  {current.submittedAt && (
+                    <div className="text-caption text-muted-foreground mt-1">submitted {new Date(current.submittedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</div>
+                  )}
+                </div>
+              </div>
             </div>
 
             {current.formType === "interview_feedback" && (
@@ -186,31 +190,44 @@ export default function SubmissionDetailDrawer({
             ) : (
               <>
                 {ratings && Object.keys(ratings).length > 0 && (
-                  <div className="space-y-1">
-                    <h3 className="text-overline text-muted-foreground">Evaluation</h3>
-                    {Object.entries(ratings).map(([crit, rating]) => (
-                      <Row key={crit} label={crit} value={String(rating)} />
-                    ))}
+                  <div className="space-y-2">
+                    <h3 className="text-overline text-primary">Evaluation</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {Object.entries(ratings).map(([crit, rating]) => (
+                        <span key={crit} className="rounded-full border border-border bg-card px-3 py-1 text-caption">
+                          <span className="text-muted-foreground">{crit}:</span> <span className="text-foreground font-medium">{String(rating)}</span>
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 )}
-                <div className="space-y-1">
+                <div className="rounded-card border border-border overflow-hidden">
                   {scalarEntries.length === 0 && tableEntries.length === 0 ? (
                     <p className="text-caption text-muted-foreground">No fields were filled in.</p>
                   ) : (
                     scalarEntries.map(([label, value]) => <Row key={label} label={label} value={value} />)
                   )}
                 </div>
-                {tableEntries.map(([label, list]) => (
-                  <div key={label} className="space-y-1">
-                    <h3 className="text-overline text-muted-foreground">{label}</h3>
-                    {list.map((row, i) => (
-                      <div key={i} className="rounded-field border border-border/60 p-2 text-caption text-foreground">
-                        {Object.entries(row)
-                          .filter(([, v]) => v != null && String(v).trim() !== "")
-                          .map(([k, v]) => `${titleCase(k)}: ${String(v)}`)
-                          .join(" - ")}
+                {tableEntries.map(([label, list]) => {
+                  const cols = Array.from(new Set(list.flatMap((r) => Object.keys(r).filter((k) => r[k] != null && String(r[k]).trim() !== ""))));
+                  return (
+                    <div key={label} className="space-y-2">
+                      <h3 className="text-overline text-primary">{label}</h3>
+                      <div className="rounded-card border border-border overflow-x-auto">
+                        <table className="w-full text-caption">
+                          <thead><tr className="bg-primary text-primary-foreground">{cols.map((c) => <th key={c} className="px-2.5 py-1.5 text-left font-medium">{titleCase(c)}</th>)}</tr></thead>
+                          <tbody>
+                            {list.map((row, i) => (
+                              <tr key={i} className="border-t border-border/60 odd:bg-muted/30">
+                                {cols.map((c) => <td key={c} className="px-2.5 py-1.5 align-top text-foreground">{row[c] == null ? "" : String(row[c])}</td>)}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
-                    ))}
+                    </div>
+                  );
+                })}
                   </div>
                 ))}
                 {current.formType === "interview_feedback" && <HrReviewBlock submission={current} />}

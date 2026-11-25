@@ -3268,6 +3268,7 @@ model RecruitmentCandidate {
   finalApprovalAt     DateTime?
 
   rounds      InterviewRound[]
+  notesLog    RecruitmentCandidateNote[]
   submissions RecruitmentFormSubmission[]
 
   organizationId String       @default("default-org") @map("organization_id")
@@ -3278,6 +3279,20 @@ model RecruitmentCandidate {
   @@index([roleId])
   @@index([organizationId])
   @@map("recruitment_candidates")
+}
+
+model RecruitmentCandidateNote {
+  id             String               @id @default(uuid())
+  candidateId    String               @map("candidate_id")
+  candidate      RecruitmentCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  note           String
+  authorEmpno    String?              @map("author_empno")
+  authorName     String?              @map("author_name")
+  createdAt      DateTime             @default(now()) @map("created_at")
+  organizationId String               @default("default-org") @map("organization_id")
+
+  @@index([candidateId])
+  @@map("recruitment_candidate_notes")
 }
 
 model InterviewRound {
@@ -3295,6 +3310,7 @@ model InterviewRound {
   // Locked | Pending | Scheduled | Completed | Cleared | Rejected | Cancelled
   outcome              String? // Selected | Hold | Rejected
   feedbackSubmissionId String?
+  remarks              String?
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
 

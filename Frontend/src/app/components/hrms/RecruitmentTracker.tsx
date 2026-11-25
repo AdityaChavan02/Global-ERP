@@ -21,6 +21,8 @@ import { DEPARTMENT_NAMES } from "../../config/departments";
 import { buildOfferSalaryRows } from "../../utils/ctcCalculator";
 import OfferSalaryTable from "../hiring/OfferSalaryTable";
 import HiringTypeFields, { hiringPayload, hiringLabel } from "./HiringTypeFields";
+import { RoundExtras, RoundPlanBar, CandidateNotes } from "./InterviewPlanParts";
+import AppointmentLetterDialog from "./AppointmentLetterDialog";
 import {
   recruitmentApi,
   RecruitmentCandidate,
@@ -642,7 +644,8 @@ function CandidateDetail({
 }) {
   const [busy, setBusy] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
-  const allCleared = candidate.rounds.length === TOTAL_ROUNDS && candidate.rounds.every((r) => r.status === "Cleared");
+  const [apptOpen, setApptOpen] = useState(false);
+  const allCleared = candidate.rounds.length > 0 && candidate.rounds.every((r) => r.status === "Cleared");
   const appSub = candidate.submissions.find((s) => s.formType === "interview_application");
 
   const run = async <T extends { success: boolean; candidate?: RecruitmentCandidate; error?: string }>(
@@ -717,24 +720,28 @@ function CandidateDetail({
         </p>
       )}
 
+      <RoundPlanBar candidate={candidate} onPatch={onPatch} />
       <div className="grid gap-3 md:grid-cols-3">
         {candidate.rounds.map((r) => (
-          <RoundCard
-            key={r.id}
-            candidateId={candidate.id}
-            round={r}
-            disabled={busy}
-            onPatch={onPatch}
-            onRefreshStats={onRefreshStats}
-          />
+          <div key={r.id}>
+            <RoundCard
+              candidateId={candidate.id}
+              round={r}
+              disabled={busy}
+              onPatch={onPatch}
+              onRefreshStats={onRefreshStats}
+            />
+            <RoundExtras candidateId={candidate.id} round={r} onPatch={onPatch} />
+          </div>
         ))}
       </div>
+      <CandidateNotes candidate={candidate} onPatch={onPatch} />
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
         {allCleared && candidate.stage !== "Onboarding" && candidate.stage !== "Hired" && (
           <>
             <span className="text-caption text-good font-medium inline-flex items-center gap-1">
-              <Check className="w-3.5 h-3.5" /> All three rounds cleared
+              <Check className="w-3.5 h-3.5" /> All {candidate.rounds.length} rounds cleared
             </span>
             
             {!candidate.finalApprovalStatus ? (
@@ -754,25 +761,7 @@ function CandidateDetail({
           </>
         )}
         {(candidate.stage === "Offer" || candidate.stage === "Onboarding") && (
-          <Button
-            size="xs"
-            disabled={busy}
-            onClick={() =>
-              run(
-                async () => {
-                  const r = await recruitmentApi.startOnboarding(candidate.id);
-                  if (r.success && !r.emailed) {
-                    navigator.clipboard?.writeText(r.candidatePortalUrl).catch(() => {});
-                  }
-                  return r;
-                },
-                (r) =>
-                  r.emailed
-                    ? `Appointment letter and onboarding forms emailed to ${candidate.name}.`
-                    : "Onboarding started. Email could not be sent, portal link copied to clipboard.",
-              )
-            }
-          >
+          <Button size="xs" disabled={busy} onClick={() => setApptOpen(true)}>
             <ArrowRight className="w-3.5 h-3.5" /> Send Appointment Letter
           </Button>
         )}
@@ -781,6 +770,19 @@ function CandidateDetail({
         )}
       </div>
 
+      {apptOpen && (
+        <AppointmentLetterDialog
+          candidate={candidate}
+          onClose={() => setApptOpen(false)}
+          onSent={(c, emailed, url) => {
+            setApptOpen(false);
+            onPatch(c);
+            onRefreshStats();
+            if (emailed) notify.success(`Appointment letter and joining forms emailed to ${candidate.name}.`);
+            else { navigator.clipboard?.writeText(url).catch(() => {}); notify.error("Onboarding started but the email could not be sent. The portal link is copied to your clipboard."); }
+          }}
+        />
+      )}
       {offerOpen && (
         <SendOfferDialog
           candidate={candidate}

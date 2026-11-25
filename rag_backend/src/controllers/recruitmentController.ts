@@ -7,6 +7,8 @@ import { sendEmail, sendCandidateLinks } from "../services/mailService";
 import { titleCaseRole, roleTitleKey } from "../utils/titleCase";
 import { fireAndForget } from "../utils/fireAndForget";
 import { normaliseHiring } from "../utils/hiringType";
+import { letterDataFrom } from "./appointmentLetterController";
+import { renderAppointmentLetter } from "../services/appointmentLetterPdf.service";
 
 // Recruitment / Interview Tracker. HR-department only (route guard +
 // rls.is_hr() policy). Candidates and interviewers never authenticate here;
@@ -355,6 +357,7 @@ export const getCandidate = async (req: AuthRequest, res: Response) => {
       include: {
         rounds: { orderBy: { roundNumber: "asc" } },
         submissions: { orderBy: { sentAt: "desc" } },
+        notesLog: { orderBy: { createdAt: "desc" } },
       },
     });
     if (!candidate) return res.status(404).json({ success: false, error: "Candidate not found" });
@@ -498,12 +501,13 @@ export const setRoundOutcome = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ success: false, error: "outcome must be Selected, Hold or Rejected" });
     }
     const status = outcome === "Selected" ? "Cleared" : outcome === "Rejected" ? "Rejected" : "Completed";
+    const totalRounds = await db(req).interviewRound.count({ where: { candidateId } });
     await db(req).interviewRound.update({
       where: { candidateId_roundNumber: { candidateId, roundNumber } },
       data: { outcome, status },
     });
 
-    if (outcome === "Selected" && roundNumber < TOTAL_ROUNDS) {
+    if (outcome === "Selected" && roundNumber < totalRounds) {
       const next = await db(req).interviewRound.findUnique({
         where: { candidateId_roundNumber: { candidateId, roundNumber: roundNumber + 1 } },
       });
@@ -517,7 +521,7 @@ export const setRoundOutcome = async (req: AuthRequest, res: Response) => {
 
     let stage: string | undefined;
     if (outcome === "Rejected") stage = "Rejected";
-    else if (outcome === "Selected" && roundNumber === TOTAL_ROUNDS) stage = "Offer";
+    else if (outcome === "Selected" && roundNumber >= totalRounds) stage = "Offer";
     if (stage) await db(req).recruitmentCandidate.update({ where: { id: candidateId }, data: { stage } });
 
     const candidate = await db(req).recruitmentCandidate.findUnique({
@@ -647,7 +651,7 @@ export const sendFeedbackForm = async (req: AuthRequest, res: Response) => {
       candidateName: b.interviewerName || round.interviewerName || "",
       formLabel: "Interview Feedback Form",
       url,
-      extra: `Please share your feedback for <strong>${candidate.name}</strong> (${candidate.positionTitle}), round ${roundNumber} of ${TOTAL_ROUNDS}.`,
+      extra: `Please share your feedback for <strong>${candidate.name}</strong> (${candidate.positionTitle}), round ${roundNumber} of ${await db(req).interviewRound.count({ where: { candidateId } })}.`,
     });
     return res.status(201).json({ success: true, submission, emailed: sent, url });
   } catch (error: any) {
@@ -662,6 +666,8 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
     const id = String(req.params.id);
     const candidate = await db(req).recruitmentCandidate.findUnique({ where: { id } });
     if (!candidate) return res.status(404).json({ success: false, error: "Candidate not found" });
+    const letter = letterDataFrom(candidate, req.body);
+    if (!letter.data) return res.status(400).json({ success: false, error: letter.error });
 
     let onboardingId = candidate.onboardingCandidateId;
     if (!onboardingId) {
@@ -685,7 +691,7 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
       where: { id },
       data: {
         onboardingCandidateId: onboardingId,
-        offeredCtc: req.body?.offeredCtc ?? candidate.offeredCtc,
+        offeredCtc: req.body?.annualCtc ? String(req.body.annualCtc) : (req.body?.offeredCtc ?? candidate.offeredCtc),
         stage: "Onboarding",
       },
       include: { rounds: { orderBy: { roundNumber: "asc" } }, submissions: { orderBy: { sentAt: "desc" } } },
@@ -710,6 +716,7 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
             links,
             "HR",
             hiringSentence(candidate),
+            [{ filename: `Appointment_Letter_${candidate.name.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`, content: await renderAppointmentLetter(letter.data) }],
           ).catch((e) => {
             console.error("[Recruitment] startOnboarding: candidate email failed:", e);
             return false;

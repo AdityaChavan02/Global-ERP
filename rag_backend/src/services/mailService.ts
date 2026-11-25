@@ -286,7 +286,7 @@ export const emailTemplates = {
         html: `
       <h2 style="margin:0 0 4px 0;font-size:22px;color:#1a448c;">Welcome aboard, ${candidateName}</h2>
       <p style="margin:0 0 16px 0;color:#6b7280;font-size:13px;">${department ? department + " department" : "Joining forms"}</p>
-      <p>We are delighted that you are joining Sukhakarta Gen. Engg Cluster Private Limited.${terms ? " " + terms : ""}</p>
+      <p>We are delighted that you are joining Sukhakarta Gen. Engg Cluster Private Limited.${terms ? " " + terms : ""} Your appointment letter is attached to this email. Please read it, sign it and bring or return a copy.</p>
       <p>To finish your joining, please fill the forms below. Your details are carried from one form to the next, so you only type them once.</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px 0;">${[
         ["1", "Candidate portal", "Upload your documents and see your progress.", "L.portal", "Open"],
@@ -483,13 +483,15 @@ export const sendCandidateLinks = async (
     department: string,
     links: { portal: string; onboarding: string; esi: string; epf: string; nomination: string },
     senderDepartment?: string,
-    terms?: string
+    terms?: string,
+    attachments?: { filename: string; content: Buffer | string }[]
 ) => {
     const template = emailTemplates.candidateLinkEmail(candidateName, department, links, terms);
     return sendEmail({
         to: email,
         department: senderDepartment || "Admin",
         purpose: "recruitment",
+        attachments,
         ...template,
     });
 };

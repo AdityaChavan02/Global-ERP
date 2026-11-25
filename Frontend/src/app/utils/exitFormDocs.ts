@@ -3,6 +3,7 @@
 // Kept separate from hrDocumentBuilders.ts (the statutory facsimiles).
 // Consumed by generatePdfFromHtml() via the DownloadPdfButton.
 
+import { SUKHAKARTA_MANAGED_LOGO } from "../lib/docTemplates/companyLogos";
 import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 type Val = string | number | boolean | null | undefined;
@@ -44,25 +45,31 @@ export function buildFormDoc(title: string, sections: DocSection[]): string {
 
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     * { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 32px 40px; font-size: 12px; line-height: 1.5; }
-    .head { border-bottom: 2px solid #010073; padding-bottom: 10px; margin-bottom: 16px; }
-    .head .co { font-size: 15px; font-weight: 700; color: #010073; }
-    .head .addr { font-size: 10px; color: #6b7280; margin-top: 2px; max-width: 70ch; }
-    h1 { font-size: 15px; margin: 14px 0 4px; color: #111827; letter-spacing: .02em; text-transform: uppercase; }
-    h2 { font-size: 12px; margin: 16px 0 6px; color: #010073; text-transform: uppercase; letter-spacing: .04em; }
-    section { margin-bottom: 4px; page-break-inside: avoid; }
+    body { font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2937; margin: 0; padding: 0; font-size: 12px; line-height: 1.55; background: #fff; }
+    .page { padding: 0 40px 28px; }
+    .band { background: #1a448c; color: #fff; padding: 18px 40px; display: flex; align-items: center; justify-content: space-between; }
+    .band img { height: 38px; background: #fff; border-radius: 6px; padding: 4px 8px; }
+    .band .co { text-align: right; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+    .band .addr { font-size: 9px; font-weight: 400; color: #dbe6fb; margin-top: 2px; max-width: 46ch; }
+    .titlebar { margin: 22px 0 6px; padding-bottom: 10px; border-bottom: 2px solid #1a448c; }
+    h1 { font-size: 18px; margin: 0; color: #1a448c; letter-spacing: .01em; }
+    h2 { font-size: 11px; margin: 0 0 8px; padding: 6px 10px; color: #1a448c; background: #eef3fb; border-left: 4px solid #1a448c; border-radius: 3px; text-transform: uppercase; letter-spacing: .06em; }
+    section { margin: 16px 0 6px; page-break-inside: avoid; }
     p { margin: 4px 0; }
-    table { border-collapse: collapse; width: 100%; margin: 4px 0 10px; }
-    table.kv th { text-align: left; width: 32%; font-weight: 600; color: #374151; vertical-align: top; padding: 3px 8px 3px 0; }
-    table.kv td { padding: 3px 0; }
-    table.grid th, table.grid td { border: 1px solid #d1d5db; padding: 4px 6px; text-align: left; vertical-align: top; }
-    table.grid th { background: #f3f4f6; font-weight: 600; }
-    .foot { margin-top: 28px; font-size: 9px; color: #9ca3af; }
+    table { border-collapse: collapse; width: 100%; margin: 2px 0 8px; }
+    table.kv th { text-align: left; width: 30%; font-weight: 600; color: #6b7280; vertical-align: top; padding: 5px 10px 5px 10px; border-bottom: 1px solid #eef0f4; }
+    table.kv td { padding: 5px 0; border-bottom: 1px solid #eef0f4; color: #111827; }
+    table.grid th { background: #1a448c; color: #fff; font-weight: 600; text-align: left; padding: 6px 8px; font-size: 11px; }
+    table.grid td { border-bottom: 1px solid #e5e7eb; padding: 6px 8px; text-align: left; vertical-align: top; }
+    table.grid tbody tr:nth-child(even) td { background: #f7f9fc; }
+    .foot { margin-top: 26px; padding-top: 10px; border-top: 1px solid #e5e7eb; font-size: 9px; color: #9ca3af; text-align: center; }
   </style></head><body>
-    <div class="head"><div class="co">${CO}</div><div class="addr">${ADDR}</div></div>
-    <h1>${esc(title)}</h1>
-    ${body}
-    <div class="foot">${CO} | Confidential HR document | Generated ${new Date().toLocaleString("en-IN")}</div>
+    <div class="band"><img src="${SUKHAKARTA_MANAGED_LOGO}" alt="Sukhakarta" /><div class="co">${CO}<div class="addr">${ADDR}</div></div></div>
+    <div class="page">
+      <div class="titlebar"><h1>${esc(title)}</h1></div>
+      ${body}
+      <div class="foot">${CO} | Confidential HR document | Generated ${new Date().toLocaleString("en-IN")}</div>
+    </div>
   </body></html>`;
 }
 
