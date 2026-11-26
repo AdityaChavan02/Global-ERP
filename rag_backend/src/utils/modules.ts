@@ -82,8 +82,11 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
     // Senior management reads everything; Management Insights is theirs to act in (remind people, deal with open issues).
     SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles"]), insights: { level: "edit", scope: "ALL" } },
     MANAGEMENT: { ...all("view", "ALL"), insights: { level: "edit", scope: "ALL" } },
-    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "salary_decisions"]), salary_decisions: { level: "edit", scope: "ALL" } },
-    ADMIN: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles"]) },
+    // Management Insights is for senior management only (it was never shown to HR or the shared department logins).
+    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "salary_decisions", "insights"]), salary_decisions: { level: "edit", scope: "ALL" } },
+    // The shared department logins keep what the sidebar showed them before modules drove it: no review, salary-decision,
+    // report, training, insights or no-dues screens.
+    ADMIN: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "performance", "salary_decisions", "hr_reports", "training", "exit_nodues"]) },
 };
 
 export function cleanGrantValue(v: unknown): Grant | "none" | null {

@@ -81,20 +81,8 @@ export const loginUser = async (req: Request, res: Response) => {
 
         return res.status(200).json({
             message: "Login successful",
-            redirect_to:
-                user.department_id === "dept-export"
-                    ? "/export-dashboard"
-                    : user.department_id === "dept-admin"
-                    ? "/admin-dashboard"
-                    : user.department_id === "dept-procurement"
-                    ? "/procurement-dashboard"
-                    : (user.department_id === "dept-finance" || user.department_id === "dept-fin")
-                    ? "/finance-dashboard"
-                    : user.department_id === "dept-pmg"
-                    ? "/pmg-dashboard"
-                    : user.department_id === "dept-delivery"
-                    ? "/delivery-head-dashboard"
-                    : "/chat",
+            // The HR product has one home page for everyone; what each person sees there follows their modules.
+            redirect_to: "/dashboard",
             user: {
                 id: user.id,
                 employee_id: user.employee_id,

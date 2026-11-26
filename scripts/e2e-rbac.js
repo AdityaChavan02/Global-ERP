@@ -47,7 +47,7 @@ const PROBES = {
   policies: "/policy-config",
   separation: "/exit/cases",
   exit_nodues: "/exit/clearances",
-  company_settings: "/company-settings/organization",
+  company_settings: "/company-settings/contractors", // the organisation settings themselves stay Admin/Director only, as before
   contractors: "/company-settings/contractors",
   access_roles: "/access/registry",
   insights: "/insights/management",

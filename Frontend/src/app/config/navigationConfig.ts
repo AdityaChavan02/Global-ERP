@@ -179,7 +179,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: (u) => hasArea(u, "policies") },
       { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: (u) => hasArea(u, "contractors") },
       { id: "hr-access", label: "Access & Roles", path: "/hrms/access", icon: RiShieldKeyholeFill, visible: (u) => hasArea(u, "access_roles") },
-      { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: (u) => hasArea(u, "company_settings") },
+      { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: canManageCompanySettings },
     ]
   }
 ];

@@ -250,4 +250,6 @@ export const router = createBrowserRouter([
   { path: "/nomination-form", Component: EPFForm2 },
     ],
   },
+  // An old bookmark or a mistyped address goes to the dashboard rather than an error page.
+  { path: "*", element: <Navigate to="/dashboard" replace /> },
 ]);
