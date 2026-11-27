@@ -563,7 +563,7 @@ export default function VendorRegistrationForm({
   const renderCompanyProfile = () => (
     <>
       <SectionHead letter="A" title="Company profile" desc="Legal entity details and primary contact. Must match your PAN / ROC filing exactly." />
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 @5xl:grid-cols-3 gap-5">
         {([
           ["Legal name (as per PAN)", "legalName", "text"],
           ["Trade name", "tradeName", "text"],
@@ -587,7 +587,7 @@ export default function VendorRegistrationForm({
           </FieldGroup>
         ))}
         {companyProfile.gstDetails.map((gst, idx) => (
-          <div key={idx} className="md:col-span-2 xl:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-5 relative border p-4 rounded-card bg-muted/50 border-border">
+          <div key={idx} className="@lg:col-span-2 @5xl:col-span-3 grid grid-cols-1 @lg:grid-cols-2 gap-5 relative border p-4 rounded-card bg-muted/50 border-border">
             {idx > 0 && (
               <button type="button" onClick={() => setCompanyProfile(prev => ({ ...prev, gstDetails: prev.gstDetails.filter((_, i) => i !== idx) }))}
                 className="absolute -top-3 -right-3 w-7 h-7 bg-card rounded-full border shadow flex items-center justify-center text-crit hover:bg-crit-soft">
@@ -606,21 +606,21 @@ export default function VendorRegistrationForm({
             </FieldGroup>
           </div>
         ))}
-        <div className="md:col-span-2 xl:col-span-3 flex justify-start -mt-2">
+        <div className="@lg:col-span-2 @5xl:col-span-3 flex justify-start -mt-2">
            <button type="button" onClick={() => setCompanyProfile(prev => ({ ...prev, gstDetails: [...prev.gstDetails, { gstin: "", location: "" }] }))}
               className="text-xs font-semibold px-3 py-1.5 rounded-field border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
               style={{ borderColor: ACCENT, color: ACCENT }}>
               <Plus className="w-3 h-3" /> Add another GSTIN
            </button>
         </div>
-        <div className="md:col-span-2 xl:col-span-3">
+        <div className="@lg:col-span-2 @5xl:col-span-3">
           <FieldGroup label="Registered address">
             <textarea rows={2} value={companyProfile.registeredAddress}
               onChange={(e) => setCP("registeredAddress", e.target.value)}
               className={`${inputCls} resize-none`} placeholder="Street, city, state, PIN" />
           </FieldGroup>
         </div>
-        <div className="md:col-span-2 xl:col-span-3">
+        <div className="@lg:col-span-2 @5xl:col-span-3">
           <FieldGroup label="Corporate address">
             <textarea rows={2} value={companyProfile.corporateAddress}
               onChange={(e) => setCP("corporateAddress", e.target.value)}
@@ -634,7 +634,7 @@ export default function VendorRegistrationForm({
   const renderBankDetails = () => (
     <>
       <SectionHead letter="B" title="Bank details" desc="Used for payment processing. Ensure the account name matches your registration exactly." />
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 @5xl:grid-cols-3 gap-5">
         {([
           ["Bank name", "bankName"],
           ["Branch", "branch"],
@@ -694,7 +694,7 @@ export default function VendorRegistrationForm({
     return (
       <>
         <SectionHead letter="C" title="Nature of business" desc="Select all categories that apply. Multiple selections are fine." />
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 @lg:grid-cols-3 @5xl:grid-cols-4 gap-3">
           {items.map(([label, key]) => {
             const checked = (natureOfBusiness as any)[key] === "Yes";
             return (
@@ -1234,7 +1234,7 @@ export default function VendorRegistrationForm({
         {/* Footer */}
         <footer className="sticky bottom-0 bg-card border-t border-border shadow-[0_-1px_8px_rgba(0,0,0,0.06)]">
           <div className="max-w-4xl mx-auto px-8 py-4 flex items-center justify-between">
-            <p className="text-xs text-muted-foreground/70 hidden md:block">
+            <p className="text-xs text-muted-foreground/70 hidden @lg:block">
               All uploads must be PDF, JPG, or PNG · Max 10 MB
             </p>
             <div className="flex items-center gap-3 ml-auto">

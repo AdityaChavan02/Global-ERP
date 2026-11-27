@@ -379,8 +379,8 @@ export default function FinanceTravelAnalytics() {
           )}
         </CardContent></Card>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 flex flex-col gap-4">
+        <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-6">
+          <div className="@3xl:col-span-5 flex flex-col gap-4">
             <Card className="border-t-4 border-t-primary">
               <CardContent className="p-8 flex flex-col items-center justify-center text-center min-h-[220px]">
                 <p className="text-overline text-muted-foreground/70 mb-2">
@@ -433,7 +433,7 @@ export default function FinanceTravelAnalytics() {
             </Card>
           </div>
 
-          <div className="lg:col-span-7 flex flex-col gap-6">
+          <div className="@3xl:col-span-7 flex flex-col gap-6">
             <Card><CardContent className="p-6">
               <div className="flex flex-wrap items-center justify-between border-b border-border pb-3 mb-4 gap-2">
                 <div>
@@ -510,7 +510,7 @@ export default function FinanceTravelAnalytics() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6">
           <Card><CardContent className="p-6">
             <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
               <h3 className="text-overline text-primary">Project Billing</h3>

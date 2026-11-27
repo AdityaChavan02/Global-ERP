@@ -295,7 +295,7 @@ function PmgProjectQuickSearch({
   }, [q, projects]);
 
   return (
-    <div className="relative shrink-0 hidden md:block">
+    <div className="relative shrink-0 hidden @lg:block">
       <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/70" />
       <Input
         value={q}
@@ -2353,7 +2353,7 @@ const generatePresentation = async () => {
                 )}
               </div>
 
-              <DialogFooter className="items-center justify-between sm:justify-between">
+              <DialogFooter className="items-center justify-between @md:justify-between">
                 <span className="text-caption text-muted-foreground">Total count: {filtered.length} deliverables</span>
                 <Button variant="outline" onClick={() => setViewingDeliverables(null)}>Close</Button>
               </DialogFooter>

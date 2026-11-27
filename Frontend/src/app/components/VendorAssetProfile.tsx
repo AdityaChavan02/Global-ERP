@@ -46,7 +46,7 @@ const initialsFromName = (name?: string) =>
 
 function InfoRow({ label, value, icon }: { label: string; value?: string | null; icon?: React.ReactNode }) {
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 py-2 border-b border-border last:border-b-0">
+        <div className="grid grid-cols-1 @md:grid-cols-3 gap-2 @md:gap-3 py-2 border-b border-border last:border-b-0">
             <label className="text-sm font-medium text-muted-foreground col-span-1 flex items-center gap-2">
                 {icon}
                 {label}
@@ -162,7 +162,7 @@ export default function VendorAssetProfile() {
                 <div className="relative overflow-hidden rounded-3xl bg-card border border-border shadow-xl">
                     <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-sky-500 to-emerald-400" />
                     <div className="p-6 sm:p-8">
-                        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+                        <div className="flex flex-col @3xl:flex-row @3xl:items-start @3xl:justify-between gap-6">
                             <div className="flex items-center gap-4">
                                 <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-primary-foreground text-2xl font-semibold shrink-0 shadow-lg shadow-primary/20" style={{ backgroundColor: "#010073" }}>
                                     {initialsFromName(record.vendorName)}
@@ -185,7 +185,7 @@ export default function VendorAssetProfile() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6">
                     <div className="bg-card rounded-2xl shadow-lg border border-border p-6">
                         <h2 className="text-xl font-semibold mb-6 pb-3 border-b border-border" style={{ color: "#010073" }}>
                             Vendor Information
@@ -204,7 +204,7 @@ export default function VendorAssetProfile() {
                         <h2 className="text-xl font-semibold mb-6 pb-3 border-b border-border" style={{ color: "#010073" }}>
                             Asset Summary
                         </h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
                             <div className="rounded-xl bg-muted border border-border p-4">
                                 <div className="text-muted-foreground text-sm">Total Assets</div>
                                 <div className="mt-2 text-3xl font-semibold text-foreground">{assetCount}</div>
@@ -240,7 +240,7 @@ export default function VendorAssetProfile() {
                                         </span>
                                     </div>
 
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                    <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 text-sm">
                                         <div className="rounded-lg bg-card border border-border p-4">
                                             <div className="text-muted-foreground">Asset ID</div>
                                             <div className="mt-1 text-foreground font-medium">{asset.assetId || "Not available"}</div>
@@ -257,7 +257,7 @@ export default function VendorAssetProfile() {
                                             <div className="text-muted-foreground">Warranty Date</div>
                                             <div className="mt-1 text-foreground font-medium">{formatDate(asset.warrantyDate || asset.dateExpires)}</div>
                                         </div>
-                                        <div className="rounded-lg bg-card border border-border p-4 md:col-span-2">
+                                        <div className="rounded-lg bg-card border border-border p-4 @lg:col-span-2">
                                             <div className="text-muted-foreground flex items-center gap-2">
                                                 <FileText className="w-3.5 h-3.5" />
                                                 Description
@@ -265,7 +265,7 @@ export default function VendorAssetProfile() {
                                             <div className="mt-1 text-foreground whitespace-pre-wrap">{asset.description || "Not available"}</div>
                                         </div>
                                         {asset.maintenanceDate && (
-                                            <div className="rounded-lg bg-card border border-border p-4 md:col-span-2">
+                                            <div className="rounded-lg bg-card border border-border p-4 @lg:col-span-2">
                                                 <div className="text-muted-foreground">Maintenance Date</div>
                                                 <div className="mt-1 text-foreground font-medium">{formatDate(asset.maintenanceDate)}</div>
                                             </div>

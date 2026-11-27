@@ -66,7 +66,7 @@ function HrReviewBlock({ submission }: { submission: SubmissionDetail }) {
           <SelectContent>{["Selected", "On hold", "Rejected"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @md:grid-cols-2">
         {yn("salaryDiscussionCompleted", "Salary discussion completed")}
         {yn("referenceCheckRequired", "Reference check required")}
       </div>

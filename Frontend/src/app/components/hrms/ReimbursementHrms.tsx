@@ -321,7 +321,7 @@ export default function ReimbursementHrms() {
 
   const myContent = (
     <div className="space-y-6">
-      <div className="grid items-stretch gap-6 lg:grid-cols-[2fr_3fr]">
+      <div className="grid items-stretch gap-6 @3xl:grid-cols-[2fr_3fr]">
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-4">Submit a Reimbursement</div>

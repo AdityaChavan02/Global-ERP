@@ -5,6 +5,7 @@ import PageContainer from "../shell/PageContainer";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { notify } from "../ui/notify";
 import { getCurrentUser, hasArea } from "../../utils/auth";
@@ -50,36 +51,48 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 const looksLikePerson = (t: string) => /^[A-Z][A-Za-z.'-]+( [A-Z(][A-Za-z.'()-]*){0,3}$/.test(t.trim()) && !/\d/.test(t);
 const initials = (t: string) => t.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
 
-/** One item in the panel: who or what it is, the facts about it as small chips, a status pill, and where it leads. */
-function DetailCard({ r, onGo }: { r: HrDashDetail["rows"][number]; onGo: (path?: string) => void }) {
-  const person = looksLikePerson(r.title);
-  const parts = (r.sub ?? "").split(" · ").map((s) => s.trim()).filter(Boolean);
-  const idPart = parts.find((p) => /^[A-Z]{2,}-?\d+$/.test(p));
-  const facts = parts.filter((p) => p !== idPart);
-  const short = facts.filter((p) => p.length <= 32);
-  const long = facts.filter((p) => p.length > 32);
-  const clickable = !!r.link;
+/** The items behind a number, as a table: who or what, the facts about it, its status, and a way to open it. */
+function DetailTable({ rows, onGo }: { rows: HrDashDetail["rows"]; onGo: (path?: string) => void }) {
+  const split = (r: HrDashDetail["rows"][number]) => {
+    const parts = (r.sub ?? "").split(" · ").map((s) => s.trim()).filter(Boolean);
+    const id = parts.find((p) => /^[A-Z]{2,}-?\d+$/.test(p));
+    return { id, facts: parts.filter((p) => p !== id).join(" · ") };
+  };
+  const hasStatus = rows.some((r) => r.tag);
+  const hasDetails = rows.some((r) => split(r).facts);
   return (
-    <button type="button" disabled={!clickable} onClick={() => onGo(r.link)}
-      className="group text-left rounded-card border border-border bg-card p-3.5 flex flex-col gap-2.5 min-w-0 transition-colors enabled:hover:border-primary/50 enabled:hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-      <div className="flex items-start gap-3 min-w-0">
-        {person && (
-          <span className="h-9 w-9 shrink-0 rounded-full bg-primary/10 text-primary text-caption font-semibold flex items-center justify-center">{initials(r.title)}</span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="text-body font-medium text-foreground break-words">{r.title}</div>
-          {idPart && <div className="text-caption text-muted-foreground tabular">{idPart}</div>}
-        </div>
-        {clickable && <ArrowRight className="w-4 h-4 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-0.5" />}
-      </div>
-      {short.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {short.map((p) => <span key={p} className="rounded-full bg-muted px-2.5 py-0.5 text-caption text-foreground/80">{p}</span>)}
-        </div>
-      )}
-      {long.map((p) => <p key={p} className="text-caption text-muted-foreground line-clamp-3">{p}</p>)}
-      {r.tag && <div><Badge variant="outline" className="text-caption font-normal">{r.tag}</Badge></div>}
-    </button>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Name</TableHead>
+          {hasDetails && <TableHead>Details</TableHead>}
+          {hasStatus && <TableHead>Status</TableHead>}
+          <TableHead className="w-8" />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r) => {
+          const { id, facts } = split(r);
+          const person = looksLikePerson(r.title);
+          return (
+            <TableRow key={`${r.id}-${r.title}`} onClick={() => onGo(r.link)} className={r.link ? "cursor-pointer" : undefined}>
+              <TableCell className="whitespace-normal align-top">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  {person && <span className="h-8 w-8 shrink-0 rounded-full bg-primary/10 text-primary text-caption font-semibold flex items-center justify-center">{initials(r.title)}</span>}
+                  <div className="min-w-0">
+                    <div className="text-body font-medium text-foreground break-words">{r.title}</div>
+                    {id && <div className="text-caption text-muted-foreground tabular">{id}</div>}
+                  </div>
+                </div>
+              </TableCell>
+              {hasDetails && <TableCell className="whitespace-normal align-top text-caption text-muted-foreground"><span className="line-clamp-3">{facts}</span></TableCell>}
+              {hasStatus && <TableCell className="whitespace-normal align-top">{r.tag && <Badge variant="outline" className="text-caption font-normal whitespace-normal">{r.tag}</Badge>}</TableCell>}
+              <TableCell className="align-top">{r.link && <ArrowRight className="w-4 h-4 text-muted-foreground" />}</TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -108,11 +121,7 @@ function QuickView({ pick, onClose }: { pick: Pick | null; onClose: () => void }
       {error && <div className="py-10 text-center text-crit text-body">{error}</div>}
       {data && data.rows.length === 0 && <div className="py-10 text-center text-muted-foreground text-body">Nothing here.</div>}
       {data && data.rows.length > 0 && (
-        <div className="@container">
-          <div className="grid gap-3 p-4 grid-cols-1 @md:grid-cols-2">
-          {data.rows.map((r) => <DetailCard key={`${r.id}-${r.title}`} r={r} onGo={go} />)}
-          </div>
-        </div>
+        <div className="p-2"><DetailTable rows={data.rows} onGo={go} /></div>
       )}
     </ResizableDrawer>
   );

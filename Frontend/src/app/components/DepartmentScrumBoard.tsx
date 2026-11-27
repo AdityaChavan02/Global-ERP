@@ -333,7 +333,7 @@ export default function DepartmentScrumBoard({
     <Card className="p-6 space-y-6">
 
       {/* Header & KPI Row */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-overline text-foreground flex items-center gap-2">
             <Kanban className="w-5 h-5 text-primary" />
@@ -368,7 +368,7 @@ export default function DepartmentScrumBoard({
         </div>
         <div className="p-3">
           {weeklyDeliverables.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3">
               {weeklyDeliverables.map((d) => (
                 <div key={d.id} className="bg-card p-3 rounded-card border border-border shadow-flat flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
@@ -400,7 +400,7 @@ export default function DepartmentScrumBoard({
       </div>
 
       {/* 3-Column Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 @lg:grid-cols-3 gap-6">
 
         {/* TO DO Column */}
         <div className="bg-muted/80 border border-border rounded-card p-4 flex flex-col gap-3">

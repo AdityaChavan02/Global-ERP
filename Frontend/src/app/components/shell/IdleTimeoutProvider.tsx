@@ -74,7 +74,7 @@ export default function IdleTimeoutProvider() {
           <p className="text-body text-muted-foreground">
             After this much time with no activity on this device, we will warn you before signing you out.
           </p>
-          <DialogFooter className="sm:justify-center gap-2">
+          <DialogFooter className="@md:justify-center gap-2">
             <Button variant="secondary" onClick={() => choose(1)}>1 hour</Button>
             <Button variant="secondary" onClick={() => choose(3)}>3 hours</Button>
           </DialogFooter>

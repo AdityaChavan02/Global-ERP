@@ -443,7 +443,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             <ReadOnlyField label="Inquiry Ref No." value={sA.inquiryRefNo} />
                             <ReadOnlyField label="Shipment Reference" value={sA.shipmentReference} />
                             <ReadOnlyField label="Warehouse Type" value={sA.warehouseType} />
@@ -462,8 +462,8 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;CARGO &amp; PACKING SPECIFICATIONS</h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
-                            <ReadOnlyField label="Commodity Description" value={sB.commodityDescription} colSpan="col-span-2 md:col-span-3" multiline />
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-3">
+                            <ReadOnlyField label="Commodity Description" value={sB.commodityDescription} colSpan="col-span-2 @lg:col-span-3" multiline />
                             <ReadOnlyField label="Total Quantity" value={sB.totalQuantity} />
                             <ReadOnlyField label="Unit" value={sB.unit} />
                             <ReadOnlyField label="Gross Weight (KG)" value={sB.grossWeight} />
@@ -472,7 +472,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                             <ReadOnlyField label="ISPM-15 Compliance" value={sB.ispm15Compliance} />
                             <ReadOnlyField label="UN Packaging Code" value={sB.unPackagingCode} />
                             <ReadOnlyField label="Export Destination" value={sB.exportDestination} />
-                            <ReadOnlyField label="Special Packing Instructions" value={Array.isArray(sB.specialPackingInstructions) ? sB.specialPackingInstructions.join(", ") : sB.specialPackingInstructions} colSpan="col-span-2 md:col-span-3" multiline />
+                            <ReadOnlyField label="Special Packing Instructions" value={Array.isArray(sB.specialPackingInstructions) ? sB.specialPackingInstructions.join(", ") : sB.specialPackingInstructions} colSpan="col-span-2 @lg:col-span-3" multiline />
                         </div>
                     </div>
 
@@ -481,7 +481,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;LABELLING SPECIFICATIONS</h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-3">
                             <ReadOnlyField label="Label Type / Format" value={sC.labelType} />
                             <ReadOnlyField label="Label Size (mm)" value={sC.labelSize} />
                             <ReadOnlyField label="Label Material" value={sC.labelMaterial} />
@@ -490,7 +490,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                             <ReadOnlyField label="Colors" value={Array.isArray(sC.colors) ? sC.colors.join(", ") : sC.colors} />
                             <ReadOnlyField label="Barcode Required" value={sC.barcodeRequired} />
                             <ReadOnlyField label="Compliance Marks" value={Array.isArray(sC.complianceMarks) ? sC.complianceMarks.join(", ") : sC.complianceMarks} />
-                            <ReadOnlyField label="Label Content Details" value={sC.labelContentDetails} colSpan="col-span-2 md:col-span-3" multiline />
+                            <ReadOnlyField label="Label Content Details" value={sC.labelContentDetails} colSpan="col-span-2 @lg:col-span-3" multiline />
                         </div>
                     </div>
 
@@ -499,7 +499,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">D.&nbsp;&nbsp;STORAGE REQUIREMENTS</h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             <ReadOnlyField label="Total Area Required (sq.ft.)" value={sD.totalArea} />
                             <ReadOnlyField label="Total Volume (CBM)" value={sD.totalVolume} />
                             <ReadOnlyField label="Approx. Weight (MT)" value={sD.approxWeight} />
@@ -526,10 +526,10 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 <span className="font-normal text-xs opacity-80">(TO BE FILLED BY WAREHOUSE)</span>
                             </h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3">
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-5 @lg:grid-cols-3">
 
                             {/* Warehouse Name & Address */}
-                            <div className="col-span-2 md:col-span-3">
+                            <div className="col-span-2 @lg:col-span-3">
                                 <label className={labelClass}>Warehouse Name &amp; Address</label>
                                 <input {...register("sectionE.warehouseNameAddress")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
                             </div>
@@ -790,7 +790,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 <span className="font-normal text-xs opacity-80">(TO BE FILLED BY VENDOR)</span>
                             </h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3">
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-5 @lg:grid-cols-3">
 
                             {/* Text fields */}
                             {[
@@ -805,7 +805,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                             ))}
 
                             {/* Address - full width */}
-                            <div className="col-span-2 md:col-span-3">
+                            <div className="col-span-2 @lg:col-span-3">
                                 <label className={labelClass}>Address</label>
                                 <input {...register("sectionG.address")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
                             </div>

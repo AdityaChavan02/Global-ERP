@@ -113,7 +113,7 @@ export default function PmgProjectOverview({
       {/* Metric strip: one container, 4 x 2, inner dividers only */}
       <div className="rounded-card border border-border bg-card overflow-hidden">
         {rows.map((row, ri) => (
-          <div key={ri} className={`grid grid-cols-2 md:grid-cols-4 ${ri > 0 ? "border-t border-border" : ""}`}>
+          <div key={ri} className={`grid grid-cols-2 @lg:grid-cols-4 ${ri > 0 ? "border-t border-border" : ""}`}>
             {row.map((cell, ci) => (
               <button
                 key={cell.label}
@@ -181,7 +181,7 @@ export default function PmgProjectOverview({
               {weekUpdates.map((u) => (
                 <div key={u.id} className="px-4 py-3">
                   <div className="text-label text-foreground">{u.department === "PHE&FF" ? "PHE & FF" : u.department}</div>
-                  <div className="grid sm:grid-cols-2 gap-x-6 gap-y-1 mt-1">
+                  <div className="grid @md:grid-cols-2 gap-x-6 gap-y-1 mt-1">
                     <div>
                       <div className="text-overline text-muted-foreground">Current status</div>
                       <div className="text-caption text-foreground whitespace-pre-wrap">{u.currentStatus || "-"}</div>
@@ -204,7 +204,7 @@ export default function PmgProjectOverview({
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row gap-5 items-stretch">
+      <div className="flex flex-col @3xl:flex-row gap-5 items-stretch">
         <div className="lg:w-[68%] min-w-0">
           <div className="rounded-card border border-border bg-card overflow-hidden h-full flex flex-col">
             <div className="px-4 py-3 border-b border-border flex items-center gap-2 shrink-0">

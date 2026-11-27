@@ -111,7 +111,7 @@ export default function CandidateDocumentsModal({
           {uploadBox("Cancelled Check *", "cancelledCheck")}
         </div>
 
-        <DialogFooter className="gap-3 sm:gap-3">
+        <DialogFooter className="gap-3 @md:gap-3">
           <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
             Cancel
           </Button>

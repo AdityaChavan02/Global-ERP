@@ -91,7 +91,7 @@ function GrantGrid({ registry, value, onChange, allowInherit, disabled, effectiv
               const choice = toChoice(value[m.key]);
               const eff = effective?.[m.key];
               return (
-                <div key={m.key} className="grid grid-cols-[auto_1fr] md:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(220px,0.9fr)] items-center gap-x-3 gap-y-1 px-3 py-2.5">
+                <div key={m.key} className="grid grid-cols-[auto_1fr] @lg:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(220px,0.9fr)] items-center gap-x-3 gap-y-1 px-3 py-2.5">
                   {!disabled ? <Checkbox checked={picked.has(m.key)} onCheckedChange={() => toggle(m.key)} aria-label={`Select ${m.label}`} /> : <span />}
                   <div className="min-w-0">
                     <div className="text-body font-medium text-foreground flex items-center gap-2">
@@ -101,12 +101,12 @@ function GrantGrid({ registry, value, onChange, allowInherit, disabled, effectiv
                     <div className="text-caption text-muted-foreground">{m.description}</div>
                   </div>
                   {effective ? (
-                    <div className="col-start-2 md:col-start-auto text-caption">
+                    <div className="col-start-2 @lg:col-start-auto text-caption">
                       <div className="text-foreground">{describe(eff)}</div>
                       <div className="text-muted-foreground">{eff ? `from ${eff.source || "default"}` : "not given by role, department or person"}</div>
                     </div>
-                  ) : <span className="hidden md:block" />}
-                  <div className="col-start-2 md:col-start-auto">
+                  ) : <span className="hidden @lg:block" />}
+                  <div className="col-start-2 @lg:col-start-auto">
                     <Select value={choice} disabled={disabled} onValueChange={(v) => set([m.key], v as Choice)}>
                       <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -171,7 +171,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid gap-6 @3xl:grid-cols-[320px_minmax(0,1fr)]">
       <Card className="border-border h-fit">
         <CardContent className="pt-6 space-y-3">
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, department or code" aria-label="Search people" />
@@ -211,7 +211,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
                 )}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 @md:grid-cols-2">
                 <div>
                   <div className="text-caption text-muted-foreground mb-1">Level</div>
                   {detail.user.locked ? (

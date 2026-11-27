@@ -614,7 +614,7 @@ export default function PayslipGenerationHrms() {
       <div className="bg-card rounded-card p-6 space-y-6">
         {/* Header & Controls Bar */}
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col @md:flex-row @md:items-center justify-between gap-4">
             <div>
               <h3 className="text-section font-bold text-foreground">
                 Monthly Pay Slip Generation
@@ -1139,7 +1139,7 @@ export default function PayslipGenerationHrms() {
             </div>
 
             {/* Checkbox grid for months */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto p-2 border border-border rounded-lg bg-muted/20">
+            <div className="grid grid-cols-2 @md:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto p-2 border border-border rounded-lg bg-muted/20">
               {availableMonths.map((m) => {
                 const isChecked = selectedZipMonths.some(
                   (sm) => sm.month === m.month && sm.year === m.year

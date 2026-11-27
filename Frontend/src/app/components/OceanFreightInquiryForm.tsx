@@ -319,7 +319,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
             </div>
-            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
               <ReadOnlyField label="Inquiry Ref. No." value={sA.inquiryRefNo} />
               <ReadOnlyField label="Service Type" value={sA.serviceType} />
               <ReadOnlyField label="Carrier Name" value={sA.carrierName} />
@@ -338,7 +338,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;ROUTING DETAILS</h2>
             </div>
-            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
               <div><label className={lbl}>Place of Receipt</label><PortSearchInput value={sB.placeOfReceipt || ""} onChange={() => { }} disabled className={roInput} /></div>
               <div><label className={lbl}>Place of Delivery</label><PortSearchInput value={sB.placeOfDelivery || ""} onChange={() => { }} disabled className={roInput} /></div>
               <div><label className={lbl}>Port of Loading (POL)</label><PortSearchInput value={sB.portOfLoading || ""} onChange={() => { }} disabled className={roInput} /></div>
@@ -349,7 +349,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
               <ReadOnlyField label="Required ETA" value={sB.requiredEta ? new Date(sB.requiredEta).toLocaleDateString("en-GB") : ""} />
               <ReadOnlyField label="Transshipment" value={sB.transshipment} />
               <div><label className={lbl}>Incoterm</label><IncotermInput value={sB.incoterm || ""} onChange={() => { }} disabled className={roInput} /></div>
-              <div className="col-span-2 md:col-span-4"><label className={lbl}>Preferred Shipping Line</label><ShippingLineInput value={sB.preferredShippingLine || ""} onChange={() => { }} disabled className={roInput} /></div>
+              <div className="col-span-2 @lg:col-span-4"><label className={lbl}>Preferred Shipping Line</label><ShippingLineInput value={sB.preferredShippingLine || ""} onChange={() => { }} disabled className={roInput} /></div>
             </div>
           </div>
 
@@ -358,8 +358,8 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;CARGO &amp; CONTAINER DETAILS</h2>
             </div>
-            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
-              <ReadOnlyField label="Commodity Description" value={sC.commodityDescription} colSpan="col-span-2 md:col-span-4" multiline />
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
+              <ReadOnlyField label="Commodity Description" value={sC.commodityDescription} colSpan="col-span-2 @lg:col-span-4" multiline />
               <ReadOnlyField label="HS Code" value={sC.hsCode} />
               <ReadOnlyField label="Total Net Weight (KG)" value={sC.totalNetWeight} />
               <ReadOnlyField label="Total Gross Weight (KG)" value={sC.totalGrossWeight} />
@@ -612,7 +612,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                 <span className="font-normal text-xs opacity-80">(TO BE FILLED BY SERVICE PROVIDER)</span>
               </h2>
             </div>
-            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
               <div className="col-span-2">
                 <label className={lbl}>Vessel Name / Voyage</label>
                 <input type="text" {...register("sectionE.vesselName")} disabled={isView}
@@ -687,7 +687,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">F.&nbsp;&nbsp;TERMS &amp; CONDITIONS</h2>
             </div>
-            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
               <div>
                 <label className={lbl}>Rate Validity</label>
                 <input type={isView ? "text" : "date"} {...register("sectionF.rateValidity")} disabled={isView}
@@ -714,7 +714,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                 <input type="number" min="0" {...register("sectionF.freeDaysDetention")} disabled={isView}
                   placeholder="e.g. 7" className={isView ? roInput : edInput} />
               </div>
-              <div className="col-span-2 md:col-span-4">
+              <div className="col-span-2 @lg:col-span-4">
                 <label className={lbl}>Special Conditions / Remarks</label>
                 <textarea rows={3} {...register("sectionF.specialConditions")} disabled={isView}
                   className={isView ? roInput + " resize-none" : edInput + " resize-none"} />
@@ -730,7 +730,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                 <span className="font-normal text-xs opacity-80">(TO BE FILLED BY SERVICE PROVIDER)</span>
               </h2>
             </div>
-            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-3">
               <div>
                 <label className={lbl}>Company Name</label>
                 <input type="text" {...register("sectionG.companyName")} disabled={isView} className={isView ? roInput : edInput} />
@@ -755,7 +755,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                 <label className={lbl}>Quote Reference No.</label>
                 <input type="text" {...register("sectionG.quoteReferenceNo")} disabled={isView} className={isView ? roInput : edInput} />
               </div>
-              <div className="col-span-2 md:col-span-3">
+              <div className="col-span-2 @lg:col-span-3">
                 <label className={lbl}>Service Contract Ref.</label>
                 <input type="text" {...register("sectionG.serviceContractRef")} disabled={isView} className={isView ? roInput : edInput} />
               </div>
@@ -767,7 +767,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">H.&nbsp;&nbsp;APPROVAL &amp; AUTHORIZATION</h2>
             </div>
-            <div className="p-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="p-5 grid grid-cols-1 gap-4 @lg:grid-cols-3">
               <AuthCard
                 title="Requested By"
                 nameKey="sectionH.requestedByName"

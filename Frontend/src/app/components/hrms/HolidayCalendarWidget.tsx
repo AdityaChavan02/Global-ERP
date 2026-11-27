@@ -104,7 +104,7 @@ export default function HolidayCalendarWidget({
         {loading ? (
           <div className="py-4 text-center text-body text-muted-foreground">Loading...</div>
         ) : (
-          <div className="flex flex-1 flex-col gap-4 md:flex-row">
+          <div className="flex flex-1 flex-col gap-4 @lg:flex-row">
             {/* month grid */}
             <div className="grid shrink-0 grid-cols-7 gap-1 self-start text-center">
               {WEEKDAY_LABELS.map((w, i) => (

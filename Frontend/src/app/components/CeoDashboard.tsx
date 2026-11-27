@@ -91,7 +91,7 @@ export default function CeoDashboard() {
         <div className="text-muted-foreground py-16 text-center">Loading...</div>
       ) : (
         <div className="space-y-6">
-          <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+          <div className="grid gap-3 grid-cols-2 @lg:grid-cols-3 @5xl:grid-cols-6">
             <StatTile icon={PenLine} label="Awaiting your signature" value={data.agreements.pending.length} tone={data.agreements.pending.length ? "warn" : "good"} />
             <StatTile icon={UserCheck} label="Active employees" value={data.headcount.active} tone="good" />
             <StatTile icon={CalendarClock} label="On leave" value={data.headcount.onLeave} tone="warn" />
@@ -135,7 +135,7 @@ export default function CeoDashboard() {
             </CardContent>
           </Card>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 @3xl:grid-cols-2">
             <Card className="border-border">
               <CardContent className="pt-6">
                 <div className="text-overline text-muted-foreground mb-4">Headcount by department</div>

@@ -334,7 +334,7 @@ export function EmployeeEditDrawer({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
                       <div className="overflow-hidden rounded-field border border-border">
                         <div className="flex justify-between border-b bg-muted px-3 py-2 text-caption font-semibold text-foreground">
                           <span>Monthly Earnings</span><span>Amount (₹)</span>

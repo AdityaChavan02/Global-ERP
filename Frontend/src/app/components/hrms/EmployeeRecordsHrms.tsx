@@ -58,14 +58,14 @@ function Items({ hr }: { hr: boolean }) {
     <div className="space-y-4">
       {hr && (
         <div className="rounded-card border border-border p-3 space-y-2">
-          <div className="grid gap-2 md:grid-cols-4">
+          <div className="grid gap-2 @lg:grid-cols-4">
             <div className="space-y-1"><Label>Employee</Label><Combobox value={f.emp} onChange={(v) => setF({ ...f, emp: v })} options={personOptions(dir)} placeholder="Choose a person" searchPlaceholder="Search people..." /></div>
             <div className="space-y-1"><Label>Item</Label><Combobox value={f.type} onChange={(v) => setF({ ...f, type: v, size: "" })} options={TYPES} placeholder="Item" searchPlaceholder="Search..." /></div>
             <div className="space-y-1"><Label>Size</Label><Combobox value={f.size} onChange={(v) => setF({ ...f, size: v })} options={SIZES[f.type] ?? []} allowCreate placeholder="Size" searchPlaceholder="Search or type..." /></div>
             <div className="space-y-1"><Label>Quantity</Label><Input type="number" min={1} value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} /></div>
             <div className="space-y-1"><Label>Issued on</Label><Input type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} /></div>
             <div className="space-y-1"><Label>Replace after (months)</Label><Input inputMode="numeric" value={f.months} onChange={(e) => setF({ ...f, months: e.target.value.replace(/\D/g, "") })} /></div>
-            <div className="space-y-1 md:col-span-2"><Label>Remarks</Label><Input value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} /></div>
+            <div className="space-y-1 @lg:col-span-2"><Label>Remarks</Label><Input value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} /></div>
           </div>
           <div className="flex gap-2"><Button size="sm" onClick={issue} disabled={!f.emp}><Plus className="w-3.5 h-3.5" /> Record issue</Button><Button size="sm" variant="outline" onClick={remind}><Bell className="w-3.5 h-3.5" /> Remind those due</Button></div>
         </div>

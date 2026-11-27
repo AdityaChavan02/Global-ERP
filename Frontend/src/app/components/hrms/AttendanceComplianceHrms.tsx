@@ -413,7 +413,7 @@ function ComplianceDrawer({
               </div>
 
               {/* 4 Summary Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 @md:grid-cols-4 gap-3">
                 <div className="rounded-field border border-border p-3 bg-card">
                   <div className="text-caption text-muted-foreground">Absent Days</div>
                   <div className="text-page-title font-medium text-foreground">{detail.absentDays}</div>
@@ -896,7 +896,7 @@ export default function AttendanceComplianceHrms() {
           </div>
         )}
         {/* Top summary cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 @md:grid-cols-2 gap-6">
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-3">Best Compliance</div>
@@ -942,7 +942,7 @@ export default function AttendanceComplianceHrms() {
         <Card className="border-border">
           <CardContent className="pt-6">
             {/* Header controls bar */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+            <div className="flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-4 mb-4">
               {/* Left side: Search bar first, then Department & Status filters, then Export */}
               <div className="flex flex-wrap items-center gap-2">
                 <div className="text-section font-semibold text-foreground mr-1">Daily Attendance</div>
@@ -1259,7 +1259,7 @@ export default function AttendanceComplianceHrms() {
               </p>
             </div>
 
-            <DialogFooter className="flex items-center justify-between sm:justify-between pt-2">
+            <DialogFooter className="flex items-center justify-between @md:justify-between pt-2">
               <Button variant="ghost" onClick={() => setExportDialogOpen(false)}>
                 Cancel
               </Button>

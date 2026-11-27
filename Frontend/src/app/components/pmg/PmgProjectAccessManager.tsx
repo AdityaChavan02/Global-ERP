@@ -65,7 +65,7 @@ export default function PmgProjectAccessManager() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="mb-8 grid grid-cols-1 md:grid-cols-5 gap-4 items-end bg-muted p-4 rounded-card border border-border">
+        <form onSubmit={handleSubmit} className="mb-8 grid grid-cols-1 @lg:grid-cols-5 gap-4 items-end bg-muted p-4 rounded-card border border-border">
           <div className="space-y-1.5">
             <Label htmlFor="pmg-access-project">Project ID</Label>
             <Input id="pmg-access-project" required type="text" value={projectId} onChange={e => setProjectId(e.target.value)} placeholder="e.g. 1007" />

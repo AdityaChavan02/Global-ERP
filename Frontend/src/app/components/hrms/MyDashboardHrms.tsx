@@ -79,7 +79,7 @@ export default function MyDashboardHrms() {
   return (
     <PageContainer title="My HR Dashboard">
       <MyScoreCard />
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-4 gap-6 mb-8">
         <Stat label="Attendance this month" value={loading ? "..." : `${present} day${present === 1 ? "" : "s"}`}
           sub={loading ? undefined : `${late} late${summary ? ` · ${summary.halfDayPenalties} half-day cut${summary.halfDayPenalties === 1 ? "" : "s"}` : ""}`} to="/hrms/my-attendance" />
         <Stat label="Earned leave" value={loading ? "..." : `${Math.round(available * 100) / 100} day${available === 1 ? "" : "s"}`}
@@ -89,7 +89,7 @@ export default function MyDashboardHrms() {
           sub={policies ? `${policies.length - pendingPolicies} of ${policies.length} acknowledged` : undefined} to="/hrms/my-company-policies" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6">
         <Card>
           <CardHeader><CardTitle>Hours worked this month</CardTitle></CardHeader>
           <CardContent>

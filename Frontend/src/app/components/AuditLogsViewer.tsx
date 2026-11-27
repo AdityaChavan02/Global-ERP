@@ -162,7 +162,7 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
   return (
     <div className="bg-card rounded-card shadow-raised border border-border overflow-hidden mt-6">
       <div className="p-6 border-b border-border flex flex-col gap-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-4">
           <div>
             <h2 className="text-section text-foreground">Audit Log</h2>
             <p className="text-body text-muted-foreground mt-1">Every tracked change, scoped to what you're allowed to see</p>
@@ -296,7 +296,7 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
                 {(selectedLog.previousValue && selectedLog.newValue) ? (
                   <DiffViewer prev={selectedLog.previousValue} curr={selectedLog.newValue} />
                 ) : (
-                  <div className="flex flex-col md:flex-row gap-6 h-full">
+                  <div className="flex flex-col @lg:flex-row gap-6 h-full">
                     {!!selectedLog.previousValue && (
                       <div className="flex-1 overflow-hidden flex flex-col">
                         <h4 className="text-label text-muted-foreground mb-2">Previous Value</h4>

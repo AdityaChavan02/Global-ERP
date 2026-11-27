@@ -89,7 +89,7 @@ export default function DesignProjects() {
     <PageContainer title={`${dept.label} - Projects`}>
       <div className="space-y-5">
         {pending && (
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 @md:grid-cols-3">
             {pendCards.map((c) => (
               <div key={c.key} className={`rounded-card border p-4 ${c.tone}`}>
                 <div className="flex items-center justify-between">
@@ -126,7 +126,7 @@ export default function DesignProjects() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-3">
             {projects.map((p) => (
               <button
                 key={p.projectId}

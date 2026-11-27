@@ -410,9 +410,9 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
 
   return (
     <>
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @5xl:grid-cols-2 gap-4">
         <VendorDetailSection icon={Building2} title="Company Profile">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-x-6 gap-y-4">
             <VendorDetailField label="Legal Name" value={vendor.companyProfile?.legalName} />
             <VendorDetailField label="Trade Name" value={vendor.companyProfile?.tradeName} />
             <VendorDetailField label="Organisation Type" value={vendor.companyProfile?.orgType} />
@@ -437,7 +437,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
         </VendorDetailSection>
 
         <VendorDetailSection icon={Briefcase} title="Bank Details">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-x-6 gap-y-4">
             <VendorDetailField label="Bank Name" value={vendor.bankDetails?.bankName} />
             <VendorDetailField label="Branch" value={vendor.bankDetails?.branch} />
             <VendorDetailField label="Account Name" value={vendor.bankDetails?.accountName} />
@@ -454,9 +454,9 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
         </VendorDetailSection>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @5xl:grid-cols-2 gap-4">
         <VendorDetailSection icon={BarChart2} title="Nature of Business">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 @md:grid-cols-2 gap-3">
             {businessCategories.map((item) => (
               <div key={item.label} className="rounded-card border border-border bg-muted px-4 py-3">
                 <p className="text-caption text-muted-foreground/70 font-semibold">{item.label}</p>
@@ -495,7 +495,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
         </VendorDetailSection>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @5xl:grid-cols-2 gap-4">
         <VendorDetailSection icon={Briefcase} title="Experience Details">
           {vendor.experience && vendor.experience.length > 0 ? (
             <div className="space-y-3">
@@ -567,7 +567,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
       </div>
 
       <VendorDetailSection icon={ClipboardCheck} title="Compliance & Declaration">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-3 gap-3">
           {complianceDisplayItems.map((label) => {
             const uploadedFile = getVendorDocumentFile(vendor, label);
             const canView = !!getVendorUploadedFileUrl(uploadedFile);
@@ -695,7 +695,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
   const renderComparison = (label: string, formValue?: string, gstValue?: string) => {
     const matchType = compareField(formValue, gstValue);
     return (
-      <div className="col-span-2 sm:col-span-1">
+      <div className="col-span-2 @md:col-span-1">
         <div className="flex items-center gap-2 mb-1">
           <p className="text-caption text-muted-foreground/70 font-semibold">{label}</p>
           {matchType === 'match' && <span className="text-caption text-good font-semibold flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Match</span>}
@@ -823,7 +823,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
                 {renderComparison('Organization Type', vendor?.companyProfile?.orgType, gstData.details?.ctb)}
                 {renderComparison('Registered Address', vendor?.companyProfile?.registeredAddress, gstData.details?.pradr?.adr)}
                 
-                <div className="col-span-2 sm:col-span-1">
+                <div className="col-span-2 @md:col-span-1">
                   <div className="flex items-center gap-2 mb-1">
                     <p className="text-caption text-muted-foreground/70 font-semibold">Status</p>
                   </div>
@@ -831,7 +831,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
                     {gstData.details?.sts || '-'}
                   </p>
                 </div>
-                <div className="col-span-2 sm:col-span-1">
+                <div className="col-span-2 @md:col-span-1">
                   <div className="flex items-center gap-2 mb-1">
                     <p className="text-caption text-muted-foreground/70 font-semibold">Registration Date</p>
                   </div>
@@ -843,7 +843,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
               {gstData.filing_frequency && gstData.filing_frequency.length > 0 && (
                 <div className="bg-card rounded border border-border p-4 mb-4">
                   <h4 className="text-label text-foreground mb-3 border-b border-border pb-2">Filing Frequency</h4>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 @md:grid-cols-4 gap-3">
                     {gstData.filing_frequency.map((f: any, i: number) => (
                       <div key={i} className="bg-muted p-2 rounded border border-border text-center">
                         <p className="text-caption text-muted-foreground">{f.quarter}</p>
@@ -1303,7 +1303,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                       Master Vendor
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 @lg:grid-cols-4 gap-4">
                     <div>
                       <p className={`text-label text-muted-foreground ${isEditMode ? "text-warn" : "text-good"}`}>Master Vendor ID</p>
                       <p className={`text-sm font-semibold mt-0.5 ${isEditMode ? "text-warn" : "text-good"}`}>{masterVendor.vendorId}</p>
@@ -1345,7 +1345,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
             )}
 
             {/* ── Editable Sections ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-4">
               {/* Company Profile */}
               <VendorDetailSection icon={Building2} title="Company Profile">
                 <div className="grid grid-cols-2 gap-x-6 gap-y-4">
@@ -1406,7 +1406,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
 
             {/* Nature of Business */}
             <VendorDetailSection icon={BarChart2} title="Nature of Business">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4">
+              <div className="grid grid-cols-2 @lg:grid-cols-4 gap-x-6 gap-y-4">
                 <EditableField label="Primary Business" value={nob?.primaryBusiness || ""} isEdit={isEditMode} onChange={(v) => setNob((p: any) => ({ ...p, primaryBusiness: v }))} />
                 <EditableField label="Sub-Category" value={nob?.subCategory || ""} isEdit={isEditMode} onChange={(v) => setNob((p: any) => ({ ...p, subCategory: v }))} />
                 <EditableField label="Annual Turnover" value={nob?.turnover || ""} isEdit={isEditMode} onChange={(v) => setNob((p: any) => ({ ...p, turnover: v }))} />
@@ -1456,7 +1456,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   {experience.map((exp: any, i: number) => (
                     <div key={i} className="bg-muted border border-border rounded-card px-4 py-3">
                       {isEditMode ? (
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-2 @lg:grid-cols-3 gap-3">
                           {["projectName", "clientName", "location", "workDescription", "contractValue", "year", "completionStatus"].map((key) => (
                             <div key={key}>
                               <label className="block text-label text-muted-foreground  mb-0.5">{key.replace(/([A-Z])/g, " $1").trim()}</label>
@@ -1523,7 +1523,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                         <User className="w-3.5 h-3.5 text-primary" />
                       </div>
                       {isEditMode ? (
-                        <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-2">
+                        <div className="flex-1 grid grid-cols-2 @lg:grid-cols-4 gap-2">
                           {["designation", "qualification", "experience", ...(masterVendor.vendorCategory === "Export" ? [] : ["certification"])].map((key) => (
                             <div key={key}>
                               <label className="block text-label text-muted-foreground  mb-0.5">{key}</label>
@@ -1545,7 +1545,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
 
             {/* Compliance */}
             <VendorDetailSection icon={ClipboardCheck} title="Compliance & Declaration">
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 @lg:grid-cols-3 gap-3">
                 {complianceDisplayItems.map((label) => {
                   const uploadedFile = getVendorDocumentFile(vendor, label);
                   const canView = !!getVendorUploadedFileUrl(uploadedFile);
@@ -2745,7 +2745,7 @@ export default function ProcurementDashboard() {
                 <p className="text-caption text-muted-foreground mt-0.5">Generate secure onboarding links for new vendors. Vendors complete the form and upload required documents online.</p>
               </div>
               <div className="px-6 py-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div className="grid grid-cols-1 @lg:grid-cols-3 gap-4 mb-4">
                   {[
                     { label: "Company Name", type: "text", key: "vendorCompany", placeholder: "Enter company name" },
                     { label: "Vendor Email", type: "email", key: "vendorEmail", placeholder: "vendor@company.com" },

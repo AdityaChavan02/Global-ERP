@@ -27,7 +27,7 @@ const SECTIONS: { id: SectionId; label: string; Icon: typeof Palette; desc: stri
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-4 border-b border-border last:border-0">
+    <div className="flex flex-col @md:flex-row @md:items-center @md:justify-between gap-3 py-4 border-b border-border last:border-0">
       <div className="min-w-0 max-w-xl">
         <div className="text-body font-medium text-foreground">{title}</div>
         {hint && <div className="text-caption text-muted-foreground mt-1">{hint}</div>}

@@ -435,7 +435,7 @@ export default function GrievanceHrms() {
 
   const personalContent = (
     <div className="space-y-6">
-      <div className="grid items-stretch gap-6 lg:grid-cols-[2fr_3fr]">
+      <div className="grid items-stretch gap-6 @3xl:grid-cols-[2fr_3fr]">
       <Card className="border-border h-full">
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-4">Raise an Issue</div>
@@ -597,7 +597,7 @@ export default function GrievanceHrms() {
 
   const issueManagementContent = (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 @md:grid-cols-3">
         <StatCard label="Open issues" value={openIssues.length} tone="primary" hint="Not yet resolved" />
         <StatCard label="Overdue" value={overdueIssues.length} tone={overdueIssues.length > 0 ? "crit" : "good"} hint="Past their SLA deadline" />
         <StatCard label="Resolved" value={resolvedIssues.length} tone="good" hint="Resolved or closed" />

@@ -29,7 +29,7 @@ const SectionHeader = ({ letter, title }: { letter: string; title: string }) => 
             </span>
             <span className="text-sm font-bold uppercase tracking-widest text-foreground">{title}</span>
         </div>
-        <span className="hidden h-px flex-1 bg-secondary sm:block" />
+        <span className="hidden h-px flex-1 bg-secondary @md:block" />
     </div>
 );
 
@@ -422,7 +422,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         <span style={{ fontFamily: "Squada One, sans-serif", fontSize: "1.5rem", color: "inherit" }}>global-erp</span>
                         <h1 className="text-base font-bold tracking-wide text-primary-foreground">Vendor Onboarding Portal</h1>
                     </div>
-                    <div className="hidden md:flex items-center gap-2 text-xs text-primary-foreground/70">
+                    <div className="hidden @lg:flex items-center gap-2 text-xs text-primary-foreground/70">
                         <span className="rounded-full border border-card/15 bg-card/10 px-3 py-1.5 font-semibold">Vendor Registration Form</span>
                         <span className="text-primary-foreground/50">·</span>
                         <span>Export Module</span>
@@ -480,7 +480,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         <div className="p-6 pb-0">
                             <SectionHeader letter="A" title="Company Profile" />
                         </div>
-                        <div className="px-6 pb-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div className="px-6 pb-6 grid grid-cols-1 @lg:grid-cols-2 gap-5">
                             {[
                                 { label: "Legal Name (as per PAN)", key: "legalName", type: "text" },
                                 { label: "Trade Name", key: "tradeName", type: "text" },
@@ -557,7 +557,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     />
                                 </div>
                             ))}
-                            <div className="md:col-span-2">
+                            <div className="@lg:col-span-2">
                                 <label className={labelCls}>Registered Address</label>
                                 <textarea
                                     rows={2}
@@ -567,7 +567,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     placeholder="Enter registered address"
                                 />
                             </div>
-                            <div className="md:col-span-2">
+                            <div className="@lg:col-span-2">
                                 <label className={labelCls}>Corporate Address</label>
                                 <textarea
                                     rows={2}
@@ -577,7 +577,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     placeholder="Enter corporate address"
                                 />
                             </div>
-                            <div className="md:col-span-2 border-t border-border pt-5 mt-2">
+                            <div className="@lg:col-span-2 border-t border-border pt-5 mt-2">
                                 <div className="flex items-center justify-between mb-3">
                                     <label className={labelCls} style={{ marginBottom: 0 }}>GST Details (State-wise)</label>
                                     <button type="button" onClick={() => setCP("gstDetails", [...(companyProfile.gstDetails || []), { state: "", gstin: "" }])} className="flex items-center gap-1.5 rounded-field bg-brand-2 px-3 py-1.5 text-caption font-bold text-primary-foreground shadow-sm transition-colors hover:bg-brand-2/90">
@@ -586,7 +586,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                 </div>
                                 <div className="space-y-3">
                                     {(companyProfile.gstDetails || [{ state: "", gstin: "" }]).map((gst: any, idx: number) => (
-                                        <div key={idx} className="relative grid grid-cols-1 md:grid-cols-2 gap-4 rounded-card border border-border bg-muted p-4">
+                                        <div key={idx} className="relative grid grid-cols-1 @lg:grid-cols-2 gap-4 rounded-card border border-border bg-muted p-4">
                                             {(companyProfile.gstDetails?.length > 1) && (
                                                 <button type="button" onClick={() => { const newGst = [...companyProfile.gstDetails]; newGst.splice(idx, 1); setCP("gstDetails", newGst); }} className="absolute right-2 top-2 text-crit hover:text-crit bg-card p-1 rounded-md shadow-sm border border-border">
                                                     <Trash2 className="w-3.5 h-3.5" />
@@ -612,7 +612,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         <div className="p-6 pb-0">
                             <SectionHeader letter="B" title="Bank Details" />
                         </div>
-                        <div className="px-6 pb-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div className="px-6 pb-6 grid grid-cols-1 @lg:grid-cols-2 gap-5">
                             {[
                                 { label: "Bank Name", key: "bankName" },
                                 { label: "Branch", key: "branch" },
@@ -640,10 +640,10 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         <div className="p-6 pb-0">
                             <SectionHeader letter="C" title="Service Capabilities" />
                         </div>
-                        <div className="px-6 pb-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-                            <div className="md:col-span-2">
+                        <div className="px-6 pb-6 grid grid-cols-1 @lg:grid-cols-2 gap-5">
+                            <div className="@lg:col-span-2">
                                 <label className={labelCls}>Mode of Export / Logistics</label>
-                                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                                <div className="grid grid-cols-2 gap-3 @lg:grid-cols-4">
                                     {logisticsModes.map((mode) => (
                                         <label key={mode} className="flex items-center gap-2 rounded-field border border-border bg-muted px-3 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/30 hover:bg-card">
                                             <input
@@ -846,7 +846,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                 {personnel.map((p, idx) => (
                                     <div
                                         key={idx}
-                                        className="relative grid grid-cols-1 gap-3 rounded-card border border-border bg-muted p-4 shadow-sm md:grid-cols-4"
+                                        className="relative grid grid-cols-1 gap-3 rounded-card border border-border bg-muted p-4 shadow-sm @lg:grid-cols-4"
                                     >
                                         {personnel.length > 1 && (
                                             <button
@@ -1003,7 +1003,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
             {/* ── Sticky Bottom Action Bar ── */}
             <footer className="sticky bottom-0 z-40 border-t border-border bg-card/95 shadow-[0_-12px_35px_rgba(15,23,42,0.10)] backdrop-blur">
                 <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-6 py-4">
-                    <p className="hidden text-xs font-medium text-muted-foreground md:block">
+                    <p className="hidden text-xs font-medium text-muted-foreground @lg:block">
                         All fields marked <span className="text-crit font-semibold">*</span> are mandatory. Uploaded documents must be in PDF, JPG, or PNG format.
                     </p>
                     <div className="flex items-center gap-3 ml-auto">

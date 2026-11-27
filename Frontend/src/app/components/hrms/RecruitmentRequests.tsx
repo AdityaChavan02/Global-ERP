@@ -246,7 +246,7 @@ export default function RecruitmentRequests() {
               {jdRequests.length === 0 ? (
                 <p className="text-caption text-muted-foreground">No job description requests.</p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 @md:grid-cols-2">
                   {jdRequests.map((row) => <JdRequestCard key={row.id} row={row} onChanged={() => load(true)} />)}
                 </div>
               )}

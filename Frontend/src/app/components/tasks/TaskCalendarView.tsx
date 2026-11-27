@@ -124,7 +124,7 @@ export default function TaskCalendarView({
   return (
     <div className="rounded-card border border-border bg-card flex flex-col relative" onClick={() => setMenuDay(null)}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-border overflow-x-auto">
-        <div className="flex items-center gap-2 md:gap-3 shrink-0">
+        <div className="flex items-center gap-2 @lg:gap-3 shrink-0">
           <button
             onClick={() => setCursor(new Date())}
             className="text-caption text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded-field transition-colors"

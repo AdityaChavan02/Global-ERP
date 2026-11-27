@@ -503,7 +503,7 @@ export default function OnboardingHrms() {
             </p>
           </div>
 
-          <form onSubmit={handleGenerateLinks} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <form onSubmit={handleGenerateLinks} className="grid grid-cols-1 @lg:grid-cols-4 gap-3 items-end">
             <div className="space-y-1">
               <Label className="text-caption">Candidate full name</Label>
               <Input type="text" required value={newCandName} onChange={(e) => setNewCandName(e.target.value)} placeholder="Enter full name" />
@@ -552,7 +552,7 @@ export default function OnboardingHrms() {
                 </Button>
               </div>
 
-              <div className="bg-primary/5 border border-primary/20 rounded-field p-3 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+              <div className="bg-primary/5 border border-primary/20 rounded-field p-3 flex flex-col @lg:flex-row items-start @lg:items-center justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="text-label text-primary">Consolidated onboarding portal (recommended)</div>
                   <p className="text-caption text-primary/90 mt-0.5">
@@ -581,7 +581,7 @@ export default function OnboardingHrms() {
                   { key: "epf", label: "3. EPF new form no. 11", url: generatedLinks.epf },
                   { key: "nom", label: "4. Nomination form (form 2)", url: generatedLinks.nomination },
                 ].map((item) => (
-                  <div key={item.key} className="flex flex-col md:flex-row md:items-center justify-between gap-2 p-2 bg-card border border-border rounded-field">
+                  <div key={item.key} className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-2 p-2 bg-card border border-border rounded-field">
                     <span className="text-caption text-foreground shrink-0">{item.label}</span>
                     <div className="font-mono text-caption text-muted-foreground break-all select-all flex-1 md:mx-3 bg-muted/50 px-2 py-0.5 rounded-field border border-border">
                       {item.url}

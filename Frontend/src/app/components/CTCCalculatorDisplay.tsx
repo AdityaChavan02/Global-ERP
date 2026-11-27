@@ -13,7 +13,7 @@ export default function CTCCalculatorDisplay({ breakdown, ctcAmount }: CTCCalcul
     <div className="bg-card rounded-card border border-border p-6 space-y-6">
       {/* CTC Input Summary */}
       <div className="bg-gradient-to-r from-primary to-brand-2 rounded-card p-6 text-primary-foreground">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 @lg:grid-cols-3 gap-6">
           <div>
             <p className="text-caption opacity-80 mb-1">Total CTC (Annual)</p>
             <p className="text-metric font-semibold">₹ {fmt(ctcAmount)}</p>
@@ -158,7 +158,7 @@ export default function CTCCalculatorDisplay({ breakdown, ctcAmount }: CTCCalcul
 
       {/* Final Summary */}
       <div className="bg-gradient-to-r from-good to-primary rounded-card p-6 text-primary-foreground">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-6">
           <div>
             <p className="text-caption opacity-80 mb-2">Employee Cost (Gross Salary)</p>
             <p className="text-metric font-semibold mb-4">₹ {fmt(breakdown.grossSalary)}</p>

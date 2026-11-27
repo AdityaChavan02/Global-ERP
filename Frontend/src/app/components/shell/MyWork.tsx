@@ -221,7 +221,7 @@ export default function MyWork() {
       </div>
 
       {/* Top row - three cards, one shell */}
-      <div className="grid gap-4 lg:grid-cols-3 items-stretch">
+      <div className="grid gap-4 @3xl:grid-cols-3 items-stretch">
         <CardShell title="Task pipeline">
           <div className="overflow-x-auto">
             <table className="w-full text-caption">
@@ -310,7 +310,7 @@ export default function MyWork() {
       </div>
 
       {/* Bottom row - project progress + committed vs completed */}
-      <div className="grid gap-4 lg:grid-cols-2 items-stretch">
+      <div className="grid gap-4 @3xl:grid-cols-2 items-stretch">
         <CardShell title="Project progress">
           {perProject.length === 0 ? (
             <div className="text-caption text-muted-foreground py-10 text-center">No project tasks yet.</div>

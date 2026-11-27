@@ -211,7 +211,7 @@ function OrganizationTab() {
       <Card className="border-border">
         <CardContent className="pt-6 space-y-4">
           <div className="text-section font-bold text-foreground">Company profile</div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 @md:grid-cols-2">
             <div className="space-y-1">
               <Label className="text-caption">Company name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
@@ -220,7 +220,7 @@ function OrganizationTab() {
               <Label className="text-caption">GSTIN</Label>
               <Input value={gstin} onChange={(e) => setGstin(e.target.value)} />
             </div>
-            <div className="space-y-1 sm:col-span-2">
+            <div className="space-y-1 @md:col-span-2">
               <Label className="text-caption">Address</Label>
               <Input value={address} onChange={(e) => setAddress(e.target.value)} />
             </div>
@@ -270,7 +270,7 @@ function OrganizationTab() {
           <p className="text-caption text-muted-foreground">
             Applied to employees who are not assigned a specific shift profile.
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-3">
             <div className="space-y-1">
               <Label className="text-caption">Shift start</Label>
               <Input type="time" value={defaultShiftStartTime} onChange={(e) => setDefaultShiftStartTime(e.target.value)} />

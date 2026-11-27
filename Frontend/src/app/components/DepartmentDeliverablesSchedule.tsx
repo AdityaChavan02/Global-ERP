@@ -359,7 +359,7 @@ export default function DepartmentDeliverablesSchedule({
 
       {/* Drawing Schedule Table (Filtered for selected project) */}
       <div className="pt-4 border-t border-border space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-muted p-3.5 rounded-card border border-border">
+        <div className="flex flex-col @md:flex-row items-start @md:items-center justify-between gap-3 bg-muted p-3.5 rounded-card border border-border">
           <div>
             <h3 className="text-overline text-foreground flex items-center gap-2">
               <FileText className="w-4 h-4 text-primary" />
@@ -370,7 +370,7 @@ export default function DepartmentDeliverablesSchedule({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-between @md:justify-end">
             <div className="flex items-center gap-1.5 overflow-x-auto">
               {projects.map((p) => (
                 <Button

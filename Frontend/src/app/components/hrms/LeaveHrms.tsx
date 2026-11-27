@@ -807,7 +807,7 @@ export default function LeaveHrms() {
   const leaveAndApplicationsCard = (
     <Card className="border-border overflow-hidden">
       <CardContent className="p-0">
-        <div className="grid divide-y divide-border lg:grid-cols-[30%_1fr] lg:divide-x lg:divide-y-0">
+        <div className="grid divide-y divide-border @3xl:grid-cols-[30%_1fr] lg:divide-x lg:divide-y-0">
           {balancesInner}
           {applicationsInner}
         </div>
@@ -818,7 +818,7 @@ export default function LeaveHrms() {
   const myLeaveContent = (
     <div className="space-y-6">
       {leaveAndApplicationsCard}
-      <div className="grid items-stretch gap-6 lg:grid-cols-2">
+      <div className="grid items-stretch gap-6 @3xl:grid-cols-2">
         {applyCard}
         <HolidayCalendarWidget leaveApplications={applications} />
       </div>

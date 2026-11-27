@@ -385,14 +385,14 @@ export default function PMGFinancialTracker() {
     <div className="space-y-6">
       <Card>
         <CardContent className="p-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div className="flex flex-col justify-between gap-4 @md:flex-row @md:items-start">
             <div>
               <h2 className="flex items-center gap-2 text-section text-foreground"><BarChart3 className="h-5 w-5 text-primary" /> Billing &amp; Collection Tracker</h2>
               <p className="mt-1 max-w-3xl text-caption text-muted-foreground">Excel-equivalent PMG tracker. Billing and collection values are stored in INR and automatically converted to crores for reporting.</p>
             </div>
             <Button onClick={openNewEntry} className="shrink-0"><Plus className="h-4 w-4" /> Add Project</Button>
           </div>
-          <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-3 @lg:grid-cols-3">
             <div className="rounded-card border border-primary/20 bg-primary/5 p-4"><p className="text-overline text-primary">Billing projection</p><p className="mt-1 text-metric text-primary">{formatCrores(totals.billing)}</p></div>
             <div className="rounded-card border border-good/20 bg-good-soft p-4"><p className="text-overline text-good">Collection projection</p><p className="mt-1 text-metric text-good">{formatCrores(totals.collection)}</p></div>
             <div className="rounded-card border border-warn/20 bg-warn-soft p-4"><p className="text-overline text-warn">Current open order</p><p className="mt-1 text-metric text-warn">{formatCrores(totals.currentOpenOrder)}</p></div>
@@ -419,8 +419,8 @@ export default function PMGFinancialTracker() {
             <DialogTitle>{editingEntry ? "Edit Financial Tracker Project" : "Add Financial Tracker Project"}</DialogTitle>
           </DialogHeader>
           <form onSubmit={saveEntry} className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <label className="text-label text-foreground md:col-span-2">
+            <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
+              <label className="text-label text-foreground @lg:col-span-2">
                 Existing PMG Project
                 <Select value={draft.projectId} onValueChange={selectExistingProject} disabled={projectsLoading}>
                   <SelectTrigger className="mt-1.5 w-full">
@@ -438,19 +438,19 @@ export default function PMGFinancialTracker() {
                 <span className="mt-1 block font-normal text-muted-foreground">Project ID and name are taken directly from PMG Create Project.</span>
               </label>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
               <label className="text-label text-foreground">Project ID<Input value={draft.projectId} readOnly className="mt-1.5 cursor-not-allowed bg-muted text-muted-foreground" /></label>
               <label className="text-label text-foreground">Portfolio<Input value={draft.portfolio} onChange={(event) => setDraft({ ...draft, portfolio: event.target.value })} className="mt-1.5" placeholder="Design or Guyana" required /></label>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
               <label className="text-label text-foreground">Project Name<Input value={draft.projectName} readOnly className="mt-1.5 cursor-not-allowed bg-muted text-muted-foreground" required /></label>
               <label className="text-label text-foreground">Location<Input value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })} className="mt-1.5" /></label>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
               <label className="text-label text-foreground">Opening Order (₹ Cr)<Input type="number" min="0" step="0.01" value={draft.openingOrderCr} onChange={(event) => setDraft({ ...draft, openingOrderCr: event.target.value })} className="mt-1.5" /></label>
               <label className="text-label text-foreground">Current Open Order (₹ Cr)<Input type="number" min="0" step="0.01" value={draft.currentOpenOrderCr} onChange={(event) => setDraft({ ...draft, currentOpenOrderCr: event.target.value })} className="mt-1.5" /></label>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
               <label className="text-label text-foreground">Balance As Of<DatePicker value={draft.balanceAsOf || null} onChange={(v) => setDraft({ ...draft, balanceAsOf: v ?? "" })} className="mt-1.5 w-full" /></label>
               <label className="text-label text-foreground">
                 Status

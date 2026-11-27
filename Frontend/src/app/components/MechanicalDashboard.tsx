@@ -235,7 +235,7 @@ export default function MechanicalDashboard() {
             <p className="text-caption text-muted-foreground mt-0.5">HVAC & Mechanical HOD Hub · Deliverables Control</p>
           </div>
           {/* KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-4">
             <StatCard icon={<Building className="w-5 h-5 text-warn" />} label="PMG Master Projects" value={pmgProjects.length} sub="Reflected from PMG Department" color="bg-warn-soft" />
             <StatCard icon={<Wrench className="w-5 h-5 text-primary" />} label="HVAC Ducting Layouts" value={14} sub="Chilled water & ventilation" color="bg-primary/10" />
             <StatCard icon={<Flame className="w-5 h-5 text-good" />} label="Boiler & Utility Specs" value={8} sub="High pressure steam lines" color="bg-good-soft" />
@@ -269,7 +269,7 @@ export default function MechanicalDashboard() {
           {activeTab === 'overview' && (
             <>
               {/* ── ANALYTICS SECTION ── */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6 mb-6">
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-section text-foreground">Deliverables Progress</CardTitle>
@@ -318,7 +318,7 @@ export default function MechanicalDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="lg:col-span-2">
+                <Card className="@3xl:col-span-2">
                   <CardHeader>
                     <CardTitle className="text-section text-foreground">Monthly Drawing Output Trend</CardTitle>
                   </CardHeader>
@@ -343,7 +343,7 @@ export default function MechanicalDashboard() {
               </div>
 
               {/* Controls Bar */}
-              <div className="bg-card border border-border rounded-card shadow-flat p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="bg-card border border-border rounded-card shadow-flat p-4 flex flex-col @lg:flex-row items-center justify-between gap-4">
                 <h3 className="text-overline text-muted-foreground flex items-center gap-2">
                   <Layers className="w-4 h-4 text-primary" /> Mechanical Projects
                 </h3>

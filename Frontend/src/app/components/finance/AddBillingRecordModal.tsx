@@ -212,7 +212,7 @@ export default function AddBillingRecordModal({ recordType, entries, onClose, on
               <Input type="number" step="0.01" className="tabular" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
 
-            <DialogFooter className="gap-2 sm:gap-2">
+            <DialogFooter className="gap-2 @md:gap-2">
               <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
               <Button type="submit" disabled={saving || scanning}>
                 {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

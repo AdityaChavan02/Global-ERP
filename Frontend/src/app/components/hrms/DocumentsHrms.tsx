@@ -440,7 +440,7 @@ function DocumentCenterSection() {
           <div className="text-body text-muted-foreground py-8 text-center border border-dashed border-border rounded-field">No documents uploaded yet.</div>
         )}
         {!loading && hrDocs.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 @md:grid-cols-3 @3xl:grid-cols-4 gap-4">
             {hrDocs.map((d) => (
               <Card key={d.id} className="border-border cursor-pointer hover:border-primary transition-colors" onClick={() => openDoc(d.id)}>
                 <CardContent className="pt-6">

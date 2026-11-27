@@ -210,7 +210,7 @@ export default function DeliveryHeadDashboard() {
 
         {/* Dynamic Weekly Portal Banner */}
         <Card className="bg-primary/5 border-primary/20">
-          <CardContent className="p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <CardContent className="p-6 flex flex-col @lg:flex-row @lg:items-center @lg:justify-between gap-4">
             <div>
               <h2 className="text-section text-foreground flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-primary" />
@@ -220,7 +220,7 @@ export default function DeliveryHeadDashboard() {
                 Review approved department deliverables and submit delivery remarks for the weekly presentation.
               </p>
             </div>
-            <div className="flex flex-col items-start md:items-end gap-1.5">
+            <div className="flex flex-col items-start @lg:items-end gap-1.5">
               <span className="bg-card text-primary text-caption px-3 py-1 rounded-field font-mono font-semibold border border-primary/20">
                 {currentWeek}
               </span>
@@ -242,7 +242,7 @@ export default function DeliveryHeadDashboard() {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 @lg:grid-cols-3 gap-6">
           <Card>
             <CardContent className="p-6">
               <span className="text-overline text-muted-foreground block">Total Active Projects</span>
@@ -315,7 +315,7 @@ export default function DeliveryHeadDashboard() {
 
         {/* Project List / Grid */}
         <Card className="overflow-hidden">
-          <div className="p-6 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="p-6 border-b border-border flex flex-col @lg:flex-row @lg:items-center justify-between gap-4">
             <div>
               <h3 className="text-section text-foreground">Monitoring Registry</h3>
               <p className="text-caption text-muted-foreground mt-1">Select any project to input delivery remarks, review HOD status, and verify client readiness.</p>
@@ -460,7 +460,7 @@ export default function DeliveryHeadDashboard() {
                             <span className="text-label text-primary">{up.department} Department</span>
                             <span className="text-caption text-muted-foreground/70">Updated {new Date(up.updatedAt).toLocaleDateString()}</span>
                           </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-body">
+                          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 text-body">
                             <div>
                               <span className="text-overline text-muted-foreground">Current Status</span>
                               <p className="mt-1 text-foreground whitespace-pre-wrap leading-relaxed">

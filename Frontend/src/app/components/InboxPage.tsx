@@ -190,7 +190,7 @@ export default function InboxPage() {
 
         <div className="flex-1 min-h-0 flex">
           {/* list column */}
-          <div className={`flex flex-col min-h-0 min-w-0 w-full md:w-[360px] md:border-r border-border ${selected ? "hidden md:flex" : "flex"}`}>
+          <div className={`flex flex-col min-h-0 min-w-0 w-full md:w-[360px] md:border-r border-border ${selected ? "hidden @lg:flex" : "flex"}`}>
             {/* tabs */}
             <div className="flex gap-1 px-3 py-2 border-b border-border overflow-x-auto scrollbar-none shrink-0">
               {TABS.map((t) => {
@@ -280,7 +280,7 @@ export default function InboxPage() {
           </div>
 
           {/* reader column */}
-          <div className={`flex-col min-h-0 min-w-0 flex-1 ${selected ? "flex" : "hidden md:flex"}`}>
+          <div className={`flex-col min-h-0 min-w-0 flex-1 ${selected ? "flex" : "hidden @lg:flex"}`}>
             {!selected ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground px-6 text-center">
                 <span className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
@@ -297,7 +297,7 @@ export default function InboxPage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
                       onClick={() => setSelectedId(null)}
-                      className="md:hidden -ml-1 mr-1 w-7 h-7 flex items-center justify-center rounded-field text-muted-foreground hover:bg-muted"
+                      className="@lg:hidden -ml-1 mr-1 w-7 h-7 flex items-center justify-center rounded-field text-muted-foreground hover:bg-muted"
                       aria-label="Back to list"
                     >
                       <ChevronLeft className="w-4 h-4" />

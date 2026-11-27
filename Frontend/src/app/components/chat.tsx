@@ -1624,7 +1624,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
       return <p className="text-sm text-muted-foreground/70 italic mt-1">No candidates found matching your filter.</p>;
 
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+      <div className="grid grid-cols-1 @md:grid-cols-2 gap-3 mt-2">
         {cards.map((r, i) => {
           const statusColor =
             r.status === "Shortlisted" ? "text-good bg-good-soft border-good/30" :
@@ -1993,7 +1993,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   {/* Employee Details Section */}
                   <div className="bg-secondary/30 border border-border rounded-lg p-4 space-y-4">
                     <h3 className="text-sm font-semibold text-primary mb-3">Employee Details</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-foreground mb-1.5">Employee No.</label>
                         <input
@@ -2060,7 +2060,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                               </button>
                             )}
                           </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                             <div>
                               <label className="block text-sm font-medium text-foreground mb-1.5">Asset Name</label>
                               <select
@@ -2137,7 +2137,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                       {sw.label}
                                     </label>
                                     {asset.software?.[sw.key]?.selected && (
-                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-6">
+                                      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 ml-6">
                                         <input
                                           type="text"
                                           placeholder="Product Key"
@@ -2167,7 +2167,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             </div>
                           )}
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 mt-4">
                             <div>
                               <label className="block text-sm font-medium text-foreground mb-1.5">Asset ID</label>
                               <input
@@ -2238,7 +2238,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   {/* Vendor Details Section */}
                   <div className="bg-secondary/30 border border-border rounded-lg p-4 space-y-4">
                     <h3 className="text-sm font-semibold text-primary mb-3">Vendor Details</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Name</label>
                         <input
@@ -2259,7 +2259,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                           placeholder="Enter vendor phone"
                         />
                       </div>
-                      <div className="md:col-span-2">
+                      <div className="@lg:col-span-2">
                         <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Address</label>
                         <textarea
                           value={generalAssetFormData.vendorAddress}
@@ -2345,7 +2345,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             </select>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                             <div>
                               <label className="block text-sm font-medium text-foreground mb-1.5">Asset Name</label>
                               <input
@@ -2377,7 +2377,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 mt-4">
                             <div>
                               <label className="block text-sm font-medium text-foreground mb-1.5">Asset ID</label>
                               <input
@@ -2785,7 +2785,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
                       {/* Export Portal Links */}
                       {message.showPortalLinks && message.tableData && (
-                        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div className="mt-4 grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-3 gap-3">
                           {message.tableData.rows.map((row, idx) => {
                             const portalName = row[1];
                             const purpose = row[2];

@@ -420,7 +420,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             <ReadOnlyField label="Inquiry Ref. No." value={sA.inquiryRefNo} />
                             <ReadOnlyField label="Direction" value={sA.direction} />
                             <ReadOnlyField label="Service Type" value={sA.serviceType} />
@@ -440,8 +440,8 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;AIR FREIGHT CARGO DETAILS</h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
-                            <ReadOnlyField label="Commodity Description" value={sB.commodityDescription} colSpan="col-span-2 md:col-span-4" multiline />
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
+                            <ReadOnlyField label="Commodity Description" value={sB.commodityDescription} colSpan="col-span-2 @lg:col-span-4" multiline />
                             <ReadOnlyField label="No. of Packages" value={sB.noOfPackages} />
                             <ReadOnlyField label="Total Gross Weight (KG)" value={sB.totalGrossWeight} />
                             <ReadOnlyField label="Largest Piece (KG)" value={sB.largestPiece} />
@@ -463,7 +463,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;ROUTING &amp; SCHEDULE</h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             <ReadOnlyField label="Airport of Origin" value={sC.airportOfOrigin} />
                             <ReadOnlyField label="Airport of Destination" value={sC.airportOfDestination} />
                             <ReadOnlyField label="Place of Receipt" value={sC.placeOfReceipt} />
@@ -624,7 +624,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                 <span className="font-normal text-xs opacity-80">(TO BE FILLED BY AGENT)</span>
                             </h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             {/* Airline / Flight No. - dropdown + manual */}
                             <div className="col-span-2">
                                 <label className={lbl}>Airline / Flight No.</label>
@@ -723,7 +723,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                         <div className="p-5 space-y-5">
                             {/* Basic details */}
-                            <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
+                            <div className="grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-3">
                                 <div>
                                     <label className={lbl}>Company Name</label>
                                     <input type="text" {...register("sectionF.companyName")} disabled={isView}
@@ -766,7 +766,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                             </div>
 
                             {/* ── YES / NO radio fields ── */}
-                            <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4 border-t pt-4">
+                            <div className="grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4 border-t pt-4">
                                 <RadioGroup
                                     label="Dangerous Goods Shipment" name="dgShipment"
                                     options={["Yes", "No"]} value={dgShipment}
@@ -814,7 +814,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">G.&nbsp;&nbsp;TERMS &amp; CONDITIONS</h2>
                         </div>
-                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             <div>
                                 <label className={lbl}>Rate Validity</label>
                                 {isView ? (
@@ -853,7 +853,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                     </select>
                                 )}
                             </div>
-                            <div className="col-span-2 md:col-span-4">
+                            <div className="col-span-2 @lg:col-span-4">
                                 <label className={lbl}>Special Conditions / Remarks</label>
                                 <textarea rows={3} {...register("sectionG.specialConditions")} disabled={isView}
                                     className={isView ? roInput + " resize-none" : edInput + " resize-none"} />
@@ -866,7 +866,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">H.&nbsp;&nbsp;APPROVAL &amp; AUTHORIZATION</h2>
                         </div>
-                        <div className="p-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+                        <div className="p-5 grid grid-cols-1 gap-4 @lg:grid-cols-3">
                             <AuthCard title="Requested By" prefix="requestedBy" isView={isView} register={register} />
                             <AuthCard title="Checked By" prefix="checkedBy" isView={isView} register={register} />
                             <AuthCard title="Approved By" prefix="approvedBy" isView={isView} register={register} />

@@ -466,9 +466,9 @@ export default function FinanceDashboard() {
             </div>
 
             {/* Top Grid: Left Hero KPI Card & Right Expense Type Distribution */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-6">
               {/* Left Column: Big Hero Navy KPI Box */}
-              <div className="lg:col-span-5 flex flex-col gap-4">
+              <div className="@3xl:col-span-5 flex flex-col gap-4">
                 {/* Big Total Reimbursable Box */}
                 <Card>
                   <CardContent className="p-8 flex flex-col items-center justify-center text-center min-h-[220px]">
@@ -524,7 +524,7 @@ export default function FinanceDashboard() {
               </div>
 
               {/* Right Column: Reimbursable Trend & Spend by Expense Type */}
-              <div className="lg:col-span-7 flex flex-col gap-6">
+              <div className="@3xl:col-span-7 flex flex-col gap-6">
                 {/* Chart 2: Reimbursable Trend */}
                 <Card>
                   <CardContent className="p-6">
@@ -975,7 +975,7 @@ export default function FinanceDashboard() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-label">Employee Name</Label>
                 <Input
@@ -1115,7 +1115,7 @@ export default function FinanceDashboard() {
               </div>
             </div>
 
-            <DialogFooter className="gap-2 sm:gap-2">
+            <DialogFooter className="gap-2 @md:gap-2">
               <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>
                 Cancel
               </Button>

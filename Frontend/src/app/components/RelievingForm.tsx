@@ -53,7 +53,7 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                         ))}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                         {[
                             { label: "Full Name *", key: "name", type: "text", placeholder: "Enter employee name" },
                             { label: "Employee No. *", key: "employeeId", type: "text", placeholder: "Enter Employee No." },
@@ -64,7 +64,7 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                             { label: "Reporting Manager *", key: "reportingManager", type: "text", placeholder: "Enter reporting manager" },
                             { label: "Reason / Remarks", key: "reason", type: "text", placeholder: "Optional reason or remarks" },
                         ].map((field) => (
-                            <div key={field.key} className={field.key === "reason" ? "md:col-span-2 space-y-1.5" : "space-y-1.5"}>
+                            <div key={field.key} className={field.key === "reason" ? "@lg:col-span-2 space-y-1.5" : "space-y-1.5"}>
                                 <Label className="text-label">{field.label}</Label>
                                 <Input
                                     type={field.type}

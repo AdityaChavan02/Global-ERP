@@ -278,8 +278,8 @@ export default function PolicyConfigHrms() {
         <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[230px_1fr] items-start">
-        <nav className="flex flex-wrap gap-1 lg:block lg:sticky lg:top-24 lg:space-y-0.5">
+      <div className="grid gap-6 @3xl:grid-cols-[230px_1fr] items-start">
+        <nav className="flex flex-wrap gap-1 @3xl:block lg:sticky lg:top-24 @3xl:space-y-0.5">
           <button
             type="button"
             onClick={() => setActiveSection("holidays")}

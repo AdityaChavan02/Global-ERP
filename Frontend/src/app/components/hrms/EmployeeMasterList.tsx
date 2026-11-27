@@ -185,7 +185,7 @@ const shift = useOfficeShift();  const classOpts = EMPLOYEE_CLASS_OPTS.map((o) =
     <PageContainer title="Employee Master">
       <Card className="border-border">
         <CardContent className="pt-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
+          <div className="flex flex-col gap-4 @md:flex-row @md:items-center @md:justify-between mb-4">
             <div className="relative w-full sm:w-80">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input

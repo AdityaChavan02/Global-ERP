@@ -84,7 +84,7 @@ const formatDate = (value?: string | null) => {
 
 function InfoRow({ label, value, icon }: { label: string; value?: string | null; icon?: React.ReactNode }) {
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 py-2 border-b border-border last:border-b-0">
+        <div className="grid grid-cols-1 @md:grid-cols-3 gap-2 @md:gap-3 py-2 border-b border-border last:border-b-0">
             <label className="text-sm font-medium text-muted-foreground col-span-1 flex items-center gap-2">
                 {icon}
                 {label}
@@ -193,7 +193,7 @@ export default function AssetProfile() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
                 <div className="relative overflow-hidden bg-card rounded-3xl shadow-xl border border-border p-6 sm:p-8">
                     <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-sky-500 to-emerald-400" />
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                    <div className="flex flex-col @3xl:flex-row @3xl:items-center @3xl:justify-between gap-6">
                         <div className="flex items-center gap-4">
                             <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-primary-foreground text-2xl font-semibold shrink-0 shadow-lg shadow-primary/20" style={{ backgroundColor: "#010073" }}>
                                 {assignment.employeeName
@@ -222,7 +222,7 @@ export default function AssetProfile() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6">
                     <div className="bg-card rounded-lg shadow-md p-6">
                         <h2 className="text-xl font-semibold mb-6 pb-3 border-b" style={{ color: "#010073" }}>Assignment Information</h2>
                         <div className="space-y-1">
@@ -265,7 +265,7 @@ export default function AssetProfile() {
                                                     </span>
                                                 </div>
 
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                                <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 text-sm">
                                                     <div className="rounded-lg bg-card border border-border p-4">
                                                         <div className="text-muted-foreground">Asset ID</div>
                                                         <div className="mt-1 text-foreground font-medium">{asset.assetId || "Not available"}</div>
@@ -282,7 +282,7 @@ export default function AssetProfile() {
                                                         <div className="text-muted-foreground">Warranty Date</div>
                                                         <div className="mt-1 text-foreground font-medium">{formatDate(asset.warrantyDate || asset.dateExpires)}</div>
                                                     </div>
-                                                    <div className="rounded-lg bg-card border border-border p-4 md:col-span-2">
+                                                    <div className="rounded-lg bg-card border border-border p-4 @lg:col-span-2">
                                                         <div className="text-muted-foreground flex items-center gap-2">
                                                             <FileText className="w-3.5 h-3.5" />
                                                             Description / Notes
@@ -299,7 +299,7 @@ export default function AssetProfile() {
                                                             <ClipboardList className="w-4 h-4" />
                                                             Assigned Software
                                                         </div>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                                        <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4 gap-3">
                                                             {selectedSoftware.map(([key, sw]) => {
                                                                 return (
                                                                     <div key={key} className="p-3 bg-card rounded-lg border border-indigo-50 shadow-sm">

@@ -141,13 +141,13 @@ export default function ManagementInsightsPage() {
       </p>
 
       {/* The numbers that ask for a decision */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-4">
+      <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-4 mb-4">
         <Kpi label="Paid for grace this month" value={inr(g.thisMonth.total)} tone="bad" hint={`${inr(g.thisYear.total)} this year so far`} />
         <Kpi label="Repeat defaulters" value={data.defaulters.length} tone={data.defaulters.length ? "bad" : "good"} hint="Late 3+ times this month, 3+ deductions or 2+ corrections in 90 days" />
         <Kpi label="Open issues" value={data.openIssues.length} tone={overdueIssues ? "bad" : undefined} hint={overdueIssues ? `${overdueIssues} past their deadline` : "None past their deadline"} />
         <Kpi label="Documents complete" value={`${data.documents.percentComplete}%`} tone={data.documents.percentComplete < 100 ? "bad" : "good"} hint={`${data.documents.peopleComplete} of ${data.documents.peopleTotal} people have all ${data.documents.required.length} required documents`} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-4 mb-6">
         <Kpi label="People" value={data.headcount.total} hint={`${data.headcount.company} company payroll, ${data.headcount.contractWorkers} contract workers`} />
         <Kpi label="In today" value={data.attendanceToday.present} hint={`${data.attendanceToday.late} arrived late`} />
         <Kpi label={data.payroll ? `Payroll gross, ${monthLabel(data.payroll.month)}` : "Payroll"} value={data.payroll ? short(data.payroll.gross) : "-"} hint={data.payroll ? `Net ${inr(data.payroll.net)}${payChange !== null ? `, ${payChange >= 0 ? "+" : ""}${payChange}% on the month before` : ""}` : undefined} />
@@ -156,7 +156,7 @@ export default function ManagementInsightsPage() {
 
       <div className="space-y-6">
         <Section title="What grace has cost" hint="Pay given for time not worked: late arrivals and short days that carried no deduction, plus HR corrections valued at the half-day deduction they avoided (an estimate).">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+          <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-4 mb-6">
             <GraceCard label="This month" w={g.thisMonth} />
             <GraceCard label="This quarter" w={g.thisQuarter} />
             <GraceCard label="This year" w={g.thisYear} />
@@ -177,7 +177,7 @@ export default function ManagementInsightsPage() {
           </div>
         </Section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 @3xl:grid-cols-2">
           <Section title="Late rate by month" hint="Share of days company-payroll staff arrived late.">
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
@@ -303,7 +303,7 @@ export default function ManagementInsightsPage() {
           </div>
         </Section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 @3xl:grid-cols-2">
           <Section title="Recruitment progress" hint={`${data.recruitment.openRoles} open role(s). Candidates by stage:`}>
             <div className="h-48 mb-4">
               <ResponsiveContainer width="100%" height="100%">
@@ -370,7 +370,7 @@ export default function ManagementInsightsPage() {
         </div>
 
         <Section title="Performance" hint={`Monthly reviews written by department heads (four ratings out of 5). ${data.performance.reviewed} of ${data.performance.eligible} people reviewed for ${monthLabel(data.performance.period)}. The computed score below is separate and advisory.`}>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 @3xl:grid-cols-2">
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data.performance.trend.map((t) => ({ ...t, label: monthLabel(t.month) }))}>

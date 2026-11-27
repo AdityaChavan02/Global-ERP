@@ -393,7 +393,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
       {/* Address */}
       <div>
         <div className={sectionHeadClass}>Address</div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
           <div className="space-y-2">
             <p className="text-xs font-semibold text-muted-foreground">Present Address</p>
             <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.presentAddress} onChange={(e) => setForm((prev) => ({ ...prev, presentAddress: e.target.value }))} /></Field>
@@ -629,7 +629,7 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
       {/* Passport / License */}
       <div>
         <div className={sectionHeadClass}>Passport / Driving License Details</div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
           <div className="space-y-3">
             <p className="text-xs font-semibold text-muted-foreground">Passport Details</p>
             <Field label="Passport No."><input type="text" className={inputClass} value={form.passportNo} onChange={(e) => setForm({ ...form, passportNo: e.target.value })} /></Field>
@@ -898,7 +898,7 @@ export default function OnboardingFormModal({
                     {submitted || i < step ? <Check className="w-4 h-4" /> : i + 1}
                   </div>
                   <span
-                    className="text-xs mt-1 font-medium hidden sm:block text-center"
+                    className="text-xs mt-1 font-medium hidden @md:block text-center"
                     style={{
                       color: i === step && !submitted ? '#010073' : i < step || submitted ? '#0dc74b' : '#9ca3af',
                       whiteSpace: 'nowrap',

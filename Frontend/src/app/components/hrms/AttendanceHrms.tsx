@@ -51,7 +51,7 @@ function SummaryRow({ summary }: { summary: AttendanceSummary | null }) {
   if (!summary) return null;
   const penalties = summary.halfDayPenalties + summary.fullDayPenalties;
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-4 gap-4 mb-6">
       <StatCard label="Days Recorded" value={summary.totalDaysRecorded} hint="This month" />
       <StatCard
         label="Red Days"

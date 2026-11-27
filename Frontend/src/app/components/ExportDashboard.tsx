@@ -433,7 +433,7 @@ export default function ExportDashboard() {
                         <Panel title="Generate Vendor Onboarding Link" action={<button onClick={sendRegistrationLinks} disabled={sendingRegistration} className={`inline-flex items-center gap-2 rounded-field px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60 transition-colors ${registrationSentSuccess ? "bg-good hover:bg-good/90" : "bg-primary hover:bg-primary/90"}`}><Mail className="h-4 w-4" /> {sendingRegistration ? "Sending" : registrationSentSuccess ? "Sent!" : "Email Links"}</button>}>
                             <div className="space-y-3">
                                 {registrationRows.map((row, index) => (
-                                    <div key={index} className="grid gap-3 md:grid-cols-[1fr_1fr_180px_40px]">
+                                    <div key={index} className="grid gap-3 @lg:grid-cols-[1fr_1fr_180px_40px]">
                                         <Input value={row.vendorName} placeholder="Vendor name" onChange={(value) => setRegistrationRows((prev) => prev.map((item, i) => (i === index ? { ...item, vendorName: value } : item)))} />
                                         <Input value={row.email} placeholder="vendor@example.com" onChange={(value) => setRegistrationRows((prev) => prev.map((item, i) => (i === index ? { ...item, email: value } : item)))} />
                                         <Input value={row.inquiryId} placeholder="reg_..." onChange={(value) => setRegistrationRows((prev) => prev.map((item, i) => (i === index ? { ...item, inquiryId: value } : item)))} />
@@ -496,7 +496,7 @@ export default function ExportDashboard() {
                 {activeTab === "master" && (
                     <>
                         <Panel title="Vendor Master Filters">
-                            <div className="grid gap-3 md:grid-cols-[220px_1fr]">
+                            <div className="grid gap-3 @lg:grid-cols-[220px_1fr]">
                                 <div>
                                     <label className={labelClass}>Mode of Export / Logistics</label>
                                     <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value)} className={inputClass}>
@@ -530,7 +530,7 @@ export default function ExportDashboard() {
                         </Panel>
 
                         {/* Analytics Grid */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-6">
+                        <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6 my-6">
                             {/* Chart 1: Vendor Distribution by Mode */}
                             <div className="bg-card rounded-card border border-border p-6">
                                 <h3 className="text-label text-foreground mb-4">Vendor Distribution by Mode</h3>
@@ -616,7 +616,7 @@ export default function ExportDashboard() {
 
             {selectedVendor && (
                 <Modal title="Export Vendor Master Details" subtitle={`${selectedVendor.vendorName} / ${selectedVendor.vendorId || "-"}`} onClose={() => setSelectedVendor(null)} action={<button type="button" onClick={() => handlePrintVendor(selectedVendor)} className={primaryButtonClass}><Printer className="h-4 w-4" /> Print Form</button>}>
-                    <div className="grid gap-3 md:grid-cols-3">
+                    <div className="grid gap-3 @lg:grid-cols-3">
                         <InfoField label="Vendor ID" value={selectedVendor.vendorId} />
                         <InfoField label="Company" value={selectedVendor.companyName} />
                         <InfoField label="Email" value={selectedVendor.email} />
@@ -644,7 +644,7 @@ export default function ExportDashboard() {
 
             {selectedRegistration && (
                 <Modal title="Vendor Onboarding Form Review" subtitle={`${selectedRegistration.vendorName} / ${selectedRegistration.vendorEmail}`} onClose={() => setSelectedRegistration(null)}>
-                    <div className="grid gap-3 md:grid-cols-3">
+                    <div className="grid gap-3 @lg:grid-cols-3">
                         <InfoField label="Submitted" value={fmt(selectedRegistration.submittedAt)} />
                         <InfoField label="Source Inquiry" value={selectedRegistration.sourceInquiryId} />
                     </div>
@@ -1558,7 +1558,7 @@ function CreateInquiryModal({
    VIEW SUBMISSION MODAL - renders the full vendor-submitted form read-only
    ═══════════════════════════════════════════════════════════════════════════ */
 const SField: React.FC<{ label: string; value?: any; wide?: boolean }> = ({ label, value, wide }) => (
-    <div className={wide ? "col-span-2 md:col-span-4" : ""}>
+    <div className={wide ? "col-span-2 @lg:col-span-4" : ""}>
         <p className="text-caption text-muted-foreground mb-0.5">{label}</p>
         <p className="text-sm text-foreground font-medium break-words">
             {Array.isArray(value) ? value.join(", ") || "-" : (value ?? "-") === "" ? "-" : String(value ?? "-")}
@@ -1571,7 +1571,7 @@ const SSection: React.FC<{ title: string; children: React.ReactNode }> = ({ titl
         <div className="bg-muted border border-border border-b-0 rounded-t px-4 py-2.5 text-label text-foreground mb-0">
             {title}
         </div>
-        <div className="border border-t-0 border-border rounded-b p-4 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
+        <div className="border border-t-0 border-border rounded-b p-4 grid grid-cols-2 gap-x-6 gap-y-3 @lg:grid-cols-4">
             {children}
         </div>
     </div>
@@ -2770,7 +2770,7 @@ function ReviewSection({ title, data }: { title: string; data?: Record<string, a
             {entries.length === 0 ? (
                 <p className="px-4 py-4 text-sm text-muted-foreground/70">No information submitted.</p>
             ) : (
-                <div className="grid gap-x-5 gap-y-4 p-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-x-5 gap-y-4 p-4 @lg:grid-cols-2 @3xl:grid-cols-3">
                     {entries.map(([key, value]) => (
                         <InfoField key={key} label={prettifyKey(key)} value={displayValue(value)} />
                     ))}

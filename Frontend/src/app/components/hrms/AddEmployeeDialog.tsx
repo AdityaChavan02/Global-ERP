@@ -42,7 +42,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <div className="space-y-3">
       <div className="text-label font-semibold text-foreground border-b border-border pb-1">{title}</div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{children}</div>
+      <div className="grid grid-cols-1 @md:grid-cols-2 gap-3">{children}</div>
     </div>
   );
 }
@@ -224,7 +224,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
             </Section>
 
             <Section title="Overtime">
-              <div className="sm:col-span-2 flex items-center gap-2">
+              <div className="@md:col-span-2 flex items-center gap-2">
                 <Checkbox id="add-emp-ot" checked={f.overtimeEligible} onCheckedChange={(c) => set("overtimeEligible", c === true)} />
                 <label htmlFor="add-emp-ot" className="text-body cursor-pointer">Paid overtime for this person</label>
               </div>
@@ -246,7 +246,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                   </SelectContent>
                 </Select>
               </Field>
-              <div className="sm:col-span-2 flex items-center gap-2">
+              <div className="@md:col-span-2 flex items-center gap-2">
                 <Checkbox id="add-emp-login" checked={f.createLogin} onCheckedChange={(c) => set("createLogin", c === true)} />
                 <label htmlFor="add-emp-login" className="text-body cursor-pointer">Create a login for this person</label>
               </div>

@@ -459,7 +459,7 @@ export default function FinanceTravelClaims() {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 @3xl:grid-cols-5 gap-3">
           {[
             { n: "01", label: "Claims", value: String(analytics.count) },
             { n: "02", label: "Total value", value: inr(analytics.total) },
@@ -667,7 +667,7 @@ export default function FinanceTravelClaims() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-label uppercase">Employee Name</Label>
                 <Input
@@ -816,7 +816,7 @@ export default function FinanceTravelClaims() {
               </div>
             </div>
 
-            <DialogFooter className="gap-2 sm:gap-2">
+            <DialogFooter className="gap-2 @md:gap-2">
               <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>
                 Cancel
               </Button>

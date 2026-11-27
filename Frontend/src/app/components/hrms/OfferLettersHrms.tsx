@@ -48,7 +48,7 @@ export function OfferLettersPanel() {
   return (
     <>
       <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 @md:flex-row @md:items-center @md:justify-between">
           <h2 className="text-section text-primary">Generated Offer Letters</h2>
           <Button onClick={() => setOfferLetterFormOpen(true)}>+ Create Offer Letter</Button>
         </div>

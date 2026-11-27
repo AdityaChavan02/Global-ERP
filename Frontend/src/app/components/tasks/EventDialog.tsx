@@ -80,7 +80,7 @@ export default function EventDialog({
           <div><Label className="mb-1">Location</Label><Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Optional" /></div>
           <div><Label className="mb-1">Notes</Label><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} /></div>
         </div>
-        <DialogFooter className="justify-between sm:justify-between">
+        <DialogFooter className="justify-between @md:justify-between">
           {event ? <Button variant="ghost" size="sm" onClick={del} disabled={saving} className="text-crit">Delete</Button> : <span />}
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>

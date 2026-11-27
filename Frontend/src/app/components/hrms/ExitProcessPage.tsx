@@ -326,7 +326,7 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
 
         {loaded && !notFound && (
           <>
-            <div className="bg-card border border-border rounded-card p-4 grid gap-3 sm:grid-cols-3">
+            <div className="bg-card border border-border rounded-card p-4 grid gap-3 @md:grid-cols-3">
               <HdrField label="Employee name" value={header.employeeName} onChange={(v) => setHeader((h) => ({ ...h, employeeName: v }))} />
               <HdrField label="Designation" value={header.designation} onChange={(v) => setHeader((h) => ({ ...h, designation: v }))} />
               <HdrField label="Department" value={header.department} onChange={(v) => setHeader((h) => ({ ...h, department: v }))} />
@@ -598,7 +598,7 @@ function NoDuesForm({ value, onChange }: { value: unknown; onChange: (v: unknown
       </div>
       <div className="space-y-2 border-t border-border pt-4">
         <h3 className="text-label text-foreground">For office use only</h3>
-        <div className="grid gap-1.5 sm:grid-cols-2">
+        <div className="grid gap-1.5 @md:grid-cols-2">
           {NODUES_OFFICE_USE.map((o) => (
             <label key={o} className="flex items-center gap-2 text-caption">
               <input
@@ -679,7 +679,7 @@ function SettlementForm({ value, onChange, empNo }: { value: unknown; onChange: 
         </ul>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @md:grid-cols-2">
         <div className="space-y-1">
           <Label className="text-caption">Date of resignation</Label>
           <DatePicker value={(data.resignationDate as string) || null} onChange={(v) => setField("resignationDate", v ?? "")} size="sm" className="w-full" />
@@ -704,7 +704,7 @@ function SettlementForm({ value, onChange, empNo }: { value: unknown; onChange: 
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 border-t border-border pt-3">
+      <div className="grid gap-3 @md:grid-cols-2 border-t border-border pt-3">
         <div className="space-y-1">
           <Label className="text-caption">Net amount payable (A - B)</Label>
           <div className="flex items-center gap-2">
@@ -762,7 +762,7 @@ function ExitInterviewForm({ value, onChange }: { value: unknown; onChange: (v: 
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 @md:grid-cols-3">
         <div className="space-y-1">
           <Label className="text-caption">Reporting manager</Label>
           <Input value={String(data.reportingManager ?? "")} onChange={(e) => setField("reportingManager", e.target.value)} placeholder="Manager name" className="h-8 text-caption" />
@@ -779,7 +779,7 @@ function ExitInterviewForm({ value, onChange }: { value: unknown; onChange: (v: 
 
       <div className="space-y-2">
         <h3 className="text-label text-foreground">Reason for leaving</h3>
-        <div className="grid gap-1.5 sm:grid-cols-3">
+        <div className="grid gap-1.5 @md:grid-cols-3">
           {EXIT_REASONS.map((r) => (
             <label key={r} className="flex items-center gap-2 text-caption">
               <input type="checkbox" checked={reasons.includes(r)} onChange={() => toggleReason(r)} />
@@ -828,7 +828,7 @@ function ExitInterviewForm({ value, onChange }: { value: unknown; onChange: (v: 
         {text("enjoyedMost", "What did you enjoy most about working at Engineering Cluster Pune?")}
         {text("factorsInfluencing", "What factors influenced your decision to leave?")}
         {text("improvements", "What improvements would you recommend?")}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 @md:grid-cols-2">
           <div className="space-y-1">
             <Label className="text-caption">Would you consider rejoining Engineering Cluster Pune?</Label>
             <div className="flex gap-4 text-caption pt-1">

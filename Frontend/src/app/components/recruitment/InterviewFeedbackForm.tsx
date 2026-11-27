@@ -143,7 +143,7 @@ export default function InterviewFeedbackForm() {
               <SelectContent>{RECOMMENDATIONS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 @md:grid-cols-3">
             <div className="space-y-1">
               <Label className="text-caption">Recommended position</Label>
               <Input value={f.recommendedPosition} onChange={set("recommendedPosition")} placeholder="Role" />

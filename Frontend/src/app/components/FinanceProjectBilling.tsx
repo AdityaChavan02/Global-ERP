@@ -184,7 +184,7 @@ export default function FinanceProjectBilling() {
 
       <main className="flex-1 px-4 sm:px-6 lg:px-8 py-8 max-w-[1600px] mx-auto w-full space-y-6">
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 @lg:grid-cols-3 gap-6">
           {[
             { label: `Total ${lastMonthStr} Actual`, value: totalLMActual, tone: "text-primary" },
             { label: `Total ${nextMonthStr} Budget`, value: totalNMBudget, tone: "text-primary" },
@@ -290,7 +290,7 @@ export default function FinanceProjectBilling() {
                 <Input type="number" className="tabular" value={editNMActual} onChange={e => setEditNMActual(e.target.value)} />
               </div>
             </div>
-            <DialogFooter className="gap-2 sm:gap-2">
+            <DialogFooter className="gap-2 @md:gap-2">
               <Button type="button" variant="secondary" onClick={() => setEditingEntry(null)}>Cancel</Button>
               <Button type="submit">Save Changes</Button>
             </DialogFooter>

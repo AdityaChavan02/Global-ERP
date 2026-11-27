@@ -196,7 +196,7 @@ function SkillsAndGaps({ skills, reloadSkills }: { skills: Skill[]; reloadSkills
     try { const r = await request<{ success: boolean; message?: string }>(`/training/trainings/${trainingId}/assign`, { method: "POST", body: JSON.stringify({ scope: "PEOPLE", employeeIds: [g.employeeId] }) }); if (r.success) { notify.success("Assigned."); loadGaps(); } else notify.error(r.message || "Could not assign."); } catch { notify.error("Could not assign."); }
   };
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-5 @3xl:grid-cols-2">
       <section className="space-y-3">
         <h2 className="text-section text-foreground">Skill list</h2>
         <div className="flex gap-2"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a skill" /><Input value={cat} onChange={(e) => setCat(e.target.value)} placeholder="Category" className="w-36" /><Button size="sm" onClick={addSkill} disabled={!name.trim()}><Plus className="w-3.5 h-3.5" /></Button></div>

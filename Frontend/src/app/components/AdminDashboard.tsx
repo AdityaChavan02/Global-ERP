@@ -639,7 +639,7 @@ export default function AdminDashboard({
 
         {tab === "assets" && (
           <div className="space-y-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 @md:flex-row @md:items-center @md:justify-between">
               <div className="inline-flex rounded-card border border-border bg-card p-1 w-fit">
                 <button
                   onClick={() => setAssetView("it")}
@@ -654,7 +654,7 @@ export default function AdminDashboard({
                   Vendor Assets
                 </button>
               </div>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex flex-col gap-3 @md:flex-row @md:items-end">
                 <div className="w-full sm:w-72">
                   <label className="block text-caption font-semibold text-muted-foreground mb-1">
                     {assetView === "it" ? "Search by Employee No." : "Search by Asset"}
@@ -953,7 +953,7 @@ export default function AdminDashboard({
                   </tbody>
                 </table>
               </div>
-              <div className="flex flex-col gap-3 border-t border-border bg-muted px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 border-t border-border bg-muted px-4 py-3 @md:flex-row @md:items-center @md:justify-between">
                 <p className="text-caption text-muted-foreground">
                   {masterTotal === null
                     ? "Loading employee count..."

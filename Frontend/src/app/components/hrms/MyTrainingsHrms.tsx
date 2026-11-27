@@ -60,7 +60,7 @@ export default function MyTrainingsHrms() {
         {rows.length === 0 ? (
           <div className="rounded-card border border-dashed border-border p-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No trainings assigned to you yet."}</div>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 @lg:grid-cols-2">
             {rows.map((a) => (
               <button key={a.id} onClick={() => { setOpenId(a.id); setRating(0); setComment(""); }} className="text-left rounded-card border border-border bg-card p-4 space-y-2 hover:border-primary/40 hover:shadow-flat transition">
                 <div className="flex items-start justify-between gap-2">

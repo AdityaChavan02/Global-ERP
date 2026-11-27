@@ -67,7 +67,7 @@ export default function PmgProjectsView() {
         ) : shown.length === 0 ? (
           <div className="text-body text-muted-foreground py-12 text-center">No projects match.</div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 @3xl:grid-cols-2">
             {shown.map((r) => (
               <ProjectCard
                 key={r.projectId}

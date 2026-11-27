@@ -215,7 +215,7 @@ export default function AssetManagementForm() {
                 {/* Employee Details Section */}
                 <div className="bg-muted border border-border rounded-lg p-4 space-y-4">
                   <h3 className="text-sm font-semibold text-primary mb-3">Employee Details</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-foreground mb-1.5">Employee No.</label>
                       <div className="relative">
@@ -309,7 +309,7 @@ export default function AssetManagementForm() {
                             </button>
                           )}
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-sm font-medium text-foreground mb-1.5">Asset Name</label>
                             <select
@@ -401,7 +401,7 @@ export default function AssetManagementForm() {
                                     {sw.label}
                                   </label>
                                   {asset.software?.[sw.key]?.selected && (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-6">
+                                    <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 ml-6">
                                       <input
                                         type="text"
                                         placeholder="Product Key"
@@ -431,7 +431,7 @@ export default function AssetManagementForm() {
                           </div>
                         )}
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 mt-4">
                           <div>
                             <label className="block text-sm font-medium text-foreground mb-1.5">Asset ID</label>
                             <input
@@ -502,7 +502,7 @@ export default function AssetManagementForm() {
                 {/* Vendor Details Section */}
                 <div className="bg-muted border border-border rounded-lg p-4 space-y-4">
                   <h3 className="text-sm font-semibold text-primary mb-3">Vendor Details</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Name</label>
                       <input
@@ -523,7 +523,7 @@ export default function AssetManagementForm() {
                         placeholder="Enter vendor phone"
                       />
                     </div>
-                    <div className="md:col-span-2">
+                    <div className="@lg:col-span-2">
                       <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Address</label>
                       <textarea
                         value={generalAssetFormData.vendorAddress}
@@ -609,7 +609,7 @@ export default function AssetManagementForm() {
                           </select>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-sm font-medium text-foreground mb-1.5">Asset Name</label>
                             <input
@@ -641,7 +641,7 @@ export default function AssetManagementForm() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 mt-4">
                           <div>
                             <label className="block text-sm font-medium text-foreground mb-1.5">Asset ID</label>
                             <input

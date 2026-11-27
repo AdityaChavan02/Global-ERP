@@ -183,7 +183,7 @@ export default function RecruitmentTracker() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-4">
           <StatCard label="Open roles" value={roles.filter((r) => r.status === "Open").length} hint="Currently hiring" />
           <StatCard label="Candidates in play" value={roles.reduce((n, r) => n + r.activeCount, 0)} tone="primary" hint="Across all roles" />
           <StatCard label="Interviews scheduled" value={stats?.interviewsScheduled ?? 0} hint="Upcoming" />
@@ -782,7 +782,7 @@ function CandidateDetail({
       )}
 
       <RoundPlanBar candidate={candidate} onPatch={onPatch} />
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 @lg:grid-cols-3">
         {candidate.rounds.map((r) => (
           <div key={r.id}>
             <RoundCard
