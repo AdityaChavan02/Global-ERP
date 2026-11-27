@@ -140,7 +140,7 @@ export interface RenderOptions {
 
 export async function renderRegisterWorkbook(reg: MonthlyRegister, opts: RenderOptions = {}): Promise<Buffer> {
     const wb = new ExcelJS.Workbook();
-    wb.creator = "GlobalERP";
+    wb.creator = "ClusterHR";
     wb.created = new Date();
 
     const groups = new Map<string, { label: string; rows: RegisterRow[] }>();

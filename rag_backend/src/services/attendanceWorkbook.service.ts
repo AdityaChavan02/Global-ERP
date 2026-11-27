@@ -179,7 +179,7 @@ function minutesSum(values: number[]): number {
 export async function renderAttendanceWorkbook(params: { year: number; month: number; companies: WorkbookCompany[] }): Promise<Buffer> {
     const { year, month, companies } = params;
     const wb = new ExcelJS.Workbook();
-    wb.creator = "GlobalERP";
+    wb.creator = "ClusterHR";
     wb.created = new Date();
     const monthLabel = new Date(year, month - 1, 1).toLocaleString("en-US", { month: "long", year: "numeric" });
 

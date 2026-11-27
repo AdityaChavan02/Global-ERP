@@ -20,7 +20,7 @@ import { departmentLabel } from "../../config/departments";
 type SectionId = "appearance" | "notifications" | "profile";
 
 const SECTIONS: { id: SectionId; label: string; Icon: typeof Palette; desc: string }[] = [
-  { id: "appearance", label: "Appearance", Icon: Palette, desc: "Theme and how Global-ERP looks." },
+  { id: "appearance", label: "Appearance", Icon: Palette, desc: "Theme and how the app looks." },
   { id: "notifications", label: "Notifications", Icon: Bell, desc: "Desktop and in-app alerts." },
   { id: "profile", label: "Profile", Icon: UserIcon, desc: "Your account details." },
 ];

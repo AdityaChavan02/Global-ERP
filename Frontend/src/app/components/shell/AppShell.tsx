@@ -4,6 +4,7 @@ import { Outlet, useLocation, useSearchParams } from "react-router";
 import TopNavbar from "./TopNavbar";
 import AreaGate from "./AreaGate";
 import LeftSidebar from "./LeftSidebar";
+import MobileNav from "./MobileNav";
 import CopilotPanel from "./CopilotPanel";
 import NotificationToaster from "./NotificationToaster";
 import IdleTimeoutProvider from "./IdleTimeoutProvider";
@@ -90,11 +91,13 @@ function AppShellInner() {
           nav panel, the main container, the Copilot panel - is its own
           rounded card, separated by the --shell-gap gutter. */}
       <div className="app-canvas flex-1 min-h-0 flex overflow-hidden bg-background" style={{ padding: "var(--shell-gap, 2px)" }}>
-        <LeftSidebar
-          panelOpen={panelOpen}
-          onTogglePanel={() => setUserPanelOpen((v) => !v)}
-          onOpenPanel={() => setUserPanelOpen(true)}
-        />
+        <div className="hidden md:flex h-full shrink-0">
+          <LeftSidebar
+            panelOpen={panelOpen}
+            onTogglePanel={() => setUserPanelOpen((v) => !v)}
+            onOpenPanel={() => setUserPanelOpen(true)}
+          />
+        </div>
 
         <main
           className="flex-1 min-w-0 min-h-0 flex overflow-hidden transition-[padding] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]"
@@ -118,6 +121,8 @@ function AppShellInner() {
         <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} />
       </div>
 
+      <div className="md:hidden h-14 shrink-0" />
+      <MobileNav />
       <NotificationToaster />
       <IdleTimeoutProvider />
 

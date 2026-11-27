@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../config/brand";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { AlarmClock } from "lucide-react";
@@ -48,7 +49,7 @@ export default function IdleTimeoutProvider() {
 
   useEffect(() => {
     if (warning && !desktopNotifiedRef.current) {
-      notifyDesktop("Still there?", "You have been idle in Global-ERP. Stay signed in to keep your session.");
+      notifyDesktop("Still there?", "You have been idle in " + APP_NAME + ". Stay signed in to keep your session.");
       desktopNotifiedRef.current = true;
     }
     if (!warning) desktopNotifiedRef.current = false;

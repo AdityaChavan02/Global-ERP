@@ -62,6 +62,11 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // HR 2026-11-25: the free lates count every late arrival (after 09:45), including those after the cut-off. Off: after the
     // cut-off every late is a half day and does not use up a free late.
     "attendance.late.free_days_apply_after_cutoff": true,
+    // Phone punch: off until the administrator confirms the legal checklist (compliance register R3).
+    "attendance.phone_punch.enabled": false,
+    "attendance.phone_punch.legal_checklist_done": false,
+    "attendance.phone_punch.face_threshold": 0.5,
+    "attendance.phone_punch.max_accuracy_m": 100,
     // Short leave: on a short day, leaving at or after this time (and not arriving after the late cut-off) counts as a full day,
     // `attendance.short_day.monthly_allowance` times a month.
     "attendance.short_leave.cutoff_time": "15:00",
@@ -191,6 +196,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
 // Bookkeeping keys the system writes for itself; never shown on the Policy Configuration screen.
 const INTERNAL_KEYS = new Set([
     "holiday.auto_seeded_years",
+    "attendance.phone_punch.enabled", "attendance.phone_punch.legal_checklist_done", "attendance.phone_punch.face_threshold", "attendance.phone_punch.max_accuracy_m",
     // Not shown until the rule behind them is built: a setting on the screen must take effect the moment it is saved.
     "leave.anniversary_bonus.days", "leave.anniversary_bonus.enabled", "leave.birthday_bonus.days", "leave.birthday_bonus.enabled",
     "leave.cl.annual_days", "leave.sl.annual_days", "leave.el.annual_days", "leave.el.cap_enforcement_cycle_years",

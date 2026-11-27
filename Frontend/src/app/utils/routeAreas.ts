@@ -11,6 +11,7 @@ const ROUTE_AREAS: [string, AreaKey][] = [
   ["/hrms/reports", "hr_reports"],
   ["/hrms/employees", "employees"],
   ["/hrms/attendance", "attendance"],
+  ["/hrms/phone-punch", "attendance"],
   ["/hrms/late-stay", "late_stay"],
   ["/hrms/performance", "performance"],
   ["/hrms/team-reviews", "performance"],

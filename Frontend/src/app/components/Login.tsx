@@ -1,3 +1,4 @@
+import { APP_NAME } from "../config/brand";
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Mail, Lock, ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react';
@@ -185,7 +186,7 @@ export default function Login() {
                                 lineHeight: 1,
                             }}
                         >
-                            global-erp
+                            {APP_NAME}
                         </span>
                     </div>
 

@@ -1,10 +1,12 @@
 import "dotenv/config";
+import { authMiddleware } from "./middleware/authMiddleware";
+import { requireAuth } from "./middleware/rbac";
 import path from "path";
 import fs from "fs";
 import express from "express";
 import prisma from "./prisma/client";
 import cors from "cors";
-import { securityHeaders, rateLimit, corsOrigin } from "./middleware/security";
+import { securityHeaders, rateLimit, personOrAddress, corsOrigin } from "./middleware/security";
 import cookieParser from "cookie-parser";
 import { verifyAssetSignature } from "./config/assetStorage";
 import authRoutes from "./routes/authRoutes";
@@ -62,6 +64,7 @@ import publicHiringRoutes from "./routes/publicHiring.routes";
 import flagRoutes from "./routes/flag.routes";
 import pmgUploadRoutes from "./routes/pmgUpload.routes";
 import iclockRoutes from "./routes/iclock.routes";
+import phonePunchRoutes from "./routes/phonePunch.routes";
 
 
 const app = express();
@@ -80,7 +83,7 @@ app.use(express.urlencoded({ limit: "15mb", extended: true }));
 // Sign-in: 10 tries per 15 minutes per address and account. Public token pages: 40 a minute. Everything else: 900 a minute.
 app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 10, key: (req) => `${req.ip}|${String(req.body?.email ?? req.body?.username ?? "").toLowerCase()}`, message: "Too many sign-in attempts. Please wait 15 minutes and try again." }));
 app.use("/api/public", rateLimit({ windowMs: 60_000, max: 40 }));
-app.use("/api", rateLimit({ windowMs: 60_000, max: 900 }));
+app.use("/api", rateLimit({ windowMs: 60_000, max: 900, key: personOrAddress }));
 app.use(cookieParser());
 
 // Add a simple test route so we can verify the backend is running
@@ -107,7 +110,8 @@ app.get("/api/health", async (_req, res) => {
 // Public bucket: department form documents + RAG-extracted images.
 const localStorageRoot =
   process.env.LOCAL_STORAGE_ROOT || path.join(process.cwd(), "uploads", "storage");
-app.use("/storage", express.static(localStorageRoot));
+// Uploaded documents hold personal data: only people who are signed in may fetch them.
+app.use("/storage", authMiddleware, requireAuth, express.static(localStorageRoot, { dotfiles: "deny", index: false }));
 
 // Private bucket (asset/serial-plate photos): never served statically,
 // only via an HMAC-signed, time-limited URL - see config/assetStorage.ts.
@@ -177,6 +181,7 @@ app.use("/api/requisitions", requisitionRoutes);
 app.use("/api/salary-proposals", salaryProposalRoutes);
 app.use("/api/hr-reports", hrReportsRoutes);
 app.use("/api/hr-dashboard", hrDashboardRoutes);
+app.use("/api/phone-punch", phonePunchRoutes);
 app.use("/api/payroll-calc", payrollCalcRoutes);
 app.use("/api/training", trainingRoutes);
 app.use("/api/induction", inductionRouter);

@@ -1,0 +1,30 @@
+import { Router } from "express";
+import { authMiddleware } from "../middleware/authMiddleware";
+import { requireAuth } from "../middleware/rbac";
+import { requireArea } from "../utils/areaAccess";
+import { rateLimit } from "../middleware/security";
+import * as c from "../controllers/phonePunchController";
+
+const router = Router();
+const auth = [authMiddleware, requireAuth];
+const perPerson = (windowMs: number, max: number) => rateLimit({ windowMs, max, key: (req) => `${(req as any).user?.id ?? req.ip}`, message: "Too many attempts. Please wait a minute." });
+
+// The person
+router.get("/me", ...auth, c.getMine);
+router.post("/consent", ...auth, perPerson(60_000, 10), c.postConsent);
+router.post("/enrol", ...auth, perPerson(60_000, 6), c.postEnrol);
+router.delete("/me", ...auth, perPerson(60_000, 6), c.deleteMine);
+router.get("/challenge", ...auth, perPerson(60_000, 60), c.getChallenge);
+router.post("/punch", ...auth, perPerson(60_000, 30), c.postPunch);
+
+// HR
+router.get("/admin", ...auth, requireArea("attendance"), c.adminOverview);
+router.put("/admin/settings", ...auth, c.adminSaveSettings);
+router.post("/admin/sites", ...auth, requireArea("attendance", { needAll: true }), c.adminAddSite);
+router.put("/admin/sites/:id", ...auth, requireArea("attendance", { needAll: true }), c.adminUpdateSite);
+router.delete("/admin/sites/:id", ...auth, requireArea("attendance", { needAll: true }), c.adminDeleteSite);
+router.put("/admin/profile/:empNo", ...auth, requireArea("attendance", { needAll: true }), c.adminSaveProfile);
+// HR, or the person's department head, decides a punch that could not be confirmed.
+router.post("/admin/log/:id/decide", ...auth, c.decideFlagged);
+
+export default router;

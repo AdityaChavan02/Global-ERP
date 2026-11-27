@@ -11,7 +11,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
     res.setHeader("Cross-Origin-Resource-Policy", "same-site");
     if (process.env.NODE_ENV === "production") {
         res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
@@ -55,4 +55,22 @@ export function corsOrigin(): (origin: string | undefined, cb: (err: Error | nul
         if (!origin || allowed.has(origin)) return cb(null, true);
         return cb(null, false);
     };
+}
+
+/**
+ * Rate-limit key for the API as a whole: the signed-in person, so a whole office behind one internet address does not
+ * share one allowance. Anyone not signed in is counted by address. The token is verified, so it cannot be forged to dodge a limit.
+ */
+import jwt from "jsonwebtoken";
+export function personOrAddress(req: Request): string {
+    const raw = (req as Request & { cookies?: Record<string, string> }).cookies?.access_token
+        ?? req.headers.cookie?.split(";").map((c) => c.trim()).find((c) => c.startsWith("access_token="))?.slice("access_token=".length)
+        ?? req.headers.authorization?.split(" ")[1];
+    if (raw) {
+        try {
+            const d = jwt.verify(raw, process.env.JWT_SECRET || "your_very_secret_key_123") as { id?: number };
+            if (d?.id != null) return `u:${d.id}`;
+        } catch { /* fall through to the address */ }
+    }
+    return `ip:${req.ip}`;
 }

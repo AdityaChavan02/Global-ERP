@@ -1,0 +1,67 @@
+# The only thing that faces the internet. The backend and the database are never published.
+#   SITE_ADDRESS   the public name, for example hr.example.com (real certificate), or localhost:8443 for a local trial (self-signed)
+#   LAN_PORT       a second port that answers ONLY the attendance device, ONLY from the office network (never forwarded on the router)
+{
+	email {$ACME_EMAIL:admin@localhost}
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+(secure_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(self), geolocation=(self), microphone=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-site"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+}
+
+{$SITE_ADDRESS:localhost:8443} {
+	import secure_headers
+	encode zstd gzip
+
+	# The attendance device's paths are not for the internet.
+	@device path /iclock/*
+	respond @device 404
+
+	handle /api/* {
+		reverse_proxy rag-backend:5000 {
+			transport http {
+				response_header_timeout 60s
+			}
+		}
+	}
+	handle /storage/* {
+		reverse_proxy rag-backend:5000
+	}
+
+	handle {
+		root * /srv
+		@assets path /assets/* /models/* /icons/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-store"
+		header /sw.js Cache-Control "no-store"
+		header /manifest.webmanifest Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	request_body {
+		max_size 20MB
+	}
+}
+
+# Attendance device (ADMS): office network only.
+http://:{$LAN_PORT:8081} {
+	@lan remote_ip private_ranges
+	handle /iclock/* {
+		reverse_proxy @lan rag-backend:5000
+	}
+	respond 404
+}

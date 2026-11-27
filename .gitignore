@@ -38,3 +38,7 @@ scratch/
 backups/
 handover/
 handover.zip
+
+# Production secrets and encrypted backups
+.env.prod
+/deploy/backups/

@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../config/brand";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -29,7 +30,7 @@ function HistoryButtons({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Full-width top bar, above the rail. Left: the Global-ERP wordmark in its
+ * Full-width top bar, above the rail. Left: the product wordmark in its
  * own bordered cell, then the workspace / space / page breadcrumb. Centre:
  * global search. Right: the shell actions, then the account menu in its
  * own bordered cell.
@@ -42,21 +43,20 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
     <header data-shell-navbar className="relative h-12 shrink-0 border-b border-border bg-card flex items-center gap-3">
       <button
         onClick={() => navigate("/dashboard")}
-        title="Global-ERP"
+        title={APP_NAME}
         className="h-full shrink-0 flex items-center px-4 border-r border-border hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
       >
         <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "1.35rem", letterSpacing: "0.03em", lineHeight: 1 }}>
-          global-erp
+          {APP_NAME}
         </span>
       </button>
 
-      <HistoryButtons>
-        <Breadcrumb />
-      </HistoryButtons>
+      <div className="hidden md:block"><HistoryButtons><Breadcrumb /></HistoryButtons></div>
 
-      <div className="flex-1 flex justify-center min-w-0">
+      <div className="flex-1 hidden md:flex justify-center min-w-0">
         <GlobalSearch />
       </div>
+      <div className="flex-1 md:hidden" />
 
       <div className="flex items-center gap-1 shrink-0">
         <button

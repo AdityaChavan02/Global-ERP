@@ -4,6 +4,7 @@ import { startDailyScheduler } from "./services/scheduler";
 import { registerStatutoryDataCheckJob } from "./jobs/statutoryDataCheck.job";
 import { registerCompOffExpiryJob } from "./jobs/compOffExpiry.job";
 import { registerProbationLeaveExpiryJob } from "./jobs/probationLeaveExpiry.job";
+import { registerPhoneTemplateCleanupJob } from "./jobs/phoneTemplates.job";
 import { registerLeaveYearEndJob } from "./jobs/leaveYearEnd.job";
 
 import { registerLeaveAccrualJob } from "./jobs/leaveAccrual.job";
@@ -14,6 +15,7 @@ import { startReminderWorker } from "./jobs/reminderWorker";
 import { initAutoTasksJob } from "./jobs/autoTasks.job";
 import { startBiometricDeviceHealthWorker } from "./jobs/biometricDeviceHealth.job";
 import { assertServerZoneIsIST } from "./services/biometricAttendance.service";
+import { assertSafeToRun } from "./config/startupChecks";
 import { startZkTecoPollers } from "./services/zktecoPoller.service";
 import { initPgVectorIndexes } from "./services/rag/shared/pgVectorIndexInit.service";
 
@@ -45,6 +47,13 @@ async function runVrfExpirySweep() {
     }
 }
 
+{
+    const problems = assertSafeToRun();
+    if (problems.length) {
+        console.error(["[startup] Refusing to start:", ...problems.map((p) => " - " + p)].join(String.fromCharCode(10)));
+        process.exit(1);
+    }
+}
 const server = app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);
     assertServerZoneIsIST();
@@ -53,6 +62,7 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     registerStatutoryDataCheckJob();
     registerCompOffExpiryJob();
     registerProbationLeaveExpiryJob();
+    registerPhoneTemplateCleanupJob();
     registerLeaveYearEndJob();
 
     registerLeaveAccrualJob();
