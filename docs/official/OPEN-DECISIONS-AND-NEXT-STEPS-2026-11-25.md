@@ -85,3 +85,27 @@ Today: three black-rail spaces (Home, HR, My HR). The HR panel has 7 flat items 
 | **D. Compliance rail** | A, plus Compliance | Compliance rail holds Policies and acknowledgements, Uniform/Shoes/IDs, Statutory data checks, Documents, Reports | Everything an auditor asks for in one place | Good for selling to firms that audit | Needs the statutory checks screen, which does not exist yet |
 
 Recommendation: **A**, with the exit pages folded into one item. It is the largest change but gives the shortest lists and a natural place for Training and Compliance.
+
+## 7. How access works now (added 2026-11-27)
+
+Access is built in three layers. The server is the authority; the sidebar only follows what the server says.
+
+1. **Role** (Junior / Manager / Senior manager / Senior management or Director) gives a small base. Junior holds nothing beyond My HR. A department head holds Employee Master (view), Attendance (view, below), and Performance, Induction, Uniform/Shoes/IDs and Manpower (edit, for the people below).
+2. **Packs**, chosen per person in Access & Roles, any number at once:
+   - **HR**: the people side (employees, attendance, leave, recruitment, onboarding, training, documents, exit, contractors, reports). No payroll, no final settlement, no Company Settings, no Access & Roles, no Management Insights, no company-wide Audit Log.
+   - **Finance & compliance**: payroll, final settlement, salary decisions, no-dues.
+   - **Admin**: Company Settings, policies, contractors, Access & Roles, the company-wide Audit Log.
+   - Dipali holds all three; Manisha holds HR only. A Director also holds the Admin pack.
+3. **Department templates and a person's own settings** on top. A person's own setting wins, module by module, including "none" to take something away.
+
+Sensitive modules (payroll, final settlement, salary decisions, Access & Roles, Audit Log) are never in the Junior or Manager base.
+
+The shared department logins (hr@, accounts@, finance@, admin@, and so on) were deleted on 2026-11-27. Only real people, the Director login and Rajesh remain.
+
+### Found and fixed while testing as each person
+- The sidebar could stay stale on first load for a person whose modules had just been fetched; it now redraws after the fetch.
+- **The company Audit Log could be read by any signed-in employee** (the database policy that was meant to limit it is not switched on, and the app connects with a role that bypasses it). It is now limited in the server: whoever holds the Audit Log module reads everything; everyone else reads only what they did and what concerns them or the people below them.
+
+### Still open
+- The database row-level policies are not enforced for the app's connection. Anything that relied on them alone should be treated as unprotected until the app connects with a non-superuser role (see the security hardening item in the plan).
+- Newer joiners (for example those who joined July 2026) show a zero earned-leave balance. Decide whether earned leave accrues from the joining date or after probation.

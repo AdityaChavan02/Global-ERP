@@ -27,7 +27,7 @@ function AppShellInner() {
   // Pull this person's areas from the server so the menu matches what they may open.
   const [, setAccessTick] = useState(0);
   useEffect(() => {
-    refreshAccess().then((changed) => { if (changed) setAccessTick((t) => t + 1); });
+    refreshAccess().then(() => setAccessTick((t) => t + 1));
   }, []);
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();

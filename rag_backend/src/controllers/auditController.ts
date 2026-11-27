@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { toCsv } from "../utils/csvExport";
 import { AuditService } from "../services/audit.service";
+import { areaLevelFor, subordinatesOf } from "../utils/areaAccess";
 
 const MAX_PAGE_SIZE = 200;
 const DEFAULT_PAGE_SIZE = 50;
@@ -69,10 +70,29 @@ function buildWhereClause(query: AuthRequest["query"]) {
     return whereClause;
 }
 
+/**
+ * Who may read which rows. The database policy cannot be relied on (the app connects with a role that bypasses it), so the
+ * rule is applied here: whoever holds the Audit Log module reads everything; everyone else reads only what they did and
+ * what concerns them or the people below them.
+ */
+async function visibleTo(req: AuthRequest): Promise<Record<string, unknown> | null> {
+    if (await areaLevelFor(req as never, "audit_log")) return null;
+    const me = String(req.user?.employee_id ?? req.user?.empno ?? "");
+    const mine = me ? [me, ...(await subordinatesOf(me))] : [];
+    const or: Record<string, unknown>[] = [{ targetEmpno: { in: mine } }];
+    if (req.user?.id) or.push({ userId: req.user.id });
+    return { OR: or };
+}
+async function scopedWhere(req: AuthRequest): Promise<Record<string, unknown>> {
+    const where = buildWhereClause(req.query);
+    const vis = await visibleTo(req);
+    return vis ? { AND: [where, vis] } : where;
+}
+
 export const getAuditLogs = async (req: AuthRequest, res: Response) => {
     const db = req.db ?? prisma;
     try {
-        const whereClause = buildWhereClause(req.query);
+        const whereClause = await scopedWhere(req);
 
         const limit = Math.min(Number(req.query.limit) || DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
         const offset = Math.max(Number(req.query.offset) || 0, 0);
@@ -97,7 +117,7 @@ export const getAuditLogs = async (req: AuthRequest, res: Response) => {
 export const exportAuditLogsCsv = async (req: AuthRequest, res: Response) => {
     const db = req.db ?? prisma;
     try {
-        const whereClause = buildWhereClause(req.query);
+        const whereClause = await scopedWhere(req);
 
         const logs = await db.auditLog.findMany({
             where: whereClause,
@@ -159,10 +179,10 @@ export const getEmployeeTimeline = async (req: AuthRequest, res: Response) => {
     try {
         const { empId } = req.params;
 
+        const vis = await visibleTo(req);
+        const about = { OR: [{ targetEmpno: String(empId) }, { recordId: String(empId) }] };
         const logs = await db.auditLog.findMany({
-            where: {
-                OR: [{ targetEmpno: String(empId) }, { recordId: String(empId) }],
-            },
+            where: vis ? { AND: [about, vis] } : about,
             orderBy: { createdAt: "desc" },
         });
 

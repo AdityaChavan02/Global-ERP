@@ -45,6 +45,7 @@ export const MODULES: ModuleDef[] = [
     { key: "contractors", label: "Contractors", group: "Setup", description: "Contractors and their workers." },
     { key: "company_settings", label: "Company Settings", group: "Setup", description: "Company details, shift, week off." },
     { key: "access_roles", label: "Access & Roles", group: "Setup", description: "Who sees and does what.", restricted: true },
+    { key: "audit_log", label: "Audit Log (everyone)", group: "Setup", description: "Read the company audit log. Without it a person sees only what they did and what concerns them or their team.", restricted: true },
 ];
 
 export const MODULE_KEYS = MODULES.map((m) => m.key);
@@ -86,7 +87,7 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
     // ── Packs: a person holds one or several on top of their role ──
     // HR: running the people side. No money (payroll, final settlement), no access control, no company settings, and
     // never Management Insights, which belongs to senior management.
-    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "company_settings"]) },
+    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "company_settings", "audit_log"]) },
     // Finance and compliance: the money, and the signing-off of dues.
     FINANCE: {
         payroll: { level: "edit", scope: "ALL" },
@@ -98,6 +99,7 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
     ADMIN: {
         company_settings: { level: "edit", scope: "ALL" },
         access_roles: { level: "edit", scope: "ALL" },
+        audit_log: { level: "view", scope: "ALL" },
         policies: { level: "edit", scope: "ALL" },
         contractors: { level: "edit", scope: "ALL" },
     },
