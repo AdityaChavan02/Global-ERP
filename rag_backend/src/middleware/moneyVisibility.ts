@@ -8,14 +8,16 @@ import { payrollLevelFor, areaLevelFor } from "../utils/areaAccess";
  * "edit" are dropped, so an HR edit of a name or a phone number can never touch salary.
  */
 const MONEY_KEYS = new Set(["ctcPA", "ctcBreakdown"]);
+// Bank details are seen by HR (onboarding), finance (payroll) and the director, and by the person themselves; nobody else.
+const BANK_KEYS = new Set(["bankName", "bankAccountNumber", "bankIfscCode"]);
 
-function strip(value: unknown): unknown {
-    if (Array.isArray(value)) return value.map(strip);
+function stripKeys(value: unknown, keys: Set<string>): unknown {
+    if (Array.isArray(value)) return value.map((v) => stripKeys(v, keys));
     if (value && typeof value === "object" && !(value instanceof Date)) {
         const out: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-            if (MONEY_KEYS.has(k)) continue;
-            out[k] = strip(v);
+            if (keys.has(k)) continue;
+            out[k] = stripKeys(v, keys);
         }
         return out;
     }
@@ -31,9 +33,16 @@ export const hideMoneyFromNonPayroll = async (req: HrmsRequest, res: Response, n
         if (!canEdit && req.body && typeof req.body === "object") {
             for (const k of MONEY_KEYS) delete (req.body as Record<string, unknown>)[k];
         }
-        if (!level && !viewingSelf) {
+        const hideMoney = !level && !viewingSelf;
+        const bankLevel = level || (await areaLevelFor(req, "onboarding"));
+        const hideBank = !bankLevel && !viewingSelf;
+        if (!bankLevel && req.body && typeof req.body === "object") {
+            for (const k of BANK_KEYS) delete (req.body as Record<string, unknown>)[k];
+        }
+        if (hideMoney || hideBank) {
+            const keys = new Set<string>([...(hideMoney ? MONEY_KEYS : []), ...(hideBank ? BANK_KEYS : [])]);
             const original = res.json.bind(res);
-            res.json = ((body: unknown) => original(strip(body))) as typeof res.json;
+            res.json = ((body: unknown) => original(stripKeys(body, keys))) as typeof res.json;
         }
         next();
     } catch (e) { next(e); }

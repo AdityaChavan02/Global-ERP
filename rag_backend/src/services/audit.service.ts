@@ -1,4 +1,5 @@
 import prisma from "../prisma/client";
+import { currentActor } from "../utils/requestActor";
 
 export class AuditService {
     /**
@@ -54,6 +55,10 @@ export class AuditService {
                     designation = "Admin User";
                 }
             }
+
+            // The shared Director login: record the person who signed in, not the shared account.
+            const actor = currentActor();
+            if (actor && params.userId) employeeName = `${actor} (Director)`;
 
             await prisma.auditLog.create({
                 data: {

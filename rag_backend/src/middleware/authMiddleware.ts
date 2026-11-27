@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { runWithActor } from "../utils/requestActor";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your_very_secret_key_123";
 
@@ -26,5 +27,5 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
         }
     }
 
-    next();
+    runWithActor(typeof req.user?.actor === "string" ? req.user.actor : undefined, () => next());
 };

@@ -1,0 +1,1 @@
+ALTER TABLE "RefreshToken" ADD COLUMN IF NOT EXISTS "actor_name" TEXT;

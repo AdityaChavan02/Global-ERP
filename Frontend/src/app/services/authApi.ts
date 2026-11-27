@@ -20,10 +20,10 @@ export interface LoginResponse {
   };
 }
 
-export function login(email: string, password: string): Promise<LoginResponse> {
+export function login(email: string, password: string, directorName?: string): Promise<LoginResponse> {
   return request<LoginResponse>('/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, ...(directorName ? { directorName } : {}) }),
   });
 }
 

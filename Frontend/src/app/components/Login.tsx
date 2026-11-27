@@ -29,6 +29,8 @@ export default function Login() {
     const navigate = useNavigate();
     const [error, setError] = useState('');
     const [signingIn, setSigningIn] = useState(false);
+    const [needsDirectorName, setNeedsDirectorName] = useState(false);
+    const [directorName, setDirectorName] = useState('');
     // Where a first-login password change should land once it's done -
     // the same place login() would have sent them.
     const [postLoginDestination, setPostLoginDestination] = useState('/dashboard');
@@ -63,7 +65,7 @@ export default function Login() {
         setError('');
         setSigningIn(true);
         try {
-            const data = await login(email, password);
+            const data = await login(email, password, directorName.trim() || undefined);
             localStorage.setItem('user', JSON.stringify(data.user));
             const destination = '/dashboard';
             if (data.user.must_change_password) {
@@ -73,6 +75,7 @@ export default function Login() {
             }
             navigate(destination);
         } catch (err) {
+            if (err instanceof Error && err.message.includes('Director login')) setNeedsDirectorName(true);
             setError(err instanceof Error ? err.message : 'Invalid email or password');
             console.error('Login error:', err);
         } finally {
@@ -241,6 +244,20 @@ export default function Login() {
                                             />
                                         </div>
                                     </div>
+
+                                    {needsDirectorName && (
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="directorName">Your name</Label>
+                                            <Input
+                                                id="directorName"
+                                                value={directorName}
+                                                onChange={(e) => setDirectorName(e.target.value)}
+                                                placeholder="Which director is signing in?"
+                                                required
+                                            />
+                                            <p className="text-caption text-muted-foreground">This login is shared. Your name is recorded on everything you do.</p>
+                                        </div>
+                                    )}
 
                                     <Button type="submit" className="w-full" disabled={signingIn}>
                                         {signingIn ? 'Signing in...' : 'Sign in'}

@@ -109,3 +109,14 @@ The shared department logins (hr@, accounts@, finance@, admin@, and so on) were 
 ### Still open
 - The database row-level policies are not enforced for the app's connection. Anything that relied on them alone should be treated as unprotected until the app connects with a non-superuser role (see the security hardening item in the plan).
 - Newer joiners (for example those who joined July 2026) show a zero earned-leave balance. Decide whether earned leave accrues from the joining date or after probation.
+
+## 8. Rulings of 2026-11-27 (applied)
+
+- **Pravin Guthe (EMP001):** single shift, no overtime. **Lates:** first 3 a month free, including after 10:00; from the 4th each costs half a day (already the behaviour).
+- **PF** is on the full basic before loss of pay; loss of pay is deducted afterwards. New-hire structures checked: PF 12% of basic with the 1,800 monthly cap above the 15,000 basic ceiling; ESI only when monthly gross is 21,000 or less.
+- **Contract workers get no payslips.** 101 stored contract slips were deleted (rows saved in `backups/contract-payslips-2026-11-27.csv`, git-ignored). Generation was already refused.
+- **Earned leave** starts one year after joining and not before probation ends, then 1 a month. Balances already accrued before this rule (Amol Thakar, Jayashree Hande, Roshan Rathod, Rajpal Manohar) were left as they are.
+- **Settings that did nothing** (leave days per type, bonus days, maternity/paternity, notice period, reminders) are hidden from Policy Configuration until their rules are built.
+- **Bank details** are seen by HR (onboarding), finance (payroll), the Director and the person themselves; removed from every other Employee Master response and ignored on save.
+- **Director:** one shared login that asks for the person's name at sign-in; the name travels in the session and appears on every audit row ("Name (Director)"). The Director's menu is Insights, People, Decisions, Reports, Inbox.
+- **Left as is by decision:** Gauri Karve's October sheet (parked), October mailed payslips (tests, not re-sent).

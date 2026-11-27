@@ -19,6 +19,16 @@ import { monthlyCreditCl } from "../utils/leaveEligibility";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** The day earned leave starts: one year after joining, and not before the probation has ended. */
+export function earnedLeaveStart(dateOfJoining: Date, employmentType: EmploymentType, probationEndDate: Date | null): Date {
+    const start = new Date(dateOfJoining.getFullYear() + 1, dateOfJoining.getMonth(), dateOfJoining.getDate());
+    if (employmentType === EmploymentType.PROBATION && probationEndDate) {
+        const confirmed = new Date(probationEndDate.getFullYear(), probationEndDate.getMonth(), probationEndDate.getDate() + 1);
+        if (confirmed > start) return confirmed;
+    }
+    return start;
+}
+
 function daysInMonth(year: number, monthIndex0: number): number {
     return new Date(year, monthIndex0 + 1, 0).getDate();
 }
@@ -110,7 +120,9 @@ export async function accrueMonthlyForEmployee(
     ]);
     if (!alreadyCl && clOn !== false) {
         // Casual leave starts after one year of employment, then accrues monthly. No balance cap.
-        const joined = employee.dateOfJoining;
+        // Earned leave starts only after one full year with the company AND once the person is confirmed on the company
+        // payroll (after probation, if they were on probation). Nothing is credited for the months before that.
+        const joined = earnedLeaveStart(employee.dateOfJoining, employee.employmentType, employee.probationEndDate);
         const clRate = (await PolicyConfigService.get<number>("leave.cl.monthly_accrual")) ?? 1; // days credited per eligible month (Policy Configuration)
         const clCredit = joined
             ? round2(monthlyCreditCl({ y: joined.getFullYear(), m: joined.getMonth() + 1, d: joined.getDate() }, year, monthIndex0 + 1) * (Number.isFinite(clRate) ? clRate : 1))

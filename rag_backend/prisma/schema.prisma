@@ -507,6 +507,8 @@ model RefreshToken {
   user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   expires_at DateTime
   created_at DateTime @default(now())
+  // The shared Director login: the name the person gave when signing in (kept across refreshes).
+  actorName  String?  @map("actor_name")
 
   organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

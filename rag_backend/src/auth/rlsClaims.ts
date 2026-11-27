@@ -27,17 +27,19 @@ export interface AccessTokenUser {
  * shorter `empno` name (rather than renamed) so existing code reading
  * `employee_id` keeps working during the migration.
  */
-export const buildAccessTokenPayload = (user: AccessTokenUser) => ({
+export const buildAccessTokenPayload = (user: AccessTokenUser, actor?: string | null) => ({
     id: user.id,
     email: user.email,
     employee_id: user.employee_id,
     empno: user.employee_id,
     department_id: user.department_id,
     role: user.role,
+    // Only for the shared Director login: the person who signed in, so their actions are recorded under their name.
+    ...(actor ? { actor } : {}),
 });
 
-export const signAccessToken = (user: AccessTokenUser): string =>
-    jwt.sign(buildAccessTokenPayload(user), JWT_SECRET, { expiresIn: ACCESS_TOKEN_TTL });
+export const signAccessToken = (user: AccessTokenUser, actor?: string | null): string =>
+    jwt.sign(buildAccessTokenPayload(user, actor), JWT_SECRET, { expiresIn: ACCESS_TOKEN_TTL });
 
 /**
  * The exact JSON object that gets injected into the Postgres session as

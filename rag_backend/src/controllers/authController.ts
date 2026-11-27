@@ -1,3 +1,4 @@
+import { runWithActor } from "../utils/requestActor";
 import { Request, Response } from "express";
 import * as bcrypt from "bcrypt";
 import crypto from "crypto";
@@ -55,29 +56,39 @@ export const loginUser = async (req: Request, res: Response) => {
               })
             : null;
 
-        const accessToken = signAccessToken(user);
+        // One shared Director login: whoever signs in says who they are, and that name is recorded on every action.
+        let actorName: string | null = null;
+        if (user.role === "DIRECTOR") {
+            const given = typeof req.body?.directorName === "string" ? req.body.directorName.trim().replace(/\s+/g, " ") : "";
+            if (given.length < 2 || given.length > 80) {
+                return res.status(400).json({ code: "DIRECTOR_NAME_REQUIRED", message: "Enter your name to sign in to the Director login." });
+            }
+            actorName = given;
+        }
+
+        const accessToken = signAccessToken(user, actorName);
 
         const refreshToken = crypto.randomBytes(40).toString('hex');
         const expiresAt = new Date();
         expiresAt.setDate(expiresAt.getDate() + 7); // 7 days
 
         await prisma.refreshToken.create({
-            data: { token: refreshToken, user_id: user.id, expires_at: expiresAt }
+            data: { token: refreshToken, user_id: user.id, expires_at: expiresAt, actorName }
         });
 
         res.cookie('access_token', accessToken, ACCESS_COOKIE);
         res.cookie('refresh_token', refreshToken, REFRESH_COOKIE);
 
-        await AuditService.logAction({
+        await runWithActor(actorName ?? undefined, () => AuditService.logAction({
             userId: user.id,
-            action: "User Logged In",
+            action: actorName ? `Director signed in: ${actorName}` : "User Logged In",
             moduleName: "Authentication",
             recordId: user.email,
             targetEmpno: user.employee_id ?? undefined,
             entityType: "Session",
             ipAddress: req.ip,
             userAgent: req.headers["user-agent"],
-        });
+        }));
 
         return res.status(200).json({
             message: "Login successful",
@@ -238,7 +249,7 @@ export const refreshUserToken = async (req: Request, res: Response) => {
     });
 
     // 2. Generate a new access token
-    const accessToken = signAccessToken(tokenRecord.user);
+    const accessToken = signAccessToken(tokenRecord.user, tokenRecord.actorName);
 
     // 3. Generate a NEW refresh token and reset the 7-day clock
     const newRefreshToken = crypto.randomBytes(40).toString('hex');
@@ -246,7 +257,7 @@ export const refreshUserToken = async (req: Request, res: Response) => {
     newExpiresAt.setDate(newExpiresAt.getDate() + 7);
 
     await prisma.refreshToken.create({
-        data: { token: newRefreshToken, user_id: tokenRecord.user.id, expires_at: newExpiresAt }
+        data: { token: newRefreshToken, user_id: tokenRecord.user.id, expires_at: newExpiresAt, actorName: tokenRecord.actorName }
     });
 
     // 4. Send both new tokens back to the browser
