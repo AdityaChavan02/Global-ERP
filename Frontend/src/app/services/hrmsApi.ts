@@ -343,14 +343,15 @@ export interface AccessGrant { level: "view" | "edit"; scope: "ALL" | "BELOW" }
 export type AccessGrantMap = Record<string, AccessGrant>;
 /** What a person's own record holds per module: a grant, or "none" to take the module away. */
 export type AccessOwnMap = Record<string, AccessGrant | "none">;
-export interface AccessRegistry { modules: AccessModule[]; groups: string[]; roles: { key: string; label: string }[]; departments: string[] }
+export interface AccessPack { key: string; label: string; description: string }
+export interface AccessRegistry { modules: AccessModule[]; groups: string[]; roles: { key: string; label: string }[]; packs?: AccessPack[]; departments: string[] }
 export interface AccessTemplates {
   roles: { key: string; label: string; customised: boolean; grants: AccessGrantMap }[];
   departments: { key: string; grants: AccessGrantMap }[];
 }
-export interface AccessUserRow { id: number; empNo: string; name: string; department: string | null; designation: string | null; role: string; hrDepartment: boolean; own: number; locked: boolean }
+export interface AccessUserRow { id: number; empNo: string; name: string; department: string | null; designation: string | null; role: string; packs?: string[]; hrDepartment: boolean; own: number; locked: boolean }
 export interface AccessUserDetail {
-  user: { id: number; empNo: string; name: string; department: string | null; designation: string | null; role: string; hrDepartment: boolean; locked: boolean };
+  user: { id: number; empNo: string; name: string; department: string | null; designation: string | null; role: string; packs?: string[]; hrDepartment: boolean; locked: boolean };
   own: AccessOwnMap;
   effective: Record<string, AccessGrant & { source: string }>;
 }
@@ -892,7 +893,7 @@ export const hrmsApi = {
     request<{ success: boolean }>(`/access/templates/${kind}/${encodeURIComponent(key)}`, { method: "DELETE" }),
   searchAccessUsers: (q: string) => request<{ success: boolean; data: AccessUserRow[] }>(`/access/users?q=${encodeURIComponent(q)}`),
   accessUser: (id: number) => request<{ success: boolean } & AccessUserDetail>(`/access/users/${id}`),
-  saveAccessUser: (id: number, body: { grants?: AccessOwnMap; role?: string; hrDepartment?: boolean }) =>
+  saveAccessUser: (id: number, body: { grants?: AccessOwnMap; role?: string; packs?: string[]; hrDepartment?: boolean }) =>
     request<{ success: boolean; message?: string }>(`/access/users/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   accessAudit: () => request<{ success: boolean; data: AccessAuditRow[] }>(`/access/audit`),
   createHrRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>

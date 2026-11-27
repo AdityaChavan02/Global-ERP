@@ -454,6 +454,8 @@ model User {
   // Per-person grants on top of the login level: { "recruitment": "edit", "onboarding": "edit", ... }.
   // See utils/areaAccess.ts for the area names. Null = no extra grants.
   areaAccess         Json?                @map("area_access")
+  // Packs held on top of the role: "HR", "FINANCE", "ADMIN" (more than one allowed). Each pack is a template of modules.
+  accessPacks        String[]             @default([]) @map("access_packs")
   created_at         DateTime             @default(now())
   updated_at         DateTime             @updatedAt
   personalization    Personalization?

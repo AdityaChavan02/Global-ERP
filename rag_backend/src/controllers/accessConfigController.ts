@@ -4,7 +4,7 @@ import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { HrmsRequest } from "../middleware/rbac";
 import { AuditService } from "../services/audit.service";
-import { MODULES, MODULE_GROUPS, MODULE_KEYS, TEMPLATE_ROLES, DEFAULT_ROLE_TEMPLATES, cleanGrantMap, Grants } from "../utils/modules";
+import { MODULES, MODULE_GROUPS, MODULE_KEYS, TEMPLATE_ROLES, DEFAULT_ROLE_TEMPLATES, PACKS, PACK_KEYS, cleanGrantMap, Grants } from "../utils/modules";
 import { resolvePerson, clearAccessCache, effectiveModules, effectiveAreas } from "../utils/areaAccess";
 import { getAccessTier } from "../middleware/accessScope";
 
@@ -22,7 +22,7 @@ export const getMyModules = async (req: HrmsRequest, res: Response) =>
 /** GET /api/access/registry - the modules, the roles a template can be set for, and the departments. */
 export const getRegistry = async (_req: HrmsRequest, res: Response) => {
     const depts = await prisma.employee.findMany({ where: { deletedAt: null, department: { not: null } }, select: { department: true }, distinct: ["department"], orderBy: { department: "asc" } });
-    return res.json({ success: true, modules: MODULES, groups: MODULE_GROUPS, roles: TEMPLATE_ROLES, departments: depts.map((d) => d.department).filter(Boolean) });
+    return res.json({ success: true, modules: MODULES, groups: MODULE_GROUPS, roles: TEMPLATE_ROLES, packs: PACKS, departments: depts.map((d) => d.department).filter(Boolean) });
 };
 
 /** GET /api/access/templates */
@@ -68,12 +68,12 @@ export const resetTemplate = async (req: HrmsRequest, res: Response) => {
 /** GET /api/access/users?q= - people with a login, found by name. */
 export const searchUsers = async (req: HrmsRequest, res: Response) => {
     const q = String(req.query.q ?? "").trim().toLowerCase();
-    const users = await prisma.user.findMany({ orderBy: { id: "asc" }, select: { id: true, email: true, role: true, department_id: true, employee_id: true, areaAccess: true } });
+    const users = await prisma.user.findMany({ orderBy: { id: "asc" }, select: { id: true, email: true, role: true, department_id: true, employee_id: true, areaAccess: true, accessPacks: true } });
     const emps = await prisma.employee.findMany({ where: { EMPNO: { in: users.map((u) => u.employee_id) } }, select: { EMPNO: true, name: true, department: true, designation: true } });
     const by = new Map(emps.map((e) => [e.EMPNO, e]));
     const rows = users.filter((u) => by.has(u.employee_id)).map((u) => {
         const e = by.get(u.employee_id)!;
-        return { id: u.id, empNo: u.employee_id, name: e.name.trim(), department: e.department, designation: e.designation, role: u.role, hrDepartment: u.department_id === "dept-hr", own: Object.keys(cleanGrantMap(u.areaAccess)).length, locked: PROTECTED.includes(u.role) };
+        return { id: u.id, empNo: u.employee_id, name: e.name.trim(), department: e.department, designation: e.designation, role: u.role, packs: u.accessPacks, hrDepartment: u.department_id === "dept-hr", own: Object.keys(cleanGrantMap(u.areaAccess)).length, locked: PROTECTED.includes(u.role) };
     });
     const filtered = q ? rows.filter((r) => `${r.name} ${r.department ?? ""} ${r.designation ?? ""} ${r.empNo}`.toLowerCase().includes(q)) : rows;
     return res.json({ success: true, data: filtered.slice(0, 200) });
@@ -82,14 +82,14 @@ export const searchUsers = async (req: HrmsRequest, res: Response) => {
 /** GET /api/access/users/:id - one person: role, their own grants, and what they can actually do and why. */
 export const getUserAccess = async (req: HrmsRequest, res: Response) => {
     const id = Number(req.params.id);
-    const u = await prisma.user.findUnique({ where: { id }, select: { id: true, email: true, role: true, department_id: true, employee_id: true, areaAccess: true } });
+    const u = await prisma.user.findUnique({ where: { id }, select: { id: true, email: true, role: true, department_id: true, employee_id: true, areaAccess: true, accessPacks: true } });
     if (!u) return res.status(404).json({ success: false, message: "Login not found." });
     const e = await prisma.employee.findUnique({ where: { EMPNO: u.employee_id }, select: { name: true, department: true, designation: true } });
     const resolved = await resolvePerson({ id: u.id, role: u.role, department_id: u.department_id, employee_id: u.employee_id });
     const own = cleanGrantMap(u.areaAccess);
     return res.json({
         success: true,
-        user: { id: u.id, empNo: u.employee_id, name: e?.name?.trim() ?? u.email, department: e?.department ?? null, designation: e?.designation ?? null, role: u.role, hrDepartment: u.department_id === "dept-hr", locked: PROTECTED.includes(u.role) },
+        user: { id: u.id, empNo: u.employee_id, name: e?.name?.trim() ?? u.email, department: e?.department ?? null, designation: e?.designation ?? null, role: u.role, packs: u.accessPacks, hrDepartment: u.department_id === "dept-hr", locked: PROTECTED.includes(u.role) },
         own,
         effective: Object.fromEntries(Object.entries(resolved.grants).map(([k, g]) => [k, { ...g, source: resolved.sources[k] ?? "" }])),
     });
@@ -108,11 +108,17 @@ export const saveUserAccess = async (req: HrmsRequest, res: Response) => {
         if (!["JUNIOR", "TEAM_LEADER", "SENIOR_MANAGER", "HR"].includes(role)) return res.status(400).json({ success: false, message: "Choose Junior, Manager, Senior manager or HR." });
         data.role = role as Role;
     }
+    if (req.body?.packs !== undefined) {
+        const packs = [...new Set<string>((Array.isArray(req.body.packs) ? req.body.packs : []).map((x: unknown) => String(x)))].filter((p) => PACK_KEYS.includes(p));
+        data.accessPacks = packs;
+        if (packs.includes("HR")) data.department_id = "dept-hr";
+        else if (user.department_id === "dept-hr") data.department_id = null;
+    }
     if (req.body?.hrDepartment !== undefined) data.department_id = req.body.hrDepartment ? "dept-hr" : user.department_id === "dept-hr" ? null : user.department_id;
     if (!Object.keys(data).length) return res.status(400).json({ success: false, message: "Nothing to change." });
     const updated = await prisma.user.update({ where: { id }, data: data as never });
     clearAccessCache();
-    await AuditService.logAction({ userId: req.user?.id, action: "Changed a person's access", moduleName: "AccessControl", recordId: String(id), targetEmpno: user.employee_id, previousValue: { role: user.role, hrDepartment: user.department_id === "dept-hr", grants: user.areaAccess } as object, newValue: { role: updated.role, hrDepartment: updated.department_id === "dept-hr", grants: updated.areaAccess } as object }).catch(() => undefined);
+    await AuditService.logAction({ userId: req.user?.id, action: "Changed a person's access", moduleName: "AccessControl", recordId: String(id), targetEmpno: user.employee_id, previousValue: { role: user.role, packs: user.accessPacks, hrDepartment: user.department_id === "dept-hr", grants: user.areaAccess } as object, newValue: { role: updated.role, packs: updated.accessPacks, hrDepartment: updated.department_id === "dept-hr", grants: updated.areaAccess } as object }).catch(() => undefined);
     return res.json({ success: true, message: "Saved. Changes in role or department apply the next time they sign in; module changes apply within seconds." });
 };
 

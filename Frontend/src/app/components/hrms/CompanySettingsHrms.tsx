@@ -13,7 +13,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from ".
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
-import { getCurrentUser, canManageCompanySettings } from "../../utils/auth";
+import { getCurrentUser, hasArea } from "../../utils/auth";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
 import {
   companySettingsApi,
@@ -54,7 +54,7 @@ function daysAgoIso(days: number): string {
 export default function CompanySettingsHrms() {
   const user = getCurrentUser();
 
-  if (!canManageCompanySettings(user)) {
+  if (!hasArea(user, "company_settings")) {
     return (
       <PageContainer title="Company Settings">
         <Card className="border-border">

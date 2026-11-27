@@ -138,7 +138,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
   const [detail, setDetail] = useState<AccessUserDetail | null>(null);
   const [own, setOwn] = useState<AccessOwnMap>({});
   const [role, setRole] = useState("JUNIOR");
-  const [hrDept, setHrDept] = useState(false);
+  const [packs, setPacks] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -149,23 +149,22 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
   const open = useCallback((id: number) => {
     setSel(id);
     hrmsApi.accessUser(id).then((r) => {
-      setDetail(r); setOwn(r.own ?? {}); setRole(r.user.role); setHrDept(r.user.hrDepartment);
+      setDetail(r); setOwn(r.own ?? {}); setRole(r.user.role); setPacks(r.user.packs ?? []);
     }).catch((e) => notify.error(e instanceof Error ? e.message : "Could not load this person."));
   }, []);
 
-  const dirty = useMemo(() => !!detail && (JSON.stringify(own) !== JSON.stringify(detail.own) || role !== detail.user.role || hrDept !== detail.user.hrDepartment), [own, role, hrDept, detail]);
+  const dirty = useMemo(() => !!detail && (JSON.stringify(own) !== JSON.stringify(detail.own) || role !== detail.user.role || JSON.stringify([...packs].sort()) !== JSON.stringify([...(detail.user.packs ?? [])].sort())), [own, role, packs, detail]);
 
   async function save() {
     if (!detail) return;
     setSaving(true);
     try {
-      const body: { grants: AccessOwnMap; role?: string; hrDepartment?: boolean } = { grants: own };
+      const body: { grants: AccessOwnMap; role?: string; packs?: string[] } = { grants: own, packs };
       if (!detail.user.locked && role !== detail.user.role) body.role = role;
-      if (hrDept !== detail.user.hrDepartment) body.hrDepartment = hrDept;
       const r = await hrmsApi.saveAccessUser(detail.user.id, body);
       notify.success(r.message || "Saved.");
       open(detail.user.id);
-      setRows((x) => x && x.map((u) => (u.id === detail.user.id ? { ...u, role, hrDepartment: hrDept, own: Object.keys(own).length } : u)));
+      setRows((x) => x && x.map((u) => (u.id === detail.user.id ? { ...u, role, packs, own: Object.keys(own).length } : u)));
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not save.");
     } finally { setSaving(false); }
@@ -206,7 +205,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
                 {canEdit && (
                   <div className="flex items-center gap-2">
                     {dirty && <span className="text-caption text-muted-foreground">Unsaved changes</span>}
-                    <Button variant="outline" size="sm" disabled={!dirty || saving} onClick={() => { setOwn(detail.own); setRole(detail.user.role); setHrDept(detail.user.hrDepartment); }}>Discard</Button>
+                    <Button variant="outline" size="sm" disabled={!dirty || saving} onClick={() => { setOwn(detail.own); setRole(detail.user.role); setPacks(detail.user.packs ?? []); }}>Discard</Button>
                     <Button size="sm" disabled={!dirty || saving} onClick={save}>{saving ? "Saving..." : "Save"}</Button>
                   </div>
                 )}
@@ -226,11 +225,23 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
                   <div className="text-caption text-muted-foreground mt-1">A new level applies the next time they sign in.</div>
                 </div>
                 <div>
-                  <div className="text-caption text-muted-foreground mb-1">In the HR department</div>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <Checkbox checked={hrDept} disabled={!canEdit} onCheckedChange={(v) => setHrDept(v === true)} />
-                    <span className="text-body text-foreground">{hrDept ? "Yes: gets the HR role's modules" : "No"}</span>
-                  </label>
+                  <div className="text-caption text-muted-foreground mb-1">Packs (choose any number)</div>
+                  <div className="space-y-1.5">
+                    {(registry.packs ?? []).map((p) => (
+                      <label key={p.key} className="flex items-start gap-2 cursor-pointer">
+                        <Checkbox
+                          className="mt-0.5"
+                          checked={packs.includes(p.key)}
+                          disabled={!canEdit}
+                          onCheckedChange={(v) => setPacks((cur) => (v === true ? [...new Set([...cur, p.key])] : cur.filter((k) => k !== p.key)))}
+                        />
+                        <span>
+                          <span className="text-body text-foreground">{p.label}</span>
+                          <span className="block text-caption text-muted-foreground">{p.description}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
               </div>
 

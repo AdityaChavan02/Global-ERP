@@ -61,8 +61,9 @@ export const TEMPLATE_ROLES = [
     { key: "TEAM_LEADER", label: "Manager (department head)" },
     { key: "SENIOR_MANAGER", label: "Senior manager" },
     { key: "MANAGEMENT", label: "Senior management / Director" },
-    { key: "HR", label: "HR" },
-    { key: "ADMIN", label: "Admin login" },
+    { key: "HR", label: "HR pack" },
+    { key: "FINANCE", label: "Finance & compliance pack" },
+    { key: "ADMIN", label: "Admin pack" },
 ] as const;
 
 const all = (level: Level, scope: Scope = "ALL", except: string[] = []): Grants =>
@@ -82,12 +83,33 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
     // Senior management reads everything; Management Insights is theirs to act in (remind people, deal with open issues).
     SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles"]), insights: { level: "edit", scope: "ALL" } },
     MANAGEMENT: { ...all("view", "ALL"), insights: { level: "edit", scope: "ALL" } },
-    // Management Insights is for senior management only (it was never shown to HR or the shared department logins).
-    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "salary_decisions", "insights"]), salary_decisions: { level: "edit", scope: "ALL" } },
-    // The shared department logins keep what the sidebar showed them before modules drove it: no review, salary-decision,
-    // report, training, insights or no-dues screens.
-    ADMIN: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "performance", "salary_decisions", "hr_reports", "training", "exit_nodues"]) },
+    // ── Packs: a person holds one or several on top of their role ──
+    // HR: running the people side. No money (payroll, final settlement), no access control, no company settings, and
+    // never Management Insights, which belongs to senior management.
+    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "company_settings"]) },
+    // Finance and compliance: the money, and the signing-off of dues.
+    FINANCE: {
+        payroll: { level: "edit", scope: "ALL" },
+        exit_settlement: { level: "edit", scope: "ALL" },
+        salary_decisions: { level: "edit", scope: "ALL" },
+        exit_nodues: { level: "edit", scope: "ALL" },
+    },
+    // Admin: the company's setup and who may do what.
+    ADMIN: {
+        company_settings: { level: "edit", scope: "ALL" },
+        access_roles: { level: "edit", scope: "ALL" },
+        policies: { level: "edit", scope: "ALL" },
+        contractors: { level: "edit", scope: "ALL" },
+    },
 };
+
+/** The packs a person can hold in addition to their role (each is a template above that can be edited by the administrator). */
+export const PACKS = [
+    { key: "HR", label: "HR", description: "People operations: employees, attendance, leave, recruitment, training, documents, exit. No money." },
+    { key: "FINANCE", label: "Finance & compliance", description: "Salary and payroll, final settlement, salary decisions, no-dues sign-off." },
+    { key: "ADMIN", label: "Admin", description: "Company settings, policies, contractors, and Access & Roles." },
+] as const;
+export const PACK_KEYS: string[] = PACKS.map((p) => p.key);
 
 export function cleanGrantValue(v: unknown): Grant | "none" | null {
     if (v === "none") return "none";

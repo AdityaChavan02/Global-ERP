@@ -4,7 +4,7 @@ import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { HrmsRequest } from "../middleware/rbac";
 import { hrWho } from "./hrAccess";
-import { MODULES, MODULE_KEYS, DEFAULT_ROLE_TEMPLATES, Grant, Grants, Level, cleanGrantMap } from "./modules";
+import { MODULES, MODULE_KEYS, DEFAULT_ROLE_TEMPLATES, PACK_KEYS, Grant, Grants, Level, cleanGrantMap } from "./modules";
 import { PolicyConfigService } from "../services/policyConfig.service";
 
 /**
@@ -43,7 +43,7 @@ export const cleanGrants = (raw: unknown) => cleanGrantMap(raw);
 // ── templates and per-person grants, cached briefly ─────────────────────────────
 const TTL = 10_000;
 let tplCache: { at: number; map: Map<string, Grants> } | null = null;
-const userCache = new Map<number, { at: number; grants: Record<string, Grant | "none"> }>();
+const userCache = new Map<number, { at: number; grants: Record<string, Grant | "none">; packs: string[] }>();
 const subCache = new Map<string, { at: number; set: Set<string> }>();
 export function clearAccessCache() { tplCache = null; userCache.clear(); subCache.clear(); }
 
@@ -62,14 +62,18 @@ async function templates(): Promise<Map<string, Grants>> {
   return map;
 }
 
-export async function loadGrants(userId: number | undefined): Promise<Record<string, Grant | "none">> {
-  if (!userId) return {};
+export async function loadUserAccess(userId: number | undefined): Promise<{ grants: Record<string, Grant | "none">; packs: string[] }> {
+  if (!userId) return { grants: {}, packs: [] };
   const hit = userCache.get(userId);
-  if (hit && Date.now() - hit.at < TTL) return hit.grants;
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { areaAccess: true } });
-  const grants = cleanGrantMap(u?.areaAccess);
-  userCache.set(userId, { at: Date.now(), grants });
-  return grants;
+  if (hit && Date.now() - hit.at < TTL) return hit;
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { areaAccess: true, accessPacks: true } });
+  const entry = { at: Date.now(), grants: cleanGrantMap(u?.areaAccess), packs: (u?.accessPacks ?? []).filter((k) => PACK_KEYS.includes(k)) };
+  userCache.set(userId, entry);
+  return entry;
+}
+
+export async function loadGrants(userId: number | undefined): Promise<Record<string, Grant | "none">> {
+  return (await loadUserAccess(userId)).grants;
 }
 
 const rank = (l: Level) => (l === "edit" ? 2 : 1);
@@ -102,15 +106,17 @@ export async function resolvePerson(p: Person): Promise<Resolved> {
   const roleKey = roleTemplateKey(p.role);
   mergeInto(base, tpl.get(`ROLE|${roleKey}`)); note(tpl.get(`ROLE|${roleKey}`), `role ${roleKey}`);
   if (p.is_ceo) { mergeInto(base, tpl.get("ROLE|MANAGEMENT")); note(tpl.get("ROLE|MANAGEMENT"), "role MANAGEMENT"); }
-  const dept = (p.department_id ?? "").toLowerCase();
-  if (roleKey !== "HR" && (dept === "dept-hr" || dept === "hr" || dept === "human resources")) { mergeInto(base, tpl.get("ROLE|HR")); note(tpl.get("ROLE|HR"), "HR department"); }
+  // Packs the person holds on top of their role (HR, Finance, Admin). A Director also holds the Admin pack.
+  const own = await loadUserAccess(p.id);
+  const packs = [...new Set([...own.packs, ...(p.role === "DIRECTOR" ? ["ADMIN"] : [])])];
+  for (const pk of packs) { if (pk === roleKey) continue; mergeInto(base, tpl.get(`ROLE|${pk}`)); note(tpl.get(`ROLE|${pk}`), `${pk} pack`); }
   if (p.employee_id) {
     const emp = await prisma.employee.findUnique({ where: { EMPNO: p.employee_id }, select: { department: true } });
     const dt = emp?.department ? tpl.get(`DEPARTMENT|${emp.department}`) : undefined;
     mergeInto(base, dt); note(dt, `department ${emp?.department}`);
   }
 
-  const mine = await loadGrants(p.id);
+  const mine = own.grants;
   for (const [k, v] of Object.entries(mine)) {
     if (v === "none") { delete base[k]; sources[k] = "taken away for this person"; }
     else { base[k] = v; sources[k] = "given to this person"; }
