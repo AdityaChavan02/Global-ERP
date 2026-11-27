@@ -189,7 +189,16 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
 };
 
 // Bookkeeping keys the system writes for itself; never shown on the Policy Configuration screen.
-const INTERNAL_KEYS = new Set(["holiday.auto_seeded_years"]);
+const INTERNAL_KEYS = new Set([
+    "holiday.auto_seeded_years",
+    // Not shown until the rule behind them is built: a setting on the screen must take effect the moment it is saved.
+    "leave.anniversary_bonus.days", "leave.anniversary_bonus.enabled", "leave.birthday_bonus.days", "leave.birthday_bonus.enabled",
+    "leave.cl.annual_days", "leave.sl.annual_days", "leave.el.annual_days", "leave.el.cap_enforcement_cycle_years",
+    "leave.comp_off.counts_against_planned_cap", "leave.maternity.paid_months", "leave.miscarriage.paid_weeks", "leave.paternity.paid_working_days",
+    "notice_period.applies_to_interns_contractors", "notice_period.employee.confirmed_months", "notice_period.employee.probation_months",
+    "notice_period.manager.confirmed_months", "notice_period.manager.probation_months",
+    "notification.leave_approval_escalation.hours", "notification.probation_deadline.lead_days",
+]);
 
 const CACHE = new Map<string, { at: number; value: unknown }>();
 const CACHE_TTL_MS = 20_000;
