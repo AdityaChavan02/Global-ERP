@@ -13,6 +13,8 @@ import {
   FINANCE_ITEMS,
   HR_MANAGEMENT_GROUPS,
   MY_HR_ITEMS,
+  DIRECTOR_ITEMS,
+  isDirectorUser,
   visibleItems,
   NavItem,
 } from "./navigationConfig";
@@ -64,6 +66,24 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   const personal = visibleItems(MY_HR_ITEMS, user);
 
   const spaces: ShellSpace[] = [];
+
+  // The Director gets one short space (Insights, People, Decisions, Reports, Inbox) plus their own HR.
+  if (isDirectorUser(user)) {
+    spaces.push({
+      id: "director",
+      label: "Director",
+      Icon: HomeIcon,
+      color: SPACE_COLORS.home,
+      match: (p) => !startsWithAny(p, ["/hrms/my-", "/hrms/salary-payslips"]),
+      sections: [{ items: visibleItems(DIRECTOR_ITEMS, user) }],
+    });
+    spaces.push({
+      id: "personal", label: "My HR", Icon: PersonalIcon, color: SPACE_COLORS.personal,
+      match: (p) => startsWithAny(p, ["/hrms/my-", "/hrms/salary-payslips"]),
+      sections: [{ items: personal }],
+    });
+    return spaces;
+  }
 
   spaces.push({
     id: "home",

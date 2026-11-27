@@ -62,6 +62,7 @@ import {
   RiShieldKeyholeFill,
   RiStarFill,
   RiSettings4Fill,
+  RiCheckboxCircleFill,
   type RemixiconComponentType,
 } from "@remixicon/react";
 import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove, isSenior, hasArea } from "../utils/auth";
@@ -97,6 +98,17 @@ export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: RiDashboardHorizontalFill, visible: always },
   { id: "inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
   { id: "audit", label: "Audit Log", path: "/audit", icon: RiFileHistoryFill, visible: always },
+];
+
+// The Director sees a short menu: the numbers, the people, what waits for a decision, reports, and the inbox.
+// Everything else stays reachable from inside these screens, not from the menu.
+export const isDirectorUser = (u: CurrentUser | null) => u?.role === "DIRECTOR";
+export const DIRECTOR_ITEMS: NavItem[] = [
+  { id: "dir-insights", label: "Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: always },
+  { id: "dir-people", label: "People", path: "/hrms/dashboard", icon: RiTeamFill, visible: always },
+  { id: "dir-decisions", label: "Decisions", path: "/decisions", icon: RiCheckboxCircleFill, visible: always },
+  { id: "dir-reports", label: "Reports", path: "/hrms/reports", icon: RiFileList3Fill, visible: always },
+  { id: "dir-inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
 ];
 
 // The HR product has no separate department or finance workspaces; the lists stay (empty) so the shell keeps working.

@@ -77,6 +77,7 @@ const SettingsPage = lazy(() => import("./components/shell/SettingsPage"));
 const TasksPage = lazy(() => import("./components/tasks/TasksPage"));
 const ChannelsPage = lazy(() => import("./components/channels/ChannelsPage"));
 const InboxPage = lazy(() => import("./components/InboxPage"));
+const DecisionsPage = lazy(() => import("./components/DecisionsPage"));
 const AuditPage = lazy(() => import("./components/AuditPage"));
 const ReimbursementHrms = lazy(() => import("./components/hrms/ReimbursementHrms"));
 
@@ -186,6 +187,7 @@ export const router = createBrowserRouter([
       { path: "/system-admin", Component: SystemAdminDashboard },
       { path: "/settings", Component: SettingsPage },
       { path: "/inbox", Component: InboxPage },
+      { path: "/decisions", Component: DecisionsPage },
       { path: "/audit", Component: AuditPage },
       { path: "/tasks", Component: TasksPage },
       { path: "/chat", Component: Chat },
