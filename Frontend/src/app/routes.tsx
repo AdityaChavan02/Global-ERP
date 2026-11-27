@@ -309,4 +309,6 @@ export const router = createBrowserRouter([
   { path: "/vendor-registration-success", Component: VendorRegistrationSuccess },
     ],
   },
+  // An old bookmark or a mistyped address goes to the dashboard rather than an error page.
+  { path: "*", element: <Navigate to="/dashboard" replace /> },
 ]);

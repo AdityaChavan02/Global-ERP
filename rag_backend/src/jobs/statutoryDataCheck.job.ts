@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { registerDailyJob } from "../services/scheduler";
 import { PolicyConfigService } from "../services/policyConfig.service";
 import { NotificationService } from "../services/notification.service";
+import { usersHolding } from "../utils/areaAccess";
 
 /**
  * HRMS spec 5.6: "Flag employees missing statutory data past a configurable
@@ -28,10 +29,7 @@ export function registerStatutoryDataCheckJob() {
             });
             if (candidates.length === 0) return;
 
-            const hrUsers = await prisma.user.findMany({
-                where: { role: Role.HR, department_id: "dept-hr", employee_id: { not: undefined } },
-                select: { employee_id: true },
-            });
+            const hrUsers = await usersHolding("employees", "edit");
             const hrEmpnos = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
             if (hrEmpnos.length === 0) return;
 

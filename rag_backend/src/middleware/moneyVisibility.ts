@@ -40,20 +40,26 @@ export const hideMoneyFromNonPayroll = async (req: HrmsRequest, res: Response, n
 };
 
 /**
- * The full and final settlement slice of an exit case is money. People who do not hold the settlement module get the rest
- * of the case without it, and cannot overwrite it when they save.
+ * Two slices of an exit case belong to their own modules: the full and final settlement (money) to "exit_settlement" and
+ * the no-dues clearance to "exit_nodues". People who do not hold a slice's module get the rest of the case without it,
+ * and cannot overwrite it when they save. Someone who only views a slice can read it but not change it.
  */
+const EXIT_SLICES: [string, string][] = [["settlement", "exit_settlement"], ["noDues", "exit_nodues"]];
 export const hideSettlement = async (req: HrmsRequest, res: Response, next: NextFunction) => {
     try {
-        const level = await areaLevelFor(req, "exit_settlement");
-        if (level !== "edit" && req.body && typeof req.body === "object") delete (req.body as Record<string, unknown>).settlement;
-        if (!level) {
+        const hidden = new Set<string>();
+        for (const [slice, module] of EXIT_SLICES) {
+            const level = await areaLevelFor(req, module);
+            if (level !== "edit" && req.body && typeof req.body === "object") delete (req.body as Record<string, unknown>)[slice];
+            if (!level) hidden.add(slice);
+        }
+        if (hidden.size) {
             const original = res.json.bind(res);
             const cut = (v: unknown): unknown => {
                 if (Array.isArray(v)) return v.map(cut);
                 if (v && typeof v === "object" && !(v instanceof Date)) {
                     const o: Record<string, unknown> = {};
-                    for (const [k, x] of Object.entries(v as Record<string, unknown>)) { if (k === "settlement") continue; o[k] = cut(x); }
+                    for (const [k, x] of Object.entries(v as Record<string, unknown>)) { if (hidden.has(k)) continue; o[k] = cut(x); }
                     return o;
                 }
                 return v;

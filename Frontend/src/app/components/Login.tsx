@@ -65,7 +65,7 @@ export default function Login() {
         try {
             const data = await login(email, password);
             localStorage.setItem('user', JSON.stringify(data.user));
-            const destination = data.redirect_to || '/dashboard';
+            const destination = '/dashboard';
             if (data.user.must_change_password) {
                 setPostLoginDestination(destination);
                 setMode('first-login');

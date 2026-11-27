@@ -3,16 +3,16 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
 import {
     getManagementInsightsController, getRecipientsController, getDepartmentDetailController, getEmployeeDetailController,
-    sendNudgeController, actOnIssueController, performanceScoresController, myPerformanceController, saveReviewController, teamReviewsController, requireSenior, requireHrOrManager, policyChangesController,
+    sendNudgeController, actOnIssueController, performanceScoresController, myPerformanceController, saveReviewController, teamReviewsController, requireHrOrManager, policyChangesController,
 } from "../controllers/managementInsightsController";
-import { getMyModules, getRegistry, getTemplates, saveTemplate, resetTemplate, searchUsers, getUserAccess, saveUserAccess } from "../controllers/accessConfigController";
+import { getMyModules, getRegistry, getTemplates, saveTemplate, resetTemplate, searchUsers, getUserAccess, saveUserAccess, getAccessAudit } from "../controllers/accessConfigController";
 import { requireArea } from "../utils/areaAccess";
 
 // Per-route middleware (see accountAccess.routes.ts for why not router.use()).
 const router = Router();
 const authed = [authMiddleware, requireAuth, loadEmployeeContext];
 const configure = [authMiddleware, requireAuth, requireArea("access_roles")];
-const senior = [authMiddleware, requireAuth, loadEmployeeContext, requireSenior];
+const senior = [authMiddleware, requireAuth, loadEmployeeContext, requireArea("insights")];
 router.get("/access/me", ...authed, getMyModules);
 router.get("/access/registry", ...configure, getRegistry);
 router.get("/access/templates", ...configure, getTemplates);
@@ -21,6 +21,7 @@ router.delete("/access/templates/:kind/:key", ...configure, resetTemplate);
 router.get("/access/users", ...configure, searchUsers);
 router.get("/access/users/:id", ...configure, getUserAccess);
 router.put("/access/users/:id", ...configure, saveUserAccess);
+router.get("/access/audit", ...configure, getAccessAudit);
 
 
 // Senior management only: the numbers, drill-downs, reminders and acting on issues.

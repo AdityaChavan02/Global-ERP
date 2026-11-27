@@ -9,10 +9,7 @@ import { NotificationService } from "./notification.service";
 
 /** Every HR user's EMPNO, for fan-out notifications. */
 async function hrEmpnos(): Promise<string[]> {
-    const hr = await prisma.user.findMany({
-        where: { OR: [{ role: "HR" }, { department_id: "dept-hr" }] },
-        select: { employee_id: true },
-    });
+    const hr = await usersHolding("recruitment", "edit");
     return [...new Set(hr.map((u) => u.employee_id).filter(Boolean))];
 }
 
@@ -340,6 +337,7 @@ export class HiringPipeline {
 }
 
 import { registerQuickDecider } from "./notificationActions";
+import { usersHolding } from "../utils/areaAccess";
 
 registerQuickDecider("recruitment_final_approval", async (entityId, ctx) => {
     const candidate = await prisma.recruitmentCandidate.findUnique({ where: { id: entityId } });

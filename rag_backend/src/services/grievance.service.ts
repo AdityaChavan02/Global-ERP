@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
 import { NotificationService } from "./notification.service";
+import { usersHolding } from "../utils/areaAccess";
 
 export class GrievanceValidationError extends Error {
     constructor(message: string) {
@@ -68,8 +69,9 @@ export async function submitGrievance(params: {
         newValue: { employeeId: params.employeeId, subject: params.subject },
     });
 
-    const hrUsers = await prisma.user.findMany({ where: { role: Role.HR, department_id: "dept-hr" }, select: { employee_id: true } });
+    const hrUsers = await usersHolding("grievance", "edit");
     const hrRecipients = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean);
+    // A notification that cannot be delivered must never lose the issue the person has just raised.
     await Promise.all(
         hrRecipients.map((recipientEmployeeId) =>
             NotificationService.send({
@@ -81,8 +83,8 @@ export async function submitGrievance(params: {
                 relatedEntityId: grievance.id,
                 severity: "info",
                 requiresAction: true,
-                dedupeKey: `grievance-submitted:${grievance.id}`,
-            })
+                dedupeKey: `grievance-submitted:${grievance.id}:${recipientEmployeeId}`,
+            }).catch((e) => console.error("[grievance] could not notify", recipientEmployeeId, e?.code ?? e))
         )
     );
 

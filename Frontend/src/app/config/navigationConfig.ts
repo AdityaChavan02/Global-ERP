@@ -64,7 +64,7 @@ import {
   RiSettings4Fill,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import { CurrentUser, hasArea } from "../utils/auth";
+import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove, isSenior, hasArea } from "../utils/auth";
 import { departmentLabel } from "./departments";
 
 /** A nav glyph. Solid (filled) icons from Remix Icon - one distinct glyph
@@ -95,39 +95,13 @@ const always = () => true;
 // Top-level items: the employee's own work, shown flat and first.
 export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: RiDashboardHorizontalFill, visible: always },
-  { id: "ceo-overview", label: "CEO Overview", path: "/ceo-overview", icon: RiVipCrownFill, visible: (u) => !!u?.is_ceo },
-  { id: "system-admin", label: "System Admin", path: "/system-admin", icon: RiShieldKeyholeFill, visible: (u) => u?.role === "SYSTEM_ADMIN" },
   { id: "inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
   { id: "audit", label: "Audit Log", path: "/audit", icon: RiFileHistoryFill, visible: always },
-  { id: "ai-chat", label: "AI Chat", path: "/chat", icon: RiRobot2Fill, visible: always },
-  { id: "tasks", label: "Tasks", path: "/tasks", icon: RiTodoFill, visible: always },
-  { id: "channels", label: "Channels", path: "/channels", icon: RiChat3Fill, visible: always },
 ];
 
-// One department dashboard shows, matching the user's own department.
-export const DEPARTMENT_ITEMS: NavItem[] = [
-  { id: "admin-dashboard", label: "Admin Dashboard", path: "/admin-dashboard", icon: RiBuilding2Fill, visible: (u) => departmentLabel(u?.department_id) === "Admin" },
-  { id: "export-dashboard", label: "Export Dashboard", path: "/export-dashboard", icon: RiShipFill, visible: (u) => departmentLabel(u?.department_id) === "Export" },
-  { id: "procurement-dashboard", label: "Procurement Dashboard", path: "/procurement-dashboard", icon: RiShoppingCartFill, visible: (u) => departmentLabel(u?.department_id) === "Procurement" },
-  {
-    id: "pmg-dashboard", label: "PMG Portal", path: "/pmg-dashboard", icon: RiHammerFill,
-    visible: (u) => departmentLabel(u?.department_id) === "PMG",
-    children: [
-      { id: "pmg-master-deliverables", label: "Master Deliverables", path: "/pmg/master-deliverables", icon: RiStackFill, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
-      { id: "pmg-vendor-master", label: "Vendor Master Data", path: "/pmg/vendor-master-data", icon: RiStore2Fill, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
-    ],
-  },
-  { id: "pmg-projects", label: "Projects", path: "/pmg-projects", icon: RiBuilding4Fill, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
-  { id: "mechanical-dashboard", label: "Mechanical Dashboard", path: "/mechanical-dashboard", icon: RiToolsFill, visible: (u) => departmentLabel(u?.department_id) === "Mechanical" },
-  { id: "delivery-head-dashboard", label: "Delivery Head Dashboard", path: "/delivery-head-dashboard", icon: RiTruckFill, visible: (u) => u?.department_id === "dept-delivery" },
-];
-
-export const FINANCE_ITEMS: NavItem[] = [
-  { id: "finance-travel-analytics", label: "Finance Dashboard", path: "/finance/travel-analytics", icon: RiBarChartBoxFill, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
-  { id: "finance-travel-claims", label: "Travel Claims", path: "/finance/travel-claims", icon: RiFlightTakeoffFill, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
-  { id: "finance-billing", label: "Project Billing", path: "/finance/billing", icon: RiBillFill, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
-  { id: "finance-collections", label: "Project Collections", path: "/finance/collections", icon: RiHandCoinFill, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
-];
+// The HR product has no separate department or finance workspaces; the lists stay (empty) so the shell keeps working.
+export const DEPARTMENT_ITEMS: NavItem[] = [];
+export const FINANCE_ITEMS: NavItem[] = [];
 
 // HR manages HRMS tools. Employee Master is the one shared read-only view
 // available to the Admin department as well.
@@ -143,6 +117,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => hasArea(u, "employees") },
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => hasArea(u, "attendance") },
       { id: "hr-team-reviews", label: "Team Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
+      { id: "hr-performance", label: "Performance Reviews", path: "/hrms/performance", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
       { id: "hr-late-stay", label: "Late-Stay Approvals", path: "/hrms/late-stay", icon: RiTimeFill, visible: (u) => hasArea(u, "late_stay") },
     ]
   },
@@ -204,7 +179,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: (u) => hasArea(u, "policies") },
       { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: (u) => hasArea(u, "contractors") },
       { id: "hr-access", label: "Access & Roles", path: "/hrms/access", icon: RiShieldKeyholeFill, visible: (u) => hasArea(u, "access_roles") },
-      { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: (u) => hasArea(u, "company_settings") },
+      { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: canManageCompanySettings },
     ]
   }
 ];

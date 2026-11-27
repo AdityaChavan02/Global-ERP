@@ -150,6 +150,25 @@ export async function payrollLevelFor(req: HrmsRequest): Promise<Level | null> {
   return areaLevelFor(req, "payroll");
 }
 
+/**
+ * The people who hold a module (view, or edit), as the users and employee numbers that notifications need. Only people with an
+ * employee record who have not left are returned: a shared login with no employee record cannot receive a notification.
+ * "edit" means edit for everyone; a head who edits only for the people below them is not included.
+ * Use this instead of "everyone in the HR department" so a notification goes to whoever the access settings say handles it.
+ */
+export async function usersHolding(area: string, level: Level = "edit"): Promise<{ employee_id: string }[]> {
+  const users = await prisma.user.findMany({ where: { employee_id: { not: "" } }, select: { id: true, role: true, department_id: true, employee_id: true, is_ceo: true } });
+  const live = new Set((await prisma.employee.findMany({ where: { EMPNO: { in: users.map((u) => u.employee_id) }, deletedAt: null, status: { not: "EXITED" } }, select: { EMPNO: true } })).map((e) => e.EMPNO));
+  const out = new Map<string, { employee_id: string }>();
+  for (const u of users) {
+    if (!live.has(u.employee_id) || out.has(u.employee_id)) continue;
+    const g = (await resolvePerson({ id: u.id, role: u.role, department_id: u.department_id, employee_id: u.employee_id, is_ceo: u.is_ceo })).grants[area];
+    // "edit" here means the people who act for everyone (HR), not a department head who may only act for the people below them.
+    if (g && (level === "view" || (g.level === "edit" && g.scope === "ALL"))) out.set(u.employee_id, { employee_id: u.employee_id });
+  }
+  return [...out.values()];
+}
+
 // ── "below me" ───────────────────────────────────────────────────────────────
 /** Everyone below this person: their reporting line (all levels) and, for a head, their department. */
 export async function subordinatesOf(empno: string): Promise<Set<string>> {

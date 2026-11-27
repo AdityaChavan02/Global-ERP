@@ -2,6 +2,7 @@ import prisma from "../prisma/client";
 import { registerDailyJob } from "../services/scheduler";
 import { NotificationService } from "../services/notification.service";
 import { todayKey, addDays } from "../utils/hrAccess";
+import { usersHolding } from "../utils/areaAccess";
 
 /**
  * Automatic reminders for training, run every morning with the other daily jobs (and from the "send reminders" button).
@@ -13,7 +14,7 @@ import { todayKey, addDays } from "../utils/hrAccess";
  */
 
 async function hrEmployeeIds(): Promise<string[]> {
-    const hr = await prisma.user.findMany({ where: { OR: [{ role: "HR" }, { department_id: "dept-hr" }] }, select: { employee_id: true } });
+    const hr = await usersHolding("recruitment", "edit");
     return [...new Set(hr.map((x) => x.employee_id).filter(Boolean) as string[])];
 }
 

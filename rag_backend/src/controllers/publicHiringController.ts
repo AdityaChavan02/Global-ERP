@@ -4,6 +4,7 @@ import { HiringPipeline } from "../services/hiringPipeline.service";
 import { loadCtcPolicy } from "../services/payrollPolicy.service";
 import { NotificationService } from "../services/notification.service";
 import { RESCISSION_REASONS } from "./offerRescissionController";
+import { usersHolding } from "../utils/areaAccess";
 
 // Public, unauthenticated. The candidate opens the offer / agreement by its
 // token and signs with a typed name. Bypass client on purpose - the token is
@@ -59,7 +60,7 @@ export const declineOffer = async (req: Request, res: Response) => {
             await prisma.recruitmentCandidate.update({ where: { id: candId }, data: { stage: "Withdrawn" } }).catch(() => undefined);
         }
         await prisma.offerLetter.update({ where: { id: offer.id }, data: { acceptance_token: null } });
-        const hr = await prisma.user.findMany({ where: { OR: [{ role: "HR" }, { department_id: "dept-hr" }] }, select: { employee_id: true } });
+        const hr = await usersHolding("recruitment", "edit");
         for (const id of [...new Set(hr.map((x) => x.employee_id).filter(Boolean) as string[])]) {
             await NotificationService.send({
                 recipientEmployeeId: id, type: "offer_declined", title: `${offer.candidate_name} declined the offer`,

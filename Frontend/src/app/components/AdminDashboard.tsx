@@ -29,9 +29,7 @@ import {
 } from "../services/formSubmissionApi";
 import { getEmployeesPaged, getEmployeeFilterOptions, approveOnboardingForm, getOfferLetters, updateEmployee, deleteEmployee, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
 import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
-import VendorAssetProfile from "./VendorAssetProfile";
 import OfferLetterForm from "./OfferLetterForm";
-import PMGFinancialTracker from "./PMGFinancialTracker";
 import OfferLetterOutput from "./OfferLetterOutput";
 import RelievingForm from "./RelievingForm";
 import RelievingOutput from "./RelievingOutput";
@@ -138,7 +136,7 @@ interface MasterRecord {
   form: StoredOnboardingForm;
 }
 
-type AdminDashboardTab = "master" | "assets" | "billing-collection";
+type AdminDashboardTab = "master" | "assets";
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTab;
@@ -621,7 +619,6 @@ export default function AdminDashboard({
             {[
               { id: "master", label: "Master Emp Data" },
               { id: "assets", label: "Asset Management" },
-              { id: "billing-collection", label: "Billing & Collection" },
             ].map((item) => (
               <button
                 key={item.id}
@@ -638,11 +635,6 @@ export default function AdminDashboard({
 
 
 
-        {tab === "billing-collection" && (
-          <div className="bg-card rounded-card border border-border p-6">
-            <PMGFinancialTracker />
-          </div>
-        )}
 
 
         {tab === "assets" && (

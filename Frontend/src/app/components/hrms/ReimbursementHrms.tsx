@@ -176,7 +176,8 @@ export default function ReimbursementHrms() {
       loadPendingForMe();
     }
     hrmsApi.getReimbursementApprovers().then((res) => setApprovers(res.data ?? [])).catch(() => setApprovers([]));
-    hrmsApi.listProjectsForBillTo().then((res) => setProjects(res.projects ?? [])).catch(() => setProjects([]));
+    // Claims are not tied to projects in the HR product.
+    setProjects([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

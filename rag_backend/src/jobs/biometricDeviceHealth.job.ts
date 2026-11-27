@@ -2,6 +2,7 @@ import { Role } from "@prisma/client";
 import prisma from "../prisma/client";
 import { reconcile } from "../services/biometricAttendance.service";
 import { NotificationService } from "../services/notification.service";
+import { usersHolding } from "../utils/areaAccess";
 
 /**
  * Two jobs in one 15-minute tick, both aimed at the same problem: the eSSL
@@ -47,10 +48,7 @@ async function checkDeviceHealth() {
     const devices = await prisma.biometricDevice.findMany({ where: { isActive: true } });
     if (devices.length === 0) return;
 
-    const hrUsers = await prisma.user.findMany({
-        where: { role: Role.HR, department_id: "dept-hr", employee_id: { not: undefined } },
-        select: { employee_id: true },
-    });
+    const hrUsers = await usersHolding("attendance", "edit");
     const hrEmpnos = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
     if (hrEmpnos.length === 0) return;
 

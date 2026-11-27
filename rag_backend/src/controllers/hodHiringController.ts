@@ -8,6 +8,7 @@ import { titleCaseRole, roleTitleKey } from "../utils/titleCase";
 import { normaliseHiring } from "../utils/hiringType";
 import { normaliseBrief } from "../utils/roleBrief";
 import { ROUND_KIND, TOTAL_ROUNDS } from "./recruitmentController";
+import { usersHolding } from "../utils/areaAccess";
 
 // Department head's hiring: a head opens a role for their own department, adds the job
 // description, adds candidates and follows the interview progress. They see their own
@@ -37,7 +38,7 @@ const sameDept = (a: string | null | undefined, b: string) => (a ?? "").toLowerC
 
 async function tellHr(title: string, body: string, roleId: string) {
     try {
-        const hr = await prisma.user.findMany({ where: { OR: [{ role: Role.HR }, { department_id: "dept-hr" }] }, select: { employee_id: true } });
+        const hr = await usersHolding("recruitment", "edit");
         for (const id of [...new Set(hr.map((h) => h.employee_id).filter(Boolean) as string[])]) {
             await NotificationService.send({
                 recipientEmployeeId: id, type: "recruitment_hod_activity", title, body,

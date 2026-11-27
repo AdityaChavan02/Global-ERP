@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { NotificationService } from "../services/notification.service";
 import { requestGrace, decideGrace, stayedMinutes } from "../services/lateStay.service";
+import { usersHolding } from "../utils/areaAccess";
 
 const me = (req: HrmsRequest) => req.user?.employee_id ?? req.user?.empno ?? "";
 
@@ -25,7 +26,7 @@ export const createRequest = async (req: HrmsRequest, res: Response) => {
         if (!empno) return res.status(403).json({ success: false, message: "Only employees can send this request." });
         const row = await requestGrace(empno, String(req.body?.workDate ?? ""), String(req.body?.reason ?? ""));
         const emp = await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { name: true } });
-        const hr = await prisma.user.findMany({ where: { OR: [{ role: "HR" }, { department_id: "dept-hr" }] }, select: { employee_id: true } });
+        const hr = await usersHolding("late_stay", "edit");
         const hrs = Math.round((row.stayedMinutes / 60) * 10) / 10;
         for (const id of [...new Set(hr.map((h) => h.employee_id).filter(Boolean) as string[])]) {
             await NotificationService.send({
