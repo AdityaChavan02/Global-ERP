@@ -102,7 +102,7 @@ export const OVERVIEW_ITEMS: NavItem[] = [
 
 // The Director sees a short menu: the numbers, the people, what waits for a decision, reports, and the inbox.
 // Everything else stays reachable from inside these screens, not from the menu.
-export const isDirectorUser = (u: CurrentUser | null) => u?.role === "DIRECTOR";
+export const isDirectorUser = (u: CurrentUser | null) => u?.role === "DIRECTOR" || u?.role === "MANAGEMENT";
 export const DIRECTOR_ITEMS: NavItem[] = [
   { id: "dir-insights", label: "Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: always },
   { id: "dir-people", label: "People", path: "/hrms/dashboard", icon: RiTeamFill, visible: always },

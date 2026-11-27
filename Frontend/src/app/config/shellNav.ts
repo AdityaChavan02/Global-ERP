@@ -71,7 +71,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   if (isDirectorUser(user)) {
     spaces.push({
       id: "director",
-      label: "Director",
+      label: "Management",
       Icon: HomeIcon,
       color: SPACE_COLORS.home,
       match: (p) => !startsWithAny(p, ["/hrms/my-", "/hrms/salary-payslips"]),
