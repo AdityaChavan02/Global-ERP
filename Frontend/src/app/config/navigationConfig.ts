@@ -64,7 +64,7 @@ import {
   RiSettings4Fill,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove, isSenior, hasArea } from "../utils/auth";
+import { CurrentUser, hasArea } from "../utils/auth";
 import { departmentLabel } from "./departments";
 
 /** A nav glyph. Solid (filled) icons from Remix Icon - one distinct glyph
@@ -139,10 +139,11 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "",
     items: [
       { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: RiLineChartFill, visible: (u) => hasArea(u, "dashboard") },
-      { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => u?.tier === "SENIOR" || isSenior(u) },
-      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => canReadEmployeeMaster(u) || hasArea(u, "employees") },
-      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => isManagerOrAbove(u) || hasArea(u, "attendance") },
-      { id: "hr-team-reviews", label: "Team Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => u?.role === "TEAM_LEADER" || isHr(u) },
+      { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "insights") },
+      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => hasArea(u, "employees") },
+      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => hasArea(u, "attendance") },
+      { id: "hr-team-reviews", label: "Team Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
+      { id: "hr-late-stay", label: "Late-Stay Approvals", path: "/hrms/late-stay", icon: RiTimeFill, visible: (u) => hasArea(u, "late_stay") },
     ]
   },
   {
@@ -150,12 +151,12 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Hiring",
     icon: RiUserSearchFill,
     items: [
-      { id: "hr-salary-decisions", label: "Salary Decisions", path: "/hrms/salary-decisions", icon: RiMoneyDollarCircleFill, visible: (u) => isHr(u) || isSenior(u) || u?.employee_id === "EMP006" },
-      { id: "hr-reports", label: "HR Reports", path: "/hrms/reports", icon: RiBarChartBoxFill, visible: (u) => isHr(u) || isSenior(u) || u?.employee_id === "EMP006" },
-      { id: "hr-training", label: "Training", path: "/hrms/training", icon: RiStarFill, visible: isHr },
-      { id: "hr-induction", label: "Induction", path: "/hrms/induction", icon: RiTeamFill, visible: (u) => isHr(u) || isManagerOrAbove(u) },
-      { id: "hr-records", label: "Uniform, Shoes, ID Cards", path: "/hrms/employee-records", icon: RiShieldCheckFill, visible: (u) => isHr(u) || isManagerOrAbove(u) },
-      { id: "hr-manpower", label: "Manpower Requisition", path: "/hrms/manpower", icon: RiUserSearchFill, visible: (u) => isHr(u) || isManagerOrAbove(u) || isSenior(u) },
+      { id: "hr-salary-decisions", label: "Salary Decisions", path: "/hrms/salary-decisions", icon: RiMoneyDollarCircleFill, visible: (u) => hasArea(u, "salary_decisions") },
+      { id: "hr-reports", label: "HR Reports", path: "/hrms/reports", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "hr_reports") },
+      { id: "hr-training", label: "Training", path: "/hrms/training", icon: RiStarFill, visible: (u) => hasArea(u, "training") },
+      { id: "hr-induction", label: "Induction", path: "/hrms/induction", icon: RiTeamFill, visible: (u) => hasArea(u, "induction") },
+      { id: "hr-records", label: "Uniform, Shoes, ID Cards", path: "/hrms/employee-records", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "records") },
+      { id: "hr-manpower", label: "Manpower Requisition", path: "/hrms/manpower", icon: RiUserSearchFill, visible: (u) => hasArea(u, "manpower") },
       { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
       { id: "hr-recruitment-logs", label: "Forms & Logs", path: "/hrms/recruitment-logs", icon: RiInboxArchiveFill, visible: (u) => hasArea(u, "recruitment") },
       { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: (u) => hasArea(u, "onboarding") },
@@ -191,8 +192,8 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-exit-checklist", label: "Exit Checklist", path: "/hrms/exit/checklist", icon: RiSurveyFill, visible: (u) => hasArea(u, "separation") },
       { id: "hr-exit-interview", label: "Exit Interview", path: "/hrms/exit/interview", icon: RiChatVoiceFill, visible: (u) => hasArea(u, "separation") },
       { id: "hr-exit-handover", label: "Handover", path: "/hrms/exit/handover", icon: RiFileTransferFill, visible: (u) => hasArea(u, "separation") },
-      { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: isHr },
-      { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: RiSafe2Fill, visible: isHr },
+      { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "exit_nodues") },
+      { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: RiSafe2Fill, visible: (u) => hasArea(u, "exit_settlement") },
     ]
   },
   {
@@ -202,8 +203,8 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     items: [
       { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: (u) => hasArea(u, "policies") },
       { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: (u) => hasArea(u, "contractors") },
-      { id: "hr-access", label: "Access & Roles", path: "/hrms/access", icon: RiShieldKeyholeFill, visible: isHr },
-      { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: canManageCompanySettings },
+      { id: "hr-access", label: "Access & Roles", path: "/hrms/access", icon: RiShieldKeyholeFill, visible: (u) => hasArea(u, "access_roles") },
+      { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: (u) => hasArea(u, "company_settings") },
     ]
   }
 ];

@@ -137,23 +137,20 @@ export function logout(navigate: (path: string) => void) {
   navigate("/");
 }
 
-export type AreaKey =
-  | "dashboard" | "employees" | "recruitment" | "onboarding" | "attendance" | "payroll"
-  | "leave" | "documents" | "grievance" | "policies" | "separation" | "contractors";
-
-/** True when the person can open an HR area (HR-department logins hold every area). */
+export type AreaKey = string;
+/** True when the person holds the module (view or edit). Salary, settlement and access control are never implied by HR. */
 export function hasArea(user: CurrentUser | null, area: AreaKey): boolean {
   if (!user) return false;
-  // Salary and payroll belong to finance: being in the HR department does not open it.
-  if (area !== "payroll" && isHr(user)) return true;
-  return !!user.areas?.[area];
+  if (user.areas) return !!user.areas[area];
+  // Older stored login that has not yet asked the server: fall back until it does.
+  return area !== "payroll" && area !== "exit_settlement" && area !== "access_roles" && isHr(user);
 }
 
-/** True when the person can change things in an HR area, not just look. */
+/** True when the person can change things in a module, not just look. */
 export function canEditArea(user: CurrentUser | null, area: AreaKey): boolean {
   if (!user) return false;
-  if (area !== "payroll" && isHr(user)) return true;
-  return user.areas?.[area] === "edit";
+  if (user.areas) return user.areas[area] === "edit";
+  return area !== "payroll" && area !== "exit_settlement" && area !== "access_roles" && isHr(user);
 }
 
 /** Ask the server what this person may see and keep it with the stored user. True when it changed. */

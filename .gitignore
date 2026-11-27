@@ -37,3 +37,4 @@ scratch/
 # Local handover files: database dumps and environment copies hold logins and secrets, never commit them
 backups/
 handover/
+handover.zip
