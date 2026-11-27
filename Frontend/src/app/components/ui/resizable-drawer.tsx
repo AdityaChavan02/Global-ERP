@@ -5,8 +5,8 @@ import { cn } from "./utils";
 import { useReserveRightPanel } from "../shell/rightPanel";
 
 /**
- * A right-side slide-over panel, drag its left edge to widen. Width is
- * remembered per `storageKey`. Non-modal by design: the screen behind is not
+ * A right-side slide-over panel. It always opens at half of the main area (the page beside it keeps the other half);
+ * drag its left edge to change it for as long as it is open. Non-modal by design: the screen behind is not
  * dimmed and stays interactive; the panel is separated from it by a deep
  * shadow. Scroll is contained to the panel (no chaining to the page). Use in
  * place of a centred modal for detail / form content.
@@ -15,8 +15,8 @@ import { useReserveRightPanel } from "../shell/rightPanel";
  *     ...content...
  *   </ResizableDrawer>
  *
- * size: "content" ~ 480px, "regular" ~ 40vw, "wide" ~ 56vw of the area right
- * of the app sidebar. `defaultWidth` overrides it in px.
+ * `size` and `storageKey` are kept so existing callers still compile; they no longer change the width.
+ * `defaultWidth` (px) overrides the half-width rule.
  */
 const SIDEBAR_PX = 264; // left app sidebar + a little gutter
 const NAVBAR_H = 48;    // shell top bar (h-12); the drawer clears it
@@ -28,10 +28,8 @@ export function ResizableDrawer({
   subtitle,
   headerAction,
   children,
-  storageKey = "global-erp.drawer.width",
   minWidth = 380,
   defaultWidth,
-  size = "regular",
   closeOnClickOutside = true,
   bodyScroll = true,
   className,
@@ -52,22 +50,30 @@ export function ResizableDrawer({
   bodyScroll?: boolean;
   className?: string;
 }) {
-  const area = () => (typeof window === "undefined" ? 1280 : Math.max(600, window.innerWidth - SIDEBAR_PX));
-  const maxWidth = () => (typeof window === "undefined" ? 1200 : Math.max(minWidth, window.innerWidth - 200));
-  const preset = () => {
-    if (defaultWidth) return defaultWidth;
-    if (size === "content") return Math.min(520, area());
-    if (size === "wide") return Math.round(area() * 0.58);
-    return Math.round(area() * 0.42);
+  // Half of the main area (the space right of the sidebar), whatever the screen: the page beside the panel keeps the other half.
+  const half = () => {
+    if (typeof window === "undefined") return 640;
+    const main = document.querySelector("main");
+    const left = main ? main.getBoundingClientRect().left : SIDEBAR_PX;
+    const gap = 4;
+    const mainWidth = window.innerWidth - left - gap;
+    return Math.round(Math.max(minWidth, mainWidth / 2));
   };
+  const maxWidth = () => (typeof window === "undefined" ? 1200 : Math.max(minWidth, window.innerWidth - 200));
+  const preset = () => defaultWidth ?? half();
 
-  const [width, setWidth] = React.useState<number>(() => {
-    try {
-      const v = Number(localStorage.getItem(storageKey));
-      if (v && v >= minWidth) return Math.min(v, typeof window !== "undefined" ? window.innerWidth - 200 : v);
-    } catch { /* ignore */ }
-    return preset();
-  });
+  // Opens at half the main area every time; it follows the window until the person drags it.
+  const [width, setWidth] = React.useState<number>(preset);
+  const dragged = React.useRef(false);
+  React.useEffect(() => {
+    if (!open) return;
+    dragged.current = false;
+    setWidth(preset());
+    const onResize = () => { if (!dragged.current) setWidth(preset()); };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const dragging = React.useRef(false);
   const panelRef = React.useRef<HTMLDivElement>(null);
 
@@ -98,6 +104,7 @@ export function ResizableDrawer({
     const onMove = (e: MouseEvent) => {
       if (!dragging.current) return;
       const w = Math.max(minWidth, Math.min(maxWidth(), window.innerWidth - e.clientX));
+      dragged.current = true;
       setWidth(w);
     };
     const onUp = () => {
@@ -105,7 +112,6 @@ export function ResizableDrawer({
       dragging.current = false;
       document.body.style.userSelect = "";
       document.body.style.cursor = "";
-      try { localStorage.setItem(storageKey, String(width)); } catch { /* ignore */ }
     };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
@@ -116,7 +122,7 @@ export function ResizableDrawer({
     // maxWidth is a per-render helper; listing it would re-bind the drag
     // listeners every render for no benefit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, minWidth, storageKey]);
+  }, [width, minWidth]);
 
   // Push the shell's main content left while open, same as the Copilot panel.
   useReserveRightPanel(open, width);

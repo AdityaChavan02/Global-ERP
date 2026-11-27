@@ -100,14 +100,22 @@ export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "audit", label: "Audit Log", path: "/audit", icon: RiFileHistoryFill, visible: always },
 ];
 
-// The Director sees a short menu: the numbers, the people, what waits for a decision, reports, and the inbox.
+// Senior management and the Director see a short menu: the numbers, the people (with the reports on the same page), decisions, and the inbox.
 // Everything else stays reachable from inside these screens, not from the menu.
 export const isDirectorUser = (u: CurrentUser | null) => u?.role === "DIRECTOR" || u?.role === "MANAGEMENT";
 export const DIRECTOR_ITEMS: NavItem[] = [
   { id: "dir-insights", label: "Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: always },
-  { id: "dir-people", label: "People", path: "/hrms/dashboard", icon: RiTeamFill, visible: always },
+  {
+    id: "dir-people", label: "People", path: "/hrms/dashboard", icon: RiTeamFill, visible: always,
+    children: [
+      { id: "dir-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => hasArea(u, "employees") },
+      { id: "dir-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => hasArea(u, "attendance") },
+      { id: "dir-leave", label: "Leave", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: (u) => hasArea(u, "leave") },
+      { id: "dir-performance", label: "Performance", path: "/hrms/performance", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
+      { id: "dir-recruitment", label: "Recruitment", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
+    ],
+  },
   { id: "dir-decisions", label: "Decisions", path: "/decisions", icon: RiCheckboxCircleFill, visible: always },
-  { id: "dir-reports", label: "Reports", path: "/hrms/reports", icon: RiFileList3Fill, visible: always },
   { id: "dir-inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
 ];
 
@@ -139,7 +147,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     icon: RiUserSearchFill,
     items: [
       { id: "hr-salary-decisions", label: "Salary Decisions", path: "/hrms/salary-decisions", icon: RiMoneyDollarCircleFill, visible: (u) => hasArea(u, "salary_decisions") },
-      { id: "hr-reports", label: "HR Reports", path: "/hrms/reports", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "hr_reports") },
+      { id: "hr-reports", label: "HR Reports", path: "/hrms/reports", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "hr_reports") && !hasArea(u, "dashboard") },
       { id: "hr-training", label: "Training", path: "/hrms/training", icon: RiStarFill, visible: (u) => hasArea(u, "training") },
       { id: "hr-induction", label: "Induction", path: "/hrms/induction", icon: RiTeamFill, visible: (u) => hasArea(u, "induction") },
       { id: "hr-records", label: "Uniform, Shoes, ID Cards", path: "/hrms/employee-records", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "records") },

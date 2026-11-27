@@ -47,6 +47,42 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
+const looksLikePerson = (t: string) => /^[A-Z][A-Za-z.'-]+( [A-Z(][A-Za-z.'()-]*){0,3}$/.test(t.trim()) && !/\d/.test(t);
+const initials = (t: string) => t.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
+
+/** One item in the panel: who or what it is, the facts about it as small chips, a status pill, and where it leads. */
+function DetailCard({ r, onGo }: { r: HrDashDetail["rows"][number]; onGo: (path?: string) => void }) {
+  const person = looksLikePerson(r.title);
+  const parts = (r.sub ?? "").split(" · ").map((s) => s.trim()).filter(Boolean);
+  const idPart = parts.find((p) => /^[A-Z]{2,}-?\d+$/.test(p));
+  const facts = parts.filter((p) => p !== idPart);
+  const short = facts.filter((p) => p.length <= 32);
+  const long = facts.filter((p) => p.length > 32);
+  const clickable = !!r.link;
+  return (
+    <button type="button" disabled={!clickable} onClick={() => onGo(r.link)}
+      className="group text-left rounded-card border border-border bg-card p-3.5 flex flex-col gap-2.5 min-w-0 transition-colors enabled:hover:border-primary/50 enabled:hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+      <div className="flex items-start gap-3 min-w-0">
+        {person && (
+          <span className="h-9 w-9 shrink-0 rounded-full bg-primary/10 text-primary text-caption font-semibold flex items-center justify-center">{initials(r.title)}</span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="text-body font-medium text-foreground break-words">{r.title}</div>
+          {idPart && <div className="text-caption text-muted-foreground tabular">{idPart}</div>}
+        </div>
+        {clickable && <ArrowRight className="w-4 h-4 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-0.5" />}
+      </div>
+      {short.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {short.map((p) => <span key={p} className="rounded-full bg-muted px-2.5 py-0.5 text-caption text-foreground/80">{p}</span>)}
+        </div>
+      )}
+      {long.map((p) => <p key={p} className="text-caption text-muted-foreground line-clamp-3">{p}</p>)}
+      {r.tag && <div><Badge variant="outline" className="text-caption font-normal">{r.tag}</Badge></div>}
+    </button>
+  );
+}
+
 function QuickView({ pick, onClose }: { pick: Pick | null; onClose: () => void }) {
   const navigate = useNavigate();
   const [data, setData] = useState<HrDashDetail | null>(null);
@@ -72,23 +108,11 @@ function QuickView({ pick, onClose }: { pick: Pick | null; onClose: () => void }
       {error && <div className="py-10 text-center text-crit text-body">{error}</div>}
       {data && data.rows.length === 0 && <div className="py-10 text-center text-muted-foreground text-body">Nothing here.</div>}
       {data && data.rows.length > 0 && (
-        <ul className="divide-y divide-border">
-          {data.rows.map((r) => (
-            <li key={`${r.id}-${r.title}`}>
-              <button type="button" disabled={!r.link} onClick={() => go(r.link)}
-                className="w-full text-left px-1 py-3 flex items-start justify-between gap-3 hover:bg-accent/40 disabled:hover:bg-transparent">
-                <div className="min-w-0">
-                  <div className="text-body font-medium text-foreground">{r.title}</div>
-                  {r.sub && <div className="text-caption text-muted-foreground">{r.sub}</div>}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {r.tag && <Badge variant="outline" className="text-caption">{r.tag}</Badge>}
-                  {r.link && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />}
-                </div>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="@container">
+          <div className="grid gap-3 p-4 grid-cols-1 @md:grid-cols-2">
+          {data.rows.map((r) => <DetailCard key={`${r.id}-${r.title}`} r={r} onGo={go} />)}
+          </div>
+        </div>
       )}
     </ResizableDrawer>
   );
@@ -131,7 +155,7 @@ export default function HRDashboard() {
         {d && (
           <>
             <Section title="Today" hint="Attendance so far">
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5 gap-3">
                 <Tile label="People" value={d.people.total} sub="on the books" onOpen={open("headcount", "Everyone on the books")} />
                 <Tile label="Punched in" value={d.today.present} onOpen={open("present", "Punched in today")} />
                 <Tile label="Late" value={d.today.late} tone="alert" onOpen={open("late", "Late today")} />
@@ -141,7 +165,7 @@ export default function HRDashboard() {
             </Section>
 
             <Section title="Waiting for HR" hint="Things that need a decision">
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5 gap-3">
                 <Tile label="Leave" value={d.waiting.leave} sub="to approve" onOpen={open("leave", "Leave waiting for approval")} />
                 <Tile label="Attendance corrections" value={d.waiting.regularisation} onOpen={open("regularisation", "Attendance corrections")} />
                 <Tile label="Late-stay requests" value={d.waiting.lateStay} onOpen={open("latestay", "Late-stay requests")} />
@@ -152,7 +176,7 @@ export default function HRDashboard() {
               </div>
             </Section>
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-6 @4xl:grid-cols-2">
               <Card>
                 <CardHeader><CardTitle>People</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
@@ -208,7 +232,7 @@ export default function HRDashboard() {
             </div>
 
             <Section title="Growth and compliance" hint={`Plan year ${d.development.planYear}`}>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4 gap-3">
                 <Tile label="Trainings" value={d.development.trainings} sub={`${d.development.trainingsDone} completed`} onOpen={open("trainings", "Trainings this year")} />
                 <Tile label="Inductions" value={d.development.inductionsInProgress} sub="in progress" onOpen={open("inductions", "Inductions in progress")} />
                 <Tile label="Replacements overdue" value={d.compliance.replacementOverdue} sub="uniform, shoes, ID" tone="alert" onOpen={open("overdueitems", "Replacements overdue")} />
