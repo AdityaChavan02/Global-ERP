@@ -260,7 +260,8 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         return approveLeaveOnBehalf(application.id, params.approvedByHrEmpno);
     }
 
-// Tell whoever has to decide first (the head, HR or the director), not just the named reporting manager.    await notifyStageApprovers(application.id, params.employeeId, employee.name, stages[0], requestedDays, params.leaveType, params.startDate, params.endDate);
+    // Tell whoever has to decide first (the head, HR or the director), not just the named reporting manager.
+    await notifyStageApprovers(application.id, params.employeeId, employee.name, stages[0], requestedDays, params.leaveType, params.startDate, params.endDate);
 
     return application;
 }
@@ -334,7 +335,31 @@ export async function decideLeaveApplication(params: {
         });
     }
 
-// Approved by this stage but another stage is still to come (the head approved, HR is next): tell the next approvers and the applicant.    if (!result.fullyDecided && (result as { nextStage?: ApprovalStage }).nextStage) {        const emp = await prisma.employee.findUnique({ where: { EMPNO: application.employeeId }, select: { name: true } });        await notifyStageApprovers(application.id, application.employeeId, emp?.name?.trim() ?? application.employeeId, (result as { nextStage: ApprovalStage }).nextStage, requestedDays, String(application.leaveType), application.startDate, application.endDate);        await NotificationService.send({ recipientEmployeeId: application.employeeId, type: "leave_progress", title: "Your leave was approved by your department head", body: "It is now with HR for the final approval.", relatedEntityType: "LeaveApplication", relatedEntityId: application.id, dedupeKey: `leave-progress:${application.id}` }).catch(() => undefined);    }    // A fully approved leave is now paid leave: the payslip and the leave balance follow it.    if (result.fullyDecided && result.status === "APPROVED") {        try {            const { clearArrearsCache } = await import("./arrears.service");            clearArrearsCache();            const { markPayrollDirty } = await import("./payrollRefreshQueue");            markPayrollDirty([application.employeeId], application.startDate);        } catch { /* payroll catches up on the next change */ }    }
+    // Approved by this stage but another stage is still to come (the head approved, HR is next): tell the next approvers and the applicant.
+    if (!result.fullyDecided && (result as { nextStage?: ApprovalStage }).nextStage) {
+        const emp = await prisma.employee.findUnique({ where: { EMPNO: application.employeeId }, select: { name: true } });
+        await notifyStageApprovers(application.id, application.employeeId, emp?.name?.trim() ?? application.employeeId, (result as { nextStage: ApprovalStage }).nextStage, requestedDays, String(application.leaveType), application.startDate, application.endDate);
+        await NotificationService.send({
+            recipientEmployeeId: application.employeeId,
+            type: "leave_progress",
+            title: "Your leave was approved by your department head",
+            body: "It is now with HR for the final approval.",
+            relatedEntityType: "LeaveApplication",
+            relatedEntityId: application.id,
+            dedupeKey: `leave-progress:${application.id}`,
+        }).catch(() => undefined);
+    }
+
+    // A fully approved leave is now paid leave: the payslip and the leave balance follow it.
+    if (result.fullyDecided && result.status === "APPROVED") {
+        try {
+            const { clearArrearsCache } = await import("./arrears.service");
+            clearArrearsCache();
+            const { markPayrollDirty } = await import("./payrollRefreshQueue");
+            markPayrollDirty([application.employeeId], application.startDate);
+        } catch { /* payroll catches up on the next change */ }
+    }
+
     if (result.fullyDecided) {
         await NotificationService.send({
             recipientEmployeeId: application.employeeId,
