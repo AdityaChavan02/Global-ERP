@@ -104,7 +104,7 @@ export async function decideRegularisation(
         const reason = (remark ?? "").trim();
         if (!reason) throw new RegularisationError("Give a reason - HR reads it before deciding.");
         const passed = await prisma.attendanceRegularisation.update({
-            where: { id },
+            where: { id, status: "PENDING" },
             data: decision === "APPROVED"
                 ? { status: "FORWARDED", hodReason: reason, forwardedBy: decider.empno, forwardedAt: new Date() }
                 : { status: "REJECTED", decisionRemark: reason, approverEmpno: decider.empno, decidedAt: new Date() },
@@ -124,7 +124,7 @@ export async function decideRegularisation(
 
     const updated = await prisma.$transaction(async (tx) => {
         const u = await tx.attendanceRegularisation.update({
-            where: { id },
+            where: { id, status: row.status },
             data: {
                 status: decision,
                 decidedAt: new Date(),

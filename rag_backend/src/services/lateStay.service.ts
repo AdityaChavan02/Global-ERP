@@ -87,7 +87,7 @@ export async function decideGrace(id: string, decision: "APPROVED" | "REJECTED",
     if (row.employeeId === by) throw new Error("Someone else has to decide your own request.");
     const grace = decision === "APPROVED" ? Math.min(row.stayedMinutes, Math.max(0, Math.round(opts.graceMinutes ?? row.stayedMinutes))) : 0;
     const updated = await prisma.lateStayGrace.update({
-        where: { id },
+        where: { id, status: "PENDING" },
         data: { status: decision, graceMinutes: grace, decidedBy: by, decidedAt: new Date(), decisionNote: opts.note?.trim().slice(0, 500) || null },
     });
     if (decision === "APPROVED") {

@@ -309,7 +309,7 @@ export async function decideLeaveApplication(params: {
                 });
             }
             await tx.leaveApplication.update({
-                where: { id: application.id },
+                where: { id: application.id, status: LeaveApplicationStatus.PENDING },
                 data: { status: LeaveApplicationStatus.APPROVED, decidedAt: new Date() },
             });
         },
@@ -317,7 +317,7 @@ export async function decideLeaveApplication(params: {
 
     if (result.status === "REJECTED") {
         await prisma.$transaction(async (tx) => {
-            await tx.leaveApplication.update({ where: { id: application.id }, data: { status: LeaveApplicationStatus.REJECTED, decidedAt: new Date() } });
+            await tx.leaveApplication.update({ where: { id: application.id, status: LeaveApplicationStatus.PENDING }, data: { status: LeaveApplicationStatus.REJECTED, decidedAt: new Date() } });
             if (BALANCE_TRACKED_TYPES.includes(application.leaveType)) {
                 await tx.leaveBalance.update({
                     where: { employeeId_leaveType: { employeeId: application.employeeId, leaveType: application.leaveType } },

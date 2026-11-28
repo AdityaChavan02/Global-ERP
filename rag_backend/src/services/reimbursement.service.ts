@@ -170,7 +170,8 @@ export async function decideReimbursement(params: DecideReimbursementParams) {
     // A department head's approval passes the claim on to Finance; only Finance (or whoever stands last) completes it.
     const finance = await financeEmpno();
     if (params.decision === "APPROVED" && params.decidingEmpno !== finance && reimbursement.employeeId !== finance) {
-        const passed = await prisma.reimbursement.update({ where: { id: reimbursement.id }, data: { approverEmpno: finance } });
+        // Only while it is still waiting for this person, so two quick clicks cannot both act.
+        const passed = await prisma.reimbursement.update({ where: { id: reimbursement.id, status: ReimbursementStatus.PENDING_APPROVAL, approverEmpno: params.decidingEmpno }, data: { approverEmpno: finance } });
         await AuditService.logAction({
             action: "Department head approved reimbursement", moduleName: "HRMS.Reimbursement", recordId: reimbursement.id,
             targetEmpno: reimbursement.employeeId, entityType: "Reimbursement", entityId: reimbursement.id,
@@ -194,7 +195,7 @@ export async function decideReimbursement(params: DecideReimbursementParams) {
     }
 
     const updated = await prisma.reimbursement.update({
-        where: { id: params.reimbursementId },
+        where: { id: params.reimbursementId, status: ReimbursementStatus.PENDING_APPROVAL, approverEmpno: params.decidingEmpno },
         data: {
             status: params.decision === "APPROVED"
  ? ReimbursementStatus.APPROVED : ReimbursementStatus.REJECTED,

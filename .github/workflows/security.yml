@@ -1,0 +1,43 @@
+name: Build and dependency check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 1 * * 1" # Mondays, 07:00 IST
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rag_backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --ignore-scripts
+      - run: npx prisma generate
+      - run: npx tsc --noEmit -p tsconfig.json
+      - name: Known vulnerabilities (critical stops the build)
+        run: npm audit --omit=dev --audit-level=critical
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npx tsc --noEmit -p tsconfig.app.json
+      - name: Known vulnerabilities (critical stops the build)
+        run: npm audit --omit=dev --audit-level=critical

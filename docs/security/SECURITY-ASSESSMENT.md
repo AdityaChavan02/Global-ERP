@@ -17,10 +17,10 @@ Assessed 2026-11-28 against the three scenario packs supplied by the owner (merg
 
 | Status | Checks |
 |---|---|
-| Fixed | 59 |
+| Fixed | 64 |
 | Pass (code review) | 116 |
-| Gap (open) | 89 |
-| Needs check | 46 |
+| Gap (open) | 71 |
+| Needs check | 59 |
 | Owner action | 30 |
 | Not applicable | 110 |
 
@@ -108,7 +108,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 61 | Is there an inventory of sensitive data classes, owners, purposes, locations, and authorized access roles? | Needs check | Data classes in the compliance register; owner to confirm the inventory. |
 | 62 | Is data collection limited to fields necessary for defined product purposes? | Pass (code review) | Fields follow statutory forms; lawyer to confirm. |
 | 63 | Are sensitive fields classified and protected according to impact if disclosed or altered? | Fixed | Identity and bank numbers encrypted in records and saved forms. Test E3, E4. |
-| 64 | Are data flows documented from collection through processing, analytics, sharing, retention, and deletion? | Gap (open) | Low. No written data-flow document. |
+| 64 | Are data flows documented from collection through processing, analytics, sharing, retention, and deletion? | Needs check | Data-flow table written in SECURITY-OPERATIONS.md; owner to confirm. |
 | 65 | Are encryption-in-transit and encryption-at-rest controls applied to sensitive data stores and backups? | Fixed | AES-256-GCM for identity fields and files; TLS comes with hosting. Whole-database and disk encryption: enable at the host (parked P4). Test E1, E3. |
 | 66 | Are application-level encryption keys separated from encrypted data and protected through managed key services? | Needs check | Key is in the server environment, apart from the data; no managed key service yet (use the host's secret manager). |
 | 67 | Are key access, decrypt operations, rotation, revocation, and recovery auditable? | Gap (open) | Low. Key use not logged; no rotation procedure. |
@@ -124,7 +124,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 77 | Are data residency, cross-border transfers, and processor locations documented and controlled? | Needs check | Chosen stack keeps data in India; confirm on creation. |
 | 78 | Are third-party processors restricted by purpose, scope, retention, and onward-sharing requirements? | Needs check | Email provider (Resend) and push services: owner to record terms. |
 | 79 | Are privacy settings and consent changes enforced across downstream integrations and historical data use? | Needs check | Phone punch shows a notice, no consent choice: parked P5 (lawyer). |
-| 80 | Are privacy incidents and suspected data disclosures linked to an actionable response and notification process? | Gap (open) | Medium. No written breach-response and notification procedure. |
+| 80 | Are privacy incidents and suspected data disclosures linked to an actionable response and notification process? | Needs check | Response steps written in SECURITY-OPERATIONS.md; owner to name people; lawyer for timelines. |
 
 ## API, GraphQL, RPC & Protocol Security
 
@@ -169,7 +169,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 112 | Are URL fetchers protected against SSRF across IPv4, IPv6, redirects, DNS changes, unusual schemes, and alternate encodings? | Pass (code review) | Server fetches fixed hosts; push endpoints are allow-listed. |
 | 113 | Are outbound requests restricted by egress policy rather than relying solely on URL validation? | Gap (open) | Low. No outbound firewall rules. |
 | 114 | Are HTTP headers and response splitting protected against CRLF and invalid control characters? | Pass (code review) | Headers are set by the framework. |
-| 115 | Are email addresses, subjects, headers, and templates protected against header injection and unsafe interpolation? | Gap (open) | Low. Some names are placed into email HTML unescaped. |
+| 115 | Are email addresses, subjects, headers, and templates protected against header injection and unsafe interpolation? | Fixed | Account emails escape names and addresses. |
 | 116 | Are CSV and spreadsheet exports neutralized against formula interpretation in supported spreadsheet applications? | Fixed | Web CSV downloads now neutralise formulas; server already did. |
 | 117 | Are regular expressions reviewed for catastrophic backtracking and bounded by input size and execution limits? | Pass (code review) | No expressions built from user input; body sizes bounded. |
 | 118 | Are numeric values checked for overflow, underflow, precision loss, sign, range, and currency correctness? | Fixed | Claim amounts bounded; salary and advance amounts validated. |
@@ -215,8 +215,8 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 148 | Are feature entitlements and seat limits checked on every protected operation? | Not applicable | No licensing limits yet. |
 | 149 | Are approval workflows represented as server-side state machines with authorized transition rules? | Pass (code review) | Approvals check current status before moving. |
 | 150 | Are self-approval, circular approval, delegated approval, and approver substitution addressed? | Fixed | Self-approval of attendance corrections, late grace and director's own salary now blocked. Finance confirms own salary only after director approval. |
-| 151 | Are race conditions tested safely around balances, inventory, quotas, rewards, and one-time actions? | Gap (open) | Medium. Two approvals at the same instant can both pass the status check (no conditional update). |
-| 152 | Are sensitive operations transactional or protected with atomic constraints and idempotency controls? | Gap (open) | Medium. Same as 151 for some decisions. |
+| 151 | Are race conditions tested safely around balances, inventory, quotas, rewards, and one-time actions? | Fixed | Leave, claim, correction and late-grace decisions now apply only while still pending. |
+| 152 | Are sensitive operations transactional or protected with atomic constraints and idempotency controls? | Fixed | As 151. |
 | 153 | Are TOCTOU gaps addressed where permissions, prices, quotas, or ownership can change between check and use? | Pass (code review) | Permissions re-read each request. |
 | 154 | Are imports, merges, migrations, and account linking protected against record collision and ownership takeover? | Pass (code review) | Imports are HR-only and keyed by employee number. |
 | 155 | Are timestamps, timezones, expiry values, and scheduling decisions based on trusted server time? | Pass (code review) | Server time, Asia/Kolkata. |
@@ -267,7 +267,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 190 | Are authenticated encryption modes and vetted cryptographic libraries used for application-level encryption? | Pass (code review) | AES-256-GCM, standard Node library. |
 | 191 | Are passwords hashed with an appropriate adaptive KDF rather than encrypted or stored in plaintext? | Pass (code review) | bcrypt. |
 | 192 | Are HMACs, signatures, and secret comparisons verified with appropriate constant-time primitives? | Fixed | Constant-time comparison for signatures and device key. |
-| 193 | Are key rotation, overlap, revocation, backup, recovery, and destruction procedures documented and tested? | Gap (open) | Medium. No written key rotation and recovery procedure. Keep an offline copy of FIELD_KEY (owner). |
+| 193 | Are key rotation, overlap, revocation, backup, recovery, and destruction procedures documented and tested? | Needs check | Key table and recovery written in SECURITY-OPERATIONS.md; no rotation script for FIELD_KEY yet. |
 | 194 | Are key-management permissions separated from routine application administration? | Gap (open) | Low. One administrator holds keys and application. |
 | 195 | Are certificate private keys protected and renewal failures detected before expiry? | Needs check | Managed by host. |
 | 196 | Are cryptographic algorithms and parameters reviewed against current organizational standards? | Pass (code review) | AES-256-GCM, SHA-256, ECDSA P-256 are current. |
@@ -282,7 +282,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 |---|---|---|---|
 | 201 | Are direct and transitive dependencies inventoried with versions, owners, and support status? | Needs check | Lock files list all packages. |
 | 202 | Are lockfiles committed and dependency integrity verified during reproducible builds? | Pass (code review) | Lock files committed. |
-| 203 | Are dependency vulnerability scans run continuously with risk-based remediation SLAs? | Gap (open) | Medium. No scheduled scan (add to CI). |
+| 203 | Are dependency vulnerability scans run continuously with risk-based remediation SLAs? | Fixed | Weekly and per-push vulnerability scan added (.github/workflows/security.yml). Now 0 critical; remaining high need major upgrades or have no fix. |
 | 204 | Are abandoned, compromised, typosquatted, or unexpectedly transferred packages monitored? | Gap (open) | Low. Not monitored. |
 | 205 | Are private package namespaces protected against dependency confusion and public namespace collision? | Not applicable | No private packages. |
 | 206 | Are package install scripts and build-time code executed with restricted credentials and network access? | Gap (open) | Low. Install scripts run during image build. |
@@ -298,7 +298,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 216 | Are source maps, debug symbols, test fixtures, mock authentication, and development endpoints excluded or protected in production? | Pass (code review) | No source maps in the web build; test scripts are not served. |
 | 217 | Are third-party scripts self-hosted or protected with integrity controls and restrictive CSP where possible? | Pass (code review) | Libraries bundled; fonts only from Google Fonts in index. |
 | 218 | Are package registries, artifact repositories, and release buckets protected against unauthorized publish or overwrite? | Not applicable | No registry yet. |
-| 219 | Are emergency dependency rollback, pinning, and quarantine procedures documented and rehearsed? | Gap (open) | Low. Not documented. |
+| 219 | Are emergency dependency rollback, pinning, and quarantine procedures documented and rehearsed? | Needs check | Release and rollback written in SECURITY-OPERATIONS.md. |
 | 220 | Are license, maintainer concentration, geographic, and single-vendor risks considered for critical dependencies? | Needs check | Licence tiers apply (plan 2.10); register of third parties exists for phone punch. |
 
 ## CI/CD, Release & Change Management
@@ -314,12 +314,12 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 227 | Are release artifacts immutable and promoted between environments rather than rebuilt inconsistently? | Needs check | Tag images by commit when deploying. |
 | 228 | Are feature flags treated as authorization-sensitive controls rather than security boundaries? | Pass (code review) | Feature switches are server-side. |
 | 229 | Are emergency changes recorded, reviewed retrospectively, and reconciled with source control? | Pass (code review) | Changes are committed to git. |
-| 230 | Are rollback procedures tested and prevented from restoring known-vulnerable configurations? | Gap (open) | Medium. No tested rollback. |
+| 230 | Are rollback procedures tested and prevented from restoring known-vulnerable configurations? | Needs check | Rollback written; not rehearsed. |
 | 231 | Are database migrations reviewed for data exposure, privilege changes, destructive effects, and rollback safety? | Pass (code review) | New migrations reviewed; additive only. |
 | 232 | Are production configuration changes versioned, approved, and auditable? | Pass (code review) | In git. |
 | 233 | Are test and debug bypasses automatically detected before release? | Fixed | Attack tests check for open routes and forged tokens. |
-| 234 | Are security tests integrated into pull requests and release gates at appropriate depth? | Gap (open) | Medium. Tests are run by hand; add CI. |
-| 235 | Are critical vulnerabilities capable of blocking release under a documented policy? | Gap (open) | Low. No policy. |
+| 234 | Are security tests integrated into pull requests and release gates at appropriate depth? | Needs check | Build and dependency checks run in CI; attack tests still run by hand. |
+| 235 | Are critical vulnerabilities capable of blocking release under a documented policy? | Needs check | Written: a critical or high finding blocks a release. Owner to adopt. |
 | 236 | Are deployment identities and runner permissions reviewed periodically? | Not applicable | No pipeline. |
 | 237 | Are CI/CD webhooks authenticated and restricted to expected event types and repositories? | Not applicable | No CI webhooks. |
 | 238 | Are build caches protected against poisoning and cross-branch contamination? | Not applicable | No shared cache. |
@@ -459,7 +459,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 347 | Are privileged users prevented from silently disabling or modifying their own audit trail? | Gap (open) | Medium. Database owner can delete audit rows. |
 | 348 | Are SIEM and monitoring integrations protected with least privilege and monitored credentials? | Not applicable | No SIEM. |
 | 349 | Are canary records or tokens used only in controlled locations with clear ownership and response procedures? | Not applicable | No canaries. |
-| 350 | Are incident runbooks linked to detections, owners, evidence preservation, and escalation paths? | Gap (open) | Medium. No runbooks. |
+| 350 | Are incident runbooks linked to detections, owners, evidence preservation, and escalation paths? | Needs check | Runbook written; no alerts feed it yet. |
 
 ## Resilience, Availability & Resource Abuse
 
@@ -478,13 +478,13 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 361 | Are graceful degradation modes prevented from disabling authentication or authorization checks? | Pass (code review) | Failures deny. |
 | 362 | Are dependency outages handled without exposing stale privileged data or granting access by default? | Pass (code review) | Database down means no access. |
 | 363 | Are backups isolated from primary production credentials and ransomware-style deletion paths? | Gap (open) | High. Backups are on the same PC: keep an off-site copy (owner). |
-| 364 | Are restore procedures tested for integrity, recovery time, and recovery point objectives? | Gap (open) | High. Restore never tested: parked P8. |
+| 364 | Are restore procedures tested for integrity, recovery time, and recovery point objectives? | Fixed | Restore tested on 2026-11-28 (scripts/restore-test.sh): row counts match, about 4 minutes. |
 | 365 | Are disaster recovery environments secured to the same standard as production? | Not applicable | No DR site. |
 | 366 | Are failover and regional replication paths tested for access-control and data-residency consistency? | Not applicable | No replication. |
 | 367 | Are quota and capacity controls fair across tenants and resistant to noisy-neighbor behavior? | Not applicable | Single tenant. |
 | 368 | Are critical dependencies monitored for saturation, queue buildup, storage exhaustion, and certificate expiry? | Gap (open) | High. No disk-space alert: C: filled up and stopped the app on 2026-11-28. |
 | 369 | Are availability tests performed only in approved environments with agreed limits and stop conditions? | Pass (code review) | Only a throwaway copy is tested. |
-| 370 | Are business-critical functions prioritized and recoverable after security incidents? | Gap (open) | Medium. No recovery priority list. |
+| 370 | Are business-critical functions prioritized and recoverable after security incidents? | Needs check | Recovery order written. |
 
 ## Security Governance, Privacy Compliance & Risk Management
 
@@ -494,10 +494,10 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 372 | Are system owners, data owners, security owners, and incident decision-makers assigned? | Owner action | Name owners. |
 | 373 | Is there a maintained data inventory and processing-purpose record? | Needs check | Compliance register; owner to maintain. |
 | 374 | Are security requirements defined during product design and tracked through delivery? | Pass (code review) | Plan requires compliance review before building. |
-| 375 | Are threat models reviewed when architecture, integrations, data classes, or trust boundaries change? | Gap (open) | Low. No threat model document. |
+| 375 | Are threat models reviewed when architecture, integrations, data classes, or trust boundaries change? | Needs check | Threat table written; review at each architecture change. |
 | 376 | Are security exceptions documented with owner, rationale, compensating controls, and expiry date? | Needs check | Parked list below records exceptions; owner to accept. |
 | 377 | Are risk acceptances approved at the appropriate level and periodically revisited? | Owner action | Approve risks. |
-| 378 | Are vulnerability remediation SLAs defined by severity, exploitability, exposure, and business impact? | Gap (open) | Low. No SLA. |
+| 378 | Are vulnerability remediation SLAs defined by severity, exploitability, exposure, and business impact? | Needs check | Fix times by severity written; owner to adopt. |
 | 379 | Are security reviews required for new endpoints, roles, integrations, data stores, and AI capabilities? | Pass (code review) | CLAUDE.md rule. |
 | 380 | Are privacy impact assessments performed for materially new personal-data processing? | Owner action | Privacy assessment with lawyer (biometrics, phone punch). |
 | 381 | Are regulatory and contractual requirements mapped to concrete technical and operational controls? | Needs check | Compliance register; lawyer to confirm. |
@@ -515,7 +515,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 
 | ID | Check | Status | Evidence and fix |
 |---|---|---|---|
-| 391 | Is there a documented incident severity model with clear escalation authority? | Gap (open) | Medium. No incident model. |
+| 391 | Is there a documented incident severity model with clear escalation authority? | Needs check | Severity model written; owner to name the decision-maker. |
 | 392 | Are incident roles, communications channels, and decision rights defined and rehearsed? | Owner action | Assign roles. |
 | 393 | Can compromised user sessions, API keys, service credentials, and integration grants be rapidly revoked? | Fixed | Sessions of one person can be ended; rotating the sign-in key ends all. |
 | 394 | Can affected tenants, records, files, and integrations be isolated without unnecessarily impacting others? | Gap (open) | Low. Single tenant. |
@@ -534,7 +534,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 407 | Are lessons learned converted into regression tests, detections, and updated threat models? | Fixed | Findings became automated attack tests. |
 | 408 | Are tabletop exercises conducted for high-impact scenarios and material architecture changes? | Owner action | Exercises. |
 | 409 | Are incident response contacts and break-glass procedures tested periodically? | Owner action | Contacts. |
-| 410 | Are recovery objectives validated against actual restore exercises rather than assumed documentation? | Gap (open) | High. See 364. |
+| 410 | Are recovery objectives validated against actual restore exercises rather than assumed documentation? | Needs check | One restore test done; recovery targets not set. |
 
 ## Physical, Workforce & Human-Factor Controls
 

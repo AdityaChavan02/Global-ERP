@@ -38,16 +38,18 @@ function generateResetCode(): string {
   return String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
 }
 
+const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 function credentialEmailHtml(opts: { name: string; email: string; password?: string; code?: string }): string {
   const bodyRows = opts.password
-    ? `<p style="margin:20px 0"><strong>Email:</strong> ${opts.email}<br><strong>Temporary password:</strong> <code style="background:#f3f4f6;padding:2px 8px;border-radius:4px;font-size:15px">${opts.password}</code></p>
+    ? `<p style="margin:20px 0"><strong>Email:</strong> ${esc(opts.email)}<br><strong>Temporary password:</strong> <code style="background:#f3f4f6;padding:2px 8px;border-radius:4px;font-size:15px">${opts.password}</code></p>
        <p>You'll be asked to set your own password the first time you sign in.</p>`
     : `<p style="margin:20px 0;font-size:28px;letter-spacing:0.2em;font-weight:700">${opts.code}</p>
        <p>This code expires in 15 minutes. If you didn't request it, you can ignore this email.</p>`;
   return `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
       <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>
-      <p>Hello ${opts.name || "there"},</p>
+      <p>Hello ${esc(opts.name || "there")},</p>
       ${bodyRows}
       <p style="margin:24px 0">
         <a href="${CLIENT_URL()}" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">
