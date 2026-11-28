@@ -32,11 +32,15 @@ export default function AppShell() {
 function AppShellInner() {
   const [copilotOpen, setCopilotOpen] = useState(false);
   // Pull this person's areas from the server so the menu matches what they may open.
-  const [, setAccessTick] = useState(0);
-  useEffect(() => {
-    refreshAccess().then(() => setAccessTick((t) => t + 1));
-  }, []);
+  const [accessTick, setAccessTick] = useState(0);
   const location = useLocation();
+  // Asked again when the app is opened or brought back to the front, so a permission given meanwhile shows up.
+  useEffect(() => {
+    const ask = () => { if (!document.hidden) void refreshAccess().then((changed) => changed && setAccessTick((t) => t + 1)); };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => document.removeEventListener("visibilitychange", ask);
+  }, []);
   const [searchParams, setSearchParams] = useSearchParams();
   const rightPanel = useRightPanelReservation();
   useAccountThemeSync();
@@ -114,7 +118,7 @@ function AppShellInner() {
           style={{ paddingRight: reserved }}
         >
           <div
-            key={location.pathname}
+            key={`${location.pathname}:${accessTick}`}
             ref={page}
             className="m-page route-enter @container h-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden scroll-thin bg-card border border-border rounded-md"
           >

@@ -1,4 +1,4 @@
-import { Clock, UserRound, Users, BarChart3, CheckCircle2, Inbox, type LucideIcon } from "lucide-react";
+import { Clock, Fingerprint, UserRound, Users, BarChart3, CheckCircle2, Inbox, type LucideIcon } from "lucide-react";
 import { CurrentUser } from "../../../utils/auth";
 import { DIRECTOR_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, NavItem, isDirectorUser, myHrSections, visibleItems } from "../../../config/navigationConfig";
 
@@ -17,6 +17,8 @@ export function tabsFor(user: CurrentUser | null): Tab[] {
     .filter((g) => g.id !== "time")
     .map((g) => ({ label: g.label, icon: g.items[0].icon, items: g.items }));
   const hub = (id: string, label: string, Icon: LucideIcon, sections: HubSection[], account?: boolean): Tab => ({ id, label, Icon, to: `/menu/${id}`, sections, account });
+  // One tap to punch, only for the people an administrator has switched on.
+  const punch: Tab[] = user?.phonePunch ? [{ id: "punch", label: "Punch", Icon: Fingerprint, to: "/hrms/my-punch" }] : [];
 
   if (isDirectorUser(user)) {
     const dir = visibleItems(DIRECTOR_ITEMS, user);
@@ -26,6 +28,7 @@ export function tabsFor(user: CurrentUser | null): Tab[] {
       hub("people", "People", Users, [{ items: people ? [{ ...people, label: "Overview" }, ...(people.children ?? [])] : [] }]),
       { id: "decisions", label: "Decisions", Icon: CheckCircle2, to: "/decisions" },
       { id: "inbox", label: "Inbox", Icon: Inbox, to: "/inbox" },
+      ...punch,
       hub("me", "My HR", UserRound, myHrSections(user).map((g) => ({ label: g.label, icon: g.items[0].icon, items: g.items })), true),
     ];
   }
@@ -34,6 +37,7 @@ export function tabsFor(user: CurrentUser | null): Tab[] {
   return [
     ...(groups.length ? [hub("hr", "HR", Users, groups)] : []),
     hub("time", "My time", Clock, [{ items: pick(TIME) }]),
+    ...punch,
     hub("me", "My HR", UserRound, personal, true),
   ];
 }
