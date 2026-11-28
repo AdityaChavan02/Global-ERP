@@ -14,7 +14,7 @@ jobs:
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: No keys or private keys committed
         run: |
           if git grep -nIE '(re_[A-Za-z0-9]{8}_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{35}|gsk_[A-Za-z0-9]{32,}|sk-[A-Za-z0-9_-]{40,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' -- . ':(exclude)*package-lock.json' ':(exclude).github/*' | cut -d: -f1,2 | grep .; then
@@ -27,7 +27,7 @@ jobs:
       run:
         working-directory: rag_backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -48,7 +48,7 @@ jobs:
       run:
         working-directory: Frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
