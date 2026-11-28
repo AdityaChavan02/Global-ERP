@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useEffect, useState } from "react";
 import { Trash2, Plus } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
@@ -58,14 +59,14 @@ export default function DepartmentEmailsCard() {
               <div key={i} className="flex flex-wrap items-center gap-2">
                 <Input className="w-56" value={r.department} onChange={(e) => edit(i, { department: e.target.value })} placeholder="Department" />
                 <Input className="flex-1 min-w-64" value={r.email} onChange={(e) => edit(i, { email: e.target.value })} placeholder="department@company.com" inputMode="email" />
-                <button className="p-1.5 rounded-field text-muted-foreground hover:text-destructive hover:bg-destructive/10" aria-label={`Remove ${r.department}`} onClick={() => { setRows((p) => p.filter((_, j) => j !== i)); setDirty(true); }}>
+                <WriteButton className="p-1.5 rounded-field text-muted-foreground hover:text-destructive hover:bg-destructive/10" aria-label={`Remove ${r.department}`} onClick={() => { setRows((p) => p.filter((_, j) => j !== i)); setDirty(true); }}>
                   <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                </WriteButton>
               </div>
             ))}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Button size="sm" variant="outline" onClick={() => { setRows((p) => [...p, { department: "", email: "" }]); setDirty(true); }}><Plus className="h-3.5 w-3.5 mr-1" />Add department</Button>
-              <Button size="sm" disabled={!dirty || saving} onClick={save}>{saving ? "Saving..." : "Save department emails"}</Button>
+              <Button write size="sm" variant="outline" onClick={() => { setRows((p) => [...p, { department: "", email: "" }]); setDirty(true); }}><Plus className="h-3.5 w-3.5 mr-1" />Add department</Button>
+              <Button write size="sm" disabled={!dirty || saving} onClick={save}>{saving ? "Saving..." : "Save department emails"}</Button>
             </div>
             {missing.length > 0 && (
               <p className="text-caption text-amber-700 dark:text-amber-400">No email yet for: {missing.join(", ")}. Payslips of people there who have no personal email cannot be sent.</p>

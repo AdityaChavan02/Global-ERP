@@ -1,7 +1,9 @@
+import { WriteButton } from "./ui/view-only";
 import { getCurrentUser, hasArea } from "../utils/auth";
 import { useEffect, useMemo, useState } from "react";
 
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useIsMobile } from "./ui/use-mobile";
 import { FileText, Eye, Download, Copy, Check, DollarSign, Edit3, Coins, KeyRound, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import AddEmployeeDialog from "./hrms/AddEmployeeDialog";
@@ -309,7 +311,7 @@ export default function AdminDashboard({
         setMasterData(res.data.map((m: any) => ({
           id: m.EMPNO,
           candidateId: m.candidateId || undefined,
-          savedAt: m.created_at || m.updated_at,
+          savedAt: m.updatedAt || m.createdAt || m.updated_at || m.created_at || "",
           ctcPA: m.ctcPA || m.formData?.ctcPA || m.formData?.annualCTC || "",
           ctcBreakdown: m.ctcBreakdown || m.formData?.ctcBreakdown || null,
           form: {
@@ -329,6 +331,7 @@ export default function AdminDashboard({
   };
 
   const fetchItAssetsPage = async (page: number, limit: number, search?: string) => {
+    if (!hasArea(getCurrentUser(), "onboarding")) return; // assets are only for those who handle them
     setItAssetLoading(true);
     try {
       const offset = page * limit;
@@ -345,6 +348,7 @@ export default function AdminDashboard({
   };
 
   const fetchVendorAssetsPage = async (page: number, limit: number, search?: string) => {
+    if (!hasArea(getCurrentUser(), "onboarding")) return;
     setVendorAssetLoading(true);
     try {
       const offset = page * limit;
@@ -546,6 +550,22 @@ export default function AdminDashboard({
   const [docList, setDocList] = useState<PreviewDoc[]>([]);
   const [docLoading, setDocLoading] = useState(false);
   const [editEmpNo, setEditEmpNo] = useState<string | null>(null);
+  const phone = useIsMobile();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Clicking a person (card or row) opens their profile.
+  const openProfile = (empNo: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("empProfile", empNo);
+    setSearchParams(next);
+  };
+  const masterActions = (record: MasterRecord) => [
+    { kind: "view" as const, label: "Preview documents", onClick: () => openDocDrawer(record, "preview") },
+    { kind: "download" as const, label: "Download documents", onClick: () => openDocDrawer(record, "download") },
+    { kind: "custom" as const, write: true, label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
+    ...(hasArea(getCurrentUser(), "payroll") ? [{ kind: "custom" as const, label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) }] : []),
+    { kind: "custom" as const, write: true, label: sendingLoginFor === record.id ? "Sending..." : "Send login details", icon: KeyRound, iconClassName: "text-good", disabled: sendingLoginFor === record.id, onClick: () => handleSendLoginDetails(record) },
+    { kind: "delete" as const, label: "Delete", onClick: () => handleDeleteEmployee(record) },
+  ];
   const [payslipsEmp, setPayslipsEmp] = useState<{ empNo: string; name: string } | null>(null);
 
   const LEGACY_DOC_LABELS: Record<string, string> = {
@@ -667,12 +687,12 @@ export default function AdminDashboard({
                     className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
                   />
                 </div>
-                <button
+                <WriteButton
                   onClick={() => navigate("/asset-management")}
                   className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-field hover:bg-primary transition-colors"
                 >
                   + Add Asset Record
-                </button>
+                </WriteButton>
               </div>
               <div className="px-4 py-3 flex items-center justify-between bg-card">
                 <div className="text-caption text-muted-foreground">
@@ -811,7 +831,7 @@ export default function AdminDashboard({
                 {masterTotal === null ? "Loading total..." : <><strong className="text-foreground">{masterTotal}</strong> employee{masterTotal === 1 ? "" : "s"} registered</>}
               </div>
               {showMasterActions && (
-                <Button size="sm" onClick={() => setAddEmployeeOpen(true)}>
+                <Button write size="sm" onClick={() => setAddEmployeeOpen(true)}>
                   <Plus className="h-4 w-4 mr-1" /> Add employee
                 </Button>
               )}
@@ -890,8 +910,26 @@ export default function AdminDashboard({
               ]}
             />
 
-            <div className="bg-card border border-border rounded-field overflow-hidden">
-              <div className="overflow-x-auto min-w-0">
+            <div className={phone ? "" : "bg-card border border-border rounded-field overflow-hidden"}>
+              {phone && (
+                <ul className="space-y-2">
+                  {masterLoading && <li className="py-8 text-center text-sm text-muted-foreground">Loading employees...</li>}
+                  {!masterLoading && filteredMasterData.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">No employees to show.</li>}
+                  {!masterLoading && filteredMasterData.map((record) => (
+                    <li key={record.id} className="flex items-center gap-2 rounded-2xl bg-card pr-1 shadow-sm">
+                      <button type="button" onClick={() => openProfile(record.id)} className="min-w-0 flex-1 px-4 py-3 text-left active:opacity-70">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-[15px] font-semibold text-foreground">{record.form.name || "N/A"}</span>
+                          <span className="shrink-0 text-[12px] text-muted-foreground tabular">{record.form.employeeNumber || record.id}</span>
+                        </span>
+                        <span className="block truncate text-[13px] text-muted-foreground">{[record.form.designation, record.form.department].filter(Boolean).join(" · ") || "-"}</span>
+                      </button>
+                      {showMasterActions && <RowActions moreActions={masterActions(record)} />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className={phone ? "hidden" : "overflow-x-auto min-w-0"}>
                 <table className="w-full text-sm">
                   <thead className="bg-muted">
                     <tr>
@@ -900,7 +938,6 @@ export default function AdminDashboard({
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee Name</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Designation</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Department</th>
-                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Saved</th>
                       {showMasterActions && <th className="px-4 py-3 w-12" aria-label="Row actions" />}
                     </tr>
                   </thead>
@@ -919,12 +956,13 @@ export default function AdminDashboard({
                       </tr>
                     ) : (
                       filteredMasterData.map((record, idx) => (
-                        <tr key={record.id} className="hover:bg-muted">
+                        <tr key={record.id} className="hover:bg-muted cursor-pointer" onClick={() => openProfile(record.id)}>
                           <td className="px-4 py-3 text-muted-foreground tabular">{masterPage * masterLimit + idx + 1}</td>
                           <td className="px-4 py-3 text-foreground">{record.form.employeeNumber || "-"}</td>
                           <td className="px-4 py-3 text-foreground font-medium">
                             <button
-                              onClick={() => setEditEmpNo(record.id)}
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); openProfile(record.id); }}
                               className="hover:text-primary hover:underline text-left"
                             >
                               {record.form.name || "N/A"}
@@ -932,16 +970,15 @@ export default function AdminDashboard({
                           </td>
                           <td className="px-4 py-3 text-foreground">{record.form.designation || "-"}</td>
                           <td className="px-4 py-3 text-foreground">{record.form.department || "-"}</td>
-                          <td className="px-4 py-3 text-foreground">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
                           {showMasterActions && (
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                             <RowActions
                               moreActions={[
                                 { kind: "view", label: "Preview", onClick: () => openDocDrawer(record, "preview") },
                                 { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
-                                { kind: "custom", label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
+                                { kind: "custom", write: true, label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
                                 ...(hasArea(getCurrentUser(), "payroll") ? [{ kind: "custom" as const, label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) }] : []),
-                                { kind: "custom", label: sendingLoginFor === record.id ? "Sending..." : "Send login details", icon: KeyRound, iconClassName: "text-good", disabled: sendingLoginFor === record.id, onClick: () => handleSendLoginDetails(record) },
+                                { kind: "custom", write: true, label: sendingLoginFor === record.id ? "Sending..." : "Send login details", icon: KeyRound, iconClassName: "text-good", disabled: sendingLoginFor === record.id, onClick: () => handleSendLoginDetails(record) },
                                 { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
                               ]}
                             />

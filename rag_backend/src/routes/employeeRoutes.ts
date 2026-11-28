@@ -1,6 +1,5 @@
 import { Router } from "express";
 import {
-  submitOnboarding,
   getOnboardingSubmissions,
   getOnboardingSubmissionById,
   approveOnboarding,
@@ -33,6 +32,11 @@ import { createRateLimiter } from "../middleware/rateLimit";
 import { requireArea, ownerOrPayroll } from "../utils/areaAccess";
 import { hideMoneyFromNonPayroll } from "../middleware/moneyVisibility";
 
+import { seesPrivateDetails } from "../utils/profileVisibility";
+import { isHrDepartmentUser } from "../middleware/rbac";
+import prisma from "../prisma/client";
+import { AuditService } from "../services/audit.service";
+
 const router = Router();
 
 const revealPiiRateLimit = createRateLimiter({
@@ -41,15 +45,15 @@ const revealPiiRateLimit = createRateLimiter({
   message: "Too many PII reveal attempts. Please wait before trying again.",
 });
 
-// Onboarding endpoints (Candidate fills; HR reviews)
-router.post("/onboarding/submit", submitOnboarding);
+// Onboarding: candidates submit through /forms/onboarding/submit. The older open endpoint here was unused by the app
+// and let anyone who knew a candidate's email overwrite their draft, so it is gone.
 router.get("/onboarding/submissions", authMiddleware, requireAuth, requireArea("onboarding"), getOnboardingSubmissions);
 // NOTE: kept open (authMiddleware only, no ownership check) so an
 // unauthenticated candidate can resume their own draft mid-onboarding.
 // This is a known scoping gap (any submission ID is guessable/enumerable)
 // tracked for Section 5.4 (Onboarding Forms), which will replace this with
 // a proper per-submission resume token rather than a bare sequential/uuid ID.
-router.get("/onboarding/submission/:id", getOnboardingSubmissionById);
+router.get("/onboarding/submission/:id", authMiddleware, requireAuth, requireArea("onboarding"), getOnboardingSubmissionById);
 
 // Employee Master is shared: Admin can read every row; HR manages it.
 router.post("/employee/approve", authMiddleware, requireAuth, requireArea("onboarding"), approveOnboarding);
@@ -60,7 +64,30 @@ router.get("/employees/next-empno", authMiddleware, requireAuth, requireArea("em
 router.get("/employees/filter-options", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployeeFilterOptions);
 router.get("/employees/stats", authMiddleware, requireAuth, requireArea("employees"), getEmployeeStats);
 router.get("/employees/designations", authMiddleware, requireAuth, requireArea("employees"), getDesignations);
-router.get("/employees/export.csv", authMiddleware, requireAuth, requireArea("employees"), exportEmployeesCsv);
+// The export holds every column, so only those who may see private details can take it.
+router.get("/employees/export.csv", authMiddleware, requireAuth, requireArea("employees"), async (req: any, res: any, next: any) => {
+  if (await seesPrivateDetails(req)) return next();
+  return res.status(403).json({ success: false, message: "The full employee export is for HR, Finance and senior management." });
+}, exportEmployeesCsv);
+
+// Medical (insurance) policy: seen by the person and HR; written by HR.
+const ownerOrHr = (req: any, res: any, next: any) =>
+  req.user?.employee_id === req.params.empNo || isHrDepartmentUser(req) ? next() : res.status(403).json({ success: false, message: "Only the person and HR can see this." });
+router.get("/employee/:empNo/medical", authMiddleware, requireAuth, ownerOrHr, async (req: any, res: any) => {
+  const rows = await prisma.$queryRaw<any[]>`select policy_number, insurer, valid_till from hr_medical_policies where employee_id = ${String(req.params.empNo)}`;
+  res.json({ success: true, data: rows[0] ?? null });
+});
+router.put("/employee/:empNo/medical", authMiddleware, requireAuth, async (req: any, res: any) => {
+  if (!isHrDepartmentUser(req)) return res.status(403).json({ success: false, message: "Only HR can change this." });
+  const empNo = String(req.params.empNo);
+  const text = (v: unknown) => String(v ?? "").trim().slice(0, 80);
+  const number = text(req.body?.policyNumber), insurer = text(req.body?.insurer), validTill = text(req.body?.validTill);
+  await prisma.$executeRaw`insert into hr_medical_policies (employee_id, policy_number, insurer, valid_till) values (${empNo}, ${number}, ${insurer}, ${validTill})
+    on conflict (employee_id) do update set policy_number = ${number}, insurer = ${insurer}, valid_till = ${validTill}, updated_at = now()`;
+  await AuditService.logAction({ userId: req.user?.id, action: "Medical policy details changed", moduleName: "HRMS.Employee", targetEmpno: empNo, entityType: "MedicalPolicy" });
+  res.json({ success: true });
+});
+
 router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterRecordReadAccess("empNo", { allowManagerOfTarget: true }), hideMoneyFromNonPayroll, getEmployeeByEmpNo);
 router.put("/employee/:empNo", authMiddleware, requireAuth, requireArea("employees"), hideMoneyFromNonPayroll, updateEmployee);
 router.delete("/employee/:empNo", authMiddleware, requireAuth, requireArea("employees"), deleteEmployee);

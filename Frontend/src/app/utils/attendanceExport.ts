@@ -1,3 +1,4 @@
+import { csvField } from "./safeExport";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import { ExportAttendanceRecord } from "../services/hrmsApi";
@@ -35,18 +36,18 @@ export function exportAttendanceToCsv(filename: string, records: ExportAttendanc
   ];
 
   const rows = records.map((r) => [
-    r.employeeId,
-    `"${r.employeeName.replace(/"/g, '""')}"`,
-    `"${r.company.replace(/"/g, '""')}"`,
-    `"${r.department.replace(/"/g, '""')}"`,
-    r.employmentType,
-    `"${r.date}"`,
-    `"${r.shiftName}"`,
+    csvField(r.employeeId),
+    csvField(r.employeeName),
+    csvField(r.company),
+    csvField(r.department),
+    csvField(r.employmentType),
+    csvField(r.date),
+    csvField(r.shiftName),
     formatTimeDisplay(r.punchIn),
     formatTimeDisplay(r.punchOut),
     formatHM(r.hoursWorked),
     formatHM(r.overtimeHours ?? 0),
-    r.status,
+    csvField(r.status),
     r.isLate ? "YES" : "NO",
     r.isShortHours ? "YES" : "NO",
   ]);

@@ -3,6 +3,10 @@ import { request } from './apiClient';
 
 export interface LoginResponse {
   message: string;
+  /** MFA_SETUP_REQUIRED: the password was right but the second step must be set up first. */
+  code?: string;
+  setupToken?: string;
+  recoveryCodes?: string[];
   redirect_to?: string;
   user: {
     id: number;
@@ -20,10 +24,11 @@ export interface LoginResponse {
   };
 }
 
-export function login(email: string, password: string, directorName?: string): Promise<LoginResponse> {
+export function login(email: string, password: string, opts: { directorName?: string; totpCode?: string; recoveryCode?: string } = {}): Promise<LoginResponse> {
+  const extra = Object.fromEntries(Object.entries(opts).filter(([, v]) => !!v));
   return request<LoginResponse>('/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password, ...(directorName ? { directorName } : {}) }),
+    body: JSON.stringify({ email, password, ...extra }),
   });
 }
 
@@ -69,4 +74,12 @@ export function resetPassword(email: string, code: string, newPassword: string):
     method: 'POST',
     body: JSON.stringify({ email, code, newPassword }),
   });
+}
+
+// ── Second sign-in step (authenticator app) ──────────────────────────────
+export function mfaSetup(setupToken: string): Promise<{ secret: string; qr: string }> {
+  return request('/mfa/setup', { method: 'POST', body: JSON.stringify({ setupToken }) });
+}
+export function mfaConfirm(setupToken: string, code: string): Promise<LoginResponse> {
+  return request<LoginResponse>('/mfa/confirm', { method: 'POST', body: JSON.stringify({ setupToken, code }) });
 }

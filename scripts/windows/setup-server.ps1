@@ -66,9 +66,10 @@ python -m pip install pymupdf tabulate pdfplumber python-docx openpyxl xlrd pand
 # ─────────────────────────────────────────────────────────────────────────
 Write-Step "2. PostgreSQL 17 (local database)"
 # ─────────────────────────────────────────────────────────────────────────
-# NOTE: this app role/password is also hardcoded in rag_backend/.env
-# (DATABASE_URL / DIRECT_URL). Change both together if you rotate it.
-$PgAppPassword = "yqZHsbqaLDxXxkRIqcb1uRRu"
+# The app role's password is never written in this file. Set it before running, and use the same value in
+# rag_backend/.env (DATABASE_URL / DIRECT_URL):  $env:PG_APP_PASSWORD = "<a long random password>"
+$PgAppPassword = $env:PG_APP_PASSWORD
+if (-not $PgAppPassword -or $PgAppPassword.Length -lt 20) { throw "Set `$env:PG_APP_PASSWORD (20 characters or more) before running this script." }
 $PgSuperPassword = "ChangeMe_" + (Get-Random -Maximum 999999)
 $PgBin = "C:\Program Files\PostgreSQL\17\bin"
 

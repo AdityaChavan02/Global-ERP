@@ -159,7 +159,7 @@ export default function EmployeeSalaryDetail() {
                   />
                 </div>
               )}
-              <Button type="submit" disabled={submitting} className="shrink-0">
+              <Button write type="submit" disabled={submitting} className="shrink-0">
                 {submitting ? "Saving..." : current ? "Revise" : "Set CTC"}
               </Button>
             </form>

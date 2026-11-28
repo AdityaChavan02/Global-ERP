@@ -31,8 +31,11 @@ ppeRouter.get("/items", requireArea("records"), C.listItems);
 ppeRouter.post("/items", requireArea("records", { needAll: true }), C.issueItem);
 ppeRouter.patch("/items/:id", requireArea("records", { needAll: true }), C.updateItem);
 ppeRouter.post("/remind", requireArea("records", { needAll: true }), C.remindDue);
-ppeRouter.get("/compliance", requireArea("records"), C.listCompliance);
-ppeRouter.post("/compliance", requireArea("records"), C.logNonCompliance);
+// HR, a department head, Finance or the director may log non-compliance; the handlers check who is calling.
+ppeRouter.get("/compliance", C.listCompliance);
+ppeRouter.post("/compliance", C.logNonCompliance);
+ppeRouter.get("/compliance/:id/photo", C.compliancePhoto);
+
 ppeRouter.delete("/compliance/:id", requireArea("records"), C.deleteCompliance);
 
 export const appraisalRouter = Router();

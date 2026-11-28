@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useState } from "react";
 import { Plus, Trash2, StickyNote } from "lucide-react";
 import { Button } from "../ui/button";
@@ -34,7 +35,7 @@ export function RoundExtras({ candidateId, round, onPatch }: { candidateId: stri
         placeholder="Remarks for this round"
         className="w-full rounded-field border border-border bg-background px-2 py-1.5 text-caption resize-none"
       />
-      {dirty && <Button size="xs" variant="secondary" disabled={busy} onClick={() => save({ remarks })}>Save remarks</Button>}
+      {dirty && <Button write size="xs" variant="secondary" disabled={busy} onClick={() => save({ remarks })}>Save remarks</Button>}
     </div>
   );
 }
@@ -60,11 +61,11 @@ export function RoundPlanBar({ candidate, onPatch }: { candidate: RecruitmentCan
       {!closed && (
         <>
           <div className="w-44"><Combobox value={kind} onChange={setKind} options={ROUND_KINDS} allowCreate placeholder="Kind" searchPlaceholder="Search or type..." /></div>
-          <Button size="xs" variant="secondary" disabled={busy} onClick={() => run(() => recruitmentApi.addRound(candidate.id, kind), "Round added.")}>
+          <Button write size="xs" variant="secondary" disabled={busy} onClick={() => run(() => recruitmentApi.addRound(candidate.id, kind), "Round added.")}>
             <Plus className="w-3.5 h-3.5" /> Add round
           </Button>
           {canRemove && (
-            <Button size="xs" variant="ghost" disabled={busy} onClick={() => run(() => recruitmentApi.removeRound(candidate.id, last.roundNumber), "Round removed.")}>
+            <Button write size="xs" variant="ghost" disabled={busy} onClick={() => run(() => recruitmentApi.removeRound(candidate.id, last.roundNumber), "Round removed.")}>
               <Trash2 className="w-3.5 h-3.5" /> Remove last round
             </Button>
           )}
@@ -97,7 +98,7 @@ export function CandidateNotes({ candidate, onPatch }: { candidate: RecruitmentC
       <div className="flex gap-2">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="Add a note about this candidate (call outcome, salary talk, concerns...)"
           className="flex-1 rounded-field border border-border bg-background px-2 py-1.5 text-caption resize-none" />
-        <Button size="sm" onClick={add} disabled={busy || !text.trim()} className="self-end">Add note</Button>
+        <Button write size="sm" onClick={add} disabled={busy || !text.trim()} className="self-end">Add note</Button>
       </div>
       {notes.length === 0 ? (
         <p className="text-caption text-muted-foreground">No notes yet.</p>
@@ -107,7 +108,7 @@ export function CandidateNotes({ candidate, onPatch }: { candidate: RecruitmentC
             <li key={n.id} className="rounded-field border border-border px-3 py-2 text-caption">
               <div className="flex items-center justify-between gap-2 text-muted-foreground">
                 <span>{n.authorName || "HR"} · {fmt(n.createdAt)}</span>
-                <button className="hover:text-crit" onClick={() => remove(n.id)} title="Delete note"><Trash2 className="w-3 h-3" /></button>
+                <WriteButton className="hover:text-crit" onClick={() => remove(n.id)} title="Delete note"><Trash2 className="w-3 h-3" /></WriteButton>
               </div>
               <p className="text-foreground whitespace-pre-wrap mt-0.5">{n.note}</p>
             </li>

@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent } from "../ui/card";
 import { hrmsApi, Holiday, LeaveApplication, LEAVE_TYPE_LABELS } from "../../services/hrmsApi";
@@ -40,16 +41,20 @@ export default function HolidayCalendarWidget({
 
   useEffect(() => {
     const now = new Date();
-    Promise.all([hrmsApi.listHolidays(now.getFullYear()), hrmsApi.listHolidays(now.getFullYear() + 1)])
-      .then(([thisYear, nextYear]) => setHolidays([...(thisYear.data ?? []), ...(nextYear.data ?? [])]))
+    Promise.all([-1, 0, 1].map((step) => hrmsApi.listHolidays(now.getFullYear() + step)))
+      .then((years) => setHolidays(years.flatMap((y) => y.data ?? [])))
       .catch((e) => console.error("Failed to load holidays", e))
       .finally(() => setLoading(false));
   }, []);
 
   const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const monthLabel = today.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  // The month on screen, as steps from this month; the arrows move it.
+  const [offset, setOffset] = useState(0);
+  const shown = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+  const year = shown.getFullYear();
+  const month = shown.getMonth();
+  const monthLabel = shown.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const isThisMonth = offset === 0;
 
   const holidayByDay = useMemo(() => {
     const m = new Map<string, string>();
@@ -100,13 +105,17 @@ export default function HolidayCalendarWidget({
   return (
     <Card className="h-full">
       <CardContent className="flex h-full flex-col pt-6">
-        <div className="text-overline text-muted-foreground mb-3">Holiday Calendar - {monthLabel}</div>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <button type="button" aria-label="Previous month" disabled={offset <= -11} onClick={() => setOffset(offset - 1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-border disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+          <div className="text-label font-semibold text-foreground">{monthLabel}</div>
+          <button type="button" aria-label="Next month" disabled={offset >= 12} onClick={() => setOffset(offset + 1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-border disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+        </div>
         {loading ? (
           <div className="py-4 text-center text-body text-muted-foreground">Loading...</div>
         ) : (
           <div className="flex flex-1 flex-col gap-4 @lg:flex-row">
             {/* month grid */}
-            <div className="grid shrink-0 grid-cols-7 gap-1 self-start text-center">
+            <div className="grid shrink-0 grid-cols-7 gap-1 self-stretch text-center @lg:self-start">
               {WEEKDAY_LABELS.map((w, i) => (
                 <div key={i} className="text-overline text-muted-foreground py-1">{w}</div>
               ))}
@@ -114,7 +123,7 @@ export default function HolidayCalendarWidget({
                 if (day === null) return <div key={`b${i}`} />;
                 const d = new Date(year, month, day);
                 const kind = kindFor(d);
-                const isToday = day === today.getDate();
+                const isToday = isThisMonth && day === today.getDate();
                 const title = holidayByDay.get(iso(d)) ?? leaveByDay.get(iso(d))?.label;
                 return (
                   <div
@@ -136,9 +145,9 @@ export default function HolidayCalendarWidget({
 
             {/* this month's holidays + leave, one below the other */}
             <div className="min-w-0 flex-1 space-y-1.5 border-t border-border pt-3 md:border-t-0 md:border-l md:pl-4 md:pt-0">
-              <div className="text-overline text-muted-foreground">This month</div>
+              <div className="text-overline text-muted-foreground">{isThisMonth ? "This month" : monthLabel}</div>
               {monthItems.length === 0 ? (
-                <div className="text-caption text-muted-foreground">Nothing this month.</div>
+                <div className="text-caption text-muted-foreground">No holidays or leave in this month.</div>
               ) : (
                 monthItems.map((it, i) => (
                   <div
@@ -153,7 +162,7 @@ export default function HolidayCalendarWidget({
                             : "bg-emerald-200 text-black"
                     }`}
                   >
-                    <span className="min-w-0 flex-1 truncate font-bold">
+                    <span className="min-w-0 flex-1 font-bold md:truncate">
                       <span className={`mr-1.5 inline-block size-1.5 rounded-full align-middle ${KIND_DOT[it.kind]}`} />
                       {it.name}
                     </span>

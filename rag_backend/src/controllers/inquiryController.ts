@@ -1,3 +1,4 @@
+import { protect } from "../prisma/fieldCrypto";
 import { Request, Response } from "express";
 import { PrismaClient, InquiryFormType } from "@prisma/client";
 import { randomUUID } from "crypto";
@@ -11,7 +12,7 @@ import {
   sendInquiryRejectionEmail,
 } from "../services/mailService";
 
-const prisma = new PrismaClient();
+const prisma = protect(new PrismaClient());
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

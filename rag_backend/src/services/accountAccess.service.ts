@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import * as bcrypt from "bcrypt";
 import prisma from "../prisma/client";
+import { revokeSessions } from "../auth/session";
+import { hashPassword, passwordProblem } from "../auth/passwords";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { sendEmail } from "./mailService";
 import { AuditService } from "./audit.service";
@@ -23,6 +25,7 @@ export class AccountAccessError extends Error {
 }
 
 const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const RESET_CODE_TRIES = 5; // after this many wrong guesses the code is dead
 const CLIENT_URL = () => process.env.CLIENT_URL || "http://localhost:5173";
 
 function generateTempPassword(): string {
@@ -66,12 +69,13 @@ async function issueTempPassword(params: {
   if (!user) throw new AccountAccessError("Login not found.");
 
   const password = generateTempPassword();
-  const password_hash = await bcrypt.hash(password, 10);
+  const password_hash = await hashPassword(password);
 
   await prisma.user.update({
     where: { id: user.id },
     data: { password_hash, mustChangePassword: true },
   });
+  await revokeSessions(user.id);
 
   const event = await prisma.accountAccessEvent.create({
     data: {
@@ -123,6 +127,16 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: email.trim().toLowerCase() } } });
   if (!user) return; // silent no-op - see above
 
+  // One code at a time, and not more than one a minute, so the inbox cannot be flooded.
+  const recent = await prisma.accountAccessEvent.findFirst({
+    where: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", createdAt: { gt: new Date(Date.now() - 60_000) } },
+  });
+  if (recent) return;
+  await prisma.accountAccessEvent.updateMany({
+    where: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", completedAt: null, codeExpiresAt: { gt: new Date() } },
+    data: { codeExpiresAt: new Date() },
+  });
+
   const code = generateResetCode();
   const codeHash = await bcrypt.hash(code, 10);
   await prisma.accountAccessEvent.create({
@@ -155,7 +169,11 @@ async function findOpenResetEvent(email: string, code: string) {
     orderBy: { createdAt: "desc" },
   });
   if (!event?.codeHash) return null;
+  // The try is counted before the comparison, so parallel guesses cannot slip past the limit.
+  const counted = await prisma.accountAccessEvent.updateMany({ where: { id: event.id, attempts: { lt: RESET_CODE_TRIES } }, data: { attempts: { increment: 1 } } });
+  if (!counted.count) return null;
   const ok = await bcrypt.compare(code, event.codeHash);
+  if (ok) await prisma.accountAccessEvent.update({ where: { id: event.id }, data: { attempts: { decrement: 1 } } });
   return ok ? { user, event } : null;
 }
 
@@ -164,17 +182,18 @@ export async function verifyResetCode(email: string, code: string): Promise<bool
 }
 
 export async function completePasswordReset(params: { email: string; code: string; newPassword: string }): Promise<void> {
-  if (!params.newPassword || params.newPassword.length < 8) {
-    throw new AccountAccessError("The new password must be at least 8 characters.");
-  }
+  const wanted = (params.newPassword ?? "").trim();
   const match = await findOpenResetEvent(params.email, params.code);
   if (!match) throw new AccountAccessError("That code is invalid or has expired.");
+  const problem = passwordProblem(wanted, match.user);
+  if (problem) throw new AccountAccessError(problem);
 
-  const password_hash = await bcrypt.hash(params.newPassword.trim(), 10);
+  const password_hash = await hashPassword(wanted);
   await prisma.$transaction([
     prisma.user.update({ where: { id: match.user.id }, data: { password_hash, mustChangePassword: false } }),
     prisma.accountAccessEvent.update({ where: { id: match.event.id }, data: { completedAt: new Date() } }),
   ]);
+  await revokeSessions(match.user.id);
 
   await AuditService.logAction({
     action: "Completed a self-service password reset",

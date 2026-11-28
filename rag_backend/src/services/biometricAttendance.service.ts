@@ -1,3 +1,4 @@
+import { NotificationService } from "./notification.service";
 import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
 import { startOfDay } from "./attendance.service";
@@ -931,18 +932,25 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     });
     await recomputePenalties([employeeId], monthRangeOf(dayStart));
 
+    // Tell the person the first time today is marked late (the dedupe key stops repeats when the day is re-read).
+    const isToday = dayStart.toLocaleDateString("en-CA") === new Date().toLocaleDateString("en-CA");
+    if (isLate && punchIn && isToday) {
+        await NotificationService.send({
+            recipientEmployeeId: employeeId, type: "attendance_late", severity: "warning",
+            title: "You are marked late today",
+            body: `Your punch-in was at ${punchIn.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}.`,
+            relatedEntityType: "AttendanceRecord", relatedEntityId: saved.id,
+            dedupeKey: `late:${dayStart.toLocaleDateString("en-CA")}`,
+        }).catch((e) => console.warn("[attendance] could not send the late notification:", e?.message ?? e));
+    }
+
     await prisma.biometricPunch.updateMany({
         where: { id: { in: punches.map((p) => p.id) } },
         data: { processedAt: new Date() },
     });
 
-    await AuditService.logAction({
-        action: existing ? "Attendance folded from device (updated)" : "Attendance folded from device (created)",
-        moduleName: "HRMS.Attendance",
-        recordId: saved.id,
-        targetEmpno: employeeId,
-        newValue: { punchIn, punchOut, hoursWorked, isLate, isRedDay, penalty, source, backfilled, needsReview, reviewReason, punchCount: punches.length },
-    });
+    // No audit row here (owner's decision, 2026-11-28): re-reading punches wrote over half a million identical entries.
+    // The raw punches are the record; manual corrections, approvals and decisions are audited where they happen.
 }
 
 /**

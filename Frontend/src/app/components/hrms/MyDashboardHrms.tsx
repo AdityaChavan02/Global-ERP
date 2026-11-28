@@ -21,7 +21,7 @@ const inr = (n: number) => `INR ${Math.round(n).toLocaleString("en-IN")}`;
 function Stat({ label, value, sub, to }: { label: string; value: string; sub?: string; to?: string }) {
   const body = (
     <Card className={to ? "hover:border-primary/50 transition-colors h-full" : "h-full"}>
-      <CardHeader className="pb-2"><CardTitle className="text-body font-medium text-muted-foreground">{label}</CardTitle></CardHeader>
+      <CardHeader className="pb-2"><CardTitle className="text-body font-medium text-muted-foreground max-md:flex max-md:min-h-10 max-md:items-start">{label}</CardTitle></CardHeader>
       <CardContent>
         <div className="text-display font-bold tabular">{value}</div>
         {sub && <p className="text-caption text-muted-foreground mt-1">{sub}</p>}
@@ -79,7 +79,7 @@ export default function MyDashboardHrms() {
   return (
     <PageContainer title="My HR Dashboard">
       <MyScoreCard />
-      <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-2 md:gap-6 mb-4 md:mb-8">
         <Stat label="Attendance this month" value={loading ? "..." : `${present} day${present === 1 ? "" : "s"}`}
           sub={loading ? undefined : `${late} late${summary ? ` · ${summary.halfDayPenalties} half-day cut${summary.halfDayPenalties === 1 ? "" : "s"}` : ""}`} to="/hrms/my-attendance" />
         <Stat label="Earned leave" value={loading ? "..." : `${Math.round(available * 100) / 100} day${available === 1 ? "" : "s"}`}
@@ -97,10 +97,11 @@ export default function MyDashboardHrms() {
               <div className="h-[260px] flex items-center justify-center text-caption text-muted-foreground">No attendance recorded yet this month.</div>
             ) : (
               <ChartContainer className="h-[260px] w-full" config={{ hours: { label: "Hours", color: "var(--chart-2)" } }}>
-                <BarChart data={hoursByDay}>
+                <BarChart data={hoursByDay} margin={{ left: 0, right: 4, top: 4, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fontSize: 11 }} />
-                  <YAxis />
+                  <XAxis dataKey="day" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={12} />
+                  <YAxis width={24} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Bar dataKey="hours" fill="var(--color-hours)" name="Hours worked" maxBarSize={32} />
                 </BarChart>
@@ -120,10 +121,11 @@ export default function MyDashboardHrms() {
               <>
                 {latest && <div className="text-caption text-muted-foreground mb-2">Latest ({latest.month}): net {inr(latest.net)}</div>}
                 <ChartContainer className="h-[230px] w-full" config={{ gross: { label: "Gross", color: "var(--chart-3)" }, net: { label: "Net", color: "var(--chart-5)" } }}>
-                  <LineChart data={payTrend}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                    <YAxis />
+                  <LineChart data={payTrend} margin={{ left: 0, right: 8, top: 6, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="month" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} padding={{ left: 8, right: 8 }} />
+                    <YAxis width={34} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
+
                     <ChartTooltip content={<ChartTooltipContent />} />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Line type="monotone" dataKey="gross" stroke="var(--color-gross)" name="Gross" />

@@ -5,10 +5,13 @@ import { NotificationService } from "../services/notification.service";
 import { nextLetterNo } from "../services/letterNumber.service";
 import { renderIdCard } from "../services/idCardPdf.service";
 import { hrWho, sameDept, txt, dayKey, addDays, todayKey } from "../utils/hrAccess";
+import { payrollLevelFor } from "../utils/areaAccess";
+
 
 /** ID cards, and uniform / safety-shoe records with a manual daily compliance log. */
 
-const ITEM_TYPES = ["UNIFORM", "SAFETY_SHOES", "PPE"];
+const ITEM_TYPES = ["UNIFORM", "SAFETY_SHOES", "PPE", "ID_CARD", "HELMET"];
+
 const ITEM_STATUS = ["ISSUED", "REPLACED", "RETURNED", "LOST"];
 
 // ── ID cards (HR) ───────────────────────────────────────────────────────────────
@@ -121,39 +124,79 @@ export const remindDue = async (req: HrmsRequest, res: Response) => {
 /** POST /api/ppe/compliance { employeeId, logDate, itemType, remarks? } - a day the person did not wear the required item. HR or the department head. */
 export const logNonCompliance = async (req: HrmsRequest, res: Response) => {
     const w = await hrWho(req);
-    if (!w.isHr && !w.isHead) return res.status(403).json({ success: false, message: "Only HR or a department head can log this." });
+    const anyone = await mayLogAnyone(req, w);
+    if (!anyone && !w.isHead) return res.status(403).json({ success: false, message: "Only HR, a department head, Finance or the director can log this." });
     const b = req.body ?? {};
+
     const itemType = String(b.itemType ?? "");
     if (!ITEM_TYPES.includes(itemType)) return res.status(400).json({ success: false, message: "Choose what was missing." });
     const logDate = dayKey(b.logDate) ?? todayKey();
     if (logDate > todayKey()) return res.status(400).json({ success: false, message: "That day has not happened yet." });
     const e = await prisma.employee.findUnique({ where: { EMPNO: String(b.employeeId ?? "") }, select: { EMPNO: true, department: true } });
     if (!e) return res.status(404).json({ success: false, message: "Employee not found." });
-    if (!w.isHr && !sameDept(w.department, e.department)) return res.status(403).json({ success: false, message: "You can log only for your own department." });
+    if (!anyone && !sameDept(w.department, e.department)) return res.status(403).json({ success: false, message: "You can log only for your own department." });
+    // An optional picture: a small JPEG taken on the spot.
+    let photo: Buffer | null = null;
+    if (typeof b.photo === "string" && b.photo) {
+        const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(b.photo);
+        photo = m ? Buffer.from(m[1], "base64") : null;
+        if (!photo || photo.length > 700_000 || photo[0] !== 0xff || photo[1] !== 0xd8) return res.status(400).json({ success: false, message: "The picture could not be used. Take it again." });
+    }
     const row = await prisma.complianceLog.upsert({
+
         where: { employeeId_logDate_itemType: { employeeId: e.EMPNO, logDate, itemType } },
         update: { remarks: txt(b.remarks, 300), loggedBy: w.empno }, create: { employeeId: e.EMPNO, logDate, itemType, remarks: txt(b.remarks, 300), loggedBy: w.empno },
     });
+    if (photo) await prisma.$executeRaw`insert into hr_ppe_photos (log_id, data) values (${row.id}, ${photo}) on conflict (log_id) do update set data = ${photo}, created_at = now()`;
     return res.status(201).json({ success: true, entry: row });
 };
 
+/** Finance
+, the director and HR may log for anyone; a department head only for their own department. */
+async function mayLogAnyone(req: HrmsRequest, w: { isHr: boolean; isDirector: boolean }): Promise<boolean> {
+    return w.isHr || w.isDirector || (await payrollLevelFor(req)) === "edit";
+}
+
+/** GET /api/ppe/compliance/:id/photo */
+export const compliancePhoto = async (req: HrmsRequest, res: Response) => {
+    const w = await hrWho(req);
+    const row = await prisma.complianceLog.findUnique({ where: { id: String(req.params.id) } });
+    if (!row) return res.status(404).json({ success: false, message: "Not found." });
+    const own = req.user?.employee_id === row.employeeId;
+    const e = await prisma.employee.findUnique({ where: { EMPNO: row.employeeId }, select: { department: true } });
+    if (!own && !(await mayLogAnyone(req, w)) && !(w.isHead && sameDept(w.department, e?.department ?? null))) return res.status(403).json({ success: false, message: "Not allowed." });
+    const rows = await prisma.$queryRaw<{ data: Buffer }[]>`select data from hr_ppe_photos where log_id = ${row.id}`;
+    if (!rows[0]) return res.status(404).json({ success: false, message: "No picture." });
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.send(Buffer.from(rows[0].data));
+};
+
 export const deleteCompliance = async (req: HrmsRequest, res: Response) => {
+
     const w = await hrWho(req);
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR removes a log entry." });
+    await prisma.$executeRaw`delete from hr_ppe_photos where log_id = ${String(req.params.id)}`;
     await prisma.complianceLog.delete({ where: { id: String(req.params.id) } }).catch(() => undefined);
+
     return res.json({ success: true });
 };
 
 /** GET /api/ppe/compliance?from=&to=&employeeId= - entries and a count per person. */
 export const listCompliance = async (req: HrmsRequest, res: Response) => {
-    const { w, ok } = await canSee(req);
-    if (!ok) return res.status(403).json({ success: false, message: "Not allowed." });
+    const w = await hrWho(req);
+    const anyone = await mayLogAnyone(req, w);
+    if (!anyone && !w.isHead) return res.status(403).json({ success: false, message: "Not allowed." });
+
     const from = dayKey(req.query.from) ?? addDays(todayKey(), -30), to = dayKey(req.query.to) ?? todayKey();
     const rows = await prisma.complianceLog.findMany({ where: { logDate: { gte: from, lte: to }, ...(req.query.employeeId ? { employeeId: String(req.query.employeeId) } : {}) }, orderBy: { logDate: "desc" }, take: 1000 });
     const emps = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: [...new Set(rows.map((r) => r.employeeId))] } }, select: { EMPNO: true, name: true, department: true } })).map((e) => [e.EMPNO, e]));
     let data = rows.map((r) => ({ ...r, name: emps.get(r.employeeId)?.name?.trim() ?? r.employeeId, department: emps.get(r.employeeId)?.department ?? null }));
-    if (!w.isHr && !w.isDirector) data = data.filter((d) => sameDept(d.department, w.department));
-    const perPerson: Record<string, { name: string; count: number }> = {};
+    if (!anyone) data = data.filter((d) => sameDept(d.department, w.department));
+    const withPhoto = new Set((await prisma.$queryRaw<{ log_id: string }[]>`select log_id from hr_ppe_photos`).map((p) => p.log_id));
+    data = data.map((d) => ({ ...d, hasPhoto: withPhoto.has(d.id) }));
+    const perPerson
+: Record<string, { name: string; count: number }> = {};
     for (const d of data) { (perPerson[d.employeeId] ||= { name: d.name, count: 0 }).count++; }
     return res.json({ success: true, from, to, data, perPerson: Object.entries(perPerson).map(([employeeId, v]) => ({ employeeId, ...v })).sort((a, b) => b.count - a.count) });
 };

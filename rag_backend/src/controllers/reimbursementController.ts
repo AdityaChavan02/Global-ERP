@@ -14,7 +14,9 @@ import {
 } from "../services/reimbursement.service";
 
 const isFinanceOrHrOrAdmin = (req: HrmsRequest) =>
+    ["MANAGEMENT", "SENIOR_MANAGER", "DIRECTOR"].includes(String(req.user?.role)) ||
     isHrDepartmentUser(req) ||
+
     req.user?.department_id === "dept-admin" ||
     req.user?.department_id === "dept-finance" ||
     req.user?.department_id === "dept-fin";
@@ -33,19 +35,22 @@ export const applyForReimbursement = async (req: HrmsRequest, res: Response) => 
             billTo?: string; projectId?: string; expenseCategory?: string; description?: string;
             amount?: number; approverEmpno?: string; files?: { name: string; url: string; kind?: string }[];
         };
-        if (!billTo || !(billTo in ReimbursementBillTo) || !description || amount === undefined || !approverEmpno) {
-            return res.status(400).json({ success: false, message: "billTo, description, amount, and approverEmpno are required." });
+        if (!description || amount === undefined) {
+            return res.status(400).json({ success: false, message: "Say what it was for and how much." });
         }
+
         const reimbursement = await submitReimbursement({
             employeeId: req.employee.EMPNO,
             submittedByRole: req.user?.role ?? "JUNIOR",
-            billTo: billTo as ReimbursementBillTo,
+            billTo: (billTo && billTo in ReimbursementBillTo ? billTo : "OFFICE") as ReimbursementBillTo,
             projectId,
+
             expenseCategory: (expenseCategory && expenseCategory in ReimbursementExpenseCategory ? expenseCategory : "OTHER") as ReimbursementExpenseCategory,
             description,
             amount: Number(amount),
-            approverEmpno,
+            approverEmpno: approverEmpno ?? "",
             files: Array.isArray(files) ? files : [],
+
         });
         return res.status(201).json({ success: true, data: reimbursement });
     } catch (error) {
@@ -85,8 +90,14 @@ export const decideReimbursementController = async (req: HrmsRequest, res: Respo
 export const attachReimbursementPdf = async (req: HrmsRequest, res: Response) => {
     try {
         const { pdfUrl } = req.body as { pdfUrl?: string };
-        if (!pdfUrl) {
+        if (!pdfUrl || typeof pdfUrl !== "string" || !pdfUrl.startsWith("/storage/")) {
             return res.status(400).json({ success: false, message: "pdfUrl is required." });
+        }
+        // Only the person claiming (or whoever is approving it now) may attach the claim sheet.
+        const claim = await getReimbursementDetail(req.params.id as string);
+        if (!claim) return res.status(404).json({ success: false, message: "Reimbursement not found." });
+        if (claim.employeeId !== req.employee?.EMPNO && claim.approverEmpno !== req.employee?.EMPNO) {
+            return res.status(403).json({ success: false, message: "You do not have access to this reimbursement." });
         }
         const updated = await setReimbursementPdfUrl(req.params.id as string, pdfUrl);
         return res.status(200).json({ success: true, data: updated });

@@ -187,7 +187,7 @@ export default function EmployeeEditPage() {
           </Tabs>
 
           <div className="mt-6 flex justify-end">
-            <Button onClick={handleSave} disabled={saving}>
+            <Button write onClick={handleSave} disabled={saving}>
               {saving ? "Saving..." : "Save Changes"}
             </Button>
           </div>

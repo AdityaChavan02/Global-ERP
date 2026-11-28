@@ -1,3 +1,4 @@
+import { protect } from "../prisma/fieldCrypto";
 import { payrollLedger } from "../services/payrollLedger.service";
 import { PolicyConfigService } from "../services/policyConfig.service";
 import { getPayrollScope } from "../services/payslipMail.service";
@@ -9,7 +10,7 @@ import { buildMonthlyRegister } from "../services/attendanceRegister.service";
 
 import { overtimeHoursForDay } from "../utils/payrollRules";
 
-const prisma = new PrismaClient();
+const prisma = protect(new PrismaClient());
 
 /**
  * The server is the only place a payslip's amounts are worked out. Whatever a screen posts is saved, then immediately

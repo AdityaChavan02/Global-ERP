@@ -45,7 +45,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: yqZHsbqaLDxXxkRIqcb1uRRu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: global_erp
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
@@ -79,9 +79,10 @@ services:
       currency-service:
         condition: service_started
     environment:
-      DATABASE_URL: postgresql://postgres:yqZHsbqaLDxXxkRIqcb1uRRu@postgres:5432/global_erp?schema=public
-      DIRECT_URL: postgresql://postgres:yqZHsbqaLDxXxkRIqcb1uRRu@postgres:5432/global_erp?schema=public
-      JWT_SECRET: b4a7eeb2df822a6fa87f2b4dd7d477c43e3d3159f73f0db79da83ff6a1fb1823fc42266df3283ef831fe6449acffc927
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/global_erp?schema=public
+      DIRECT_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/global_erp?schema=public
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      FIELD_KEY: ${FIELD_KEY:?set FIELD_KEY in .env}
       CURRENCY_SERVICE_URL: http://currency-service:5001
       TZ: Asia/Kolkata
       PORT: "5000"
@@ -93,8 +94,8 @@ services:
       MAIL_FROM: training@notify.enggclusterpune.com
       MAIL_FROM_NAME: Engg Cluster Pune
       MAIL_ALLOWED_DOMAIN: notify.enggclusterpune.com
-    ports:
-      - "127.0.0.1:5005:5000"
+    # No host port: the web app reaches the server inside Docker. For the device simulator or direct debugging add
+    # docker-compose.debug.yml (see that file).
     volumes:
       - ./data/storage:/app/uploads/storage
     networks: [global-erp]

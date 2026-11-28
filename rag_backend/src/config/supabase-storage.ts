@@ -1,3 +1,4 @@
+import { sealFile, openFile } from './fileVault';
 /**
  * supabase-storage.ts
  *
@@ -15,6 +16,7 @@
  *   - images-for-embedded-files   (RAG extracted images)
  */
 import * as fs from 'fs';
+import { randomBytes } from 'crypto';
 import * as path from 'path';
 
 export const LOCAL_STORAGE_ROOT =
@@ -74,10 +76,11 @@ export async function uploadToStorage(
 ) {
   const timestamp = Date.now();
   const safeOriginalName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const storagePath = `${folder}/${timestamp}_${safeOriginalName}`;
+  // 128 random bits: a stored file's address cannot be guessed, and no upload can land on an existing one.
+  const storagePath = `${folder}/${timestamp}_${randomBytes(16).toString('hex')}_${safeOriginalName.slice(-80)}`;
   const absPath = resolveInside(bucketDir(documentsBucket), storagePath);
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
-  fs.writeFileSync(absPath, fileBuffer);
+  fs.writeFileSync(absPath, sealFile(fileBuffer), { flag: 'wx' }); // compressed and encrypted at rest, never overwriting
 
   const downloadURL = `${documentsPublicUrl}/${storagePath}`;
 
@@ -158,7 +161,7 @@ export async function downloadFromStorage(
   if (!fs.existsSync(absPath)) {
     throw new Error(`[LocalStorage] Not found: ${storagePath} in bucket ${bucket}`);
   }
-  fs.copyFileSync(absPath, destinationPath);
+  fs.writeFileSync(destinationPath, openFile(fs.readFileSync(absPath)));
 }
 
 // Backward-compatible alias

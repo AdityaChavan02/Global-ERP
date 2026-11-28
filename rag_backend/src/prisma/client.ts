@@ -1,3 +1,4 @@
+import { protect } from "./fieldCrypto";
 import { PrismaClient } from "@prisma/client";
 
 // Every service/controller in this codebase imports this client, and it
@@ -24,7 +25,7 @@ if (isTestRun) {
   }
 }
 
-const prisma = new PrismaClient();
+const prisma = protect(new PrismaClient());
 
 (async () => {
   try {

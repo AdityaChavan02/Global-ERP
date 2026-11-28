@@ -1,0 +1,59 @@
+/* Phone and tablet: no visible scrollbars. Swiping scrolls, as in any app. */
+@media (max-width: 1180px) and (pointer: coarse), (max-width: 767px) {
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+}
+
+/* Phone (upright or sideways): calm surfaces. No frame around the page, no borders where a soft card already separates. */
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  .m-app .app-canvas { padding: 0 !important; }
+  .m-app .m-page { border: 0; border-radius: 0; background: var(--background); }
+  .m-app .route-enter, .m-app .flow-children > * { animation: none !important; }
+  .m-app .m-page .flow-children { padding: 12px 12px 24px; }
+  .m-app [data-slot="card"] { border: 0; border-radius: 18px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
+  .m-app [data-slot="card-content"] { padding: 16px; }
+  .m-app [data-slot="card-header"] { padding: 16px 16px 0; }
+  .m-app .m-tile { border: 0; box-shadow: 0 1px 2px rgb(0 0 0 / 0.07); }
+
+  /* Table rows as short two-column cards: label above value, actions in one menu at the end. */
+  .m-app table.m-cards tbody > tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 12px; border: 0; background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); padding: 12px 14px; }
+  .m-app table.m-cards td { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; text-align: left; padding: 0; width: auto; min-width: 0; overflow-wrap: anywhere; }
+  .m-app table.m-cards td::before { font-size: 12px; }
+  .m-app table.m-cards td[data-label=""] { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; width: auto; }
+  .m-app table.m-cards td[data-label=""]::before { content: none; }
+  .m-app table.m-cards td[colspan] { grid-column: 1 / -1; align-items: center; text-align: center; padding: 12px 0; width: 100%; }
+  .m-app div:has(> table.m-cards), .m-app div:has(> div > table.m-cards) { border: 0 !important; background: transparent !important; }
+
+  /* Inbox: one clean list, large rows, no boxes within boxes. */
+  .m-app [data-inbox] { height: auto; min-height: 0; border: 0; background: transparent; border-radius: 0; overflow: visible; }
+  .m-app [data-inbox-head] { border: 0; padding: 0 2px; height: 44px; gap: 4px; }
+  .m-app [data-inbox-head] button { min-width: 44px; height: 44px; justify-content: center; }
+  .m-app [data-inbox-head] button .m-hide { display: none; }
+  .m-app [data-inbox-head] button svg { width: 20px; height: 20px; }
+  .m-app [data-inbox-tabs] { border: 0; padding: 4px 0 10px; gap: 8px; }
+  .m-app [data-inbox-tabs] button { height: 36px; padding-inline: 14px; border-radius: 999px; background: var(--card); font-size: 14px; }
+  .m-app [data-inbox-tabs] button[data-active="true"] { background: var(--primary); color: var(--primary-foreground); }
+  .m-app [data-inbox-row] { border: 0; border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / 0.07); margin-bottom: 8px; padding: 14px; }
+  .m-app [data-inbox-row] .truncate { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+  /* Headers of lists (title, filter, search, add) stack instead of running off the screen. */
+  .m-app [data-m-bar] { flex-direction: column; align-items: stretch; width: 100%; }
+  .m-app [data-m-bar] > * { width: 100% !important; max-width: 100% !important; }
+}
+
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  /* Empty messages sit in the middle. */
+  .m-app table.m-cards td[colspan][data-label=""] { justify-content: center; align-items: center; text-align: center; }
+  /* No boxes inside boxes: inner blocks are told apart by a soft fill, not an outline. */
+  .m-app [data-slot="card"] div.border, .m-app [data-slot="card"] li.border { border-color: transparent; background: var(--muted); border-radius: 14px; }
+  .m-app .border-dashed { border: 0; }
+  .m-app [data-view-only-note] { border: 0; margin: 10px 12px 0; padding: 8px 12px; border-radius: 12px; background: var(--card); font-size: 12.5px; }
+  .m-app [data-inbox-tabs] button[data-active="true"] span { background: rgb(255 255 255 / 0.25); color: var(--primary-foreground); }
+  .m-app [data-slot="card"] [data-slot="card-content"] > .h-full { height: auto; }
+}
+
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  /* Detail screens: soft blocks, no outlines. */
+  [data-slot="dialog-content"] div.rounded-card.border, [data-slot="drawer-panel"] div.rounded-card.border { border-color: transparent; background: var(--muted); border-radius: 14px; }
+  .m-app .m-page .m-tile { min-height: 92px; }
+}

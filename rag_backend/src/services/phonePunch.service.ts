@@ -6,23 +6,22 @@ import { foldEmployeeDay } from "./biometricAttendance.service";
 import { usersHolding } from "../utils/areaAccess";
 
 /**
- * Punching in and out from a phone. Built to the compliance register (R3):
+ * Punching in and out from a phone.
  *  - off for the company until an administrator confirms the legal checklist, and off per person until HR enables them;
- *  - every person gives written consent (or refuses, with no penalty); refusing means the non-camera alternative (location only),
- *    which counts for pay exactly like a face punch;
+ *  - face and location are both required, with no consent choice and no location-only option (owner's decision,
+ *    compliance register R3, to be confirmed by the owner's lawyer). Each person reads a notice before first use;
  *  - the server stores only an encrypted, irreversible face template, never a photo (the phone sends numbers, not a picture);
  *  - the time is the server's time, the place must be inside one of the person's work sites, and the face must match;
  *  - anything that fails is not recorded: it goes to the department head and HR to decide.
  * Location and face matching can be fooled. They deter casual cheating; they are not proof.
  */
 
-export const CONSENT_VERSION = "2026-11-v1";
+export const CONSENT_VERSION = "2026-11-v2-mandatory";
 export const CONSENT_TEXT = [
-    "Your company offers punching in and out from your phone as one way to record attendance.",
-    "What is used: your phone's location at the moment you punch, and, if you choose the face option, a live camera image that your phone turns into a set of numbers (a face template). The picture itself is never sent or stored.",
-    "Why: only to record your attendance. It is not used for anything else, is not shared, and is deleted when you leave the company or when you withdraw.",
-    "You do not have to agree. If you say no, you can still record attendance by the location-only option or by the office device, and your pay is treated exactly the same. Saying no has no consequence for you.",
-    "You can withdraw at any time from this screen. Your face template is then deleted.",
+    "Punching in and out from your phone uses face recognition and your location. Both are required.",
+    "What is used: your phone's location at the moment you punch, and a live camera image that your phone turns into a set of numbers (a face template). The picture itself is never sent or stored.",
+    "Why: only to record your attendance. It is not used for anything else, is not shared, and is deleted when you leave the company or when phone punch is switched off for you.",
+    "Questions or a complaint about this: speak to HR.",
 ];
 
 const MAX_AGE_MS = 2 * 60_000;
@@ -91,13 +90,23 @@ export async function settings() {
 
 export type Profile = { employee_id: string; enabled: boolean; method: string; site_ids: string[]; consent_version: string | null; consent_at: Date | null; refused_at: Date | null; template_enc: string | null; enrolled_at: Date | null };
 export async function getProfile(empno: string): Promise<Profile | null> {
-    const rows = await prisma.$queryRaw<Profile[]>`select * from hr_phone_profiles where employee_id = ${empno}`;
-    return rows[0] ?? null;
+    const find = () => prisma.$queryRaw<Profile[]>`select * from hr_phone_profiles where employee_id = ${empno}`;
+    const rows = await find();
+    if (rows[0]) return rows[0];
+    // Phone punch is for everyone (owner's decision, 2026-11-27): a person without a setting yet gets it switched on.
+    // HR can still switch one person off, which is remembered.
+    const person = empno ? await prisma.employee.findFirst({ where: { EMPNO: empno, deletedAt: null, status: { not: "EXITED" } }, select: { EMPNO: true } }) : null;
+    if (!person) return null;
+    await prisma.$executeRaw`insert into hr_phone_profiles (employee_id, enabled, method, site_ids, updated_at) values (${empno}, true, 'FACE', ${[] as string[]}, now()) on conflict (employee_id) do nothing`;
+    return (await find())[0] ?? null;
+
 }
 export type Site = { id: string; name: string; latitude: number; longitude: number; radius_m: number; is_active: boolean };
 export async function sitesFor(ids: string[]): Promise<Site[]> {
-    if (!ids.length) return [];
+    // No particular places chosen for the person means any of the company's work sites.
+    if (!ids.length) return prisma.$queryRaw<Site[]>`select id, name, latitude, longitude, radius_m, is_active from hr_phone_sites where is_active = true`;
     return prisma.$queryRaw<Site[]>`select id, name, latitude, longitude, radius_m, is_active from hr_phone_sites where id = any(${ids}) and is_active = true`;
+
 }
 
 async function log(empno: string, result: string, f: { reason?: string; siteId?: string | null; distance?: number | null; accuracy?: number | null; face?: number | null; method?: string; ip?: string }) {
@@ -141,8 +150,8 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     if (!s.enabled) return { ok: false, status: 403, result: "REJECTED", message: "Phone punch is not switched on for the company." };
     const p = await getProfile(empno);
     if (!p || !p.enabled) return { ok: false, status: 403, result: "REJECTED", message: "Phone punch is not enabled for you. Ask HR." };
-    if (!p.consent_at) return { ok: false, status: 403, result: "REJECTED", message: "Please read and accept the notice first." };
-    const method = p.method === "LOCATION_ONLY" ? "LOCATION_ONLY" : "FACE";
+    if (p.consent_version !== CONSENT_VERSION) return { ok: false, status: 403, result: "REJECTED", message: "Please read the notice first." };
+    const method = "FACE";
     const reject = async (reason: string, status = 400): Promise<PunchOutcome> => { await log(empno, "REJECTED", { reason, method, ip: inp.ip }); return { ok: false, status, result: "REJECTED", message: reason }; };
 
     const lat = Number(inp.lat), lng = Number(inp.lng), acc = Number(inp.accuracy);
@@ -158,24 +167,20 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
         if (!best || d < best.d) best = { id: st.id, name: st.name, d, r: st.radius_m };
     }
     const b = best!;
-    let face: number | null = null;
-    let faceOk = true;
-    if (method === "FACE") {
-        if (!p.template_enc) return reject("Your face is not set up yet. Open the enrolment first.", 403);
-        if (inp.liveness !== true) {
-            const id = await log(empno, "FLAGGED", { reason: "The live check (blink or turn) was not completed", siteId: b.id, distance: b.d, accuracy: acc, method, ip: inp.ip });
-            await flag(empno, id, "The live check was not completed.");
-            return { ok: false, status: 202, result: "FLAGGED", message: "Sent to your department head and HR to confirm." };
-        }
-        if (!isDescriptor(inp.descriptor)) return reject("The camera check did not work. Try again in better light.");
-        face = euclid(decryptTemplate(p.template_enc), inp.descriptor);
-        faceOk = face <= s.threshold;
+    if (!p.template_enc) return reject("Your face is not set up yet. Open the enrolment first.", 403);
+    if (inp.liveness !== true) {
+        const id = await log(empno, "FLAGGED", { reason: "The live check (blink or turn) was not completed", siteId: b.id, distance: b.d, accuracy: acc, method, ip: inp.ip });
+        await flag(empno, id, "The live check was not completed.");
+        return { ok: false, status: 202, result: "FLAGGED", message: "Sent to your department head and HR to confirm." };
     }
+    if (!isDescriptor(inp.descriptor)) return reject("The camera check did not work. Try again in better light.");
+    const face = euclid(decryptTemplate(p.template_enc), inp.descriptor);
+    const faceOk = face <= s.threshold;
     const near = b.d <= b.r;
     const accurate = acc <= s.maxAccuracy;
     if (near && accurate && faceOk) {
         const at = new Date();
-        await recordPunch(empno, at, method === "FACE" ? "PHONE_FACE" : "PHONE_LOCATION", `phone:${b.id}`);
+        await recordPunch(empno, at, "PHONE_FACE", `phone:${b.id}`);
         await log(empno, "RECORDED", { siteId: b.id, distance: b.d, accuracy: acc, face, method, ip: inp.ip });
         return { ok: true, status: 200, result: "RECORDED", message: `Recorded at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}`, site: b.name, at };
     }

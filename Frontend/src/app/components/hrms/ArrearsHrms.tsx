@@ -179,7 +179,7 @@ export default function ArrearsHrms() {
               <div><Label className="text-caption">Date worked</Label><Input type="date" value={form.workDate} onChange={(e) => setForm({ ...form, workDate: e.target.value })} className="w-40" /></div>
               <div><Label className="text-caption">Days</Label><Input type="number" step="0.5" min="0.5" value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value })} className="w-24" /></div>
               <div className="flex-1 min-w-48"><Label className="text-caption">Note</Label><Input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
-              <Button onClick={addCredit}>Add</Button>
+              <Button write onClick={addCredit}>Add</Button>
             </div>
           )}
         </div>

@@ -1,3 +1,7 @@
+import Loader from "../ui/loader";
+import { RowActions } from "../ui/row-actions";
+import { useIsMobile } from "../ui/use-mobile";
+import { PencilLine } from "lucide-react";
 import { formatHM } from "../../utils/hoursFormat";
 import { useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
@@ -51,7 +55,7 @@ function SummaryRow({ summary }: { summary: AttendanceSummary | null }) {
   if (!summary) return null;
   const penalties = summary.halfDayPenalties + summary.fullDayPenalties;
   return (
-    <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-4 gap-4 mb-6">
+    <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-2 md:gap-4 mb-6">
       <StatCard label="Days Recorded" value={summary.totalDaysRecorded} hint="This month" />
       <StatCard
         label="Red Days"
@@ -70,8 +74,40 @@ function SummaryRow({ summary }: { summary: AttendanceSummary | null }) {
   );
 }
 
-function RecordsTable({ records, loading, onRegularise }: { records: AttendanceRecord[]; loading: boolean; onRegularise: (date: string) => void }) {
+/** Phone: one small card per day. Status top left, date top right, in bottom left, out bottom right, menu at the end. */
+function DayCards({ records, loading, onRegularise }: { records: AttendanceRecord[]; loading: boolean; onRegularise: (date: string) => void }) {
+  if (loading) return <Loader />;
+  if (records.length === 0) return <p className="py-8 text-center text-muted-foreground">No attendance records for this month.</p>;
   return (
+    <ul className="space-y-2">
+      {records.map((r) => {
+        const status = !r.punchOut ? "In progress" : r.isLate ? "Late" : r.isShortHours ? "Short hours" : "On time";
+        const tone = status === "Late" || status === "Short hours" ? "text-warn" : status === "On time" ? "text-good" : "text-muted-foreground";
+        return (
+          <li key={r.id} className="m-line flex min-h-24 items-center gap-1 py-4 pl-4 pr-1">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between text-[13px]">
+                <span className={`font-semibold ${tone}`}>{status}{r.penalty !== "NONE" ? ` · ${r.penalty.replace("_", " ").toLowerCase()} cut` : ""}</span>
+                <span className="font-medium text-foreground">{fmtDate(r.date)}</span>
+              </div>
+              <div className="mt-4 flex items-center justify-between text-[14px]">
+                <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(r.punchIn)}</span></span>
+                <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(r.punchOut)}</span></span>
+              </div>
+            </div>
+            <RowActions moreActions={[{ kind: "custom", icon: PencilLine, label: "Regularise", onClick: () => onRegularise(r.date.slice(0, 10)) }]} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function RecordsTable({ records, loading, onRegularise }: { records: AttendanceRecord[]; loading: boolean; onRegularise: (date: string) => void }) {
+  const phone = useIsMobile();
+  if (phone) return <DayCards records={records} loading={loading} onRegularise={onRegularise} />;
+  return (
+
     <div className="overflow-x-auto min-w-0">
       <Table>
         <TableHeader>
@@ -196,7 +232,7 @@ export default function AttendanceHrms() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
               <div className="text-overline text-muted-foreground">My Records</div>
-              <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 h-8 text-body" />
+              <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 max-md:w-48 h-8 text-body" />
             </div>
             <RecordsTable
               records={records}

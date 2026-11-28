@@ -163,7 +163,7 @@ export default function SalaryDecisionsHrms() {
           <p className="text-caption text-muted-foreground">HR collects the quotes, the director approves an amount, and finance confirms it. Confirming fixes the salary in the Employee Master and payroll.</p>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
-            {who.isHr && <Button size="sm" onClick={() => setAdding(true)}><Plus className="w-3.5 h-3.5" /> New decision</Button>}
+            {who.isHr && <Button write size="sm" onClick={() => setAdding(true)}><Plus className="w-3.5 h-3.5" /> New decision</Button>}
           </div>
         </div>
         {error ? <p className="text-caption text-crit">{error}</p> : (
@@ -180,7 +180,7 @@ export default function SalaryDecisionsHrms() {
                     <td className="px-3 py-2 whitespace-nowrap">{p.financeAmount ? <span className="font-semibold text-good">{inr(p.financeAmount)}</span> : p.directorAmount ? inr(p.directorAmount) : "-"}{p.directorNote ? <div className="text-muted-foreground whitespace-normal max-w-[14rem]">{p.directorNote}</div> : null}{p.financeNote ? <div className="text-muted-foreground whitespace-normal max-w-[14rem]">{p.financeNote}</div> : null}</td>
                     <td className="px-3 py-2"><Badge variant={STATUS[p.status]?.tone ?? "secondary"}>{STATUS[p.status]?.label ?? p.status}</Badge></td>
                     <td className="px-3 py-2">
-                      {p.status === "DRAFT" && who.isHr && <Button size="xs" disabled={busy === p.id} onClick={() => submit(p)}>Send to director</Button>}
+                      {p.status === "DRAFT" && who.isHr && <Button write size="xs" disabled={busy === p.id} onClick={() => submit(p)}>Send to director</Button>}
                       {p.status === "PENDING_DIRECTOR" && who.isDirector && <Button size="xs" onClick={() => setDeciding(p)}>Review</Button>}
                       {p.status === "PENDING_FINANCE" && who.isFinance && <Button size="xs" onClick={() => setDeciding(p)}>Confirm</Button>}
                       {p.status === "FIXED" && p.employeeId && (who.isHr || who.isFinance || who.isDirector) && <Button size="xs" variant="outline" onClick={() => openLetter(p)}><FileText className="w-3 h-3" /> Letter</Button>}

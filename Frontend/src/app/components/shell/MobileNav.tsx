@@ -1,84 +1,45 @@
-import { useMemo, useState } from "react";
-import { NavLink, useLocation } from "react-router";
-import { Home, Fingerprint, CalendarCheck, CalendarDays, Menu, X, BarChart3, Users, CheckCircle2, Inbox, LayoutDashboard, UserCircle } from "lucide-react";
-import { getCurrentUser, hasArea } from "../../utils/auth";
-import { isDirectorUser } from "../../config/navigationConfig";
-import { shellSpaces } from "../../config/shellNav";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
+import { getCurrentUser } from "../../utils/auth";
+import { tabForPath, tabsFor } from "./mobile/hubs";
 
-type Tab = { to: string; label: string; Icon: typeof Home };
-
-/** The phone's bottom bar, chosen by role. Same access rules as the desktop: it only links to screens the person may open. */
-function tabsFor(user: ReturnType<typeof getCurrentUser>): Tab[] {
-  if (isDirectorUser(user)) {
-    return [
-      { to: "/hrms/insights", label: "Insights", Icon: BarChart3 },
-      { to: "/hrms/dashboard", label: "People", Icon: Users },
-      { to: "/decisions", label: "Decisions", Icon: CheckCircle2 },
-      { to: "/inbox", label: "Inbox", Icon: Inbox },
-    ];
-  }
-  if (hasArea(user, "dashboard")) {
-    return [
-      { to: "/hrms/dashboard", label: "Dashboard", Icon: LayoutDashboard },
-      { to: hasArea(user, "attendance") ? "/hrms/attendance/compliance" : "/hrms/my-attendance", label: "Attendance", Icon: CalendarCheck },
-      { to: hasArea(user, "leave") ? "/hrms/leave" : "/hrms/my-leave", label: "Leave", Icon: CalendarDays },
-      { to: "/hrms/my-dashboard", label: "My HR", Icon: UserCircle },
-    ];
-  }
-  return [
-    { to: "/hrms/my-dashboard", label: "Home", Icon: Home },
-    { to: "/hrms/my-punch", label: "Punch", Icon: Fingerprint },
-    { to: "/hrms/my-attendance", label: "Attendance", Icon: CalendarCheck },
-    { to: "/hrms/my-leave", label: "Leave", Icon: CalendarDays },
-  ];
+/** The bar draws in while the person scrolls or touches the page, and pops back out a moment after they stop. */
+function useDrawnIn(): boolean {
+  const [drawnIn, setDrawnIn] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const rest = () => { clearTimeout(timer); timer = setTimeout(() => setDrawnIn(false), 650); };
+    const act = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.(".m-bar")) return; // tapping the bar itself never shrinks it
+      setDrawnIn(true);
+      rest();
+    };
+    // Capture phase: the page scrolls inside its own container, and scroll events do not bubble.
+    window.addEventListener("scroll", act, { capture: true, passive: true });
+    window.addEventListener("pointerdown", act, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", act, { capture: true });
+      window.removeEventListener("pointerdown", act);
+    };
+  }, []);
+  return drawnIn;
 }
 
+/** The phone's bottom bar: icons only. Each opens its own screen of cards; the same access rules as the desktop menu apply. */
 export default function MobileNav() {
-  const user = getCurrentUser();
-  const location = useLocation();
-  const [more, setMore] = useState(false);
-  const tabs = useMemo(() => tabsFor(user), [user]);
-  const spaces = useMemo(() => shellSpaces(user), [user]);
-  const cls = (active: boolean) => `flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] ${active ? "text-primary font-semibold" : "text-muted-foreground"}`;
-
+  const { pathname } = useLocation();
+  const tabs = tabsFor(getCurrentUser());
+  const current = tabForPath(tabs, pathname)?.id;
+  const drawnIn = useDrawnIn();
   return (
-    <>
-      <nav aria-label="Main" className="md:hidden fixed bottom-0 inset-x-0 z-[150] flex border-t border-border bg-card" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        {tabs.map(({ to, label, Icon }) => (
-          <NavLink key={to} to={to} className={({ isActive }) => cls(isActive || location.pathname === to)} onClick={() => setMore(false)}>
-            <Icon className="h-5 w-5" aria-hidden />{label}
-          </NavLink>
-        ))}
-        <button type="button" className={cls(more)} onClick={() => setMore((v) => !v)} aria-expanded={more}>
-          {more ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}More
-        </button>
-      </nav>
-      {more && (
-        <div className="md:hidden fixed inset-0 z-[140]" onClick={() => setMore(false)}>
-          <div className="absolute inset-0 bg-black/40" />
-          <div className="absolute inset-x-0 bottom-0 max-h-[75vh] overflow-y-auto rounded-t-2xl bg-card border-t border-border pb-24 pt-3" onClick={(e) => e.stopPropagation()}>
-            {spaces.map((space) => (
-              <div key={space.id} className="px-4 pb-3">
-                <div className="text-overline text-muted-foreground py-1.5">{space.label}</div>
-                {space.sections.map((sec, i) => (
-                  <div key={i}>
-                    {sec.label && <div className="text-caption text-muted-foreground pt-2 pb-1">{sec.label}</div>}
-                    <ul>
-                      {sec.items.flatMap((it) => [it, ...(it.children ?? [])]).map((it) => (
-                        <li key={it.id}>
-                          <NavLink to={it.path} onClick={() => setMore(false)} className={({ isActive }) => `flex items-center gap-3 rounded-field px-2 py-3 text-body ${isActive ? "bg-accent text-primary" : "text-foreground"}`}>
-                            <it.icon className="h-4 w-4 text-muted-foreground" aria-hidden />{it.label}
-                          </NavLink>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </>
+    <nav aria-label="Main" data-drawn-in={drawnIn} className="m-bar fixed bottom-0 inset-x-0 z-[150] flex border-t border-border bg-card">
+      {tabs.map(({ id, to, label, Icon }) => (
+        <Link key={id} to={to} aria-label={label} title={label} aria-current={current === id ? "page" : undefined}
+          className={`flex h-14 flex-1 items-center justify-center ${current === id ? "text-primary" : "text-muted-foreground"}`}>
+          <Icon className="h-6 w-6" aria-hidden />
+        </Link>
+      ))}
+    </nav>
   );
 }

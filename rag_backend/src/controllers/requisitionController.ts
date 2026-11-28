@@ -50,7 +50,10 @@ export const listRequisitions = async (req: HrmsRequest, res: Response) => {
     if (status) where.status = status;
     const rows = await prisma.manpowerRequisition.findMany({ where, orderBy: { raisedAt: "desc" }, take: 500 });
     const all = await prisma.manpowerRequisition.groupBy({ by: ["status"], _count: true, where: who.kind === "HEAD" ? { department: { equals: who.department!, mode: "insensitive" } } : {} });
-    return res.json({ success: true, who: who.kind, department: who.department, data: await withNames(rows), counts: Object.fromEntries(all.map((g) => [g.status, g._count])) });
+    const reminders = await prisma.$queryRaw<{ requisition_id: string; n: bigint; last: Date }[]>`select requisition_id, count(*) as n, max(sent_at) as last from hr_requisition_reminders group by requisition_id`;
+    const reminded = new Map(reminders.map((x) => [x.requisition_id, { sent: Number(x.n), last: x.last }]));
+    return res.json({ success: true, who: who.kind, department: who.department, data: (await withNames(rows)).map((r) => ({ ...r, reminders: reminded.get(r.id)?.sent ?? 0, lastReminder: reminded.get(r.id)?.last ?? null })),
+ counts: Object.fromEntries(all.map((g) => [g.status, g._count])) });
 };
 
 /** POST /api/requisitions - a department head raises a requisition for their own department. */
@@ -97,7 +100,34 @@ export const createRequisition = async (req: HrmsRequest, res: Response) => {
     }
 };
 
-/** POST /api/requisitions/:id/decide  { decision: "APPROVED" | "REJECTED", note? } - HR only. */
+/** POST /api/requisitions/:id/remind - the head who raised it (or their department) nudges HR. */
+export const remindRequisition = async (req: HrmsRequest, res: Response) => {
+    const who = await whoAmI(req);
+    const r = await prisma.manpowerRequisition.findUnique({ where: { id: String(req.params.id) } });
+    if (!r) return res.status(404).json({ success: false, message: "Requisition not found." });
+    const mine = r.raisedBy === who.empno || (who.kind === "HEAD" && r.department.toLowerCase() === (who.department ?? "").toLowerCase());
+    if (!mine) return res.status(403).json({ success: false, message: "Only the department that raised it can send a reminder." });
+    if (r.status !== "PENDING_HR") return res.status(400).json({ success: false, message: "This requisition is no longer waiting for HR." });
+    const sent = await prisma.$queryRaw<{ sent_at: Date }[]>`select sent_at from hr_requisition_reminders where requisition_id = ${r.id} order by sent_at desc`;
+    if (sent.length >= 3) return res.status(400).json({ success: false, message: "All three reminders have been sent." });
+    const GAP = 2 * 86_400_000;
+    if (sent[0] && Date.now() - sent[0].sent_at.getTime() < GAP) {
+        return res.status(400).json({ success: false, message: `The next reminder can be sent on ${new Date(sent[0].sent_at.getTime() + GAP).toLocaleDateString("en-GB")}.` });
+    }
+    await prisma.$executeRaw`insert into hr_requisition_reminders (requisition_id) values (${r.id})`;
+    const hr = await usersHolding("manpower", "edit");
+    for (const id of [...new Set(hr.map((x) => x.employee_id).filter(Boolean) as string[])]) {
+        await NotificationService.send({
+            recipientEmployeeId: id, type: "requisition_pending", title: `Reminder: requisition ${r.reqNo}`,
+            body: `${who.name} is waiting for a decision on ${r.vacancies} x ${r.designation}. Reminder ${sent.length + 1} of 3.`,
+            relatedEntityType: "ManpowerRequisition", relatedEntityId: r.id, requiresAction: true, dedupeKey: `req-remind:${r.id}:${sent.length + 1}:${id}`,
+        }).catch(() => undefined);
+    }
+    return res.json({ success: true, sent: sent.length + 1 });
+};
+
+/** POST /api/requisitions/:id/decide
+  { decision: "APPROVED" | "REJECTED", note? } - HR only. */
 export const decideRequisition = async (req: HrmsRequest, res: Response) => {
     try {
         const who = await whoAmI(req);

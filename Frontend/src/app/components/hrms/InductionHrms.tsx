@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useEffect, useState } from "react";
 import { RefreshCw, Plus, Trash2, Check } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -38,7 +39,7 @@ function Detail({ empNo, onClose, onChanged }: { empNo: string | null; onClose: 
             <p className="text-caption text-muted-foreground">Started {data.induction.startDate}. {data.induction.status === "COMPLETE" ? "Complete." : ""}</p>
             {data.induction.tasks.map((t) => (
               <div key={t.id} className="flex items-start gap-3 rounded-field border border-border px-3 py-2">
-                <button disabled={!can(t)} onClick={() => tick(t, !t.doneAt)} className={`mt-0.5 h-5 w-5 shrink-0 rounded border flex items-center justify-center ${t.doneAt ? "bg-good border-good text-white" : "border-border"} ${can(t) ? "cursor-pointer" : "opacity-50 cursor-not-allowed"}`} title={can(t) ? "Tick when done" : "This item belongs to " + OWNER_LABEL[t.owner]}>{t.doneAt && <Check className="w-3 h-3" />}</button>
+                <WriteButton disabled={!can(t)} onClick={() => tick(t, !t.doneAt)} className={`mt-0.5 h-5 w-5 shrink-0 rounded border flex items-center justify-center ${t.doneAt ? "bg-good border-good text-white" : "border-border"} ${can(t) ? "cursor-pointer" : "opacity-50 cursor-not-allowed"}`} title={can(t) ? "Tick when done" : "This item belongs to " + OWNER_LABEL[t.owner]}>{t.doneAt && <Check className="w-3 h-3" />}</WriteButton>
                 <div className="flex-1"><div className={`text-caption ${t.doneAt ? "line-through text-muted-foreground" : "text-foreground"}`}>{t.title}</div><div className="text-caption text-muted-foreground">{OWNER_LABEL[t.owner]}{t.dueDate ? ` · due ${t.dueDate}` : ""}</div></div>
                 {!t.doneAt && t.dueDate && t.dueDate < today_ && <Badge variant="critical">Overdue</Badge>}
               </div>
@@ -78,8 +79,8 @@ function TemplateEditor() {
   return (
     <div className="space-y-3 max-w-2xl">
       <p className="text-caption text-muted-foreground">This list is copied for every new induction. Changing it does not change inductions already started.</p>
-      <div className="flex flex-wrap gap-2"><Input className="flex-1 min-w-[14rem]" value={t} onChange={(e) => setT(e.target.value)} placeholder="New checklist item" /><div className="w-44"><Combobox value={o} onChange={setO} options={OWNERS} placeholder="Owner" searchPlaceholder="Search..." /></div><Input className="w-24" inputMode="numeric" value={d} onChange={(e) => setD(e.target.value.replace(/\D/g, ""))} title="Days after joining" /><Button size="sm" onClick={add} disabled={!t.trim()}><Plus className="w-3.5 h-3.5" /> Add</Button></div>
-      <div className="rounded-card border border-border divide-y divide-border">{items.map((x) => <div key={x.id} className="flex items-center justify-between px-3 py-1.5 text-caption"><span className="text-foreground">{x.title}<span className="text-muted-foreground"> · {OWNER_LABEL[x.owner]} · day {x.dueDays}</span></span><button className="p-1 text-muted-foreground hover:text-crit" onClick={() => del(x)}><Trash2 className="w-3 h-3" /></button></div>)}</div>
+      <div className="flex flex-wrap gap-2"><Input className="flex-1 min-w-[14rem]" value={t} onChange={(e) => setT(e.target.value)} placeholder="New checklist item" /><div className="w-44"><Combobox value={o} onChange={setO} options={OWNERS} placeholder="Owner" searchPlaceholder="Search..." /></div><Input className="w-24" inputMode="numeric" value={d} onChange={(e) => setD(e.target.value.replace(/\D/g, ""))} title="Days after joining" /><Button write size="sm" onClick={add} disabled={!t.trim()}><Plus className="w-3.5 h-3.5" /> Add</Button></div>
+      <div className="rounded-card border border-border divide-y divide-border">{items.map((x) => <div key={x.id} className="flex items-center justify-between px-3 py-1.5 text-caption"><span className="text-foreground">{x.title}<span className="text-muted-foreground"> · {OWNER_LABEL[x.owner]} · day {x.dueDays}</span></span><WriteButton className="p-1 text-muted-foreground hover:text-crit" onClick={() => del(x)}><Trash2 className="w-3 h-3" /></WriteButton></div>)}</div>
     </div>
   );
 }
@@ -149,15 +150,15 @@ function InductionManage() {
     <PageContainer title="Induction">
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-1.5">{hr && (["list", "template"] as const).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{k === "list" ? "Inductions" : "Checklist"}</Button>)}</div>
-          <div className="flex gap-2"><Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>{hr && <Button size="sm" onClick={() => setStarting(null)}><Plus className="w-3.5 h-3.5" /> Start induction</Button>}</div>
+          <div className="flex gap-1.5">{hr && (["list", "template"] as const).map((k) => <Button write key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{k === "list" ? "Inductions" : "Checklist"}</Button>)}</div>
+          <div className="flex gap-2"><Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>{hr && <Button write size="sm" onClick={() => setStarting(null)}><Plus className="w-3.5 h-3.5" /> Start induction</Button>}</div>
         </div>
         {!staff ? (
           <div className="space-y-2"><p className="text-caption text-muted-foreground">Your induction checklist.</p><Button size="sm" onClick={() => setOpen(me?.employee_id ?? "")}>Open my induction</Button></div>
         ) : tab === "template" && hr ? <TemplateEditor /> : (
           <>
             {waiting.length > 0 && (
-              <div className="rounded-card border border-amber-500/30 bg-amber-500/10 p-3 space-y-1.5"><div className="text-label text-foreground">New joiners without an induction</div>{waiting.map((w) => <div key={w.employeeId} className="flex items-center justify-between text-caption"><span>{w.name} · {w.department ?? ""} · joined {w.joined}</span><Button size="xs" onClick={() => setStarting(w.employeeId)}>Start</Button></div>)}</div>
+              <div className="rounded-card border border-amber-500/30 bg-amber-500/10 p-3 space-y-1.5"><div className="text-label text-foreground">New joiners without an induction</div>{waiting.map((w) => <div key={w.employeeId} className="flex items-center justify-between text-caption"><span>{w.name} · {w.department ?? ""} · joined {w.joined}</span><Button write size="xs" onClick={() => setStarting(w.employeeId)}>Start</Button></div>)}</div>
             )}
             <div className="rounded-card border border-border overflow-x-auto">
               <table className="w-full text-caption"><thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Person</th><th className="px-3 py-2">Started</th><th className="px-3 py-2">Progress</th><th className="px-3 py-2">Status</th><th className="px-3 py-2" /></tr></thead>

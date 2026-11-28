@@ -451,6 +451,8 @@ model User {
   // Set whenever a temp password is issued (new login, or a forced reset);
   // the next login must set a real password before anything else works.
   mustChangePassword Boolean              @default(false) @map("must_change_password")
+  // Tokens issued before this moment are refused (set on password change or reset).
+  sessionsValidFrom  DateTime?            @map("sessions_valid_from")
   // Per-person grants on top of the login level: { "recruitment": "edit", "onboarding": "edit", ... }.
   // See utils/areaAccess.ts for the area names. Null = no extra grants.
   areaAccess         Json?                @map("area_access")
@@ -485,6 +487,8 @@ model AccountAccessEvent {
   // code itself. Null for the two "someone sent a new password" event types.
   codeHash         String?   @map("code_hash")
   codeExpiresAt    DateTime? @map("code_expires_at")
+  // Wrong guesses are counted; the code dies after five.
+  attempts         Int       @default(0)
   // EMPNO of the HR / System Admin who triggered this; null for a
   // self-service forgot-password request.
   initiatedByEmpno String?   @map("initiated_by_empno")
@@ -703,7 +707,6 @@ model Employee {
   updated_at                DateTime                   @updatedAt
   // Relation to asset assignments
   assetAssignments          AssetAssignment[]
-  notifications             Notification[]
   salaryStructures          SalaryStructure[]
   approvalRequests          ApprovalRequest[]
   leaveBalances             LeaveBalance[]
@@ -1562,7 +1565,6 @@ model JobLock {
 model Notification {
   id                  String    @id @default(uuid())
   recipientEmployeeId String    @map("recipient_employee_id")
-  recipient           Employee  @relation(fields: [recipientEmployeeId], references: [EMPNO], onDelete: Cascade)
   type                String
   title               String
   body                String

@@ -91,6 +91,8 @@ export async function decideRegularisation(
     const row = await prisma.attendanceRegularisation.findUnique({ where: { id } });
     if (!row) throw new RegularisationError("Request not found.");
     if (row.status !== "PENDING" && row.status !== "FORWARDED") throw new RegularisationError("This request has already been decided.");
+    // Nobody, HR included, decides a change to their own attendance.
+    if (row.employeeId === decider.empno) throw new RegularisationError("Someone else has to decide your own request.");
     const inTeam = row.approverEmpno === decider.empno || (decider.teamEmpnos ?? []).includes(row.employeeId);
     if (!decider.isHr && !inTeam) {
         throw new RegularisationError("Only the department head or HR can act on this request.");

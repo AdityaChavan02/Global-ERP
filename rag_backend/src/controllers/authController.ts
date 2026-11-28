@@ -1,6 +1,9 @@
+import * as mfa from "../services/mfa.service";
 import { runWithActor } from "../utils/requestActor";
 import { Request, Response } from "express";
 import * as bcrypt from "bcrypt";
+import { employmentClosed, hashToken, revokeSessions } from "../auth/session";
+import { DUMMY_HASH, hashPassword, passwordProblem } from "../auth/passwords";
 import crypto from "crypto";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
@@ -37,24 +40,84 @@ const AUTH_COOKIE_BASE = {
 const ACCESS_COOKIE = { ...AUTH_COOKIE_BASE, maxAge: 15 * 60 * 1000 };            // 15 min
 const REFRESH_COOKIE = { ...AUTH_COOKIE_BASE, maxAge: 7 * 24 * 60 * 60 * 1000 };  // 7 days
 
+type SessionUser = {
+    id: number; employee_id: string; department_id: string | null; role: any; is_ceo: boolean; email: string; username: string;
+    mustChangePassword: boolean; organizationId?: string;
+};
+
+/** Signs the person in: tokens, cookies, the audit row, and the answer the app expects. Used after the password (and, where required, the second step). */
+export async function finishLogin(req: Request, res: Response, user: SessionUser, actorName: string | null, extra: Record<string, unknown> = {}) {
+    // The employee photo, so the shell avatar can show it instead of initials.
+    const employee = user.employee_id
+        ? await prisma.employee.findUnique({ where: { EMPNO: user.employee_id }, select: { photoDataUrl: true } })
+        : null;
+
+    const accessToken = signAccessToken(user, actorName);
+    const refreshToken = crypto.randomBytes(40).toString("hex");
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7); // 7 days
+    await prisma.refreshToken.create({ data: { token: hashToken(refreshToken), user_id: user.id, expires_at: expiresAt, actorName } });
+
+    res.cookie("access_token", accessToken, ACCESS_COOKIE);
+    res.cookie("refresh_token", refreshToken, REFRESH_COOKIE);
+
+    await runWithActor(actorName ?? undefined, () => AuditService.logAction({
+        userId: user.id,
+        action: actorName ? `Director signed in: ${actorName}` : "User Logged In",
+        moduleName: "Authentication",
+        recordId: user.email,
+        targetEmpno: user.employee_id ?? undefined,
+        entityType: "Session",
+        ipAddress: req.ip,
+        userAgent: req.headers["user-agent"],
+    }));
+
+    return res.status(200).json({
+        message: "Login successful",
+        // The HR product has one home page for everyone; what each person sees there follows their modules.
+        redirect_to: "/dashboard",
+        user: {
+            id: user.id,
+            employee_id: user.employee_id,
+            department_id: user.department_id,
+            role: user.role,
+            is_ceo: user.is_ceo,
+            email: user.email,
+            name: user.username || user.email.split("@")[0],
+            photo: employee?.photoDataUrl ?? null,
+            must_change_password: user.mustChangePassword,
+        },
+        ...extra,
+    });
+}
+
 export const loginUser = async (req: Request, res: Response) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body ?? {};
         const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : email;
         const trimmedPassword = typeof password === "string" ? password.trim() : password;
-        const user = await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: normalizedEmail } } });
+        const user = typeof normalizedEmail === "string"
+            ? await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: normalizedEmail } } })
+            : null;
 
-        if (!user || !trimmedPassword || !(await bcrypt.compare(trimmedPassword, user.password_hash))) {
+        // The comparison runs even when there is no such login, so the timing does not reveal which emails exist.
+        const matches = typeof trimmedPassword === "string" && (await bcrypt.compare(trimmedPassword, user?.password_hash ?? DUMMY_HASH));
+        if (!user || !trimmedPassword || !matches) {
+            if (user) {
+                await AuditService.logAction({ userId: user.id, action: "Sign-in refused: wrong password", moduleName: "Authentication", recordId: user.email, ipAddress: req.ip, userAgent: req.headers["user-agent"] });
+            }
             return res.status(401).json({ message: "Invalid email or password" });
         }
+        if (await employmentClosed(user.employee_id)) {
+            await AuditService.logAction({ userId: user.id, action: "Sign-in refused: login closed (employee has exited)", moduleName: "Authentication", recordId: user.email, ipAddress: req.ip, userAgent: req.headers["user-agent"] });
+            return res.status(403).json({ message: "This login is closed. Please contact HR." });
+        }
 
-        // The employee photo, so the shell avatar can show it instead of initials.
-        const employee = user.employee_id
-            ? await prisma.employee.findUnique({
-                  where: { EMPNO: user.employee_id },
-                  select: { photoDataUrl: true },
-              })
-            : null;
+        // Online, a guessable password (for example a demonstration one) must be replaced before anything else.
+        if (process.env.NODE_ENV === "production" && !user.mustChangePassword && passwordProblem(trimmedPassword as string, user)) {
+            await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword: true } });
+            user.mustChangePassword = true;
+        }
 
         // One shared Director login: whoever signs in says who they are, and that name is recorded on every action.
         let actorName: string | null = null;
@@ -66,46 +129,19 @@ export const loginUser = async (req: Request, res: Response) => {
             actorName = given;
         }
 
-        const accessToken = signAccessToken(user, actorName);
-
-        const refreshToken = crypto.randomBytes(40).toString('hex');
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + 7); // 7 days
-
-        await prisma.refreshToken.create({
-            data: { token: refreshToken, user_id: user.id, expires_at: expiresAt, actorName }
-        });
-
-        res.cookie('access_token', accessToken, ACCESS_COOKIE);
-        res.cookie('refresh_token', refreshToken, REFRESH_COOKIE);
-
-        await runWithActor(actorName ?? undefined, () => AuditService.logAction({
-            userId: user.id,
-            action: actorName ? `Director signed in: ${actorName}` : "User Logged In",
-            moduleName: "Authentication",
-            recordId: user.email,
-            targetEmpno: user.employee_id ?? undefined,
-            entityType: "Session",
-            ipAddress: req.ip,
-            userAgent: req.headers["user-agent"],
-        }));
-
-        return res.status(200).json({
-            message: "Login successful",
-            // The HR product has one home page for everyone; what each person sees there follows their modules.
-            redirect_to: "/dashboard",
-            user: {
-                id: user.id,
-                employee_id: user.employee_id,
-                department_id: user.department_id,
-                role: user.role,
-                is_ceo: user.is_ceo,
-                email: user.email,
-                name: user.username || user.email.split('@')[0],
-                photo: employee?.photoDataUrl ?? null,
-                must_change_password: user.mustChangePassword,
-            }
-        });
+        // Second step for people who can see salary, identity or access settings.
+        const gate = await mfa.gate(user, req.body ?? {});
+        if (gate.action === "code_required") {
+            return res.status(401).json({ code: "MFA_REQUIRED", message: "Enter the 6-digit code from your authenticator app (or a recovery code)." });
+        }
+        if (gate.action === "bad_code") {
+            await AuditService.logAction({ userId: user.id, action: "Sign-in refused: wrong second-step code", moduleName: "Authentication", recordId: user.email, ipAddress: req.ip, userAgent: req.headers["user-agent"] });
+            return res.status(401).json({ code: "MFA_BAD_CODE", message: "That code is not right. Check the time on your phone and try again." });
+        }
+        if (gate.action === "setup") {
+            return res.status(200).json({ code: "MFA_SETUP_REQUIRED", message: "Set up your authenticator app to continue.", setupToken: mfa.makeSetupToken(user.id, actorName) });
+        }
+        return await finishLogin(req, res, user, actorName);
     } catch (error) {
         console.error("Login error:", error);
         return res.status(500).json({ message: "Server error" });
@@ -119,15 +155,28 @@ export const setNewPassword = async (req: AuthRequest, res: Response) => {
         if (!req.user?.id) {
             return res.status(401).json({ message: "Authentication required" });
         }
-        const { newPassword } = req.body ?? {};
-        if (!newPassword || String(newPassword).length < 8) {
-            return res.status(400).json({ message: "The new password must be at least 8 characters." });
+        const { newPassword, currentPassword } = req.body ?? {};
+        const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+        if (!user) return res.status(401).json({ message: "Authentication required" });
+        // Except on the very first sign-in, someone at an unlocked screen must still know the current password.
+        if (!user.mustChangePassword && !(typeof currentPassword === "string" && (await bcrypt.compare(currentPassword.trim(), user.password_hash)))) {
+            return res.status(400).json({ message: "Enter your current password correctly." });
         }
-        const password_hash = await bcrypt.hash(String(newPassword).trim(), 10);
+        const wanted = String(newPassword ?? "").trim();
+        const problem = passwordProblem(wanted, user);
+        if (problem) return res.status(400).json({ message: problem });
+        const password_hash = await hashPassword(wanted);
         await prisma.user.update({
             where: { id: req.user.id },
             data: { password_hash, mustChangePassword: false },
         });
+        // Every other session ends; this one carries on with a fresh token.
+        await revokeSessions(req.user.id);
+        const refreshToken = crypto.randomBytes(40).toString("hex");
+        const actorName = typeof req.user.actor === "string" ? req.user.actor : null;
+        await prisma.refreshToken.create({ data: { token: hashToken(refreshToken), user_id: user.id, expires_at: new Date(Date.now() + REFRESH_COOKIE.maxAge), actorName } });
+        res.cookie("access_token", signAccessToken(user, actorName), ACCESS_COOKIE);
+        res.cookie("refresh_token", refreshToken, REFRESH_COOKIE);
         await AuditService.logAction({
             userId: req.user.id,
             action: "Set a new password",
@@ -147,7 +196,8 @@ export const forgotPassword = async (req: Request, res: Response) => {
     try {
         const { email } = req.body ?? {};
         if (!email) return res.status(400).json({ message: "Email is required." });
-        await requestPasswordResetSvc(String(email));
+        // Not awaited: an unknown email and a real one are answered equally fast.
+        void requestPasswordResetSvc(String(email)).catch((e) => console.error("Password reset request failed:", e));
         return res.status(200).json({ message: "If that email has a login, a code has been sent." });
     } catch (error) {
         console.error("Forgot password error:", error);
@@ -192,11 +242,11 @@ export const logoutUser = async (req: Request, res: Response) => {
 
     if (refreshToken) {
         const tokenRecord = await prisma.refreshToken.findUnique({
-            where: { token: refreshToken }
+            where: { token: hashToken(refreshToken) }
         });
         if (tokenRecord) {
             user_id = tokenRecord.user_id;
-            await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+            await prisma.refreshToken.deleteMany({ where: { id: tokenRecord.id } });
         }
     }
     res.clearCookie('access_token', AUTH_COOKIE_BASE);
@@ -222,13 +272,22 @@ export const refreshUserToken = async (req: Request, res: Response) => {
     }
 
     const tokenRecord = await prisma.refreshToken.findUnique({
-        where: { token: refreshToken },
+        where: { token: hashToken(refreshToken) },
         include: { user: true }
     });
 
-    if (!tokenRecord || tokenRecord.expires_at < new Date()) {
+    const expired = !!tokenRecord && tokenRecord.expires_at < new Date();
+    const closed = !!tokenRecord && (await employmentClosed(tokenRecord.user.employee_id));
+    if (!tokenRecord || expired || closed) {
         if (tokenRecord) {
-            await prisma.refreshToken.delete({ where: { id: tokenRecord.id } });
+            // Cut short well before its seven days means it had already been exchanged: someone is using an old copy.
+            const reused = expired && tokenRecord.expires_at.getTime() - tokenRecord.created_at.getTime() < REFRESH_COOKIE.maxAge - 60_000;
+            if ((reused && tokenRecord.user.role !== "DIRECTOR") || closed) {
+                await revokeSessions(tokenRecord.user_id);
+                await AuditService.logAction({ userId: tokenRecord.user_id, action: closed ? "Sessions ended: login closed" : "Sessions ended: an old sign-in token was used again", moduleName: "Authentication", ipAddress: req.ip, userAgent: req.headers["user-agent"] });
+            } else {
+                await prisma.refreshToken.deleteMany({ where: { id: tokenRecord.id } });
+            }
         }
         res.clearCookie('access_token', AUTH_COOKIE_BASE);
         res.clearCookie('refresh_token', AUTH_COOKIE_BASE);
@@ -257,7 +316,7 @@ export const refreshUserToken = async (req: Request, res: Response) => {
     newExpiresAt.setDate(newExpiresAt.getDate() + 7);
 
     await prisma.refreshToken.create({
-        data: { token: newRefreshToken, user_id: tokenRecord.user.id, expires_at: newExpiresAt, actorName: tokenRecord.actorName }
+        data: { token: hashToken(newRefreshToken), user_id: tokenRecord.user.id, expires_at: newExpiresAt, actorName: tokenRecord.actorName }
     });
 
     // 4. Send both new tokens back to the browser

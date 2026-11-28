@@ -1,3 +1,7 @@
+import { EmployeeDocumentPreviewDrawer } from "./EmployeeDocumentPreviewDrawer";
+import { RowActions } from "../ui/row-actions";
+import { useIsMobile } from "../ui/use-mobile";
+import { WriteButton } from "../ui/view-only";
 import { useEffect, useRef, useState } from "react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -53,6 +57,9 @@ function MyDocumentsSection() {
   const [addOpen, setAddOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const phone = useIsMobile();
+  const [viewAt, setViewAt] = useState<number | null>(null);
 
   async function load(silent = false) {
     if (!silent) setLoading(true);
@@ -118,8 +125,8 @@ function MyDocumentsSection() {
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="text-overline text-muted-foreground">My Documents</div>
-            <div className="flex items-center gap-3">
+            <div className="text-overline text-muted-foreground max-md:hidden">My Documents</div>
+            <div data-m-bar className="flex items-center gap-3">
               <Select value={classFilter} onValueChange={(v) => setClassFilter(v as typeof classFilter)}>
                 <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -133,16 +140,46 @@ function MyDocumentsSection() {
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
               </div>
-              <button
+              <WriteButton
                 type="button"
                 onClick={() => { setUploadError(null); setAddOpen(true); }}
                 className="inline-flex h-9 items-center gap-1 rounded-field border border-border px-3 text-caption font-medium text-foreground transition-colors hover:bg-muted"
               >
                 <Plus className="w-3.5 h-3.5" /> Add
-              </button>
+              </WriteButton>
             </div>
           </div>
-          <div className="overflow-x-auto min-w-0">
+          {phone && (
+            <ul className="divide-y divide-border">
+              {loading && <li className="py-8 text-center text-muted-foreground">Loading...</li>}
+              {!loading && filtered.length === 0 && <li className="py-8 text-center text-muted-foreground">No documents found.</li>}
+              {!loading && filtered.map((d, i) => (
+                <li key={d.id} className="flex items-center gap-3">
+                  <button type="button" onClick={() => setViewAt(i)} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 text-left active:opacity-70">
+                    <FileText className="h-6 w-6 shrink-0 text-primary" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-medium text-foreground">{d.filename}</span>
+                      <span className="block truncate text-[13px] text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.documentType]} · {fmtDate(d.createdAt)}</span>
+                    </span>
+                  </button>
+                  <RowActions moreActions={[
+                    { kind: "view", label: "Preview", onClick: () => setViewAt(i) },
+                    { kind: "download", label: "Download", onClick: () => window.open(d.downloadURL, "_blank", "noopener") },
+                    { kind: "delete", label: "Delete", onClick: () => { if (window.confirm(`Delete ${d.filename}?`)) handleDelete(d.id); } },
+                  ]} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <EmployeeDocumentPreviewDrawer
+            key={viewAt ?? "closed"}
+            open={viewAt !== null}
+            onClose={() => setViewAt(null)}
+            title="Documents"
+            startAt={viewAt ?? 0}
+            docs={filtered.map((d) => ({ label: d.filename, url: d.downloadURL }))}
+          />
+          <div className={phone ? "hidden" : "overflow-x-auto min-w-0"}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -184,13 +221,13 @@ function MyDocumentsSection() {
                       <a href={d.downloadURL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-caption text-primary hover:underline font-medium">
                         <Download className="w-3 h-3" /> Download
                       </a>
-                      <button
+                      <WriteButton
                         onClick={() => handleDelete(d.id)}
                         disabled={deletingId === d.id}
                         className="inline-flex items-center gap-1 text-caption text-destructive hover:underline font-medium disabled:opacity-50"
                       >
                         <Trash2 className="w-3 h-3" /> {deletingId === d.id ? "..." : "Delete"}
-                      </button>
+                      </WriteButton>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -223,7 +260,7 @@ function MyDocumentsSection() {
           </div>
           <div>
             <Label className="mb-1.5">File</Label>
-            <button
+            <WriteButton
               type="button"
               onClick={() => fileInputRef.current?.click()}
               onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -241,7 +278,7 @@ function MyDocumentsSection() {
               <Upload className="h-5 w-5 text-muted-foreground" />
               <span className="text-body text-foreground">{uploading ? "Uploading..." : "Drop a file here or click to browse"}</span>
               <span className="text-caption text-muted-foreground">PDF, image or document</span>
-            </button>
+            </WriteButton>
             <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
           </div>
           {uploadError && <div className="text-body text-destructive">{uploadError}</div>}
@@ -423,7 +460,7 @@ function DocumentCenterSection() {
             )}
 
             <div className="flex items-center gap-3">
-              <Button disabled={uploading} onClick={() => fileInputRef.current?.click()}>
+              <Button write disabled={uploading} onClick={() => fileInputRef.current?.click()}>
                 {uploading ? "Uploading..." : "Choose File & Upload"}
               </Button>
               <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
@@ -486,7 +523,7 @@ function DocumentCenterSection() {
                 <Download className="w-3.5 h-3.5" /> Download
               </a>
               <div className="pt-4 border-t border-border">
-                <Button variant="outline" className="text-destructive" disabled={deleting} onClick={handleDeleteDoc}>
+                <Button write variant="outline" className="text-destructive" disabled={deleting} onClick={handleDeleteDoc}>
                   <Trash2 className="w-3.5 h-3.5 mr-1.5" /> {deleting ? "Deleting..." : "Delete for Everyone"}
                 </Button>
               </div>

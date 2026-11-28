@@ -653,7 +653,7 @@ export default function PayslipGenerationHrms() {
               >
                 <Download className="w-3.5 h-3.5" /> Export Multi-Month (ZIP)
               </Button>
-              <Button
+              <Button write
                 size="sm"
                 onClick={handleBulkGeneratePayslips}
                 disabled={periodLoading || payslipGenerating === "bulk" || payslipEligibleEmployees.length === 0}
@@ -1063,7 +1063,7 @@ export default function PayslipGenerationHrms() {
               <Button size="sm" variant="outline" onClick={handlePrintPreview} disabled={!previewPdfUrl} className="h-8 gap-1.5">
                 <Printer className="h-3.5 w-3.5" /> Print
               </Button>
-              <Button size="sm" onClick={handleSendPreviewMail} disabled={previewSending || !previewPdfUrl} className="h-8 gap-1.5 text-white">
+              <Button write size="sm" onClick={handleSendPreviewMail} disabled={previewSending || !previewPdfUrl} className="h-8 gap-1.5 text-white">
                 <Send className="h-3.5 w-3.5" /> {previewSending ? "Sending..." : "Send payslip"}
               </Button>
             </div>

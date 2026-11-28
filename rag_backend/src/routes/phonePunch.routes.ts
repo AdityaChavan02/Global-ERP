@@ -13,7 +13,6 @@ const perPerson = (windowMs: number, max: number) => rateLimit({ windowMs, max, 
 router.get("/me", ...auth, c.getMine);
 router.post("/consent", ...auth, perPerson(60_000, 10), c.postConsent);
 router.post("/enrol", ...auth, perPerson(60_000, 6), c.postEnrol);
-router.delete("/me", ...auth, perPerson(60_000, 6), c.deleteMine);
 router.get("/challenge", ...auth, perPerson(60_000, 60), c.getChallenge);
 router.post("/punch", ...auth, perPerson(60_000, 30), c.postPunch);
 

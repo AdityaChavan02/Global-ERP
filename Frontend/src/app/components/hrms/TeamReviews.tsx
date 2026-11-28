@@ -1,3 +1,7 @@
+import Loader from "../ui/loader";
+import { RowActions } from "../ui/row-actions";
+import { useIsMobile } from "../ui/use-mobile";
+import { PencilLine } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -27,6 +31,8 @@ export default function TeamReviews() {
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
   const [formula, setFormula] = useState<ScoreFormulaPart[]>([]);
+  const phone = useIsMobile();
+
 
   const load = useCallback(() => {
     hrmsApi.listTeamReviews().then((r) => { setRows(r.data ?? []); setPeriod(r.period); setFormula(r.formula ?? []); }).catch(() => setRows([]));
@@ -56,7 +62,25 @@ export default function TeamReviews() {
 
   return (
     <PageContainer title="Team Reviews">
+      {phone && (
+        <ul className="space-y-2">
+          {rows === null && <li><Loader /></li>}
+          {rows?.length === 0 && <li className="py-6 text-center text-muted-foreground">No one on your team to review.</li>}
+          {rows?.map((r) => (
+            <li key={r.EMPNO} className="m-card flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[14px] font-semibold">{r.name}</div>
+                <div className="truncate text-[12px] text-muted-foreground">{r.designation ?? "-"} · {r.review ? "Reviewed" : "Not reviewed"}</div>
+              </div>
+              <ScoreBadge row={r.computed} />
+              <RowActions moreActions={[{ kind: "custom", write: true, icon: PencilLine, label: r.review ? "Edit review" : "Review", onClick: () => open(r) }]} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className={phone ? "hidden" : ""}>
       <p className="text-body text-muted-foreground mb-6 max-w-2xl">
+
         Rate each person on your team for {period || "this month"}: four things out of 5, and a note. Senior management reads these. You can change a review until the month ends.
       </p>
       {formula.length > 0 && <div className="mb-6"><FormulaNote formula={formula} /></div>}
@@ -78,7 +102,7 @@ export default function TeamReviews() {
                   </TableCell>
                   <TableCell><ScoreBadge row={r.computed} /></TableCell>
 
-                  <TableCell className="text-right"><Button size="xs" variant="outline" onClick={() => open(r)}>{r.review ? "Edit" : "Review"}</Button></TableCell>
+                  <TableCell className="text-right"><Button write size="xs" variant="outline" onClick={() => open(r)}>{r.review ? "Edit" : "Review"}</Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -86,7 +110,10 @@ export default function TeamReviews() {
         </CardContent>
       </Card>
 
-      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+      </div>
+
+      <Dialog open={!!editing}
+ onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Review {editing?.name}, {period}</DialogTitle></DialogHeader>
           <div className="space-y-4">
@@ -117,7 +144,7 @@ export default function TeamReviews() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button disabled={saving} onClick={save} className="text-white">Save review</Button>
+            <Button write disabled={saving} onClick={save} className="text-white">Save review</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

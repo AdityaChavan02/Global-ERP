@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, RefreshCw, Bell, Trash2, Pencil, Users, Award, ExternalLink } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -90,7 +91,7 @@ function TrainingDialog({ initial, skills, onClose, onDone, onSkillAdded }: { in
           <div className="space-y-1"><Label>Skills this training builds</Label>
             <Combobox value="" onChange={(v) => v && set("skillIds", [...new Set([...f.skillIds, v])])} options={skills.map((s) => ({ value: s.id, label: s.name, hint: s.category ?? undefined }))} placeholder="Search and add a skill" searchPlaceholder="Search skills..." />
             <div className="flex flex-wrap gap-1.5 pt-1">{f.skillIds.map((id) => <Badge key={id} variant="secondary" className="cursor-pointer" onClick={() => set("skillIds", f.skillIds.filter((x) => x !== id))}>{skills.find((s) => s.id === id)?.name ?? "?"} x</Badge>)}</div>
-            <div className="flex gap-2 pt-1"><Input value={newSkill} onChange={(e) => setNewSkill(e.target.value)} placeholder="Not in the list? Type a new skill" className="h-8" /><Button size="xs" variant="outline" onClick={addSkill} disabled={!newSkill.trim()}>Add skill</Button></div>
+            <div className="flex gap-2 pt-1"><Input value={newSkill} onChange={(e) => setNewSkill(e.target.value)} placeholder="Not in the list? Type a new skill" className="h-8" /><Button write size="xs" variant="outline" onClick={addSkill} disabled={!newSkill.trim()}>Add skill</Button></div>
           </div>
           <div className="space-y-1"><Label>About the training</Label><textarea className={area} rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} /></div>
         </div>
@@ -199,9 +200,9 @@ function SkillsAndGaps({ skills, reloadSkills }: { skills: Skill[]; reloadSkills
     <div className="grid gap-5 @3xl:grid-cols-2">
       <section className="space-y-3">
         <h2 className="text-section text-foreground">Skill list</h2>
-        <div className="flex gap-2"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a skill" /><Input value={cat} onChange={(e) => setCat(e.target.value)} placeholder="Category" className="w-36" /><Button size="sm" onClick={addSkill} disabled={!name.trim()}><Plus className="w-3.5 h-3.5" /></Button></div>
+        <div className="flex gap-2"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a skill" /><Input value={cat} onChange={(e) => setCat(e.target.value)} placeholder="Category" className="w-36" /><Button write size="sm" onClick={addSkill} disabled={!name.trim()}><Plus className="w-3.5 h-3.5" /></Button></div>
         <div className="rounded-card border border-border divide-y divide-border max-h-[28rem] overflow-y-auto">
-          {skills.map((s) => (<div key={s.id} className="flex items-center justify-between px-3 py-1.5 text-caption"><span><span className="text-foreground">{s.name}</span>{s.category && <span className="text-muted-foreground"> · {s.category}</span>}</span><span className="flex gap-1"><button className="p-1 text-muted-foreground hover:text-foreground" onClick={() => renameSkill(s)} title="Rename"><Pencil className="w-3 h-3" /></button><button className="p-1 text-muted-foreground hover:text-crit" onClick={() => delSkill(s)} title="Delete"><Trash2 className="w-3 h-3" /></button></span></div>))}
+          {skills.map((s) => (<div key={s.id} className="flex items-center justify-between px-3 py-1.5 text-caption"><span><span className="text-foreground">{s.name}</span>{s.category && <span className="text-muted-foreground"> · {s.category}</span>}</span><span className="flex gap-1"><WriteButton className="p-1 text-muted-foreground hover:text-foreground" onClick={() => renameSkill(s)} title="Rename"><Pencil className="w-3 h-3" /></WriteButton><button className="p-1 text-muted-foreground hover:text-crit" onClick={() => delSkill(s)} title="Delete"><Trash2 className="w-3 h-3" /></button></span></div>))}
         </div>
       </section>
       <section className="space-y-3">
@@ -210,7 +211,7 @@ function SkillsAndGaps({ skills, reloadSkills }: { skills: Skill[]; reloadSkills
           <Combobox value={rate.emp} onChange={(v) => setRate({ ...rate, emp: v })} options={dir.map((d) => ({ value: d.EMPNO, label: d.name, hint: d.department ?? undefined }))} placeholder="Choose a person" searchPlaceholder="Search people..." />
           <Combobox value={rate.skill} onChange={(v) => setRate({ ...rate, skill: v })} options={skills.map((s) => ({ value: s.id, label: s.name, hint: s.category ?? undefined }))} placeholder="Choose a skill" searchPlaceholder="Search skills..." />
           <div className="grid grid-cols-2 gap-2"><div className="space-y-1"><Label>Level the job needs (0 to 5)</Label><Combobox value={rate.req} onChange={(v) => setRate({ ...rate, req: v })} options={LEVELS} placeholder="Level" searchPlaceholder="Search..." /></div><div className="space-y-1"><Label>Level the person has now</Label><Combobox value={rate.cur} onChange={(v) => setRate({ ...rate, cur: v })} options={LEVELS} placeholder="Level" searchPlaceholder="Search..." /></div></div>
-          <Button size="sm" onClick={saveRating} disabled={!rate.emp || !rate.skill}>Save rating</Button>
+          <Button write size="sm" onClick={saveRating} disabled={!rate.emp || !rate.skill}>Save rating</Button>
         </div>
         <h2 className="text-section text-foreground">Training gaps</h2>
         {gaps.length === 0 ? <p className="text-caption text-muted-foreground">No gaps yet. Rate people against skills to see where training is needed.</p> : (
@@ -254,8 +255,8 @@ export default function TrainingHrms() {
           <div className="flex gap-1.5">{(["trainings", "skills"] as const).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{k === "trainings" ? "Training plan" : "Skills and gaps"}</Button>)}</div>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
-            <Button variant="outline" size="sm" onClick={remind}><Bell className="w-3.5 h-3.5" /> Send reminders</Button>
-            <Button size="sm" onClick={() => setEdit("new")}><Plus className="w-3.5 h-3.5" /> New training</Button>
+            <Button write variant="outline" size="sm" onClick={remind}><Bell className="w-3.5 h-3.5" /> Send reminders</Button>
+            <Button write size="sm" onClick={() => setEdit("new")}><Plus className="w-3.5 h-3.5" /> New training</Button>
           </div>
         </div>
         {error ? <p className="text-caption text-crit">{error}</p> : tab === "skills" ? <SkillsAndGaps skills={skills} reloadSkills={loadSkills} /> : (
@@ -272,7 +273,7 @@ export default function TrainingHrms() {
                       <td className="px-3 py-2">{t.trainer || t.vendor || "-"}{t.trainer && t.vendor ? <div className="text-muted-foreground">{t.vendor}</div> : null}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{t.completed}/{t.assigned} done</td>
                       <td className="px-3 py-2"><Badge variant={STATUS_TONE[t.status] ?? "secondary"}>{t.status.charAt(0) + t.status.slice(1).toLowerCase()}</Badge></td>
-                      <td className="px-3 py-2"><div className="flex flex-wrap gap-1.5"><Button size="xs" variant="outline" onClick={() => setAssign(t)}><Users className="w-3 h-3" /> Assign</Button><Button size="xs" variant="outline" onClick={() => setPeople(t)}>Attendance</Button><Button size="xs" variant="ghost" onClick={() => setEdit(t)}><Pencil className="w-3 h-3" /></Button></div></td>
+                      <td className="px-3 py-2"><div className="flex flex-wrap gap-1.5"><Button write size="xs" variant="outline" onClick={() => setAssign(t)}><Users className="w-3 h-3" /> Assign</Button><Button size="xs" variant="outline" onClick={() => setPeople(t)}>Attendance</Button><Button size="xs" variant="ghost" onClick={() => setEdit(t)}><Pencil className="w-3 h-3" /></Button></div></td>
                     </tr>
                   ))}
                 </tbody>

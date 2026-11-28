@@ -43,3 +43,15 @@ export function documentUploadFileFilter(
     }
     callback(null, true);
 }
+
+/** The first bytes must agree with the extension, so a script cannot be renamed into a document. */
+export function contentMatchesExtension(name: string, data: Buffer): boolean {
+    const ext = name.toLowerCase().slice(name.lastIndexOf("."));
+    const starts = (...bytes: number[]) => bytes.every((b, i) => data[i] === b);
+    if (ext === ".pdf") return data.subarray(0, 1024).includes("%PDF-");
+    if (ext === ".jpg" || ext === ".jpeg") return starts(0xff, 0xd8, 0xff);
+    if (ext === ".png") return starts(0x89, 0x50, 0x4e, 0x47);
+    if (ext === ".webp") return data.subarray(0, 4).toString("latin1") === "RIFF" && data.subarray(8, 12).toString("latin1") === "WEBP";
+    if (ext === ".zst") return starts(0x28, 0xb5, 0x2f, 0xfd);
+    return false;
+}

@@ -1,3 +1,4 @@
+import { protect } from "../prisma/fieldCrypto";
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authMiddleware, AuthRequest } from '../middleware/authMiddleware';
@@ -35,7 +36,7 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null): boolean => {
   return date >= monday && date <= sunday;
 };
 
-const bypassPrisma = new PrismaClient();
+const bypassPrisma = protect(new PrismaClient());
 
 /**
  * Fan a PMG event out to every PMG-department user (and skip the actor).

@@ -1,3 +1,5 @@
+import { useIsMobile } from "../ui/use-mobile";
+import { WriteButton } from "../ui/view-only";
 import { FormEvent, useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -224,10 +226,10 @@ function GrievanceDrawer({
                 {assigneeResults.length > 0 && (
                   <div className="absolute z-20 mt-1 w-full bg-popover border border-border rounded-field shadow-md max-h-48 overflow-y-auto">
                     {assigneeResults.map((emp) => (
-                      <button key={emp.EMPNO} onClick={() => handleAssign(emp)} className="w-full text-left px-3 py-2 text-body hover:bg-muted transition-colors flex items-center justify-between gap-2">
+                      <WriteButton key={emp.EMPNO} onClick={() => handleAssign(emp)} className="w-full text-left px-3 py-2 text-body hover:bg-muted transition-colors flex items-center justify-between gap-2">
                         <span className="text-foreground truncate">{emp.name}</span>
                         <span className="text-caption text-muted-foreground font-mono shrink-0">{emp.EMPNO}</span>
-                      </button>
+                      </WriteButton>
                     ))}
                   </div>
                 )}
@@ -245,7 +247,7 @@ function GrievanceDrawer({
               />
               <div className="flex gap-2">
                 {nextOptions.map((next) => (
-                  <Button key={next} size="sm" variant={next === "RESOLVED" ? "default" : "outline"} disabled={updating} onClick={() => handleTransition(next)}>
+                  <Button write={mode === "HR"} key={next} size="sm" variant={next === "RESOLVED" ? "default" : "outline"} disabled={updating} onClick={() => handleTransition(next)}>
                     {updating ? "..." : `Move to ${next.replace("_", " ")}`}
                   </Button>
                 ))}
@@ -263,7 +265,11 @@ function GrievanceDrawer({
 }
 
 export default function GrievanceHrms() {
+  const phone = useIsMobile();
+  const [anonymous, setAnonymous] = useState(false);
+  const [raising, setRaising] = useState(false);
   const empno = getMyEmpno();
+
   const inMyHrPortal = useMyHrPortal();
   const isHrUser = isHr(getCurrentUser()) && !inMyHrPortal;
 
@@ -394,6 +400,7 @@ export default function GrievanceHrms() {
       await hrmsApi.submitGrievance(subject.trim(), description.trim(), {
         category: category || undefined,
         attachmentUrls: attachments.map((a) => a.url),
+        anonymous,
       });
       setSubmitSuccess("Your issue has been submitted to HR.");
       setSubject("");
@@ -436,7 +443,10 @@ export default function GrievanceHrms() {
   const personalContent = (
     <div className="space-y-6">
       <div className="grid items-stretch gap-6 @3xl:grid-cols-[2fr_3fr]">
-      <Card className="border-border h-full">
+      {/* Phone: the list comes first; the form opens from one button. */}
+      {phone && !raising && <Button className="w-full" onClick={() => setRaising(true)}>Raise an issue</Button>}
+      <Card className={`border-border h-full ${phone && !raising ? "hidden" : ""}`}>
+
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-4">Raise an Issue</div>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -485,7 +495,15 @@ export default function GrievanceHrms() {
                 {submitSuccess}
               </div>
             )}
-            <Button type="submit" disabled={submitting || uploading}>{submitting ? "Submitting..." : "Submit Issue"}</Button>
+            <label className="flex items-start gap-2 text-caption text-muted-foreground">
+              <input type="checkbox" className="mt-0.5" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
+              <span><span className="font-semibold text-foreground">Raise without my name.</span> Only HR and senior management will know it was you.</span>
+            </label>
+            <div className="flex gap-2">
+              <Button type="submit" disabled={submitting || uploading}>{submitting ? "Sending..." : "Send"}</Button>
+              {phone && <Button type="button" variant="ghost" onClick={() => setRaising(false)}>Close</Button>}
+            </div>
+
           </form>
         </CardContent>
       </Card>

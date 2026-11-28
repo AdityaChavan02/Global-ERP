@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useEffect, useState, useMemo } from "react";
 import { Plus, Copy, Check, ExternalLink, Eye, FileText, CheckCircle2, Clock, FileCheck2, CircleDashed, ArrowRight } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -241,7 +242,8 @@ export default function OnboardingHrms() {
     e.preventDefault();
     if (!newCandName.trim() || !newCandEmail.trim()) return;
 
-    const candId = "cand_" + Date.now();
+    // The id is the candidate's key to their own forms, so it must not be guessable.
+    const candId = "cand_" + Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 
     try {
       await submitOnboardingFormToBackend(candId, {
@@ -523,7 +525,7 @@ export default function OnboardingHrms() {
                 searchPlaceholder="Search or type..."
               />
             </div>
-            <Button type="submit" className="w-full">
+            <Button write type="submit" className="w-full">
               <Plus className="w-4 h-4" /> Generate package
             </Button>
           </form>
@@ -547,7 +549,7 @@ export default function OnboardingHrms() {
                     Send every form link to {newCandEmail} in one formatted email.
                   </p>
                 </div>
-                <Button onClick={sendCandidateLinksEmail} disabled={emailSending} size="sm" className="bg-good hover:bg-good/90 whitespace-nowrap">
+                <Button write onClick={sendCandidateLinksEmail} disabled={emailSending} size="sm" className="bg-good hover:bg-good/90 whitespace-nowrap">
                   {emailSending ? "Sending." : emailSent ? <><Check className="w-3.5 h-3.5" /> Email sent</> : <><FileText className="w-3.5 h-3.5" /> Send email</>}
                 </Button>
               </div>
@@ -731,12 +733,12 @@ export default function OnboardingHrms() {
                                 <Eye className="w-3 h-3" /> Review
                               </button>
                               {row.submission.status === "Saved" && (
-                                <button
+                                <WriteButton
                                   onClick={() => handleGeneratePdf(row)}
                                   className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <FileText className="w-3 h-3" /> PDF
-                                </button>
+                                </WriteButton>
                               )}
                             </div>
                           </div>
@@ -769,7 +771,7 @@ export default function OnboardingHrms() {
                                 </a>
                               )}
                               {row.esiForm?.status !== "Approved" && (
-                                <button
+                                <WriteButton
                                   onClick={async () => {
                                     try {
                                       notify.info("Generating PDF and checking form...");
@@ -797,7 +799,7 @@ export default function OnboardingHrms() {
                                   className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
-                                </button>
+                                </WriteButton>
                               )}
                             </div>
                           </div>
@@ -830,7 +832,7 @@ export default function OnboardingHrms() {
                                 </a>
                               )}
                               {row.epfForm?.status !== "Approved" && (
-                                <button
+                                <WriteButton
                                   onClick={async () => {
                                     try {
                                       notify.info("Generating PDF and checking form...");
@@ -858,7 +860,7 @@ export default function OnboardingHrms() {
                                   className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
-                                </button>
+                                </WriteButton>
                               )}
                             </div>
                           </div>
@@ -891,7 +893,7 @@ export default function OnboardingHrms() {
                                 </a>
                               )}
                               {row.nomForm?.status !== "Approved" && (
-                                <button
+                                <WriteButton
                                   onClick={async () => {
                                     try {
                                       notify.info("Generating PDF and checking form...");
@@ -919,7 +921,7 @@ export default function OnboardingHrms() {
                                   className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
-                                </button>
+                                </WriteButton>
                               )}
                             </div>
                           </div>
@@ -1064,8 +1066,8 @@ export default function OnboardingHrms() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={skipLoginCreation}>Skip</Button>
-            <Button onClick={handleLoginCreation}>Create login</Button>
+            <Button write variant="outline" onClick={skipLoginCreation}>Skip</Button>
+            <Button write onClick={handleLoginCreation}>Create login</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1162,7 +1164,7 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
                   <td className="py-2"><Badge variant={m.variant}>{m.label}</Badge></td>
                   <td className="py-2 text-right">
                     {row.stage === "OfferAccepted" && !(row.onboardingStarted || startedIds.has(row.id)) && (
-                      <button
+                      <WriteButton
                         type="button"
                         onClick={() => startOnboarding(row)}
                         disabled={busyId === row.id}
@@ -1170,7 +1172,7 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
                       >
                         {busyId === row.id ? "Sending..." : "Start onboarding"}
                         <ArrowRight className="h-3.5 w-3.5 motion-safe:group-hover:animate-[bob-x_0.7s_ease-in-out_infinite]" />
-                      </button>
+                      </WriteButton>
                     )}
                     {row.stage === "OfferAccepted" && (row.onboardingStarted || startedIds.has(row.id)) && (
                       <button
@@ -1192,7 +1194,7 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
                           View forms
                           <ArrowRight className="h-3.5 w-3.5 motion-safe:group-hover:animate-[bob-x_0.7s_ease-in-out_infinite]" />
                         </button>
-                        <Button size="xs" variant="secondary" onClick={() => setRouteFor(row)}>Approve and route to CEO</Button>
+                        <Button write size="xs" variant="secondary" onClick={() => setRouteFor(row)}>Approve and route to CEO</Button>
                       </div>
                     )}
                     {["HrApproved", "CeoSigned", "CandidateSigned"].includes(row.stage) && (

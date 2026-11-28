@@ -5,6 +5,11 @@ import { Badge } from "../ui/badge";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
 import { tasksApi, Task } from "../../services/tasksApi";
 import { Avatar } from "../ui/avatar";
+import Loader from "../ui/loader";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { getCurrentUser, isHr } from "../../utils/auth";
+
 import { Mail, Phone, Briefcase, Activity, CheckCircle, Clock, Pencil } from "lucide-react";
 import { request } from "../../services/apiClient";
 
@@ -21,7 +26,49 @@ function Field({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
+/** Shown only to the person and HR; the server refuses everyone else, and then nothing appears. */
+function MedicalPolicy({ empNo }: { empNo: string }) {
+  const user = getCurrentUser();
+  const hr = isHr(user);
+  const [data, setData] = useState<{ policy_number: string; insurer: string; valid_till: string } | null | undefined>(undefined);
+  const [form, setForm] = useState<{ policyNumber: string; insurer: string; validTill: string } | null>(null);
+  const load = () =>
+    fetch(`/api/employee/${encodeURIComponent(empNo)}/medical`, { credentials: "same-origin" })
+      .then(async (r) => setData(r.ok ? (await r.json()).data : undefined))
+      .catch(() => setData(undefined));
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [empNo]);
+  if (data === undefined) return null;
+  const save = async () => {
+    await fetch(`/api/employee/${encodeURIComponent(empNo)}/medical`, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+    setForm(null);
+    load();
+  };
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-overline text-muted-foreground">Medical policy</h3>
+        {hr && !form && <button type="button" className="text-caption font-semibold text-primary" onClick={() => setForm({ policyNumber: data?.policy_number ?? "", insurer: data?.insurer ?? "", validTill: data?.valid_till ?? "" })}>Edit</button>}
+      </div>
+      {form ? (
+        <div className="space-y-2">
+          <Input placeholder="Policy number" value={form.policyNumber} onChange={(e) => setForm({ ...form, policyNumber: e.target.value })} />
+          <Input placeholder="Insurer" value={form.insurer} onChange={(e) => setForm({ ...form, insurer: e.target.value })} />
+          <Input type="date" aria-label="Valid till" value={form.validTill} onChange={(e) => setForm({ ...form, validTill: e.target.value })} />
+          <div className="flex gap-2"><Button size="sm" onClick={save}>Save</Button><Button size="sm" variant="ghost" onClick={() => setForm(null)}>Cancel</Button></div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Policy number" value={data?.policy_number} />
+          <Field label="Insurer" value={data?.insurer} />
+          <Field label="Valid till" value={data?.valid_till} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function EmployeeProfileDrawer({
+
   empNo,
   onClose,
   directory = {},
@@ -80,7 +127,8 @@ export function EmployeeProfileDrawer({
         </DialogHeader>
 
         {loading ? (
-          <div className="p-6 text-body text-muted-foreground">Loading profile...</div>
+          <Loader />
+
         ) : employee ? (
           <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-6">
             <div className="flex items-center gap-4">
@@ -123,31 +171,23 @@ export function EmployeeProfileDrawer({
                 <Field label="Date of joining" value={fmtDate(employee.dateOfJoining)} />
                 <Field label="Reporting manager" value={employee.reportingManagerId ? (directory[employee.reportingManagerId] ?? employee.reportingManagerId) : null} />
                 <Field label="Gender" value={employee.gender} />
-                <Field label="PAN" value={employee.panNo} />
-                <Field label="Aadhaar" value={employee.aadhaar} />
+                <Field label="Date of birth" value={fmtDate((employee as any).dateOfBirth)} />
+                <Field label="Blood group" value={(employee as any).bloodGroup} />
+                {/* Sent by the server only to HR, Finance, senior management and the person. */}
+                {!(employee as any).limitedView && <Field label="PAN" value={employee.panNo} />}
+                {!(employee as any).limitedView && <Field label="Aadhaar" value={employee.aadhaar} />}
               </div>
             </div>
 
             <div>
-              <h3 className="text-overline text-muted-foreground mb-2">Work overview</h3>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="p-3 rounded-card border border-border bg-card flex flex-col items-center">
-                  <Activity className="w-5 h-5 text-primary mb-1.5" />
-                  <span className="text-metric font-bold">{tasks.length}</span>
-                  <span className="text-caption text-muted-foreground">Total tasks</span>
-                </div>
-                <div className="p-3 rounded-card border border-border bg-card flex flex-col items-center">
-                  <Clock className="w-5 h-5 text-warn mb-1.5" />
-                  <span className="text-metric font-bold">{inProgressTasks}</span>
-                  <span className="text-caption text-muted-foreground">In progress</span>
-                </div>
-                <div className="p-3 rounded-card border border-border bg-card flex flex-col items-center">
-                  <CheckCircle className="w-5 h-5 text-good mb-1.5" />
-                  <span className="text-metric font-bold">{completedTasks}</span>
-                  <span className="text-caption text-muted-foreground">Completed</span>
-                </div>
+              <h3 className="text-overline text-muted-foreground mb-2">Emergency contact</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Contact person" value={(employee as any).emergencyContactPerson} />
+                <Field label="Emergency phone" value={(employee as any).emergencyMobile} />
               </div>
             </div>
+
+            <MedicalPolicy empNo={employee.EMPNO} />
 
             {training && (
               <div>
@@ -174,27 +214,6 @@ export function EmployeeProfileDrawer({
                 )}
               </div>
             )}
-
-            <div>
-              <h3 className="text-overline text-muted-foreground mb-2">Current tasks</h3>
-              {tasks.filter((t) => t.status !== "COMPLETE").length > 0 ? (
-                <div className="space-y-2">
-                  {tasks.filter((t) => t.status !== "COMPLETE").map((task) => (
-                    <div key={task.id} className="p-3 border border-border rounded-field bg-card flex justify-between items-center gap-3">
-                      <div className="min-w-0">
-                        <p className="text-body font-medium truncate">{task.title}</p>
-                        <p className="text-caption text-muted-foreground">{task.projectId || "No project"}</p>
-                      </div>
-                      <span className="shrink-0 px-2 py-0.5 text-overline rounded-pill bg-muted text-muted-foreground">
-                        {task.status.replace(/_/g, " ")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-body text-muted-foreground">No active tasks right now.</p>
-              )}
-            </div>
           </div>
         ) : (
           <div className="p-6 text-body text-muted-foreground">Employee not found.</div>

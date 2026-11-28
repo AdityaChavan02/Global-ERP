@@ -16,7 +16,10 @@ import { reconcile, foldEmployeeDay } from "../services/biometricAttendance.serv
 import * as bcrypt from "bcrypt";
 import crypto from "crypto";
 
+import { seesPrivateDetails, ordinaryOnly } from "../utils/profileVisibility";
+
 const EMPLOYEE_BASIC_FIELDS = {
+
     EMPNO: true,
     name: true,
     designation: true,
@@ -473,11 +476,13 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
         prisma.employee.count({ where }),
         prisma.employee.findMany({ where, orderBy: { EMPNO: "asc" }, skip, take }),
       ]);
+      const privateOk = await seesPrivateDetails(req);
       return res.status(200).json({
         success: true,
-        data: employees.map((e) => maskEmployeePii(e, { showPan: isHrDepartmentUser(req) })),
+        data: employees.map((e) => (privateOk || e.EMPNO === req.user?.employee_id ? maskEmployeePii(e, { showPan: isHrDepartmentUser(req) }) : ordinaryOnly(e))),
         total,
       });
+
     }
 
     // Manager-scoped: basic fields only, never aadhaar/PAN/addresses/salary.
@@ -588,15 +593,6 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
     const { empNo } = req.params;
     const accessLevel = getEmployeeAccessLevel(req, empNo as string);
 
-    if (accessLevel === "BASIC") {
-      const employee = await prisma.employee.findUnique({
-        where: { EMPNO: empNo as string },
-        select: EMERGENCY_VIEW_FIELDS,
-      });
-      if (!employee) return res.status(404).json({ message: "Employee not found." });
-      return res.status(200).json({ ...employee, limitedView: true });
-    }
-
     const employee = await prisma.employee.findUnique({
       where: { EMPNO: empNo as string },
     });
@@ -605,7 +601,13 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
       return res.status(404).json({ message: "Employee not found." });
     }
 
-    return res.status(200).json(maskEmployeePii(employee, { showPan: isHrDepartmentUser(req) }));
+    // A department head gets the ordinary and emergency details; financial and statutory ones stay private.
+    if (accessLevel === "BASIC" || !(await seesPrivateDetails(req, empNo as string))) {
+      return res.status(200).json(ordinaryOnly(employee));
+    }
+
+    return res.status(200).json(maskEmployeePii(employee, { showPan: true }));
+
   } catch (error) {
     console.error("Get employee by EMPNO error:", error);
     return res.status(500).json({ message: "Internal server error" });

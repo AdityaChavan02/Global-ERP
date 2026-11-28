@@ -67,10 +67,15 @@ function leaveTypeOptionsForGender(gender: string | null | undefined): LeaveType
 
 const fmt = (d: string) => new Date(d).toLocaleDateString();
 
+import { useIsMobile } from "../ui/use-mobile";
+
 export default function LeaveHrms() {
+
   const empno = getMyEmpno();
   const user = getCurrentUser();
   const inMyHrPortal = useMyHrPortal();
+  const phone = useIsMobile();
+
   const hrOrAdmin = (isHr(user) || hasArea(user, "leave")) && !inMyHrPortal;
 
   const [gender, setGender] = useState<string | null>(null);
@@ -127,7 +132,16 @@ export default function LeaveHrms() {
   const [rejectRemark, setRejectRemark] = useState("");
   const [showRejectRemark, setShowRejectRemark] = useState(false);
 
-  const leaveTypeOptions = leaveTypeOptionsForGender(gender);
+  // Comp-off is handled as arrears now, so it is not something to apply for.
+  const leaveTypeOptions = leaveTypeOptionsForGender(gender).filter((t): boolean => t !== "COMP_OFF");
+  const [arrears, setArrears] = useState<number | null>(null);
+  useEffect(() => {
+    fetch("/api/attendance/me/arrears", { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((j) => setArrears(j?.data?.available ?? 0))
+      .catch(() => setArrears(null));
+  }, []);
+
 
   async function loadMyLeave() {
     setLoadingMyLeave(true);
@@ -452,10 +466,11 @@ export default function LeaveHrms() {
                 })}
                 <div className="flex items-center justify-between py-3">
                   <div>
-                    <div className="text-body font-medium text-foreground">Comp-Off Credits</div>
-                    <div className="text-caption text-muted-foreground">Earned from approved weekend work</div>
+                    <div className="text-body font-medium text-foreground">Arrear days</div>
+                    <div className="text-caption text-muted-foreground">Weekly offs you worked, not yet used</div>
                   </div>
-                  <div className="text-page-title font-medium text-foreground">{loadingCredits ? "..." : availableCredits.length}</div>
+                  <div className="text-page-title font-medium text-foreground">{arrears ?? "-"}</div>
+
                 </div>
               </div>
             )}
@@ -502,20 +517,33 @@ export default function LeaveHrms() {
                 </div>
               )}
 
+              <div className="flex gap-2">
+                {([["Today", 0], ["Tomorrow", 1]] as const).map(([label, add]) => {
+                  const day = new Date(Date.now() + add * 86400000).toLocaleDateString("en-CA");
+                  const on = startDate === day && endDate === day;
+                  return (
+                    <button key={label} type="button" onClick={() => { setStartDate(day); setEndDate(day); }}
+                      className={`h-10 flex-1 rounded-full text-label font-medium ${on ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label className="mb-1.5">Start Date</Label>
+                  <Label className="mb-1.5">From</Label>
                   <DatePicker value={startDate || null} onChange={(v) => setStartDate(v ?? "")} size="sm" className="w-full text-caption font-normal" />
                 </div>
                 <div>
-                  <Label className="mb-1.5">End Date</Label>
+                  <Label className="mb-1.5">To</Label>
                   <DatePicker value={endDate || null} onChange={(v) => setEndDate(v ?? "")} size="sm" className="w-full text-caption font-normal" />
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <Checkbox id="halfDay" checked={halfDay} onCheckedChange={(v) => setHalfDay(v === true)} />
-                <Label htmlFor="halfDay" className="font-normal">Half day (start and end date must match)</Label>
+                <Label htmlFor="halfDay" className="font-normal">Half day</Label>
                 {halfDay && (
                   <Select value={halfDaySession} onValueChange={(v) => setHalfDaySession(v as "FIRST" | "SECOND")}>
                     <SelectTrigger className="w-40 h-8"><SelectValue /></SelectTrigger>
@@ -541,8 +569,8 @@ export default function LeaveHrms() {
                 </div>
               )}
 
-              <Button type="submit" disabled={applySubmitting}>
-                {applySubmitting ? "Submitting..." : "Submit Application"}
+              <Button type="submit" disabled={applySubmitting} className="max-md:w-full">
+                {applySubmitting ? "Sending..." : "Apply for leave"}
               </Button>
             </form>
           </CardContent>
@@ -733,12 +761,14 @@ export default function LeaveHrms() {
                           <Button size="icon" variant="outline" title="Look at the request" aria-label="Review" onClick={() => openReview(item)}>
                             <Eye className="h-4 w-4" />
                           </Button>
+                          {item.canDecide !== false && (<>
                           <Button size="icon" variant="outline" title="Approve" aria-label="Approve" className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => quickDecide(item, "APPROVED")}>
                             <Check className="h-4 w-4" />
                           </Button>
                           <Button size="icon" variant="outline" title="Reject" aria-label="Reject" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => quickDecide(item, "REJECTED")}>
                             <X className="h-4 w-4" />
                           </Button>
+                          </>)}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -804,7 +834,12 @@ export default function LeaveHrms() {
       </Card>
   );
 
-  const leaveAndApplicationsCard = (
+  const leaveAndApplicationsCard = phone ? (
+    <div className="space-y-3">
+      <Card className="border-border"><CardContent className="p-0">{balancesInner}</CardContent></Card>
+      <Card className="border-border"><CardContent className="p-0">{applicationsInner}</CardContent></Card>
+    </div>
+  ) : (
     <Card className="border-border overflow-hidden">
       <CardContent className="p-0">
         <div className="grid divide-y divide-border @3xl:grid-cols-[30%_1fr] lg:divide-x lg:divide-y-0">
@@ -816,13 +851,15 @@ export default function LeaveHrms() {
   );
 
   const myLeaveContent = (
-    <div className="space-y-6">
-      {leaveAndApplicationsCard}
+    <div className="space-y-6 max-md:flex max-md:flex-col max-md:space-y-0 max-md:gap-3">
+      <div className="max-md:order-2">{leaveAndApplicationsCard}</div>
       <div className="grid items-stretch gap-6 @3xl:grid-cols-2">
         {applyCard}
-        <HolidayCalendarWidget leaveApplications={applications} />
+        {!phone && <HolidayCalendarWidget leaveApplications={applications} />}
       </div>
-      {showApprovals && approvalsCard}
+      {/* Only people with something waiting for their decision see the approvals box. */}
+      {showApprovals && queue.length + pendingRegs.length > 0 && <div className="max-md:order-first">{approvalsCard}</div>}
+
     </div>
   );
 
@@ -972,7 +1009,7 @@ export default function LeaveHrms() {
         <Tabs defaultValue="approvals" className="w-full">
           {isHr(user) && (
             <div className="mb-3 flex justify-end">
-              <Button onClick={() => setHrApplyOpen(true)}>Apply leave for someone</Button>
+              <Button write onClick={() => setHrApplyOpen(true)}>Apply leave for someone</Button>
             </div>
           )}
           <TabsList>
@@ -1055,14 +1092,18 @@ export default function LeaveHrms() {
                   <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{reviewError}</div>
                 )}
               </div>
-              <DialogFooter>
-                <Button variant="outline" disabled={reviewDeciding} onClick={() => (showRejectRemark ? submitReview("REJECTED") : setShowRejectRemark(true))}>
-                  Reject
-                </Button>
-                <Button disabled={reviewDeciding} onClick={() => submitReview("APPROVED")}>
-                  Approve
-                </Button>
-              </DialogFooter>
+              {reviewItem.canDecide === false ? (
+                <p className="text-body text-muted-foreground">Waiting for the director. You can view this request but not decide it.</p>
+              ) : (
+                <DialogFooter>
+                  <Button variant="outline" disabled={reviewDeciding} onClick={() => (showRejectRemark ? submitReview("REJECTED") : setShowRejectRemark(true))}>
+                    Reject
+                  </Button>
+                  <Button disabled={reviewDeciding} onClick={() => submitReview("APPROVED")}>
+                    Approve
+                  </Button>
+                </DialogFooter>
+              )}
             </>
           )}
         </DialogContent>

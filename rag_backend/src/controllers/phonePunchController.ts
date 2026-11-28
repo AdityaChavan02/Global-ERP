@@ -21,9 +21,8 @@ export const getMine = async (req: HrmsRequest, res: Response) => {
         success: true,
         companyEnabled: s.enabled,
         enabled: !!p?.enabled,
-        method: p?.method ?? "FACE",
-        consented: !!p?.consent_at,
-        refused: !!p?.refused_at && !p?.consent_at,
+        method: "FACE",
+        consented: p?.consent_version === pp.CONSENT_VERSION,
         enrolled: !!p?.enrolled_at,
         consentVersion: pp.CONSENT_VERSION,
         consentText: pp.CONSENT_TEXT,
@@ -36,33 +35,21 @@ export const postConsent = async (req: HrmsRequest, res: Response) => {
     const empno = me(req);
     const p = await pp.getProfile(empno);
     if (!p || !p.enabled) return res.status(403).json({ success: false, message: "Phone punch is not enabled for you. Ask HR." });
-    const accept = req.body?.accept === true;
-    if (accept) {
-        await prisma.$executeRaw`update hr_phone_profiles set consent_at = now(), consent_version = ${pp.CONSENT_VERSION}, refused_at = null, updated_at = now() where employee_id = ${empno}`;
-    } else {
-        // Refusing is recorded, carries no penalty, and removes anything stored.
-        await prisma.$executeRaw`update hr_phone_profiles set consent_at = null, consent_version = null, refused_at = now(), template_enc = null, enrolled_at = null, updated_at = now() where employee_id = ${empno}`;
-    }
-    await AuditService.logAction({ userId: req.user?.id, action: accept ? "Phone punch: consent given" : "Phone punch: consent refused", moduleName: "Attendance", targetEmpno: empno, entityType: "PhonePunch", ipAddress: ip(req) });
+    if (req.body?.accept !== true) return res.status(400).json({ success: false, message: "Please read the notice first." });
+    // An acknowledgement that the notice was read, not a consent: face and location are required.
+    await prisma.$executeRaw`update hr_phone_profiles set consent_at = now(), consent_version = ${pp.CONSENT_VERSION}, refused_at = null, updated_at = now() where employee_id = ${empno}`;
+    await AuditService.logAction({ userId: req.user?.id, action: "Phone punch: notice read", moduleName: "Attendance", targetEmpno: empno, entityType: "PhonePunch", ipAddress: ip(req) });
     return res.json({ success: true });
 };
 
 export const postEnrol = async (req: HrmsRequest, res: Response) => {
     const empno = me(req);
     const p = await pp.getProfile(empno);
-    if (!p || !p.enabled || !p.consent_at) return res.status(403).json({ success: false, message: "Accept the notice first." });
-    if (p.method !== "FACE") return res.status(400).json({ success: false, message: "You use the location-only option, so no face is needed." });
+    if (!p || !p.enabled || p.consent_version !== pp.CONSENT_VERSION) return res.status(403).json({ success: false, message: "Please read the notice first." });
     if (!pp.isDescriptor(req.body?.descriptor)) return res.status(400).json({ success: false, message: "The camera check did not work. Try again." });
     const enc = pp.encryptTemplate(req.body.descriptor);
     await prisma.$executeRaw`update hr_phone_profiles set template_enc = ${enc}, enrolled_at = now(), updated_at = now() where employee_id = ${empno}`;
     await AuditService.logAction({ userId: req.user?.id, action: "Phone punch: face set up", moduleName: "Attendance", targetEmpno: empno, entityType: "PhonePunch", ipAddress: ip(req) });
-    return res.json({ success: true });
-};
-
-export const deleteMine = async (req: HrmsRequest, res: Response) => {
-    const empno = me(req);
-    await prisma.$executeRaw`update hr_phone_profiles set template_enc = null, enrolled_at = null, consent_at = null, consent_version = null, updated_at = now() where employee_id = ${empno}`;
-    await AuditService.logAction({ userId: req.user?.id, action: "Phone punch: consent withdrawn, face deleted", moduleName: "Attendance", targetEmpno: empno, entityType: "PhonePunch", ipAddress: ip(req) });
     return res.json({ success: true });
 };
 
@@ -160,12 +147,12 @@ export const adminSaveProfile = async (req: HrmsRequest, res: Response) => {
     const emp = await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { EMPNO: true, status: true, contractorId: true } });
     if (!emp || emp.status === "EXITED") return res.status(404).json({ success: false, message: "That employee was not found." });
     const enabled = req.body?.enabled === true;
-    const method = req.body?.method === "LOCATION_ONLY" ? "LOCATION_ONLY" : "FACE";
+    const method = "FACE";
     const wanted: string[] = Array.isArray(req.body?.siteIds) ? req.body.siteIds.map((x: unknown) => String(x)) : [];
     const real = wanted.length ? (await prisma.$queryRaw<{ id: string }[]>`select id from hr_phone_sites where id = any(${wanted})`).map((r) => r.id) : [];
     if (enabled && real.length === 0) return res.status(400).json({ success: false, message: "Choose at least one work site." });
     const prev = await pp.getProfile(empno);
-    const dropFace = !enabled || method !== "FACE" || (prev && prev.method !== method);
+    const dropFace = !enabled || (!!prev && prev.method !== method);
     await prisma.$executeRaw`insert into hr_phone_profiles (employee_id, enabled, method, site_ids, updated_at) values (${empno}, ${enabled}, ${method}, ${real}, now())
         on conflict (employee_id) do update set enabled = ${enabled}, method = ${method}, site_ids = ${real}, updated_at = now(),
             template_enc = case when ${dropFace} then null else hr_phone_profiles.template_enc end,

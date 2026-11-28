@@ -180,7 +180,7 @@ function RoleCard({ role, onChanged, onAdd }: { role: HodRole; onChanged: () => 
               <Paperclip className="w-3.5 h-3.5" /> {busy ? "Uploading." : role.jdFileUrl ? "Replace" : "Add job description"}
               <input type="file" accept=".pdf,.doc,.docx" className="hidden" disabled={busy} onChange={(e) => { upload(e.target.files?.[0] ?? null); e.target.value = ""; }} />
             </label>
-            <Button size="xs" variant="secondary" className="ml-auto" onClick={() => onAdd(role)}><UserPlus className="w-3.5 h-3.5" /> Add candidate</Button>
+            <Button write size="xs" variant="secondary" className="ml-auto" onClick={() => onAdd(role)}><UserPlus className="w-3.5 h-3.5" /> Add candidate</Button>
           </div>
           {role.candidates.length === 0 ? (
             <p className="text-caption text-muted-foreground">No candidates yet.</p>
@@ -227,7 +227,7 @@ export default function HodHiringSection() {
           <h2 className="text-section text-foreground">Hiring for {data.department}</h2>
           <p className="text-caption text-muted-foreground">Open a role, add its job description, add candidates and follow their interviews. You see your own department only.</p>
         </div>
-        <Button size="sm" onClick={() => setOpenRole(true)}><Plus className="w-3.5 h-3.5" /> Open a role</Button>
+        <Button write size="sm" onClick={() => setOpenRole(true)}><Plus className="w-3.5 h-3.5" /> Open a role</Button>
       </div>
       {data.roles.length === 0 ? (
         <div className="rounded-card border border-dashed border-border p-8 text-center text-caption text-muted-foreground">No roles open for your department yet.</div>

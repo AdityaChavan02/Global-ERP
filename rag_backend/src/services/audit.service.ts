@@ -1,6 +1,18 @@
 import prisma from "../prisma/client";
 import { currentActor } from "../utils/requestActor";
 
+const SECRET_KEY = /aadh?aar|^pan$|pan_?(no|num|number)|account_?(no|num)|bank_?ac|passport|^uan|uan_?(no|num)|password|token|secret|otp|recovery|codeHash/i;
+
+/** Shows only the last four characters of a sensitive value, however deep it sits. */
+export function masked(value: unknown, name = ""): unknown {
+    if (value === null || value === undefined) return value;
+    if (Array.isArray(value)) return value.map((v) => masked(v, name));
+    if (typeof value === "object") return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, masked(v, k)]));
+    if (!SECRET_KEY.test(name)) return value;
+    const s = String(value);
+    return /password|token|secret|otp|recovery|codeHash/i.test(name) || s.length < 6 ? "••••" : `••••${s.slice(-4)}`;
+}
+
 export class AuditService {
     /**
      * Logs an action into the AuditLog table.
@@ -69,8 +81,9 @@ export class AuditService {
                     action: params.action,
                     moduleName: params.moduleName,
                     recordId: params.recordId,
-                    previousValue: params.previousValue ? JSON.parse(JSON.stringify(params.previousValue)) : null,
-                    newValue: params.newValue ? JSON.parse(JSON.stringify(params.newValue)) : null,
+                    // Identity, bank and secret values are masked: the trail says what changed, not the number itself.
+                    previousValue: (params.previousValue ? masked(JSON.parse(JSON.stringify(params.previousValue)), params.fieldName ?? "") : null) as never,
+                    newValue: (params.newValue ? masked(JSON.parse(JSON.stringify(params.newValue)), params.fieldName ?? "") : null) as never,
                     ipAddress: params.ipAddress,
                     userAgent: params.userAgent,
                     targetEmpno: params.targetEmpno,

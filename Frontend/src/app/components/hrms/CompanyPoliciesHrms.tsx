@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useEffect, useRef, useState } from "react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -315,7 +316,7 @@ export default function CompanyPoliciesHrms() {
                                 {d.signedCount ?? 0}/{d.totalRequired ?? 0}
                               </span>
                               {d.isActive && (d.signedCount ?? 0) < (d.totalRequired ?? 0) && (
-                                <button
+                                <WriteButton
                                   type="button"
                                   title="Remind everyone who hasn't signed"
                                   aria-label="Remind everyone who hasn't signed"
@@ -324,7 +325,7 @@ export default function CompanyPoliciesHrms() {
                                   className="rounded-field p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-primary disabled:opacity-50"
                                 >
                                   <BellRing className="h-3.5 w-3.5" />
-                                </button>
+                                </WriteButton>
                               )}
                             </div>
                             {remindNotice?.id === d.id && (
@@ -333,7 +334,7 @@ export default function CompanyPoliciesHrms() {
                           </TableCell>
                           <TableCell className="text-muted-foreground">{fmtDate(d.createdAt)}</TableCell>
                           <TableCell className="text-right">
-                            <Button
+                            <Button write
                               size="sm"
                               variant="outline"
                               disabled={togglingId === d.id}

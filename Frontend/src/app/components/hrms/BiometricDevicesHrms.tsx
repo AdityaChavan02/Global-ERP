@@ -151,7 +151,7 @@ export default function BiometricDevicesHrms() {
         </p>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={load}><RefreshCw className="w-3.5 h-3.5" /> Refresh</Button>
-          <Button size="sm" onClick={runReconcile} disabled={reconciling}>
+          <Button write size="sm" onClick={runReconcile} disabled={reconciling}>
             <RotateCw className="w-3.5 h-3.5" /> {reconciling ? "Reconciling." : "Reconcile now"}
           </Button>
         </div>
@@ -171,7 +171,7 @@ export default function BiometricDevicesHrms() {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="text-overline text-muted-foreground">Registered devices</div>
-                <Button size="sm" variant="outline" onClick={() => setAddDevice(true)}><Plus className="w-3.5 h-3.5" /> Add device</Button>
+                <Button write size="sm" variant="outline" onClick={() => setAddDevice(true)}><Plus className="w-3.5 h-3.5" /> Add device</Button>
               </div>
               <div className="overflow-x-auto min-w-0">
                 <Table>
@@ -228,17 +228,17 @@ export default function BiometricDevicesHrms() {
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
                               {isPull && (
-                                <Button size="xs" variant="ghost" disabled={testingDevice === d.id} onClick={() => testPoll(d)}>
+                                <Button write size="xs" variant="ghost" disabled={testingDevice === d.id} onClick={() => testPoll(d)}>
                                   <PlugZap className="w-3 h-3" /> {testingDevice === d.id ? "Connecting." : "Test connection"}
                                 </Button>
                               )}
-                              <Button size="xs" variant="ghost" onClick={() => setEditDevice(d)}>Edit</Button>
+                              <Button write size="xs" variant="ghost" onClick={() => setEditDevice(d)}>Edit</Button>
                               {!isPull && (
-                                <Button size="xs" variant="ghost" disabled={busyDevice === d.id} onClick={() => repull(d)}>
+                                <Button write size="xs" variant="ghost" disabled={busyDevice === d.id} onClick={() => repull(d)}>
                                   <RotateCw className="w-3 h-3" /> Re-pull roster
                                 </Button>
                               )}
-                              <Button size="xs" variant="ghost" disabled={busyDevice === d.id} onClick={() => toggleActive(d)}>
+                              <Button write size="xs" variant="ghost" disabled={busyDevice === d.id} onClick={() => toggleActive(d)}>
                                 {d.isActive ? "Deactivate" : "Activate"}
                               </Button>
                             </div>
@@ -279,7 +279,7 @@ export default function BiometricDevicesHrms() {
                             {e.employee ? `${e.employee.EMPNO} - ${e.employee.name}` : e.employeeId}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button size="xs" variant="ghost" onClick={() => removeEnrollment(e)}>
+                            <Button write size="xs" variant="ghost" onClick={() => removeEnrollment(e)}>
                               <Trash2 className="w-3 h-3 text-destructive" /> Remove
                             </Button>
                           </TableCell>
@@ -337,7 +337,7 @@ export default function BiometricDevicesHrms() {
                           <TableCell className="text-muted-foreground">{fmtWhen(u.lastSeenAt)}</TableCell>
                           <TableCell className="text-right">
                             {(u.status === "unmatched" || u.status === "matched-inactive") && (
-                              <Button size="xs" variant="outline" onClick={() => setMapTarget({ code: u.deviceUserId, deviceSerial: u.deviceSerial, deviceName: u.deviceName })}>
+                              <Button write size="xs" variant="outline" onClick={() => setMapTarget({ code: u.deviceUserId, deviceSerial: u.deviceSerial, deviceName: u.deviceName })}>
                                 <Link2 className="w-3 h-3" /> Map to employee
                               </Button>
                             )}
@@ -389,10 +389,10 @@ export default function BiometricDevicesHrms() {
                         <TableCell className="text-muted-foreground">{new Date(g.lastAt).toLocaleString()}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1.5">
-                            <Button size="xs" variant="outline" onClick={() => setMapTarget({ code: g.deviceUserId, deviceSerial: g.deviceSerial })}>
+                            <Button write size="xs" variant="outline" onClick={() => setMapTarget({ code: g.deviceUserId, deviceSerial: g.deviceSerial })}>
                               <Link2 className="w-3 h-3" /> Map to employee
                             </Button>
-                            <Button
+                            <Button write
                               size="xs"
                               onClick={() => setAddTarget({ code: g.deviceUserId, name: users?.find((u) => u.deviceUserId === g.deviceUserId)?.deviceName ?? "" })}
                             >

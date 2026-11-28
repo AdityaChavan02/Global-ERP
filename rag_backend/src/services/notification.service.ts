@@ -1,3 +1,4 @@
+import { pushTo } from "./push.service";
 import prisma from "../prisma/client";
 import { getQuickDecider } from "./notificationActions";
 
@@ -13,6 +14,7 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     channel_mention: "mentions",
     comment_mention: "mentions",
     leave_approval_pending: "approvals",
+    attendance_late: "system",
     comp_off_work_pending: "approvals",
     attendance_regularisation_pending: "approvals",
     management_reminder: "approvals",
@@ -95,7 +97,7 @@ const withCategory = <T extends { type: string }>(n: T) => ({
 export class NotificationService {
     static async send(input: NotificationInput) {
         try {
-            return await prisma.notification.create({
+            const created = await prisma.notification.create({
                 data: {
                     recipientEmployeeId: input.recipientEmployeeId,
                     type: input.type,
@@ -108,6 +110,8 @@ export class NotificationService {
                     dedupeKey: input.dedupeKey,
                 },
             });
+            void pushTo(input.recipientEmployeeId); // wake their phone; never blocks or fails the notification
+            return created;
         } catch (error: any) {
             if (error?.code === "P2002") {
                 // Unique constraint hit: already sent. Expected idempotency

@@ -8,7 +8,6 @@ import {
 } from "../components/shell/RailIcons";
 import { CurrentUser } from "../utils/auth";
 import {
-  OVERVIEW_ITEMS,
   DEPARTMENT_ITEMS,
   FINANCE_ITEMS,
   HR_MANAGEMENT_GROUPS,
@@ -57,7 +56,6 @@ export interface ShellSpace {
 const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) => path === p || path.startsWith(p + "/") || path.startsWith(p));
 
 export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
-  const overview = visibleItems(OVERVIEW_ITEMS, user);
   const department = visibleItems(DEPARTMENT_ITEMS, user);
   const finance = visibleItems(FINANCE_ITEMS, user);
   const hrGroups = HR_MANAGEMENT_GROUPS
@@ -84,15 +82,6 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     });
     return spaces;
   }
-
-  spaces.push({
-    id: "home",
-    label: "Home",
-    Icon: HomeIcon,
-    color: SPACE_COLORS.home,
-    match: (p) => startsWithAny(p, ["/dashboard", "/inbox", "/audit", "/chat", "/tasks", "/channels"]),
-    sections: [{ items: overview }],
-  });
 
   if (department.length > 0) {
     spaces.push({

@@ -36,6 +36,8 @@ import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeO
 import { requireManagerOrAbove } from "../middleware/accessScope";
 import { requireArea } from "../utils/areaAccess";
 import { getArrearsController, addArrearCreditController, deleteArrearCreditController } from "../controllers/arrearsController";
+import { arrearsLedger } from "../services/arrears.service";
+
 
 const router = Router();
 
@@ -64,7 +66,21 @@ router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, requireE
 // Monthly register in the HR sheet layout (P/A/HA/WO/PH/LV + totals). HR and Senior see
 // everyone; a manager sees only their own department; juniors have no team view.
 // Arrears: weekly-off days worked, used against lost days, and what is left this financial year.
+// A person's own arrear days (weekly offs worked and still unused). Only ever the signed-in person.
+router.get("/attendance/me/arrears", ...globalMiddlewares, async (req: any, res: any) => {
+    try {
+        const empno = req.employee?.EMPNO;
+        if (!empno) return res.json({ success: true, data: null });
+        const now = new Date();
+        const position = (await arrearsLedger([empno], now.getFullYear(), now.getMonth() + 1)).get(empno) ?? null;
+        return res.json({ success: true, data: position ? { available: position.current.closing, earnedThisMonth: position.current.earned, since: position.fyLabel } : null });
+    } catch (e) {
+        console.error("My arrears error:", e);
+        return res.status(500).json({ success: false, message: "Could not work out arrears." });
+    }
+});
 router.get("/attendance/arrears", ...globalMiddlewares, requireArea("attendance"), getArrearsController);
+
 router.post("/attendance/arrears/credits", ...globalMiddlewares, requireArea("attendance"), addArrearCreditController);
 router.delete("/attendance/arrears/credits/:id", ...globalMiddlewares, requireArea("attendance"), deleteArrearCreditController);
 router.get("/attendance/register", ...globalMiddlewares, requireManagerOrAbove, getMonthlyRegisterController);

@@ -185,3 +185,19 @@ Conditions attached to the decision (they are what keeps this inside the registe
 6. **Contract workers are not scored.**
 7. **Still excluded:** any prediction of attrition or burnout, and any task or shift allocation by personal traits.
 This is a business decision of the owner, not legal advice; EU/UK customers (GDPR Art 22, EU AI Act Annex III employment) would need the full high-risk programme before this is switched on for them.
+
+## Owner decision, 2026-11-27: amendment to R3 (face and location for phone punch)
+
+The owner decided that where an employee is enabled for phone punch, face recognition and location are **required**: no consent choice, no location-only option, no in-app withdrawal. Each person reads a notice before first use. Unchanged: off by default, the administrator checklist, encrypted irreversible templates only (no images), deletion on leaving or when phone punch is switched off, and no other use.
+
+**This departs from R3** (non-biometric alternative with identical pay, per-employee written release) and from the strictest-common-denominator rule R1. It was raised with the owner before building. **A lawyer must confirm it before use**, in particular under India DPDP; it must not be offered in jurisdictions that require biometric consent or an alternative (GDPR Art 9, Illinois BIPA, Saudi PDPL, Quebec).
+
+## Note, 2026-11-27: phone notifications (Web Push)
+
+Notifications can be switched on per device by the person (opt-in, switched off again on sign-out). The push sent to the browser maker (Google, Mozilla, Apple, Microsoft) carries no content; the device reads the text from our server. The stored item is the device push address. List those push services as sub-processors.
+
+## Note, 2026-11-27: non-compliance pictures and medical policy details
+
+A picture may be taken when logging missing uniform or safety gear. It is a small copy, stored in the database, visible to HR, Finance, the director, the department head and the person, and removed with the entry. A retention period for these pictures is still to be set by the owner and confirmed by the lawyer, and the person should be told that pictures may be taken. Medical (insurance) policy number, insurer and validity are visible to the person and HR only.
+
+Phone punch (face and location) is switched on for every active employee by default from 2026-11-27 (owner decision); HR can switch a person off.

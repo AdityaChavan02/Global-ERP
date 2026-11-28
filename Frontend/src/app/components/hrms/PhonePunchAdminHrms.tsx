@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { WriteButton } from "../ui/view-only";
+import { ReactNode, useCallback, useEffect, useState } from "react";
 import { MapPin, Trash2, Check, X, LocateFixed } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -12,14 +13,17 @@ import { hrmsApi } from "../../services/hrmsApi";
 import { getPlace } from "../../utils/faceCapture";
 
 interface Site { id: string; name: string; latitude: number; longitude: number; radius_m: number; is_active: boolean }
-interface Person { employee_id: string; name: string; department: string | null; enabled: boolean; method: "FACE" | "LOCATION_ONLY"; site_ids: string[]; consent_at: string | null; refused_at: string | null; enrolled_at: string | null }
+interface Person { employee_id: string; name: string; department: string | null; enabled: boolean; site_ids: string[]; consent_at: string | null; enrolled_at: string | null }
 interface Row { id: string; employee_id: string; name: string; at: string; reason: string | null; result: string; distance_m?: number | null; face_distance?: number | null }
 interface Overview { success: boolean; settings: { enabled: boolean; checklistDone: boolean; active: boolean; threshold: number; maxAccuracy: number }; sites: Site[]; people: Person[]; flagged: Row[]; recent: Row[] }
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-/** HR's side of phone punch: the company switch and legal checklist, work sites, who may punch from a phone, and what to review. */
-export default function PhonePunchAdminHrms() {
+/**
+ * HR's side of phone punch. The settings (company switch, work sites, who may use it) are a section of Policy
+ * Configuration; the day-to-day list of punches to review has its own page.
+ */
+export default function PhonePunchAdminHrms({ part = "review" }: { part?: "settings" | "review" }) {
   const [d, setD] = useState<Overview | null>(null);
   const [error, setError] = useState("");
   const [site, setSite] = useState({ name: "", latitude: "", longitude: "", radius: "150" });
@@ -48,24 +52,25 @@ export default function PhonePunchAdminHrms() {
     return () => clearTimeout(t);
   }, [search]);
 
-  if (error) return <PageContainer title="Phone Punch"><div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div></PageContainer>;
-  if (!d) return <PageContainer title="Phone Punch"><div className="py-16 text-center text-muted-foreground">Loading...</div></PageContainer>;
+  const frame = (body: ReactNode) => (part === "settings" ? <>{body}</> : <PageContainer title="Punch Review">{body}</PageContainer>);
+  if (error) return frame(<div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>);
+  if (!d) return frame(<div className="py-16 text-center text-muted-foreground">Loading...</div>);
   const siteName = (id: string) => d.sites.find((s) => s.id === id)?.name ?? "removed";
   const decide = (id: string, decision: "APPROVED" | "REJECTED") => call(() => json("POST", `/phone-punch/admin/log/${id}/decide`, { decision }), decision === "APPROVED" ? "Approved. The punch was recorded." : "Declined.");
 
-  return (
-    <PageContainer title="Phone Punch">
+  return frame(
       <div className="space-y-6">
+        {part === "settings" && <>
         <Card>
           <CardHeader><CardTitle>Company switch</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-body text-muted-foreground">Phone punch is off until the company administrator confirms the legal checklist below. Even then, nobody can use it until HR enables them one by one and they accept the notice.</p>
+            <p className="text-body text-muted-foreground">Phone punch is off until the company administrator confirms the legal checklist below. Even then, nobody can use it until HR enables them one by one and they have read the notice. Face and location are both required.</p>
             <label className="flex items-start gap-2 text-body text-foreground">
               <input type="checkbox" className="mt-1" checked={d.settings.checklistDone} onChange={(e) => call(() => json("PUT", "/phone-punch/admin/settings", { checklistDone: e.target.checked }), "Saved.")} />
-              <span>We have a lawful reason for this, we offer a non-camera alternative with the same pay effect, staff were told in writing, and any union or employee representative agreement needed is in place.</span>
+              <span>We have a lawful reason for this, staff were told in writing, and any union or employee representative agreement needed is in place.</span>
             </label>
             <div className="flex items-center gap-3">
-              <Button variant={d.settings.enabled ? "outline" : "default"} disabled={!d.settings.checklistDone && !d.settings.enabled} onClick={() => call(() => json("PUT", "/phone-punch/admin/settings", { enabled: !d.settings.enabled }), d.settings.enabled ? "Switched off." : "Switched on.")}>
+              <Button write variant={d.settings.enabled ? "outline" : "default"} disabled={!d.settings.checklistDone && !d.settings.enabled} onClick={() => call(() => json("PUT", "/phone-punch/admin/settings", { enabled: !d.settings.enabled }), d.settings.enabled ? "Switched off." : "Switched on.")}>
                 {d.settings.enabled ? "Switch off" : "Switch on for the company"}
               </Button>
               <Badge variant={d.settings.active ? "default" : "outline"}>{d.settings.active ? "On" : "Off"}</Badge>
@@ -86,7 +91,7 @@ export default function PhonePunchAdminHrms() {
                     <TableCell className="font-medium">{s.name}</TableCell>
                     <TableCell className="tabular text-muted-foreground">{s.latitude.toFixed(5)}, {s.longitude.toFixed(5)}</TableCell>
                     <TableCell>{s.radius_m} m</TableCell>
-                    <TableCell><button aria-label="Remove site" className="text-muted-foreground hover:text-crit" onClick={() => window.confirm(`Remove ${s.name}? People using it lose it.`) && call(() => json("DELETE", `/phone-punch/admin/sites/${s.id}`), "Removed.")}><Trash2 className="w-4 h-4" /></button></TableCell>
+                    <TableCell><WriteButton aria-label="Remove site" className="text-muted-foreground hover:text-crit" onClick={() => window.confirm(`Remove ${s.name}? People using it lose it.`) && call(() => json("DELETE", `/phone-punch/admin/sites/${s.id}`), "Removed.")}><Trash2 className="w-4 h-4" /></WriteButton></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -98,8 +103,8 @@ export default function PhonePunchAdminHrms() {
               <div><label className="text-caption text-muted-foreground">Metres</label><Input inputMode="numeric" value={site.radius} onChange={(e) => setSite({ ...site, radius: e.target.value })} /></div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={useMyPlace}><LocateFixed className="w-3.5 h-3.5" /> Use my current location</Button>
-              <Button size="sm" onClick={() => call(async () => { await json("POST", "/phone-punch/admin/sites", { name: site.name, latitude: Number(site.latitude), longitude: Number(site.longitude), radius: Number(site.radius) }); setSite({ name: "", latitude: "", longitude: "", radius: "150" }); }, "Site added.")}><MapPin className="w-3.5 h-3.5" /> Add site</Button>
+              <Button write variant="outline" size="sm" onClick={useMyPlace}><LocateFixed className="w-3.5 h-3.5" /> Use my current location</Button>
+              <Button write size="sm" onClick={() => call(async () => { await json("POST", "/phone-punch/admin/sites", { name: site.name, latitude: Number(site.latitude), longitude: Number(site.longitude), radius: Number(site.radius) }); setSite({ name: "", latitude: "", longitude: "", radius: "150" }); }, "Site added.")}><MapPin className="w-3.5 h-3.5" /> Add site</Button>
             </div>
           </CardContent>
         </Card>
@@ -112,37 +117,31 @@ export default function PhonePunchAdminHrms() {
               {found.length > 0 && (
                 <ul className="absolute z-10 mt-1 w-full rounded-field border border-border bg-card shadow-md">
                   {found.map((p) => (
-                    <li key={p.EMPNO}><button type="button" className="w-full text-left px-3 py-2 hover:bg-accent/40 text-body" disabled={d.sites.length === 0}
-                      onClick={() => call(() => json("PUT", `/phone-punch/admin/profile/${p.EMPNO}`, { enabled: true, method: "FACE", siteIds: d.sites.slice(0, 1).map((s) => s.id) }), `${p.name} added.`).then(() => { setSearch(""); setFound([]); })}>{p.name} <span className="text-caption text-muted-foreground">{p.EMPNO} {p.department ?? ""}</span></button></li>
+                    <li key={p.EMPNO}><WriteButton type="button" className="w-full text-left px-3 py-2 hover:bg-accent/40 text-body" disabled={d.sites.length === 0}
+                      onClick={() => call(() => json("PUT", `/phone-punch/admin/profile/${p.EMPNO}`, { enabled: true, siteIds: d.sites.slice(0, 1).map((s) => s.id) }), `${p.name} added.`).then(() => { setSearch(""); setFound([]); })}>{p.name} <span className="text-caption text-muted-foreground">{p.EMPNO} {p.department ?? ""}</span></WriteButton></li>
                   ))}
                 </ul>
               )}
             </div>
             <Table>
-              <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>Option</TableHead><TableHead>Sites</TableHead><TableHead>Status</TableHead><TableHead className="w-10" /></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>Sites</TableHead><TableHead>Status</TableHead><TableHead className="w-10" /></TableRow></TableHeader>
               <TableBody>
-                {d.people.length === 0 && <TableRow><TableCell colSpan={5} className="text-muted-foreground">Nobody yet. Add a site first, then search for a person.</TableCell></TableRow>}
+                {d.people.length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nobody yet. Add a site first, then search for a person.</TableCell></TableRow>}
                 {d.people.map((p) => (
                   <TableRow key={p.employee_id}>
                     <TableCell className="whitespace-normal"><div className="font-medium">{p.name}</div><div className="text-caption text-muted-foreground">{p.employee_id}{p.department ? ` · ${p.department}` : ""}</div></TableCell>
-                    <TableCell>
-                      <select className="rounded-field border border-border bg-card px-2 py-1 text-body" value={p.method} onChange={(e) => call(() => json("PUT", `/phone-punch/admin/profile/${p.employee_id}`, { enabled: p.enabled, method: e.target.value, siteIds: p.site_ids }), "Saved.")}>
-                        <option value="FACE">Face and location</option>
-                        <option value="LOCATION_ONLY">Location only (no camera)</option>
-                      </select>
-                    </TableCell>
                     <TableCell className="whitespace-normal text-caption">
                       {d.sites.map((s) => (
                         <label key={s.id} className="flex items-center gap-1.5">
-                          <input type="checkbox" checked={p.site_ids.includes(s.id)} onChange={(e) => call(() => json("PUT", `/phone-punch/admin/profile/${p.employee_id}`, { enabled: p.enabled, method: p.method, siteIds: e.target.checked ? [...p.site_ids, s.id] : p.site_ids.filter((x) => x !== s.id) }), "Saved.")} /> {s.name}
+                          <input type="checkbox" checked={p.site_ids.includes(s.id)} onChange={(e) => call(() => json("PUT", `/phone-punch/admin/profile/${p.employee_id}`, { enabled: p.enabled, siteIds: e.target.checked ? [...p.site_ids, s.id] : p.site_ids.filter((x) => x !== s.id) }), "Saved.")} /> {s.name}
                         </label>
                       ))}
                       {p.site_ids.some((id) => !d.sites.some((s) => s.id === id)) && <span className="text-muted-foreground">{p.site_ids.map(siteName).join(", ")}</span>}
                     </TableCell>
                     <TableCell className="whitespace-normal text-caption">
-                      <Badge variant="outline" className="font-normal">{!p.enabled ? "Off" : p.refused_at && !p.consent_at ? "Said no" : !p.consent_at ? "Waiting for consent" : p.method === "FACE" && !p.enrolled_at ? "Needs face set-up" : "Ready"}</Badge>
+                      <Badge variant="outline" className="font-normal">{!p.enabled ? "Off" : !p.consent_at ? "Notice not read" : !p.enrolled_at ? "Needs face set-up" : "Ready"}</Badge>
                     </TableCell>
-                    <TableCell><button aria-label="Turn off" className="text-muted-foreground hover:text-crit" onClick={() => call(() => json("PUT", `/phone-punch/admin/profile/${p.employee_id}`, { enabled: false, method: p.method, siteIds: p.site_ids }), "Turned off. Any stored face data was deleted.")}><X className="w-4 h-4" /></button></TableCell>
+                    <TableCell><WriteButton aria-label="Turn off" className="text-muted-foreground hover:text-crit" onClick={() => call(() => json("PUT", `/phone-punch/admin/profile/${p.employee_id}`, { enabled: false, siteIds: p.site_ids }), "Turned off. Any stored face data was deleted.")}><X className="w-4 h-4" /></WriteButton></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -150,6 +149,9 @@ export default function PhonePunchAdminHrms() {
           </CardContent>
         </Card>
 
+        </>}
+
+        {part === "review" && <>
         <Card>
           <CardHeader><CardTitle>To review</CardTitle></CardHeader>
           <CardContent className="space-y-2">
@@ -163,7 +165,7 @@ export default function PhonePunchAdminHrms() {
                     <TableCell className="font-medium whitespace-normal">{f.name}</TableCell>
                     <TableCell className="whitespace-nowrap text-caption">{when(f.at)}</TableCell>
                     <TableCell className="whitespace-normal text-caption text-muted-foreground">{f.reason}</TableCell>
-                    <TableCell><div className="flex gap-2 justify-end"><Button size="sm" onClick={() => decide(f.id, "APPROVED")}><Check className="w-3.5 h-3.5" /> Approve</Button><Button size="sm" variant="outline" onClick={() => decide(f.id, "REJECTED")}>Decline</Button></div></TableCell>
+                    <TableCell><div className="flex gap-2 justify-end"><Button write size="sm" onClick={() => decide(f.id, "APPROVED")}><Check className="w-3.5 h-3.5" /> Approve</Button><Button write size="sm" variant="outline" onClick={() => decide(f.id, "REJECTED")}>Decline</Button></div></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -185,7 +187,7 @@ export default function PhonePunchAdminHrms() {
             </Table>
           </CardContent>
         </Card>
+        </>}
       </div>
-    </PageContainer>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Eye, Download, DownloadCloud } from "lucide-react";
 
+import { RowActions } from "../ui/row-actions";
+import { useIsMobile } from "../ui/use-mobile";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
@@ -54,6 +56,7 @@ export default function SalaryAndPayslips() {
     })();
   }, [empno]);
 
+  const phone = useIsMobile();
   const [downloadingAll, setDownloadingAll] = useState(false);
   const [preview, setPreview] = useState<{ label: string; url: string } | null>(null);
 
@@ -102,7 +105,7 @@ export default function SalaryAndPayslips() {
       ) : (
         <div className="grid gap-4 @3xl:grid-cols-[minmax(0,34rem)_1fr]">
           {/* ── Salary structure ── */}
-          <Card>
+          <Card className="max-md:order-2">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-3">Salary Structure</div>
               {structureLoading && <div className="py-8 text-center text-body text-muted-foreground">Loading...</div>}
@@ -175,7 +178,25 @@ export default function SalaryAndPayslips() {
                   <DownloadCloud className={`size-4 ${downloadingAll ? "animate-pulse" : ""}`} />
                 </button>
               </div>
-              <div className="min-w-0 overflow-x-auto">
+              {phone && (
+                <ul className="divide-y divide-border">
+                  {payslipsLoading && <li className="py-6 text-center text-muted-foreground">Loading...</li>}
+                  {!payslipsLoading && payslips.length === 0 && <li className="py-6 text-center text-muted-foreground">No payslips generated yet. Check with HR.</li>}
+                  {!payslipsLoading && payslips.map((p) => (
+                    <li key={p.id} className="flex items-center gap-2">
+                      <button type="button" disabled={busyId === p.id} onClick={() => openPayslip(p)} className="flex min-h-16 min-w-0 flex-1 items-center justify-between gap-3 text-left active:opacity-70">
+                        <span className="text-[15px] font-medium text-foreground">{formatPayMonth(p.payMonth, p.payYear)}</span>
+                        <span className="text-[16px] font-semibold text-foreground">{inr(p.netPayable)}</span>
+                      </button>
+                      <RowActions moreActions={[
+                        { kind: "view", label: "Preview", onClick: () => openPayslip(p) },
+                        { kind: "download", label: "Download", onClick: () => savePayslip(p) },
+                      ]} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className={phone ? "hidden" : "min-w-0 overflow-x-auto"}>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -236,8 +257,8 @@ export default function SalaryAndPayslips() {
                   </TableBody>
                 </Table>
               </div>
-              <p className="mt-3 text-caption text-muted-foreground">
-                Click a month to open the payslip in the side panel; download it from the row.
+              <p className="mt-3 text-caption text-muted-foreground max-md:hidden">
+                Tap or click a month to open the payslip. Use the download icon to save it.
               </p>
             </CardContent>
           </Card>

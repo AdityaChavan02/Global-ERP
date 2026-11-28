@@ -158,9 +158,9 @@ export default function InboxPage() {
 
   return (
     <PageContainer title="Inbox">
-      <div className="flex flex-col rounded-md border border-border bg-card overflow-hidden h-[calc(100vh-11rem)] min-h-[540px] min-w-0">
+      <div data-inbox className="flex flex-col rounded-md border border-border bg-card overflow-hidden h-[calc(100vh-11rem)] min-h-[540px] min-w-0">
         {/* header */}
-        <div className="flex items-center gap-3 px-4 h-12 border-b border-border shrink-0">
+        <div data-inbox-head className="flex items-center gap-3 px-4 h-12 border-b border-border shrink-0">
           <span className="text-section text-foreground">
             {mode === "history" ? "History" : totalUnread > 0 ? `${totalUnread} unread` : "All caught up"}
           </span>
@@ -176,14 +176,14 @@ export default function InboxPage() {
             onClick={() => { setMode(mode === "inbox" ? "history" : "inbox"); setSelectedId(null); }}
             className={`inline-flex items-center gap-1.5 px-2.5 h-8 rounded-field text-caption transition-colors ${mode === "history" ? "bg-primary/10 text-primary font-semibold" : "text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"}`}
           >
-            <History className="w-3.5 h-3.5" /> {mode === "history" ? "Back to inbox" : "History"}
+            <History className="w-3.5 h-3.5" /> <span className="m-hide">{mode === "history" ? "Back to inbox" : "History"}</span>
           </button>
           {mode === "inbox" && totalUnread > 0 && (
             <button
               onClick={markAllRead}
               className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-field text-caption text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
             >
-              <CheckCheck className="w-3.5 h-3.5" /> Mark all read
+              <CheckCheck className="w-3.5 h-3.5" /> <span className="m-hide">Mark all read</span>
             </button>
           )}
         </div>
@@ -192,13 +192,14 @@ export default function InboxPage() {
           {/* list column */}
           <div className={`flex flex-col min-h-0 min-w-0 w-full md:w-[360px] md:border-r border-border ${selected ? "hidden @lg:flex" : "flex"}`}>
             {/* tabs */}
-            <div className="flex gap-1 px-3 py-2 border-b border-border overflow-x-auto scrollbar-none shrink-0">
+            <div data-inbox-tabs className="flex gap-1 px-3 py-2 border-b border-border overflow-x-auto scrollbar-none shrink-0">
               {TABS.map((t) => {
                 const n = counts[t.key] ?? 0;
                 const active = tab === t.key;
                 return (
                   <button
                     key={t.key}
+                    data-active={active}
                     onClick={() => setTab(t.key)}
                     className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 h-7 rounded-field text-caption transition-colors ${
                       active
@@ -238,6 +239,7 @@ export default function InboxPage() {
                 const unread = !n.readAt;
                 return (
                   <button
+                    data-inbox-row
                     key={n.id}
                     onClick={() => { select(n); if (isHead) for (const u of t.updates) if (!u.readAt) { patchLocal(u.id, { readAt: new Date().toISOString() }); hrmsApi.markNotificationRead(u.id, true).catch(() => {}); } }}
                     className={`group w-full text-left flex gap-3 pl-3 pr-3 py-3 border-b border-b-border/60 border-l-2 transition-colors ${
@@ -280,7 +282,8 @@ export default function InboxPage() {
           </div>
 
           {/* reader column */}
-          <div className={`flex-col min-h-0 min-w-0 flex-1 ${selected ? "flex" : "hidden @lg:flex"}`}>
+          <div data-inbox-reader={selected ? "open" : "closed"} className={`flex-col min-h-0 min-w-0 flex-1 ${selected ? "flex" : "hidden @lg:flex"}`}>
+
             {!selected ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground px-6 text-center">
                 <span className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">

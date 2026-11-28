@@ -2,13 +2,13 @@ import { APP_NAME } from "../config/brand";
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Mail, Lock, ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react';
-import { login, forgotPassword, verifyResetCode, resetPassword, setNewPassword as setNewPasswordApi } from '@/app/services/authApi';
+import { login, forgotPassword, verifyResetCode, resetPassword, setNewPassword as setNewPasswordApi, mfaSetup, mfaConfirm } from '@/app/services/authApi';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { Button } from '@/app/components/ui/button';
 import { useForceLightTheme } from '@/theme/useForceLightTheme';
 
-type Mode = 'login' | 'forgot' | 'verify' | 'reset' | 'cooldown' | 'first-login';
+type Mode = 'login' | 'forgot' | 'verify' | 'reset' | 'cooldown' | 'first-login' | 'mfa-setup' | 'mfa-codes';
 
 /** A stored session whose password change is still pending lands straight
  *  on the first-login screen instead of flashing the login form first. */
@@ -31,6 +31,13 @@ export default function Login() {
     const [error, setError] = useState('');
     const [signingIn, setSigningIn] = useState(false);
     const [needsDirectorName, setNeedsDirectorName] = useState(false);
+    const [needsCode, setNeedsCode] = useState(false);
+    const [totpCode, setTotpCode] = useState('');
+    const [useRecovery, setUseRecovery] = useState(false);
+    const [setupToken, setSetupToken] = useState('');
+    const [qr, setQr] = useState('');
+    const [secret, setSecret] = useState('');
+    const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
     const [directorName, setDirectorName] = useState('');
     // Where a first-login password change should land once it's done -
     // the same place login() would have sent them.
@@ -66,7 +73,13 @@ export default function Login() {
         setError('');
         setSigningIn(true);
         try {
-            const data = await login(email, password, directorName.trim() || undefined);
+            const data = await login(email, password, { directorName: directorName.trim() || undefined, ...(useRecovery ? { recoveryCode: totpCode.trim() } : { totpCode: totpCode.trim() }) });
+            if (data.code === 'MFA_SETUP_REQUIRED' && data.setupToken) {
+                setSetupToken(data.setupToken);
+                const s = await mfaSetup(data.setupToken);
+                setQr(s.qr); setSecret(s.secret); setTotpCode(''); setMode('mfa-setup');
+                return;
+            }
             localStorage.setItem('user', JSON.stringify(data.user));
             const destination = '/dashboard';
             if (data.user.must_change_password) {
@@ -77,6 +90,7 @@ export default function Login() {
             navigate(destination);
         } catch (err) {
             if (err instanceof Error && err.message.includes('Director login')) setNeedsDirectorName(true);
+            if (err instanceof Error && /authenticator|recovery code|code is not right/i.test(err.message)) setNeedsCode(true);
             setError(err instanceof Error ? err.message : 'Invalid email or password');
             console.error('Login error:', err);
         } finally {
@@ -91,8 +105,8 @@ export default function Login() {
             setError('Passwords do not match');
             return;
         }
-        if (newPassword.length < 8) {
-            setError('Password must be at least 8 characters');
+        if (newPassword.length < 10) {
+            setError('Password must be at least 10 characters');
             return;
         }
         setSubmitting(true);
@@ -156,8 +170,8 @@ export default function Login() {
             setError('Passwords do not match');
             return;
         }
-        if (newPassword.length < 8) {
-            setError('Password must be at least 8 characters');
+        if (newPassword.length < 10) {
+            setError('Password must be at least 10 characters');
             return;
         }
         setSubmitting(true);
@@ -260,10 +274,68 @@ export default function Login() {
                                         </div>
                                     )}
 
+                                    {needsCode && (
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="totp">{useRecovery ? 'Recovery code' : 'Code from your authenticator app'}</Label>
+                                            <Input
+                                                id="totp"
+                                                value={totpCode}
+                                                onChange={(e) => setTotpCode(e.target.value)}
+                                                placeholder={useRecovery ? 'xxxxx-xxxxx' : '6-digit code'}
+                                                inputMode={useRecovery ? 'text' : 'numeric'}
+                                                autoComplete="one-time-code"
+                                                required
+                                            />
+                                            <button type="button" className="text-caption text-primary hover:underline" onClick={() => { setUseRecovery((v) => !v); setTotpCode(''); }}>
+                                                {useRecovery ? 'Use my authenticator app instead' : 'I lost my phone: use a recovery code'}
+                                            </button>
+                                        </div>
+                                    )}
+
                                     <Button type="submit" className="w-full" disabled={signingIn}>
                                         {signingIn ? 'Signing in...' : 'Sign in'}
                                     </Button>
                                 </form>
+                            </>
+                        )}
+
+                        {mode === 'mfa-setup' && (
+                            <>
+                                <div className="mb-5">
+                                    <h1 className="text-page-title text-foreground">Set up your second step</h1>
+                                    <p className="text-caption text-muted-foreground mt-1">Your role can see salary or identity data, so a code from your phone is needed at every sign-in. Open an authenticator app (Google Authenticator, Microsoft Authenticator, or similar), scan this, then type the 6-digit code it shows.</p>
+                                </div>
+                                {error && <div className="mb-4 rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
+                                <div className="flex justify-center"><img src={qr} alt="QR code for your authenticator app" className="h-44 w-44" /></div>
+                                <p className="text-caption text-muted-foreground text-center mt-2 break-all">Cannot scan? Enter this key: <span className="font-mono text-foreground">{secret}</span></p>
+                                <form className="space-y-3 mt-4" onSubmit={async (e) => {
+                                    e.preventDefault(); setError(''); setSigningIn(true);
+                                    try {
+                                        const data = await mfaConfirm(setupToken, totpCode.trim());
+                                        localStorage.setItem('user', JSON.stringify(data.user));
+                                        setRecoveryCodes(data.recoveryCodes ?? []);
+                                        setMode('mfa-codes');
+                                    } catch (err) { setError(err instanceof Error ? err.message : 'That code is not right.'); } finally { setSigningIn(false); }
+                                }}>
+                                    <Input value={totpCode} onChange={(e) => setTotpCode(e.target.value)} placeholder="6-digit code" inputMode="numeric" autoComplete="one-time-code" required />
+                                    <Button type="submit" className="w-full" disabled={signingIn}>{signingIn ? 'Checking...' : 'Confirm and sign in'}</Button>
+                                </form>
+                            </>
+                        )}
+
+                        {mode === 'mfa-codes' && (
+                            <>
+                                <div className="mb-4">
+                                    <h1 className="text-page-title text-foreground">Save your recovery codes</h1>
+                                    <p className="text-caption text-muted-foreground mt-1">If you lose your phone, each of these works once instead of the app code. They are shown only now. Write them down or keep them in a safe place.</p>
+                                </div>
+                                <ul className="grid grid-cols-2 gap-2 font-mono text-body">
+                                    {recoveryCodes.map((c) => <li key={c} className="rounded-field border border-border px-3 py-1.5 text-center">{c}</li>)}
+                                </ul>
+                                <Button className="w-full mt-5" onClick={() => {
+                                    try { const u = JSON.parse(localStorage.getItem('user') || '{}'); if (u.must_change_password) { setPostLoginDestination('/dashboard'); setMode('first-login'); return; } } catch { /* continue */ }
+                                    navigate('/dashboard');
+                                }}>I have saved them</Button>
                             </>
                         )}
 
@@ -431,7 +503,7 @@ export default function Login() {
                                                 type="password"
                                                 value={newPassword}
                                                 onChange={(e) => setNewPassword(e.target.value)}
-                                                placeholder="At least 8 characters"
+                                                placeholder="At least 10 characters"
                                                 className="pl-9"
                                                 required
                                                 autoFocus

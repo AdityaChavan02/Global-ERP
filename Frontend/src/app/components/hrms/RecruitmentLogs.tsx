@@ -255,7 +255,7 @@ function OfferLettersTable({ search }: { search: string }) {
           </Select>
           <span className="text-caption text-muted-foreground">{shown.length} of {list.length}</span>
         </div>
-        <Button size="sm" onClick={() => setFormOpen(true)}>
+        <Button write size="sm" onClick={() => setFormOpen(true)}>
           <Plus className="h-3.5 w-3.5" /> Create offer letter
         </Button>
       </div>
@@ -413,7 +413,7 @@ function AppointmentLettersTable({ search }: { search: string }) {
                       html={() => buildAgreementDoc(a as unknown as Record<string, unknown>)}
                     />
                     {ceo && a.status === "HrApproved" && (
-                      <Button size="sm" onClick={() => setSignId(a.id)}><PenLine className="w-3.5 h-3.5" /> Sign</Button>
+                      <Button write size="sm" onClick={() => setSignId(a.id)}><PenLine className="w-3.5 h-3.5" /> Sign</Button>
                     )}
                     {a.status === "CeoSigned" && (
                       <Button size="sm" variant="ghost" onClick={() => copyLink(a)}>
@@ -421,7 +421,7 @@ function AppointmentLettersTable({ search }: { search: string }) {
                       </Button>
                     )}
                     {a.status === "CandidateSigned" && !ceo && (
-                      <Button size="sm" variant="secondary" onClick={() => setRegisterFor(a)}>
+                      <Button write size="sm" variant="secondary" onClick={() => setRegisterFor(a)}>
                         <UserCheck className="w-3.5 h-3.5" /> Register in master
                       </Button>
                     )}

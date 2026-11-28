@@ -32,16 +32,16 @@ router.get("/assets/issuance/:empNo", ...hrOnly, getAssetIssuance);
 router.put("/assets/issuance/:empNo", ...hrOnly, upsertAssetIssuance);
 
 // Asset Assignment routes
-router.get("/assets/assignments", getAllAssetAssignments);
-router.get("/assets/assignments/:employeeId", getAssetAssignmentByEmployee);
-router.post("/assets/assignments", createOrUpdateAssetAssignment);
-router.put("/assets/assignments/:assignmentId/status", updateAssetAssignmentStatus);
-router.delete("/assets/assignments/:assignmentId", deleteAssetAssignment);
+router.get("/assets/assignments", ...hrOnly, getAllAssetAssignments);
+router.get("/assets/assignments/:employeeId", ...hrOnly, getAssetAssignmentByEmployee);
+router.post("/assets/assignments", ...hrOnly, createOrUpdateAssetAssignment);
+router.put("/assets/assignments/:assignmentId/status", ...hrOnly, updateAssetAssignmentStatus);
+router.delete("/assets/assignments/:assignmentId", ...hrOnly, deleteAssetAssignment);
 
 // Vendor Asset routes
-router.get("/assets/vendor-assets", getAllVendorAssetRecords);
-router.get("/assets/vendor-assets/:recordId", getVendorAssetRecordById);
-router.post("/assets/vendor-assets", createVendorAssetRecord);
+router.get("/assets/vendor-assets", ...hrOnly, getAllVendorAssetRecords);
+router.get("/assets/vendor-assets/:recordId", ...hrOnly, getVendorAssetRecordById);
+router.post("/assets/vendor-assets", ...hrOnly, createVendorAssetRecord);
 
 // F0.8: asset photo / serial-plate image storage (private bucket, signed
 // read). Any authenticated employee, not HR-only - F8 lets an employee

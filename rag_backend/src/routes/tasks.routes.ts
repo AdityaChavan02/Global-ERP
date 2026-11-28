@@ -1,3 +1,4 @@
+import { protect } from "../prisma/fieldCrypto";
 import { Router, Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
@@ -5,7 +6,7 @@ import { requireAuth } from "../middleware/rbac";
 import { attachRlsDb } from "../middleware/rlsContext";
 import { formatTaskText, determineTaskType } from "../controllers/tasksController";
 
-const bypassPrisma = new PrismaClient();
+const bypassPrisma = protect(new PrismaClient());
 
 // ── Task management (ClickUp-style) ───────────────────────────────────────
 // A general task system: List / Board / Calendar / Gantt views, subtasks,

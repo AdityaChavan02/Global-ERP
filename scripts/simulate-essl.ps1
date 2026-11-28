@@ -3,7 +3,7 @@
 # It sends a fake attendance punch to your local backend API.
 
 # The real eSSL machine sends its Serial Number (SN) and the table name (ATTLOG) in the URL.
-$Endpoint = "http://localhost:5005/iclock/cdata?SN=SIM-001&table=ATTLOG"
+$Endpoint = "http://localhost:5055/iclock/cdata?SN=SIM-001&table=ATTLOG"
 
 # Format required by ADMS: 
 # USERID    YYYY-MM-DD HH:MM:SS    STATUS    VERIFY_MODE

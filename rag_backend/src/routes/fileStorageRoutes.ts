@@ -2,14 +2,14 @@ import { Router } from 'express';
 import { uploadToStorage, deleteFromStorage, listStorageFiles, documentsBucket, documentsPublicUrl, safeFolder } from '../config/supabase-storage';
 import { uploadDocumentMiddleware } from '../middleware/documentUpload';
 import { authMiddleware } from '../middleware/authMiddleware';
-import { requireAuth } from '../middleware/rbac';
+import { requireAuth, requireHrDepartment } from '../middleware/rbac';
 
 const router = Router();
 
 /**
  * Upload file to Supabase Storage (documents-received-via-form)
  */
-router.post('/storage/upload', uploadDocumentMiddleware, async (req, res) => {
+router.post('/storage/upload', authMiddleware, uploadDocumentMiddleware, async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'No file uploaded' });
@@ -56,7 +56,7 @@ router.post('/storage/upload', uploadDocumentMiddleware, async (req, res) => {
 /**
  * Get all files metadata from Cloudflare R2
  */
-router.get('/storage/files', authMiddleware, requireAuth, async (req, res) => {
+router.get('/storage/files', authMiddleware, requireAuth, requireHrDepartment, async (req, res) => {
     try {
         const folder = (req.query.folder as string) || '';
         const files = await listStorageFiles(folder);
@@ -75,7 +75,7 @@ router.get('/storage/files', authMiddleware, requireAuth, async (req, res) => {
 /**
  * Delete file from Cloudflare R2
  */
-router.delete('/storage/files/*path', authMiddleware, requireAuth, async (req, res) => {
+router.delete('/storage/files/*path', authMiddleware, requireAuth, requireHrDepartment, async (req, res) => {
     try {
         const rawPath = (req.params as any).path || (req.params as any)[0] || '';
         const storagePath = decodeURIComponent(rawPath);

@@ -1,17 +1,18 @@
+import { protect } from "../prisma/fieldCrypto";
 import { Router } from 'express';
 import { uploadToStorage, deleteFromStorage, listStorageFiles, documentsBucket, documentsPublicUrl, safeFolder } from '../config/supabase-storage';
 import { PrismaClient } from '@prisma/client';
 import { uploadDocumentMiddleware } from '../middleware/documentUpload';
 import { authMiddleware } from '../middleware/authMiddleware';
-import { requireAuth } from '../middleware/rbac';
+import { requireAuth, requireHrDepartment } from '../middleware/rbac';
 
 const router = Router();
-const prisma = new PrismaClient();
+const prisma = protect(new PrismaClient());
 
 /**
  * Upload file to Supabase Storage Bucket (documents-received-via-form)
  */
-router.post('/storage-only/upload', uploadDocumentMiddleware, async (req, res) => {
+router.post('/storage-only/upload', authMiddleware, uploadDocumentMiddleware, async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'No file uploaded' });
@@ -73,7 +74,7 @@ router.get('/storage-only/test', authMiddleware, requireAuth, async (req, res) =
 /**
  * List files from Cloudflare R2
  */
-router.get('/storage-only/files', authMiddleware, requireAuth, async (req, res) => {
+router.get('/storage-only/files', authMiddleware, requireAuth, requireHrDepartment, async (req, res) => {
     try {
         const folder = (req.query.folder as string) || '';
         const files = await listStorageFiles(folder);
@@ -92,7 +93,7 @@ router.get('/storage-only/files', authMiddleware, requireAuth, async (req, res) 
 /**
  * Delete file from Cloudflare R2 Storage
  */
-router.delete('/storage-only/files/*path', authMiddleware, requireAuth, async (req, res) => {
+router.delete('/storage-only/files/*path', authMiddleware, requireAuth, requireHrDepartment, async (req, res) => {
     try {
         const rawPath = (req.params as any).path || (req.params as any)[0] || '';
         const storagePath = decodeURIComponent(rawPath);

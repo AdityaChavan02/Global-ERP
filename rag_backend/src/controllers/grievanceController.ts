@@ -1,3 +1,5 @@
+import prisma from "../prisma/client";
+import { loadUserAccess } from "../utils/areaAccess";
 import { Response } from "express";
 import { GrievanceStatus } from "@prisma/client";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
@@ -11,14 +13,27 @@ import {
     GrievanceValidationError,
 } from "../services/grievance.service";
 
+/** For an anonymous issue, everyone except HR, senior management and the person themselves sees no name or number. */
+async function hideRaisers<T extends { id: string; employeeId: string }>(req: HrmsRequest, rows: T[]): Promise<T[]> {
+    const role = String(req.user?.role);
+    const knows = ["MANAGEMENT", "SENIOR_MANAGER", "DIRECTOR"].includes(role)
+        || (req.user?.department_id === "dept-hr" && (role === "HR" || role === "TEAM_LEADER"))
+        || (await loadUserAccess(req.user?.id)).packs.includes("HR");
+    if (knows) return rows;
+    const anon = new Set((await prisma.$queryRaw<{ grievance_id: string }[]>`select grievance_id from hr_grievance_anonymous`).map((r) => r.grievance_id));
+    const me = req.employee?.EMPNO;
+    return rows.map((r) => (anon.has(r.id) && r.employeeId !== me ? { ...r, employeeId: "", employee: { name: "Anonymous", EMPNO: "" } } : r));
+}
+
 export const submitMyGrievance = async (req: HrmsRequest, res: Response) => {
     try {
         if (!req.employee?.EMPNO) {
             return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         }
-        const { subject, description, category, attachmentUrls } = req.body as {
-            subject?: string; description?: string; category?: string; attachmentUrls?: unknown;
+        const { subject, description, category, attachmentUrls, anonymous } = req.body as {
+            subject?: string; description?: string; category?: string; attachmentUrls?: unknown; anonymous?: unknown;
         };
+
         if (!subject || !description) {
             return res.status(400).json({ success: false, message: "subject and description are required." });
         }
@@ -27,6 +42,8 @@ export const submitMyGrievance = async (req: HrmsRequest, res: Response) => {
             subject,
             description,
             category: typeof category === "string" ? category : null,
+            anonymous: anonymous === true,
+
             attachmentUrls: Array.isArray(attachmentUrls) ? attachmentUrls.filter((u): u is string => typeof u === "string") : [],
         });
         return res.status(201).json({ success: true, data: grievance });
@@ -56,7 +73,8 @@ export const listAllGrievancesController = async (req: HrmsRequest, res: Respons
     const { status } = req.query as { status?: string };
     const filter = isValidStatus(status) ? status : undefined;
     const grievances = await listAllGrievances(filter);
-    return res.status(200).json({ success: true, data: grievances });
+    return res.status(200).json({ success: true, data: await hideRaisers(req, grievances) });
+
 };
 
 // F7: HR assigns/reassigns the issue to whoever owns fixing it.
@@ -68,7 +86,8 @@ export const assignGrievanceController = async (req: HrmsRequest, res: Response)
             return res.status(400).json({ success: false, message: "assigneeEmpno is required." });
         }
         const updated = await assignGrievance({ grievanceId: id as string, assigneeEmpno });
-        return res.status(200).json({ success: true, data: updated });
+        return res.status(200).json({ success: true, data: (await hideRaisers(req, [updated]))[0] });
+
     } catch (error: any) {
         if (error instanceof GrievanceValidationError) {
             return res.status(400).json({ success: false, message: error.message });
@@ -84,7 +103,8 @@ export const listAssignedToMeController = async (req: HrmsRequest, res: Response
         return res.status(200).json({ success: true, data: [] });
     }
     const grievances = await listGrievancesAssignedToMe(req.employee.EMPNO);
-    return res.status(200).json({ success: true, data: grievances });
+    return res.status(200).json({ success: true, data: await hideRaisers(req, grievances) });
+
 };
 
 // HR gets unrestricted transitions; the assignee gets a narrower set
@@ -100,7 +120,8 @@ export const updateGrievanceStatusController = async (req: HrmsRequest, res: Res
         }
         const actingAsAssigneeEmpno = isHrDepartmentUser(req) ? undefined : req.employee?.EMPNO;
         const updated = await updateGrievanceStatus({ grievanceId: id as string, status, resolution, actingAsAssigneeEmpno });
-        return res.status(200).json({ success: true, data: updated });
+        return res.status(200).json({ success: true, data: (await hideRaisers(req, [updated]))[0] });
+
     } catch (error: any) {
         if (error instanceof GrievanceValidationError) {
             return res.status(400).json({ success: false, message: error.message });

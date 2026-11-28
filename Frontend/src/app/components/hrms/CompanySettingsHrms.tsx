@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Trash2, Pencil } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -246,7 +247,7 @@ function OrganizationTab() {
             {WEEKDAYS.map((d) => {
               const active = weekOffDays.includes(d.value);
               return (
-                <button
+                <WriteButton
                   key={d.value}
                   type="button"
                   onClick={() => toggleWeekOff(d.value)}
@@ -257,7 +258,7 @@ function OrganizationTab() {
                   }`}
                 >
                   {d.label}
-                </button>
+                </WriteButton>
               );
             })}
           </div>
@@ -305,7 +306,7 @@ function OrganizationTab() {
       </Card>
 
       <div className="flex justify-end">
-        <Button onClick={save} disabled={saving}>
+        <Button write onClick={save} disabled={saving}>
           {saving ? "Saving..." : "Save changes"}
         </Button>
       </div>
@@ -349,7 +350,7 @@ function DepartmentsTab() {
       <CardContent className="pt-6">
         <div className="flex items-center justify-between mb-4">
           <div className="text-overline text-muted-foreground">Departments</div>
-          <Button
+          <Button write
             size="sm"
             variant="outline"
             onClick={() => {
@@ -392,7 +393,7 @@ function DepartmentsTab() {
                   <TableCell className="text-muted-foreground">{d.code || "-"}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <Button
+                      <Button write
                         size="xs"
                         variant="ghost"
                         onClick={() => {
@@ -402,7 +403,7 @@ function DepartmentsTab() {
                       >
                         <Pencil className="w-3 h-3" /> Edit
                       </Button>
-                      <Button size="xs" variant="ghost" onClick={() => remove(d)}>
+                      <Button write size="xs" variant="ghost" onClick={() => remove(d)}>
                         <Trash2 className="w-3 h-3 text-destructive" /> Remove
                       </Button>
                     </div>
@@ -493,7 +494,7 @@ function DepartmentDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={save} disabled={busy}>
+          <Button write onClick={save} disabled={busy}>
             {busy ? "Saving..." : "Save"}
           </Button>
         </DialogFooter>
@@ -560,7 +561,7 @@ function ShiftProfilesTab() {
       <CardContent className="pt-6">
         <div className="flex items-center justify-between mb-2">
           <div className="text-overline text-muted-foreground">Shift profiles</div>
-          <Button
+          <Button write
             size="sm"
             variant="outline"
             onClick={() => {
@@ -621,7 +622,7 @@ function ShiftProfilesTab() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <Button
+                      <Button write
                         size="xs"
                         variant="ghost"
                         onClick={() => {
@@ -631,10 +632,10 @@ function ShiftProfilesTab() {
                       >
                         <Pencil className="w-3 h-3" /> Edit
                       </Button>
-                      <Button size="xs" variant="ghost" disabled={busyId === p.id} onClick={() => toggleActive(p)}>
+                      <Button write size="xs" variant="ghost" disabled={busyId === p.id} onClick={() => toggleActive(p)}>
                         {p.isActive ? "Deactivate" : "Activate"}
                       </Button>
-                      <Button size="xs" variant="ghost" disabled={busyId === p.id} onClick={() => remove(p)}>
+                      <Button write size="xs" variant="ghost" disabled={busyId === p.id} onClick={() => remove(p)}>
                         <Trash2 className="w-3 h-3 text-destructive" /> Remove
                       </Button>
                     </div>
@@ -773,7 +774,7 @@ function ShiftProfileDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={save} disabled={busy}>
+          <Button write onClick={save} disabled={busy}>
             {busy ? "Saving..." : "Save"}
           </Button>
         </DialogFooter>
@@ -916,7 +917,7 @@ function RosterTab() {
             <label className="flex items-center gap-2 text-caption text-foreground pb-2">
               <Switch checked={formIsException} onCheckedChange={setFormIsException} /> One-off exception
             </label>
-            <Button disabled={saving} onClick={assign}>
+            <Button write disabled={saving} onClick={assign}>
               {saving ? "Assigning..." : "Assign shift"}
             </Button>
           </div>
@@ -988,7 +989,7 @@ function RosterTab() {
                     <TableCell>{a.isException ? <Badge variant="warning">Exception</Badge> : "-"}</TableCell>
                     <TableCell className="text-muted-foreground">{a.assignedBy || "-"}</TableCell>
                     <TableCell className="text-right">
-                      <Button size="xs" variant="ghost" onClick={() => remove(a)}>
+                      <Button write size="xs" variant="ghost" onClick={() => remove(a)}>
                         <Trash2 className="w-3 h-3 text-destructive" /> Remove
                       </Button>
                     </TableCell>
@@ -1062,7 +1063,7 @@ export function ContractorsTab() {
         <CardContent className="pt-6">
           <div className="flex items-center justify-between mb-4">
             <div className="text-overline text-muted-foreground">Labor contractors</div>
-            <Button
+            <Button write
               size="sm"
               variant="outline"
               onClick={() => {
@@ -1116,7 +1117,7 @@ export function ContractorsTab() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Button
+                        <Button write
                           size="xs"
                           variant="ghost"
                           onClick={() => {
@@ -1126,10 +1127,10 @@ export function ContractorsTab() {
                         >
                           <Pencil className="w-3 h-3" /> Edit
                         </Button>
-                        <Button size="xs" variant="ghost" disabled={busyId === c.id} onClick={() => toggleActive(c)}>
+                        <Button write size="xs" variant="ghost" disabled={busyId === c.id} onClick={() => toggleActive(c)}>
                           {c.isActive ? "Deactivate" : "Activate"}
                         </Button>
-                        <Button size="xs" variant="ghost" className="text-destructive" disabled={busyId === c.id} onClick={() => setDeleting(c)}>
+                        <Button write size="xs" variant="ghost" className="text-destructive" disabled={busyId === c.id} onClick={() => setDeleting(c)}>
                           <Trash2 className="w-3 h-3" /> Delete
                         </Button>
                       </div>
@@ -1162,7 +1163,7 @@ export function ContractorsTab() {
           </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
-            <Button variant="destructive" disabled={!!busyId} onClick={confirmDelete}>Delete contractor</Button>
+            <Button write variant="destructive" disabled={!!busyId} onClick={confirmDelete}>Delete contractor</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1277,7 +1278,7 @@ function ContractorDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={save} disabled={busy}>
+          <Button write onClick={save} disabled={busy}>
             {busy ? "Saving..." : "Save"}
           </Button>
         </DialogFooter>

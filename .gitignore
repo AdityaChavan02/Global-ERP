@@ -42,3 +42,7 @@ handover.zip
 # Production secrets and encrypted backups
 .env.prod
 /deploy/backups/
+
+# Local rehearsal database and files: real data, never committed
+/data-rehearsal/
+/_tmp_extract/

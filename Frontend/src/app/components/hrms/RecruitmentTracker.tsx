@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import ReminderButton from "../reminders/ReminderButton";
@@ -177,7 +178,7 @@ export default function RecruitmentTracker() {
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
           </Button>
           {!selectedRoleId && (
-            <Button size="sm" onClick={() => setNewRoleOpen(true)}>
+            <Button write size="sm" onClick={() => setNewRoleOpen(true)}>
               <Plus className="w-3.5 h-3.5" /> New role
             </Button>
           )}
@@ -211,8 +212,8 @@ export default function RecruitmentTracker() {
               {selectedRole.status !== "JD Pending" && (
                 <RoleStatusPicker role={selectedRole} onChanged={() => fetchAll(true)} />
               )}
-              <Button size="xs" variant="secondary" onClick={() => setDetailsRole(selectedRole)}>Role details and CTC</Button>
-              <Button
+              <Button write size="xs" variant="secondary" onClick={() => setDetailsRole(selectedRole)}>Role details and CTC</Button>
+              <Button write
                 size="xs"
                 className="text-white"
                 onClick={() => setAddOpen(true)}
@@ -404,7 +405,7 @@ function RolesTable({
               <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Loading roles.</td></tr>
             ) : shown.length === 0 ? (
               <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">
-                No roles yet. <button onClick={onNew} className="text-primary hover:underline">Open your first role</button>.
+                No roles yet. <WriteButton onClick={onNew} className="text-primary hover:underline">Open your first role</WriteButton>.
               </td></tr>
             ) : (
               shown.map((r) => (
@@ -474,7 +475,7 @@ function JdStrip({ role, onChanged }: { role: RecruitmentRole; onChanged: () => 
             {role.jdRequestNote ? ` · "${role.jdRequestNote}"` : ""}
           </div>
         </div>
-        <Button size="xs" variant="ghost" onClick={() => setOpen(true)}>
+        <Button write size="xs" variant="ghost" onClick={() => setOpen(true)}>
           {role.jdRequestedFrom ? "Re-request" : "Request JD"}
         </Button>
       </div>
@@ -610,7 +611,7 @@ function NewRoleDialog({
                   placeholder="Select or type a role" searchPlaceholder="Search or type a role..." />
               </div>
               {title.trim() && !roleTitles.some((t) => t.toLowerCase() === titleCase(title).toLowerCase()) && (
-                <Button
+                <Button write
                   type="button" size="sm" variant="outline"
                   title="Save this role so it appears in the list next time"
                   onClick={async () => {
@@ -739,7 +740,7 @@ function CandidateDetail({
           <ReminderButton entityType="RecruitmentCandidate" entityId={candidate.id} title={`${candidate.name} - ${candidate.positionTitle}`} />
           {candidate.roleId && (
             <>
-              <Button size="xs" variant={briefAccepted ? "outline" : "secondary"} onClick={sendBrief} disabled={busy}>
+              <Button write size="xs" variant={briefAccepted ? "outline" : "secondary"} onClick={sendBrief} disabled={busy}>
                 <Mail className="w-3.5 h-3.5" /> {candidate.briefSentAt ? "Resend role details and CTC" : "Send role details and CTC"}
               </Button>
               {candidate.briefAcceptedAt ? (
@@ -751,7 +752,7 @@ function CandidateDetail({
               ) : null}
             </>
           )}
-          <Button size="xs" variant="secondary" onClick={sendApplication} disabled={busy || needsBrief}
+          <Button write size="xs" variant="secondary" onClick={sendApplication} disabled={busy || needsBrief}
             title={needsBrief ? "The candidate must accept the role details and CTC first" : undefined}>
             <Send className="w-3.5 h-3.5" />
             {appSub ? "Resend application form" : "Send application form"}
@@ -814,7 +815,7 @@ function CandidateDetail({
             ) : (
                <>
                  <Badge variant="success">Final approval granted</Badge>
-                 <Button size="xs" variant="secondary" onClick={() => setOfferOpen(true)}>
+                 <Button write size="xs" variant="secondary" onClick={() => setOfferOpen(true)}>
                    <Mail className="w-3.5 h-3.5" /> Send offer letter
                  </Button>
                </>
@@ -822,15 +823,15 @@ function CandidateDetail({
           </>
         )}
         {(candidate.stage === "Offer" || candidate.stage === "Onboarding") && (
-          <Button size="xs" disabled={busy} onClick={() => setApptOpen(true)}>
+          <Button write size="xs" disabled={busy} onClick={() => setApptOpen(true)}>
             <ArrowRight className="w-3.5 h-3.5" /> Send Appointment Letter
           </Button>
         )}
         {(allCleared || candidate.stage === "Offer") && candidate.stage !== "Onboarding" && candidate.stage !== "Hired" && candidate.stage !== "Withdrawn" && (
-          <Button size="xs" variant="secondary" onClick={() => setSalaryOpen(true)}>Salary approval</Button>
+          <Button write size="xs" variant="secondary" onClick={() => setSalaryOpen(true)}>Salary approval</Button>
         )}
         {candidate.stage === "Offer" && (
-          <Button size="xs" variant="ghost" onClick={() => setWithdrawOpen(true)}>Candidate withdrew</Button>
+          <Button write size="xs" variant="ghost" onClick={() => setWithdrawOpen(true)}>Candidate withdrew</Button>
         )}
         {candidate.onboardingCandidateId && (
           <Badge variant="secondary">In onboarding</Badge>
@@ -890,7 +891,7 @@ function RequestFinalApproval({ candidate, onPatch }: { candidate: RecruitmentCa
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button size="xs" variant="secondary" onClick={() => setOpen(true)}>
+      <Button write size="xs" variant="secondary" onClick={() => setOpen(true)}>
         Request Final Approval
       </Button>
       <DialogContent>
@@ -1108,16 +1109,16 @@ function RoundCard({
             <SelectContent>{MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
           </Select>
           <div className="flex flex-wrap gap-1.5 pt-1">
-            <Button size="sm" variant="secondary" onClick={save} disabled={busy || disabled}>Save</Button>
-            <Button size="sm" variant="ghost" onClick={sendFeedback} disabled={busy || disabled} title="Email the feedback form to this interviewer">
+            <Button write size="sm" variant="secondary" onClick={save} disabled={busy || disabled}>Save</Button>
+            <Button write size="sm" variant="ghost" onClick={sendFeedback} disabled={busy || disabled} title="Email the feedback form to this interviewer">
               <Send className="w-3 h-3" /> Feedback form
             </Button>
           </div>
           <div className="flex flex-wrap gap-1.5 border-t border-border pt-2">
-            <Button size="sm" variant="ghost" className="text-good" onClick={() => outcome("Selected")} disabled={busy || disabled}>
+            <Button write size="sm" variant="ghost" className="text-good" onClick={() => outcome("Selected")} disabled={busy || disabled}>
               <Check className="w-3 h-3" /> Clear
             </Button>
-            <Button size="sm" variant="ghost" className="text-crit" onClick={() => outcome("Rejected")} disabled={busy || disabled}>
+            <Button write size="sm" variant="ghost" className="text-crit" onClick={() => outcome("Rejected")} disabled={busy || disabled}>
               <X className="w-3 h-3" /> Reject
             </Button>
           </div>

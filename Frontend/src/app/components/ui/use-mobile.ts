@@ -8,12 +8,13 @@ export function useIsMobile() {
   );
 
   React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+    // A phone turned sideways is wider than the breakpoint but still a phone: short and touch-operated.
+    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px), (max-height: 500px) and (max-width: 950px)`);
     const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+      setIsMobile(mql.matches);
     };
     mql.addEventListener("change", onChange);
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+    setIsMobile(mql.matches);
     return () => mql.removeEventListener("change", onChange);
   }, []);
 

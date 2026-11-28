@@ -114,7 +114,7 @@ export function TableToolbar({
   const groupLabel = group?.options.find((o) => o.value === group.value)?.label;
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}>
+    <div data-slot="table-toolbar" className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}>
       <div className="relative flex items-center">
         <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
         <input

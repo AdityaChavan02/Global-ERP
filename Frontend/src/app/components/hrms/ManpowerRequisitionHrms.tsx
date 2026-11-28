@@ -1,3 +1,5 @@
+import Loader from "../ui/loader";
+import { useIsMobile } from "../ui/use-mobile";
 import { useEffect, useState } from "react";
 import { Plus, RefreshCw, Check, X } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -38,6 +40,7 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
   const [titles, setTitles] = useState<string[]>([]);
   const [f, setF] = useState({ department: "", designation: "", vacancies: "1", reason: "", reasonDetail: "", qualification: "", experience: "", requiredBy: "", salaryMin: "", salaryMax: "", workMode: "", roleSummary: "", responsibilities: "", requirements: "" });
   const [hiring, setHiring] = useState({ hiringType: "", months: "" });
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [jd, setJd] = useState<{ url: string; name: string } | null>(null);
   const [jdBusy, setJdBusy] = useState(false);
@@ -73,14 +76,16 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
             <div className="space-y-1"><Label>Vacancies</Label><Input type="number" min={1} value={f.vacancies} onChange={(e) => set("vacancies", e.target.value)} /></div>
           </div>
           <div className="space-y-1"><Label>Reason for the requirement</Label><Combobox value={f.reason} onChange={(v) => set("reason", v)} options={REASONS} placeholder="Select" searchPlaceholder="Search..." /></div>
+          <div className="space-y-1"><Label>Needed by</Label><Input type="date" value={f.requiredBy} onChange={(e) => set("requiredBy", e.target.value)} /></div>
+          <button type="button" className="text-caption font-semibold text-primary" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Hide extra details" : "Add more details (optional)"}</button>
+          {more && <div className="space-y-3">
           <div className="space-y-1"><Label>Details of the reason</Label><textarea className={area} rows={2} value={f.reasonDetail} onChange={(e) => set("reasonDetail", e.target.value)} placeholder="For a replacement, who left and when" /></div>
           <HiringTypeFields hiringType={hiring.hiringType} months={hiring.months} onChange={setHiring} />
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1"><Label>Qualification</Label><Input value={f.qualification} onChange={(e) => set("qualification", e.target.value)} placeholder="e.g. ITI, Diploma, BE Mechanical" /></div>
             <div className="space-y-1"><Label>Experience</Label><Input value={f.experience} onChange={(e) => set("experience", e.target.value)} placeholder="e.g. 2 to 4 years" /></div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="space-y-1"><Label>Needed by</Label><Input type="date" value={f.requiredBy} onChange={(e) => set("requiredBy", e.target.value)} /></div>
+          <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1"><Label>Salary from (INR/yr)</Label><Input inputMode="numeric" value={f.salaryMin} onChange={(e) => set("salaryMin", e.target.value.replace(/\D/g, ""))} /></div>
             <div className="space-y-1"><Label>to (INR/yr)</Label><Input inputMode="numeric" value={f.salaryMax} onChange={(e) => set("salaryMax", e.target.value.replace(/\D/g, ""))} /></div>
           </div>
@@ -94,6 +99,7 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
               : <input type="file" accept=".pdf,.doc,.docx" disabled={jdBusy} onChange={(e) => { pickJd(e.target.files?.[0] ?? null); e.target.value = ""; }} className="block text-caption" />}
             {jdBusy && <p className="text-caption text-muted-foreground">Uploading.</p>}
           </div>
+          </div>}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -163,6 +169,73 @@ export default function ManpowerRequisitionHrms() {
   };
 
   const canRaise = who === "HEAD" || who === "HR";
+  const phone = useIsMobile();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const remind = async (r: Req) => {
+    setBusy(r.id);
+    try {
+      const res = await request<{ success: boolean; sent?: number; message?: string }>(`/requisitions/${r.id}/remind`, { method: "POST", body: "{}" });
+      if (res.success) { notify.success(`Reminder ${res.sent} of 3 sent to HR.`); load(); } else notify.error(res.message || "Could not send.");
+    } catch (e: any) { notify.error(e?.message || "Could not send."); }
+    finally { setBusy(null); }
+  };
+  if (phone) {
+    // Phone: one line per requisition; tap to see the rest.
+    return (
+      <PageContainer title="Manpower Requisition">
+        {canRaise && <Button className="w-full" onClick={() => setRaise(true)}>Raise requisition</Button>}
+        {error ? <p className="mt-3 text-caption text-crit">{error}</p> : loading ? <Loader /> : rows.length === 0 ? <p className="py-8 text-center text-muted-foreground">No requisitions.</p> : (
+          <ul className="mt-3 space-y-2">
+            {rows.map((r) => {
+              const sent = (r as any).reminders ?? 0;
+              const last = (r as any).lastReminder ? new Date((r as any).lastReminder).getTime() : 0;
+              const wait = last && Date.now() - last < 2 * 86400000 ? new Date(last + 2 * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : null;
+              const open = openId === r.id;
+              return (
+                <li key={r.id} className="m-card">
+                  <button type="button" className="w-full text-left" aria-expanded={open} onClick={() => setOpenId(open ? null : r.id)}>
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[14px] font-semibold">{r.designation} × {r.vacancies}</span>
+                      <Badge variant={STATUS[r.status]?.tone ?? "secondary"}>{STATUS[r.status]?.label ?? r.status}</Badge>
+                    </span>
+                    <span className="block truncate text-[12px] text-muted-foreground">{r.department} · {fmt(r.raisedAt)}</span>
+                  </button>
+                  {open && (
+                    <div className="mt-3 space-y-2 text-[13px]">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div><div className="text-muted-foreground">Number</div>{r.reqNo}</div>
+                        <div><div className="text-muted-foreground">Needed by</div>{r.requiredBy ? fmt(r.requiredBy) : "-"}</div>
+                        <div><div className="text-muted-foreground">Reason</div>{REASONS.find((x) => x.value === r.reason)?.label ?? r.reason}</div>
+                        <div><div className="text-muted-foreground">Salary</div>{r.salaryMin ? `${inr(r.salaryMin)}${r.salaryMax && r.salaryMax !== r.salaryMin ? ` to ${inr(r.salaryMax)}` : ""}` : "-"}</div>
+                        <div><div className="text-muted-foreground">Raised by</div>{r.raisedByName}</div>
+                        {r.decisionNote && <div><div className="text-muted-foreground">HR note</div>{r.decisionNote}</div>}
+                      </div>
+                      {r.status === "PENDING_HR" && who === "HR" && (
+                        <div className="flex gap-2">
+                          <Button size="sm" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}>Approve</Button>
+                          <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => setRejecting(r)}>Reject</Button>
+                        </div>
+                      )}
+                      {r.status === "PENDING_HR" && who === "HEAD" && (
+                        <div>
+                          <Button size="sm" variant="outline" disabled={busy === r.id || sent >= 3 || !!wait} onClick={() => remind(r)}>Remind HR ({sent} of 3 sent)</Button>
+                          {wait && sent < 3 && <p className="mt-1 text-[12px] text-muted-foreground">Next reminder from {wait}.</p>}
+                        </div>
+                      )}
+                      {r.status === "RECRUITMENT_IN_PROGRESS" && who === "HR" && <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => close(r)}>Close</Button>}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <RaiseDialog open={raise} onClose={() => setRaise(false)} onDone={load} isHr={who === "HR"} />
+        <RejectDialog req={rejecting} onClose={() => setRejecting(null)} onDone={load} />
+      </PageContainer>
+    );
+  }
+
   const stat = (k: string, label: string) => (
     <button key={k} onClick={() => setFilter(filter === k ? "" : k)} className={`rounded-card border px-4 py-2 text-left ${filter === k ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
       <div className="text-section text-foreground">{counts[k] ?? 0}</div><div className="text-caption text-muted-foreground">{label}</div>
@@ -178,7 +251,7 @@ export default function ManpowerRequisitionHrms() {
           </p>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
-            {canRaise && <Button size="sm" onClick={() => setRaise(true)}><Plus className="w-3.5 h-3.5" /> Raise requisition</Button>}
+            {canRaise && <Button write size="sm" onClick={() => setRaise(true)}><Plus className="w-3.5 h-3.5" /> Raise requisition</Button>}
           </div>
         </div>
         {error ? <p className="text-caption text-crit">{error}</p> : (
@@ -201,7 +274,7 @@ export default function ManpowerRequisitionHrms() {
                         <td className="px-3 py-2">
                           {r.status === "PENDING_HR" ? (
                             <div className="flex gap-1.5"><Button size="xs" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}><Check className="w-3 h-3" /> Approve</Button><Button size="xs" variant="ghost" disabled={busy === r.id} onClick={() => setRejecting(r)}><X className="w-3 h-3" /> Reject</Button></div>
-                          ) : r.status === "RECRUITMENT_IN_PROGRESS" ? <Button size="xs" variant="outline" disabled={busy === r.id} onClick={() => close(r)}>Close</Button> : null}
+                          ) : r.status === "RECRUITMENT_IN_PROGRESS" ? <Button write size="xs" variant="outline" disabled={busy === r.id} onClick={() => close(r)}>Close</Button> : null}
                         </td>
                       )}
                     </tr>

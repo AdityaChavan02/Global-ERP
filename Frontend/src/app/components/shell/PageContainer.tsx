@@ -7,8 +7,8 @@ import { ReactNode } from "react";
  */
 export default function PageContainer({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flow-children px-4 sm:px-6 lg:px-8 py-8 max-w-[1600px] mx-auto">
-      <h1 className="text-page-title text-primary mb-6">{title}</h1>
+    <div className="flow-children px-4 sm:px-6 lg:px-8 py-4 md:py-8 max-w-[1600px] mx-auto">
+      <h1 className="text-page-title text-primary mb-6 max-md:sr-only">{title}</h1>
       {children}
     </div>
   );

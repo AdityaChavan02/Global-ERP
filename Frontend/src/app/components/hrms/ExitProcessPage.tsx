@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Combobox } from "../ui/combobox";
@@ -350,9 +351,9 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={save} disabled={busy}>{busy ? "Saving." : `Save ${SLICE_TITLE[slice]}`}</Button>
+              <Button write onClick={save} disabled={busy}>{busy ? "Saving." : `Save ${SLICE_TITLE[slice]}`}</Button>
               {slice === "exitInterview" && (
-                <Button
+                <Button write
                   variant="secondary"
                   size="sm"
                   disabled={busy}
@@ -468,7 +469,7 @@ function HandoverForm({ value, onChange }: { value: unknown; onChange: (v: unkno
           <div key={s.key} className="space-y-2">
             <div className="flex items-center justify-between">
               <h3 className="text-label text-foreground">{s.label}</h3>
-              <Button
+              <Button write
                 type="button"
                 size="sm"
                 variant="ghost"
@@ -503,9 +504,9 @@ function HandoverForm({ value, onChange }: { value: unknown; onChange: (v: unkno
                           </td>
                         ))}
                         <td className="py-1 text-center">
-                          <button type="button" onClick={() => setSection(s.key, rows.filter((_, j) => j !== i))} className="text-muted-foreground/60 hover:text-crit">
+                          <WriteButton type="button" onClick={() => setSection(s.key, rows.filter((_, j) => j !== i))} className="text-muted-foreground/60 hover:text-crit">
                             <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          </WriteButton>
                         </td>
                       </tr>
                     ))}
@@ -668,7 +669,7 @@ function SettlementForm({ value, onChange, empNo }: { value: unknown; onChange: 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" variant="secondary" onClick={autoFill} disabled={suggesting}>
+        <Button write type="button" size="sm" variant="secondary" onClick={autoFill} disabled={suggesting}>
           {suggesting ? "Computing." : "Auto-fill from records"}
         </Button>
         <span className="text-caption text-muted-foreground">Pulls salary payable, leave encashment and gratuity from the salary structure, attendance and leave balance.</span>
@@ -709,7 +710,7 @@ function SettlementForm({ value, onChange, empNo }: { value: unknown; onChange: 
           <Label className="text-caption">Net amount payable (A - B)</Label>
           <div className="flex items-center gap-2">
             <Input value={String(data.netPayable ?? "")} onChange={(e) => setField("netPayable", e.target.value)} placeholder={inr(net)} className="h-8 text-caption text-right tabular" />
-            <Button type="button" size="sm" variant="ghost" onClick={() => setField("netPayable", String(net))}>Use A - B</Button>
+            <Button write type="button" size="sm" variant="ghost" onClick={() => setField("netPayable", String(net))}>Use A - B</Button>
           </div>
         </div>
         <div className="space-y-1">

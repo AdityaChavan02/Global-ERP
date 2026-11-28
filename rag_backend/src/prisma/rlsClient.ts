@@ -1,3 +1,4 @@
+import { protect } from "./fieldCrypto";
 import { PrismaClient } from "@prisma/client";
 import defaultPrisma from "./client";
 import { RlsClaims } from "../auth/rlsClaims";
@@ -64,7 +65,9 @@ const getBaseRlsClient = (): PrismaClient => {
     const url = process.env.RLS_DATABASE_URL;
     if (!url) {
         // Fail closed in production: never serve tenant requests on a BYPASSRLS connection.
-        if (process.env.NODE_ENV === "production") {
+        // The database holds no per-person row rules yet: authorization is checked in the application code. Running
+        // production that way has to be stated on purpose.
+        if (process.env.NODE_ENV === "production" && process.env.APP_LEVEL_AUTHORIZATION !== "true") {
             throw new Error("[RLS] RLS_DATABASE_URL is required in production; refusing to fall back to the BYPASSRLS connection.");
         }
         if (!warnedNoRlsUrl) {
@@ -79,7 +82,7 @@ const getBaseRlsClient = (): PrismaClient => {
         return baseRlsClient;
     }
 
-    baseRlsClient = new PrismaClient({ datasources: { db: { url: forcePgBouncer(url) } } });
+    baseRlsClient = protect(new PrismaClient({ datasources: { db: { url: forcePgBouncer(url) } } }));
     return baseRlsClient;
 };
 

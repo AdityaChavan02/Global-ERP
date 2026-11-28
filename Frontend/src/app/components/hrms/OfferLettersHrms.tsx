@@ -50,7 +50,7 @@ export function OfferLettersPanel() {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 @md:flex-row @md:items-center @md:justify-between">
           <h2 className="text-section text-primary">Generated Offer Letters</h2>
-          <Button onClick={() => setOfferLetterFormOpen(true)}>+ Create Offer Letter</Button>
+          <Button write onClick={() => setOfferLetterFormOpen(true)}>+ Create Offer Letter</Button>
         </div>
         <div className="bg-card rounded-card shadow-raised border border-border overflow-hidden">
           <div className="overflow-x-auto min-w-0">

@@ -243,7 +243,7 @@ export default function ManagementInsightsPage() {
                     <TableCell className="text-right tabular">{d.penalised90}</TableCell>
                     <TableCell className="text-right tabular">{d.corrections90}</TableCell>
                     <TableCell className="text-right">
-                      <Button size="xs" variant="outline" onClick={(e) => { e.stopPropagation(); remind(`${d.name} keeps arriving late`, `${d.name} (${d.department}) was late ${d.lateMonth} times this month and has ${d.corrections90} corrections in 90 days. Please speak to them and tell me what was done.`); }}>Remind</Button>
+                      <Button write size="xs" variant="outline" onClick={(e) => { e.stopPropagation(); remind(`${d.name} keeps arriving late`, `${d.name} (${d.department}) was late ${d.lateMonth} times this month and has ${d.corrections90} corrections in 90 days. Please speak to them and tell me what was done.`); }}>Remind</Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -292,8 +292,8 @@ export default function ManagementInsightsPage() {
                     <TableCell className="text-right tabular">{i.ageDays} d</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button size="xs" variant="outline" onClick={() => remind(`Open issue: ${i.subject}`, `The issue "${i.subject}" raised by ${i.raisedBy} is ${i.ageDays} days old${i.overdue ? " and past its deadline" : ""}. Please resolve it and update me.`)}>Remind</Button>
-                        <Button size="xs" onClick={() => { setIssue({ id: i.id, subject: i.subject }); setIssueStatus("IN_PROGRESS"); setIssueNote(""); }} className="text-white">Take action</Button>
+                        <Button write size="xs" variant="outline" onClick={() => remind(`Open issue: ${i.subject}`, `The issue "${i.subject}" raised by ${i.raisedBy} is ${i.ageDays} days old${i.overdue ? " and past its deadline" : ""}. Please resolve it and update me.`)}>Remind</Button>
+                        <Button write size="xs" onClick={() => { setIssue({ id: i.id, subject: i.subject }); setIssueStatus("IN_PROGRESS"); setIssueNote(""); }} className="text-white">Take action</Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -326,7 +326,7 @@ export default function ManagementInsightsPage() {
                     <TableCell className="text-muted-foreground">{r.status}</TableCell>
                     <TableCell className="text-right tabular">{r.candidates}</TableCell>
                     <TableCell className="text-right tabular">{r.daysOpen}</TableCell>
-                    <TableCell className="text-right"><Button size="xs" variant="outline" onClick={() => remind(`Role: ${r.title}`, `The role "${r.title}" has been open ${r.daysOpen} days with ${r.candidates} candidate(s). What is blocking it?`)}>Remind</Button></TableCell>
+                    <TableCell className="text-right"><Button write size="xs" variant="outline" onClick={() => remind(`Role: ${r.title}`, `The role "${r.title}" has been open ${r.daysOpen} days with ${r.candidates} candidate(s). What is blocking it?`)}>Remind</Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -347,7 +347,7 @@ export default function ManagementInsightsPage() {
                   <TableRow key={m.empNo}>
                     <TableCell className="font-medium text-foreground">{m.name}<div className="text-caption text-muted-foreground">{m.department}</div></TableCell>
                     <TableCell className="text-muted-foreground">{m.missing.join(", ")}</TableCell>
-                    <TableCell className="text-right"><Button size="xs" variant="outline" onClick={() => remind(`Documents missing: ${m.name}`, `${m.name} (${m.department}) has not submitted: ${m.missing.join(", ")}. Please collect these.`)}>Remind</Button></TableCell>
+                    <TableCell className="text-right"><Button write size="xs" variant="outline" onClick={() => remind(`Documents missing: ${m.name}`, `${m.name} (${m.department}) has not submitted: ${m.missing.join(", ")}. Please collect these.`)}>Remind</Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -361,7 +361,7 @@ export default function ManagementInsightsPage() {
                   <TableRow key={o.id}>
                     <TableCell className="text-foreground">{o.name}<div className="text-caption text-muted-foreground">{o.department}</div></TableCell>
                     <TableCell className="text-right tabular text-muted-foreground">{o.waitingDays} d</TableCell>
-                    <TableCell className="text-right"><Button size="xs" variant="outline" onClick={() => remind(`Onboarding: ${o.name}`, `The onboarding form from ${o.name} has been waiting ${o.waitingDays} days. Please review it.`)}>Remind</Button></TableCell>
+                    <TableCell className="text-right"><Button write size="xs" variant="outline" onClick={() => remind(`Onboarding: ${o.name}`, `The onboarding form from ${o.name} has been waiting ${o.waitingDays} days. Please review it.`)}>Remind</Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -499,7 +499,7 @@ export default function ManagementInsightsPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => person && remind(`${person.employee.name}`, `Please look at ${person.employee.name}'s attendance and conduct and tell me what you will do.`)}>Send a reminder about this person</Button>
+            <Button write variant="outline" onClick={() => person && remind(`${person.employee.name}`, `Please look at ${person.employee.name}'s attendance and conduct and tell me what you will do.`)}>Send a reminder about this person</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -529,7 +529,7 @@ export default function ManagementInsightsPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReminder(null)}>Cancel</Button>
-            <Button disabled={busy} onClick={sendReminder} className="text-white">Send reminder</Button>
+            <Button write disabled={busy} onClick={sendReminder} className="text-white">Send reminder</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -556,7 +556,7 @@ export default function ManagementInsightsPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIssue(null)}>Cancel</Button>
-            <Button disabled={busy} onClick={saveIssue} className="text-white">Save</Button>
+            <Button write disabled={busy} onClick={saveIssue} className="text-white">Save</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

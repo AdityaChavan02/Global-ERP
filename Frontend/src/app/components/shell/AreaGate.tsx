@@ -1,7 +1,10 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { getCurrentUser, hasArea, refreshAccess } from "../../utils/auth";
+import { canEditArea, getCurrentUser, hasArea, refreshAccess } from "../../utils/auth";
 import { areaForPath } from "../../utils/routeAreas";
+import { ViewOnlyProvider } from "../ui/view-only";
+import Loader from "../ui/loader";
+
 
 /**
  * Stops a person landing on an HR page they hold no module for (for example by typing the address). The server refuses
@@ -20,9 +23,18 @@ export default function AreaGate({ children }: { children: ReactNode }) {
 
   if (!area) return <>{children}</>;
   if (!fresh) {
-    return <div className="h-full flex items-center justify-center"><div className="h-5 w-5 rounded-full border-2 border-border border-t-primary animate-spin" /></div>;
+    return <Loader className="h-full" />;
+
   }
-  if (hasArea(getCurrentUser(), area)) return <>{children}</>;
+  const user = getCurrentUser();
+  if (hasArea(user, area)) {
+    const viewOnly = !canEditArea(user, area);
+    return (
+      <ViewOnlyProvider value={viewOnly}>
+        {children}
+      </ViewOnlyProvider>
+    );
+  }
   return (
     <div className="px-6 py-16 max-w-xl mx-auto text-center space-y-3">
       <h1 className="text-page-title text-primary">You do not have access to this page</h1>

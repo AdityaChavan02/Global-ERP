@@ -67,7 +67,7 @@ function ReviewDialog({ a, who, onClose, onDone }: { a: Appr | null; who: Who; o
           )}
         </div>
         <DialogFooter>
-          {who.isHr && a.status === "SELF" && <Button variant="ghost" onClick={skip}>Skip self review</Button>}
+          {who.isHr && a.status === "SELF" && <Button write variant="ghost" onClick={skip}>Skip self review</Button>}
           <Button variant="ghost" onClick={onClose} disabled={busy}>Close</Button>
           {canAct && <Button onClick={act} disabled={busy || (mine ? text.trim().length < 20 : !rating || (a.status !== "DIRECTOR" && !comment.trim()))}>{mine ? "Submit self review" : a.status === "DIRECTOR" ? "Make final decision" : "Save rating"}</Button>}
         </DialogFooter>
@@ -104,7 +104,8 @@ export default function PerformanceHrms({ mode = "manage" }: { mode?: "mine" | "
     <PageContainer title={mode === "mine" ? "My Performance Review" : "Performance Reviews"}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2"><div className="w-56"><Combobox value={cycleId} onChange={setCycleId} options={cycles.map((c) => ({ value: c.id, label: c.name, hint: c.status }))} placeholder="Choose a year" searchPlaceholder="Search..." /></div>{cycle && <span className="text-caption text-muted-foreground">{cycle.total} people{cycle.byStatus.CLOSED ? ` · ${cycle.byStatus.CLOSED} complete` : ""}</span>}</div>
+          <div className="flex items-center gap-2"><div className="w-56 max-md:w-36" data-m-plain><Combobox value={cycleId}
+ onChange={setCycleId} options={cycles.map((c) => ({ value: c.id, label: c.name, hint: c.status }))} placeholder="Choose a year" searchPlaceholder="Search..." /></div>{cycle && <span className="text-caption text-muted-foreground">{cycle.total} people{cycle.byStatus.CLOSED ? ` · ${cycle.byStatus.CLOSED} complete` : ""}</span>}</div>
           <div className="flex gap-2 items-center"><Button variant="ghost" size="sm" onClick={() => { loadCycles(); load(); }} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>{canOpen && (<><Input className="h-8 w-28" placeholder="2026-27" value={fy} onChange={(e) => setFy(e.target.value)} /><Button size="sm" onClick={openCycle}><Plus className="w-3.5 h-3.5" /> Open yearly cycle</Button></>)}</div>
         </div>
         {mode === "mine" && own && own.status === "SELF" && <div className="rounded-card border border-primary/30 bg-primary/5 p-4 flex items-center justify-between"><div><div className="text-label text-foreground">Your self review is waiting</div><div className="text-caption text-muted-foreground">Write what you accomplished this year.</div></div><Button size="sm" onClick={() => setOpen(own)}>Write it</Button></div>}

@@ -15,28 +15,28 @@ import { requireAuth, requireHrDepartment } from "../middleware/rbac";
 const router = express.Router();
 
 // Route to send general email
-// Staff only: this sends arbitrary mail from the company account, so an open route is a spam relay.
-router.post("/mail/send", authMiddleware, requireAuth, sendGeneralEmail);
+// Free-form mail from the company address: only the company administrator, or any signed-in person could phish colleagues.
+router.post("/mail/send", authMiddleware, requireAuth, requireArea("company_settings", { needAll: true }), sendGeneralEmail);
 
 // Route to send welcome email
-router.post("/mail/welcome", sendWelcome);
+router.post("/mail/welcome", authMiddleware, requireAuth, requireArea("company_settings"), sendWelcome);
 
 // Route to send password reset email
-router.post("/mail/password-reset", sendPasswordReset);
+router.post("/mail/password-reset", authMiddleware, requireAuth, requireArea("company_settings"), sendPasswordReset);
 
 // Route to send offer letter email - HRMS spec 5.5: HR only.
 router.post("/mail/offer-letter", authMiddleware, requireAuth, requireArea("company_settings"), sendOfferLetter);
 
 // Route to send employee onboarding email
-router.post("/mail/onboarding", sendOnboarding);
+router.post("/mail/onboarding", authMiddleware, requireAuth, requireArea("onboarding"), sendOnboarding);
 
 // Route to send candidate links email (Admin Department)
-router.post("/mail/admin/send-candidate-links", authMiddleware, sendAdminCandidateLinks);
+router.post("/mail/admin/send-candidate-links", authMiddleware, requireAuth, requireArea("onboarding"), sendAdminCandidateLinks);
 
 // Route to send vendor registration link email (Procurement Department)
-router.post("/mail/procurement/vendor-registration-link", authMiddleware, sendVendorRegistrationLink);
+router.post("/mail/procurement/vendor-registration-link", authMiddleware, requireAuth, requireArea("company_settings"), sendVendorRegistrationLink);
 
 // Route to send export vendor registration links (Export Department)
-router.post("/mail/export/send-registration-links", sendExportVendorRegistrationLinks);
+router.post("/mail/export/send-registration-links", authMiddleware, requireAuth, requireArea("company_settings"), sendExportVendorRegistrationLinks);
 
 export default router;

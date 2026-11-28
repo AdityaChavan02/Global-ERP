@@ -1,3 +1,8 @@
+import { openFile } from "./config/fileVault";
+import { safeLinks } from "./middleware/safeLinks";
+import { mayReadStored } from "./utils/storageAccess";
+import { resolveInside } from "./config/supabase-storage";
+import { decisionAudit } from "./middleware/decisionAudit";
 import "dotenv/config";
 import { authMiddleware } from "./middleware/authMiddleware";
 import { requireAuth } from "./middleware/rbac";
@@ -6,7 +11,7 @@ import fs from "fs";
 import express from "express";
 import prisma from "./prisma/client";
 import cors from "cors";
-import { securityHeaders, rateLimit, personOrAddress, corsOrigin } from "./middleware/security";
+import { securityHeaders, hideInternalErrors, rateLimit, personOrAddress, corsOrigin } from "./middleware/security";
 import cookieParser from "cookie-parser";
 import { verifyAssetSignature } from "./config/assetStorage";
 import authRoutes from "./routes/authRoutes";
@@ -65,12 +70,16 @@ import flagRoutes from "./routes/flag.routes";
 import pmgUploadRoutes from "./routes/pmgUpload.routes";
 import iclockRoutes from "./routes/iclock.routes";
 import phonePunchRoutes from "./routes/phonePunch.routes";
+import mfaRoutes from "./routes/mfa.routes";
 
 
 const app = express();
 // Behind the Docker proxy the real address arrives in X-Forwarded-For; the rate limiter relies on it.
 app.set("trust proxy", 1);
 app.use(securityHeaders);
+app.use(hideInternalErrors);
+// Pages anyone can reach without signing in accept only small requests.
+app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/refresh", "/api/mfa", "/api/public"], express.json({ limit: "1mb" }));
 app.use(
   cors({
     // Only the apps own origins may call the API from a browser (set CORS_ORIGINS for a public address).
@@ -80,11 +89,24 @@ app.use(
 );
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ limit: "15mb", extended: true }));
-// Sign-in: 10 tries per 15 minutes per address and account. Public token pages: 40 a minute. Everything else: 900 a minute.
+// Sign-in: 10 tries per 15 minutes per address and account, 30 per account from anywhere, 100 per address. Public token pages: 40 a minute. Everything else: 900 a minute.
 app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 10, key: (req) => `${req.ip}|${String(req.body?.email ?? req.body?.username ?? "").toLowerCase()}`, message: "Too many sign-in attempts. Please wait 15 minutes and try again." }));
+const askedEmail = (req: express.Request) => String(req.body?.email ?? req.body?.username ?? "").trim().toLowerCase();
+const slowDown = "Too many attempts. Please wait 15 minutes and try again.";
+app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 30, key: askedEmail, message: slowDown }));
+app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 100, message: slowDown }));
+// Password reset: the six-digit code is protected by tight limits as well as its own five-guess limit.
+app.use(["/api/forgot-password", "/api/verify-reset-code", "/api/reset-password"], rateLimit({ windowMs: 15 * 60_000, max: 20, message: slowDown }));
+app.use("/api/forgot-password", rateLimit({ windowMs: 60 * 60_000, max: 5, key: askedEmail, message: slowDown }));
 app.use("/api/public", rateLimit({ windowMs: 60_000, max: 40 }));
 app.use("/api", rateLimit({ windowMs: 60_000, max: 900, key: personOrAddress }));
+// The product runs as HR only. The other modules' addresses stay switched off unless deliberately turned on, so they
+// cannot be used to reach data. Public uploads (candidates attach documents without a login) are limited tightly.
+const NON_HR_MODULES = process.env.NON_HR_MODULES === "true";
+app.use(["/api/storage/upload", "/api/storage-only/upload"], rateLimit({ windowMs: 60_000, max: 20 }));
 app.use(cookieParser());
+app.use("/api", safeLinks); // no "javascript:" links stored for someone else to click
+app.use("/api", decisionAudit); // keeps a record of consents, signatures and decisions
 
 // Add a simple test route so we can verify the backend is running
 app.get("/api/test", (req, res) => {
@@ -111,7 +133,23 @@ app.get("/api/health", async (_req, res) => {
 const localStorageRoot =
   process.env.LOCAL_STORAGE_ROOT || path.join(process.cwd(), "uploads", "storage");
 // Uploaded documents hold personal data: only people who are signed in may fetch them.
-app.use("/storage", authMiddleware, requireAuth, express.static(localStorageRoot, { dotfiles: "deny", index: false }));
+app.use("/storage", authMiddleware, requireAuth, async (req, res) => {
+  let file: string;
+  try {
+    file = resolveInside(localStorageRoot, decodeURIComponent(req.path).replace(/^\/+/, ""));
+  } catch {
+    return res.status(400).json({ message: "Invalid path" });
+  }
+  if (req.path.includes("/.") || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.status(404).json({ message: "Not found" });
+  // Judged on where the file really is (after any ../ in the address), without the bucket name.
+  const inBucket = path.relative(path.resolve(localStorageRoot), file).split(path.sep).slice(1).join("/");
+  if (!(await mayReadStored(req as never, inBucket))) return res.status(404).json({ message: "Not found" });
+  // Stored files are encrypted; they are opened here, only for a signed-in person, and never cached.
+  res.type(path.extname(file) || "application/octet-stream");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.send(openFile(fs.readFileSync(file)));
+});
 
 // Private bucket (asset/serial-plate photos): never served statically,
 // only via an HMAC-signed, time-limited URL - see config/assetStorage.ts.
@@ -126,14 +164,18 @@ app.get("/storage-private/:bucket/*splat", (req, res) => {
   if (!verifyAssetSignature(storagePath, bucket, expires, sig)) {
     return res.status(403).json({ message: "Invalid or expired signature" });
   }
-  const absPath = path.join(localStorageRoot, bucket, storagePath);
-  if (!absPath.startsWith(path.join(localStorageRoot, bucket))) {
+  let absPath: string;
+  try {
+    absPath = resolveInside(path.join(localStorageRoot, String(bucket)), storagePath);
+  } catch {
     return res.status(400).json({ message: "Invalid path" });
   }
   if (!fs.existsSync(absPath)) {
     return res.status(404).json({ message: "Not found" });
   }
-  return res.sendFile(absPath);
+  res.type(path.extname(absPath) || "application/octet-stream");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  return res.send(openFile(fs.readFileSync(absPath)));
 });
 
 app.use("/api", authRoutes);
@@ -142,25 +184,29 @@ app.use("/api", employeeRoutes);
 app.use("/api", accountAccessRoutes);
 app.use("/api", accessRoutes);
 app.use("/api", payslipRoutes);
-app.use("/api", employeeQueryRoutes);
-app.use("/api", exportVendorRoutes);
+if (NON_HR_MODULES) app.use("/api", employeeQueryRoutes); // AI database questions: not part of the HR product
+if (NON_HR_MODULES) app.use("/api", exportVendorRoutes);
 app.use("/api", formSubmissionRoutes);
-app.use("/api", procurementRoutes);
+if (NON_HR_MODULES) app.use("/api", procurementRoutes);
 app.use("/api", mailRoutes);
-app.use("/api", inquiryRoutes);
-app.use("/api", chatRoutes);
+if (NON_HR_MODULES) app.use("/api", inquiryRoutes);
+if (NON_HR_MODULES) app.use("/api", chatRoutes);
 app.use("/api", assetRoutes);
-app.use("/api", ragRoutes);
-app.use("/api/currency", currencyRoutes);
+if (NON_HR_MODULES) app.use("/api", ragRoutes);
+if (NON_HR_MODULES) app.use("/api/currency", currencyRoutes);
 app.use("/api", fileStorageRoutes);
 app.use("/api", storageOnlyRoutes);
-app.use("/api/rag", ragIsCodeRoutes);
+if (NON_HR_MODULES) app.use("/api/rag", ragIsCodeRoutes);
 app.use("/api", offerLetterRoutes);
 app.use("/api/audit-logs", auditRoutes);
-app.use("/api/pmg", pmgRoutes);
-app.use("/api/tasks", tasksRoutes);
-app.use("/api/calendar", calendarRoutes);
-app.use("/api/finance", financeRoutes);
+// Projects, tasks and the task calendar are not in the HR product, and expect database row rules that do not exist.
+// They need ownership checks in code before they are ever switched on.
+if (NON_HR_MODULES) {
+  app.use("/api/pmg", pmgRoutes);
+  app.use("/api/tasks", tasksRoutes);
+  app.use("/api/calendar", calendarRoutes);
+}
+if (NON_HR_MODULES) app.use("/api/finance", financeRoutes);
 app.use("/api", notificationRoutes);
 app.use("/api", reminderRoutes);
 app.use("/api", policyConfigRoutes);
@@ -182,6 +228,7 @@ app.use("/api/salary-proposals", salaryProposalRoutes);
 app.use("/api/hr-reports", hrReportsRoutes);
 app.use("/api/hr-dashboard", hrDashboardRoutes);
 app.use("/api/phone-punch", phonePunchRoutes);
+app.use("/api", mfaRoutes);
 app.use("/api/payroll-calc", payrollCalcRoutes);
 app.use("/api/training", trainingRoutes);
 app.use("/api/induction", inductionRouter);
@@ -192,8 +239,8 @@ app.use("/api/channels", channelsRoutes);
 app.use("/api", publicRecruitmentFormRoutes);
 app.use("/api", hiringPipelineRoutes);
 app.use("/api", publicHiringRoutes);
-app.use("/api", flagRoutes);
-app.use("/api", pmgUploadRoutes);
+if (NON_HR_MODULES) app.use("/api", flagRoutes);
+if (NON_HR_MODULES) app.use("/api", pmgUploadRoutes);
 
 // eSSL / ZKTeco biometric device push (ADMS). Mounted at the domain root
 // because the device firmware uses fixed /iclock/* paths and cannot send

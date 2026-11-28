@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Runs the attack tests against a throwaway copy of the server: an empty copy of the database structure, made-up people,
+# its own keys, no volumes. Real data is never touched. Everything it creates is removed afterwards.
+#   bash scripts/security-test.sh
+set -euo pipefail
+export MSYS_NO_PATHCONV=1
+cd "$(dirname "$0")/.."
+
+DB=global_erp_sectest
+NAME=clusterhr-sectest
+PG=globalerp-postgres-1
+IMAGE=${IMAGE:-globalerp-rag-backend:latest}
+NET=$(docker inspect $PG --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}')
+PGPASS=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2- | tr -d '\r"')
+
+cleanup() {
+  docker rm -f $NAME >/dev/null 2>&1 || true
+  docker exec $PG psql -U postgres -d postgres -qc "drop database if exists $DB with (force)" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+cleanup
+
+echo "1/3 copying the database structure (no data)"
+docker exec $PG psql -U postgres -d postgres -qc "create database $DB"
+docker exec $PG sh -c "pg_dump -U postgres -d global_erp --schema-only --schema=public --no-owner | psql -q -U postgres -d $DB >/dev/null 2>&1" || true
+docker exec -i $PG psql -U postgres -d $DB -q < scripts/postgres/init/01-extensions.sql >/dev/null 2>&1 || true
+
+# Newer database changes the live structure may not have yet. Each is safe to repeat.
+for m in 20261206000000_mfa 20261210000000_rls_everywhere 20261211000000_session_safety; do
+  docker exec -i $PG psql -U postgres -d $DB -q -v ON_ERROR_STOP=1 < rag_backend/prisma/migrations/$m/migration.sql 2>&1 | grep -v NOTICE || true
+done
+
+echo "2/3 starting a separate copy of the server"
+docker run -d --name $NAME --network "$NET" \
+  -e DATABASE_URL="postgresql://postgres:$PGPASS@postgres:5432/$DB" -e DIRECT_URL="postgresql://postgres:$PGPASS@postgres:5432/$DB" \
+  -e JWT_SECRET="$(openssl rand -hex 48)" -e FIELD_KEY="$(openssl rand -hex 48)" -e NODE_ENV=development -e TZ=Asia/Kolkata -e PORT=5000 \
+  $IMAGE node dist/server.js >/dev/null
+for i in $(seq 1 60); do
+  docker exec $NAME node -e "fetch('http://localhost:5000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1 && break
+  sleep 2
+done
+
+echo "3/3 running the attack tests"
+docker cp rag_backend/tests/security/attack.js $NAME:/app/attack.js
+docker exec $NAME node /app/attack.js

@@ -1,5 +1,7 @@
 import { Router, Request, Response } from "express";
 import express from "express";
+import { timingSafeEqual } from "crypto";
+import { rateLimit } from "../middleware/security";
 import prisma from "../prisma/client";
 import {
     parseAttlogBody,
@@ -32,7 +34,9 @@ const p = (path: string) => [path, `${path}.aspx`];
 
 // The device sends text/plain (often with no charset); parse any body as
 // text. The limit is generous - a first-connect backlog dump can be large.
-router.use(express.text({ type: () => true, limit: "25mb" }));
+// Only the device paths, and no more often than a real terminal calls them.
+router.use("/iclock", rateLimit({ windowMs: 60_000, max: 600 }));
+router.use("/iclock", express.text({ type: () => true, limit: "5mb" }));
 
 const ADMS_KEY = process.env.ESSL_ADMS_KEY || "";
 const AUTOREGISTER = /^(1|true|yes)$/i.test(process.env.ESSL_ADMS_AUTOREGISTER || "");
@@ -47,9 +51,14 @@ function getSerial(req: Request): string {
 }
 
 function keyOk(req: Request): boolean {
-    if (!ADMS_KEY) return true;
-    const k = (req.query.pushcommkey ?? req.query.key ?? req.get("X-ADMS-Key") ?? "").toString();
-    return k === ADMS_KEY;
+    // Without a key a device is known only by its serial number, which is not a secret. Allowed on the office network
+    // while developing; in production the key is required, so nobody can post made-up punches.
+    // Many terminals cannot send a key. ESSL_LAN_ONLY=true states that the web server only accepts the device paths
+    // from the office network (deploy/Caddyfile does); without that statement, production requires the key.
+    if (!ADMS_KEY) return process.env.NODE_ENV !== "production" || process.env.ESSL_LAN_ONLY === "true";
+    const k = Buffer.from((req.query.pushcommkey ?? req.query.key ?? req.get("X-ADMS-Key") ?? "").toString());
+    const want = Buffer.from(ADMS_KEY);
+    return k.length === want.length && timingSafeEqual(k, want);
 }
 
 /**

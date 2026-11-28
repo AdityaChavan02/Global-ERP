@@ -174,6 +174,7 @@ const shift = useOfficeShift();  const classOpts = EMPLOYEE_CLASS_OPTS.map((o) =
     },
     {
       kind: "custom",
+      write: true,
       icon: Edit,
       label: "Edit",
       onClick: () => navigate(`/hrms/employees/${encodeURIComponent(emp.EMPNO)}/edit`),

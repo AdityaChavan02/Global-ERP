@@ -128,7 +128,7 @@ export default function AdvancesHrms() {
           <span className="font-mono font-bold">{withAdvance}</span>
         </div>
         <div className="ml-auto">
-          <Button onClick={save} disabled={saving || changedRows.length === 0} className="text-white">
+          <Button write onClick={save} disabled={saving || changedRows.length === 0} className="text-white">
             {saving ? "Saving..." : `Save ${changedRows.length > 0 ? `${changedRows.length} change${changedRows.length === 1 ? "" : "s"}` : "changes"}`}
           </Button>
         </div>

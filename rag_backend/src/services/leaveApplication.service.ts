@@ -194,7 +194,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
     else if (stagesConfig === "DEPARTMENT_HEAD") baseStages = [ApprovalStage.MANAGER];
     else if (stagesConfig === "HR") baseStages = [ApprovalStage.HR];
     else baseStages = [ApprovalStage.MANAGER, ApprovalStage.HR];
-    const stages = isPlannedOverride && !["DEPARTMENT_HEAD", "MANAGER_THEN_HR"].includes(String(stagesConfig)) ? [ApprovalStage.MANAGEMENT_OVERRIDE, ...baseStages] : baseStages;
+    const stages = isPlannedOverride && !isHead && !["DEPARTMENT_HEAD", "MANAGER_THEN_HR"].includes(String(stagesConfig)) ? [ApprovalStage.MANAGEMENT_OVERRIDE, ...baseStages] : baseStages;
 
     const application = await prisma.$transaction(async (tx) => {
         const app = await tx.leaveApplication.create({

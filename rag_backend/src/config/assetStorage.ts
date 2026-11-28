@@ -1,3 +1,4 @@
+import { sealFile } from './fileVault';
 /**
  * assetStorage.ts
  *
@@ -15,6 +16,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import { resolveInside, safeFolder } from './supabase-storage';
 
 export const assetsBucket = process.env.SUPABASE_ASSETS_BUCKET || 'assets';
 
@@ -44,8 +46,9 @@ function sign(storagePath: string, bucket: string, expiresAt: number): string {
 /** Used by the `/storage-private/*` route in app.ts to verify an incoming request. */
 export function verifyAssetSignature(storagePath: string, bucket: string, expiresAt: number, sig: string): boolean {
   if (Date.now() > expiresAt) return false;
-  const expected = sign(storagePath, bucket, expiresAt);
-  return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  const expected = Buffer.from(sign(storagePath, bucket, expiresAt));
+  const given = Buffer.from(sig);
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
 }
 
 export async function uploadAssetImage(
@@ -56,23 +59,26 @@ export async function uploadAssetImage(
 ): Promise<{ storagePath: string; bucket: string; filename: string; size: number }> {
   const timestamp = Date.now();
   const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const storagePath = `${folder}/${timestamp}_${safeName}`;
-  const absPath = path.join(bucketDir(assetsBucket), storagePath);
+  // The folder name comes from the request: only plain names are accepted, and the result must stay inside the bucket.
+  const storagePath = `${safeFolder(folder)}/${timestamp}_${crypto.randomBytes(16).toString('hex')}_${safeName.slice(-80)}`;
+  const absPath = resolveInside(bucketDir(assetsBucket), storagePath);
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
-  fs.writeFileSync(absPath, fileBuffer);
+  fs.writeFileSync(absPath, sealFile(fileBuffer), { flag: 'wx' });
 
   return { storagePath, bucket: assetsBucket, filename: originalName, size: fileBuffer.length };
 }
 
 /** A time-limited read URL - the bucket is private, so this is the only way to view a stored image. */
-export async function getSignedAssetUrl(storagePath: string, expiresInSeconds = 3600): Promise<string> {
-  const expiresAt = Date.now() + expiresInSeconds * 1000;
+export async function getSignedAssetUrl(storagePath: string, expiresInSeconds = 600): Promise<string> {
+  // A link lasts at most an hour, whatever is asked for.
+  const seconds = Number.isFinite(expiresInSeconds) ? Math.min(Math.max(expiresInSeconds, 30), 3600) : 600;
+  const expiresAt = Date.now() + seconds * 1000;
   const sig = sign(storagePath, assetsBucket, expiresAt);
   const query = new URLSearchParams({ expires: String(expiresAt), sig }).toString();
   return `/storage-private/${assetsBucket}/${storagePath}?${query}`;
 }
 
 export async function deleteAssetImage(storagePath: string): Promise<void> {
-  const absPath = path.join(bucketDir(assetsBucket), storagePath);
+  const absPath = resolveInside(bucketDir(assetsBucket), storagePath);
   fs.rmSync(absPath, { force: true });
 }

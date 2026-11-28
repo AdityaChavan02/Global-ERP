@@ -1,6 +1,7 @@
+import { WriteButton } from "../ui/view-only";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Trash2, ChevronLeft, ChevronRight, CalendarDays, Clock3, Landmark, Wallet, DoorOpen, BellRing,
+  Trash2, ChevronLeft, ChevronRight, CalendarDays, Fingerprint, Clock3, Landmark, Wallet, DoorOpen, BellRing,
   AlertTriangle, SlidersHorizontal, Timer, Mail, type LucideIcon,
 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -14,6 +15,7 @@ import { notify } from "../ui/notify";
 import { hrmsApi, PolicyConfigRow, Holiday, HolidayType } from "../../services/hrmsApi";
 import { fieldMeta, CONTROLLED_BY, isSwitchKey } from "../../config/policyFieldMeta";
 import DepartmentEmailsCard from "./DepartmentEmailsCard";
+import PhonePunchAdminHrms from "./PhonePunchAdminHrms";
 
 const HOLIDAY_TYPE_BADGE: Record<HolidayType, "default" | "secondary" | "success"> = {
   GOVT: "default",
@@ -272,7 +274,7 @@ export default function PolicyConfigHrms() {
         </p>
         {pending.length > 0 && <Badge variant="warning">{pending.length} unsaved</Badge>}
         <Button variant="ghost" disabled={saving || pending.length === 0} onClick={discard}>Discard</Button>
-        <Button disabled={saving || pending.length === 0} onClick={saveAll}>{saving ? "Saving..." : "Save changes"}</Button>
+        <Button write disabled={saving || pending.length === 0} onClick={saveAll}>{saving ? "Saving..." : "Save changes"}</Button>
       </div>
       {error && (
         <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
@@ -293,6 +295,13 @@ export default function PolicyConfigHrms() {
             className={`flex w-full items-center gap-2.5 rounded-field px-2.5 py-2 text-left text-caption font-medium transition-colors hover:bg-muted hover:text-foreground ${activeSection === "dept-emails" ? "bg-muted text-foreground" : "text-muted-foreground"}`}
           >
             <Mail className="h-4 w-4 shrink-0" /> Department Emails
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection("phone-punch")}
+            className={`flex w-full items-center gap-2.5 rounded-field px-2.5 py-2 text-left text-caption font-medium transition-colors hover:bg-muted hover:text-foreground ${activeSection === "phone-punch" ? "bg-muted text-foreground" : "text-muted-foreground"}`}
+          >
+            <Fingerprint className="h-4 w-4 shrink-0" /> Phone Punch
           </button>
           {grouped.map(({ label, icon: Icon, rows: catRows }) => {
             const changed = catRows.some((r) => pending.some((p) => p.row.key === r.key));
@@ -357,7 +366,7 @@ export default function PolicyConfigHrms() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <Button disabled={addingHoliday} onClick={addHoliday}>{addingHoliday ? "Adding..." : "Add holiday"}</Button>
+                  <Button write disabled={addingHoliday} onClick={addHoliday}>{addingHoliday ? "Adding..." : "Add holiday"}</Button>
                   {holidayError && <span className="basis-full text-caption text-destructive">{holidayError}</span>}
                 </div>
 
@@ -376,9 +385,9 @@ export default function PolicyConfigHrms() {
                           <span className="text-body font-medium text-foreground truncate">{h.name}</span>
                           <Badge variant={HOLIDAY_TYPE_BADGE[h.type]}>{h.type}</Badge>
                         </div>
-                        <button onClick={() => removeHoliday(h)} className="shrink-0 p-1.5 rounded-field text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" aria-label={`Remove ${h.name}`}>
+                        <WriteButton onClick={() => removeHoliday(h)} className="shrink-0 p-1.5 rounded-field text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" aria-label={`Remove ${h.name}`}>
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </WriteButton>
                       </div>
                     ))}
                   </div>
@@ -388,6 +397,7 @@ export default function PolicyConfigHrms() {
           )}
 
           {activeSection === "dept-emails" && <DepartmentEmailsCard />}
+          {activeSection === "phone-punch" && <PhonePunchAdminHrms part="settings" />}
 
           {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
           {!loading && grouped.filter((g) => slugify(g.label) === activeSection).map(({ label, icon: Icon, rows: catRows }) => (

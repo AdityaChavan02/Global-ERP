@@ -1,8 +1,9 @@
+import { protect } from "../prisma/fieldCrypto";
 import { Request, Response } from 'express';
 import { runIngestionWorker } from '../workers/document-ingestion.worker';
 import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient();
+const prisma = protect(new PrismaClient());
 
 export class RAGController {
   async ingestDocument(req: Request, res: Response) {

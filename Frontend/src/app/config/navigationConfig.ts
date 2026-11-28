@@ -136,10 +136,9 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "insights") },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => hasArea(u, "employees") },
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => hasArea(u, "attendance") },
-      { id: "hr-phone-punch", label: "Phone Punch", path: "/hrms/phone-punch", icon: RiFingerprintFill, visible: (u) => hasArea(u, "attendance") },
-      { id: "hr-team-reviews", label: "Team Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
-      { id: "hr-performance", label: "Performance Reviews", path: "/hrms/performance", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
-      { id: "hr-late-stay", label: "Late-Stay Approvals", path: "/hrms/late-stay", icon: RiTimeFill, visible: (u) => hasArea(u, "late_stay") },
+      { id: "hr-reviews", label: "Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
+
+      { id: "hr-late-stay", label: "Waiver Requests", path: "/hrms/late-stay", icon: RiTimeFill, visible: (u) => hasArea(u, "late_stay") },
     ]
   },
   {
@@ -200,6 +199,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: (u) => hasArea(u, "policies") },
       { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: (u) => hasArea(u, "contractors") },
       { id: "hr-access", label: "Access & Roles", path: "/hrms/access", icon: RiShieldKeyholeFill, visible: (u) => hasArea(u, "access_roles") },
+      { id: "hr-audit", label: "Audit Log", path: "/audit", icon: RiFileHistoryFill, visible: (u) => !!(u?.areas as Record<string, string> | undefined)?.audit_log },
       { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: (u) => hasArea(u, "company_settings") },
     ]
   }
@@ -217,10 +217,12 @@ export const MY_HR_ITEMS: NavItem[] = [
   { id: "my-dashboard", label: "Dashboard", path: "/hrms/my-dashboard", icon: RiDashboard3Fill, visible: always },
   { id: "my-salary-payslips", label: "Salary and Payslips", path: "/hrms/salary-payslips", icon: RiMoneyDollarBoxFill, visible: always },
   { id: "my-leave", label: "Leave", path: "/hrms/my-leave", icon: RiCalendar2Fill, visible: always },
+  { id: "my-holidays", label: "Holidays", path: "/hrms/my-holidays", icon: RiCalendarCheckFill, visible: always },
+
   { id: "my-reimbursement", label: "Reimbursements", path: "/hrms/my-reimbursement", icon: RiRefundFill, visible: always },
   { id: "my-attendance", label: "Attendance", path: "/hrms/my-attendance", icon: RiTimeFill, visible: always },
   { id: "my-punch", label: "Phone Punch", path: "/hrms/my-punch", icon: RiFingerprintFill, visible: always },
-  { id: "my-late-stay", label: "Late-Stay Grace", path: "/hrms/my-late-stay", icon: RiTimeFill, visible: always },
+  { id: "my-late-stay", label: "Late Arrival Waiver", path: "/hrms/my-late-stay", icon: RiTimeFill, visible: always },
   { id: "my-trainings", label: "My Trainings", path: "/hrms/my-trainings", icon: RiStarFill, visible: always },
   { id: "my-performance", label: "Performance Review", path: "/hrms/my-performance", icon: RiStarFill, visible: always },
   { id: "my-induction", label: "My Induction", path: "/hrms/my-induction", icon: RiTeamFill, visible: always },
@@ -228,6 +230,7 @@ export const MY_HR_ITEMS: NavItem[] = [
   { id: "my-it-assets", label: "Assets", path: "/hrms/my-it-assets", icon: RiComputerFill, visible: always },
   { id: "my-grievance", label: "Raise an Issue", path: "/hrms/my-grievance", icon: RiFeedbackFill, visible: always },
   { id: "company-policies", label: "Company Policies", path: "/hrms/my-company-policies", icon: RiBook2Fill, visible: always },
+  { id: "my-inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
 ];
 
 export function visibleItems(items: NavItem[], user: CurrentUser | null): NavItem[] {

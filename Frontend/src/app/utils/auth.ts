@@ -1,3 +1,4 @@
+import { disablePush } from "./push";
 /* Shared auth/session helpers used across the app shell. */
 
 export type UserRole =
@@ -134,6 +135,8 @@ export function getUserInitials(name?: string): string {
 }
 
 export function logout(navigate: (path: string) => void) {
+  // Stop this device getting the person's notifications, then end the session on the server (not only on screen).
+  void disablePush().finally(() => fetch("/api/logout", { method: "POST", credentials: "same-origin", keepalive: true }).catch(() => undefined));
   localStorage.removeItem("token");
   localStorage.removeItem("user");
   navigate("/");

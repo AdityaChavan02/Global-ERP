@@ -1,3 +1,6 @@
+import FlaggedPunches from "./FlaggedPunches";
+import Loader from "../ui/loader";
+import { useIsMobile } from "../ui/use-mobile";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { formatHM } from "../../utils/hoursFormat";
 import { useEffect, useState, useMemo } from "react";
@@ -531,7 +534,7 @@ function ComplianceDrawer({
                         </Badge>
                       </div>
                       {!showReconcileForm && (
-                        <Button
+                        <Button write
                           size="xs"
                           variant="outline"
                           onClick={() => setShowReconcileForm(true)}
@@ -599,7 +602,7 @@ function ComplianceDrawer({
                           <Button variant="outline" size="xs" onClick={() => setShowReconcileForm(false)}>
                             Cancel
                           </Button>
-                          <Button size="xs" onClick={submitReg} disabled={regSubmitting || !regNote.trim()} className="text-white">
+                          <Button write size="xs" onClick={submitReg} disabled={regSubmitting || !regNote.trim()} className="text-white">
                             {isHrUser ? "Save Correction" : "Send to HR"}
                           </Button>
                         </div>
@@ -658,6 +661,8 @@ function ComplianceDrawer({
 
 export default function AttendanceComplianceHrms() {
   const shift = useOfficeShift();
+  const phone = useIsMobile();
+
   const [selectedDate, setSelectedDate] = useState<string>(getTodayIso());
   const [orgOverview, setOrgOverview] = useState<OrgAttendanceOverviewRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -885,9 +890,80 @@ export default function AttendanceComplianceHrms() {
 
   const isToday = selectedDate === getTodayIso();
 
+  const presentCount = filtered.filter((r) => r.punchInToday).length;
+  const lateCount = filtered.filter((r) => r.punchInToday && r.isLateToday).length;
+
+  if (phone) {
+    // Phone: the day, three counts, search and filter, then one small card per person. Tap a card for the full record.
+    return (
+      <PageContainer title="Attendance">
+        <FlaggedPunches />
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Previous day" onClick={() => changeDateBy(-1)} className="m-line flex h-10 w-10 items-center justify-center"><ArrowLeft className="h-4 w-4" /></button>
+          <Input type="date" aria-label="Date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="flex-1 text-center" />
+          <button type="button" aria-label="Next day" onClick={() => changeDateBy(1)} className="m-line flex h-10 w-10 items-center justify-center"><ArrowRight className="h-4 w-4" /></button>
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+          {([["Present", presentCount, "text-good"], ["Late", lateCount, "text-warn"], ["Not in", filtered.length - presentCount, "text-crit"]] as const).map(([label, n, tone]) => (
+            <div key={label} className="m-card !py-2">
+              <div className={`text-[20px] font-bold tabular ${tone}`}>{n}</div>
+              <div className="text-[12px] text-muted-foreground">{label}</div>
+            </div>
+          ))}
+        </div>
+        <Input placeholder="Search name or number" value={search} onChange={(e) => setSearch(e.target.value)} className="mt-2" />
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+            <SelectTrigger><SelectValue placeholder="Department" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All departments</SelectItem>
+              {departmentOptions.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+            <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Everyone</SelectItem>
+              <SelectItem value="NOT_PUNCHED_IN">Not in</SelectItem>
+              <SelectItem value="PUNCHED_IN">Punched in</SelectItem>
+              <SelectItem value="LATE">Late</SelectItem>
+              <SelectItem value="ON_TIME">On time</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        {loading ? <Loader /> : filtered.length === 0 ? <p className="py-8 text-center text-muted-foreground">Nobody matches.</p> : (
+          <ul className="mt-3 space-y-2">
+            {filtered.map((row) => {
+              const status = row.punchInToday ? (row.isLateToday ? "Late" : "On time") : row.workMode !== "OFFICE" ? "Not tracked" : "Not in";
+              const tone = status === "On time" ? "text-good" : status === "Late" ? "text-warn" : status === "Not in" ? "text-crit" : "text-muted-foreground";
+              return (
+                <li key={row.empNo}>
+                  <button type="button" onClick={() => setSelected({ empNo: row.empNo, name: row.name })} className="m-card w-full text-left active:opacity-70">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-[14px] font-semibold">{row.name}</span>
+                      <span className={`shrink-0 text-[12.5px] font-semibold ${tone}`}>{status}</span>
+                    </span>
+                    <span className="block truncate text-[12px] text-muted-foreground">{row.empNo} · {row.department ?? "General"}</span>
+                    <span className="mt-1 flex justify-between text-[13px]">
+                      <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(row.punchInToday)}</span></span>
+                      <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(row.punchOutToday)}</span></span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {selected && <ComplianceDrawer empNo={selected.empNo} name={selected.name} onClose={() => setSelected(null)} />}
+      </PageContainer>
+    );
+  }
+
   return (
     <PageContainer title="Attendance Compliance">
       <div className="space-y-6">
+        <FlaggedPunches />
+
         {isHr(getCurrentUser()) && (
           <div className="flex justify-end">
             <a href="/hrms/attendance/biometric" className="text-caption text-primary underline underline-offset-2">

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireArea } from "../utils/areaAccess";
 import {
   getTravelClaims,
   createTravelClaim,
@@ -16,10 +17,11 @@ import {
 
 const router = Router();
 
-router.get("/travel-claims", getTravelClaims);
-router.post("/travel-claims", createTravelClaim);
-router.delete("/travel-claims/:id", deleteTravelClaim);
-router.get("/master-employees", getMasterEmployees);
+const financeStaff = [authMiddleware, requireAuth, requireArea("payroll")];
+router.get("/travel-claims", ...financeStaff, getTravelClaims);
+router.post("/travel-claims", ...financeStaff, createTravelClaim);
+router.delete("/travel-claims/:id", ...financeStaff, deleteTravelClaim);
+router.get("/master-employees", ...financeStaff, getMasterEmployees);
 
 // Invoice OCR pipeline (project-scoped, RLS-enforced via req.db).
 const rlsAuthed = [authMiddleware, requireAuth, attachRlsDb];

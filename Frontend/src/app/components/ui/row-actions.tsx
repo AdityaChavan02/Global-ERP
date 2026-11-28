@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Trash2, Check, X, Eye, Download, MoreVertical, Send, type LucideIcon } from "lucide-react";
 import { cn } from "./utils";
+import { useViewOnly } from "./view-only";
+import { useIsMobile } from "./use-mobile";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +29,8 @@ export interface RowAction {
   iconClassName?: string;
   disabled?: boolean;
   hidden?: boolean;
+  /** A "custom" action that changes something (delete, approve, reject and send always do). */
+  write?: boolean;
 }
 
 const PRESET: Record<Exclude<RowActionKind, "custom">, { icon: LucideIcon; className: string }> = {
@@ -37,6 +41,8 @@ const PRESET: Record<Exclude<RowActionKind, "custom">, { icon: LucideIcon; class
   download: { icon: Download, className: "text-muted-foreground hover:text-primary" },
   send: { icon: Send, className: "text-muted-foreground hover:text-primary" },
 };
+
+const WRITE_KINDS: RowActionKind[] = ["delete", "approve", "reject", "send"];
 
 /** Icon colour for a "more"-menu row, in colour so the options scan fast. */
 const MENU_ICON_COLOR: Record<RowActionKind, string> = {
@@ -85,8 +91,12 @@ export interface RowActionsProps {
 
 /** One row's action icons, in the shared vocabulary. Stops row-click bubbling. */
 export function RowActions({ actions = [], moreActions, className }: RowActionsProps) {
-  const visible = actions.filter((a) => !a.hidden);
-  const more = (moreActions ?? []).filter((a) => !a.hidden);
+  const viewOnly = useViewOnly();
+  const shown = (a: RowAction) => !a.hidden && !(viewOnly && (a.write || WRITE_KINDS.includes(a.kind)));
+  // On a phone every action lives in the one "more" menu: no row of tiny icons.
+  const phone = useIsMobile();
+  const visible = phone ? [] : actions.filter(shown);
+  const more = [...(phone ? actions.filter(shown) : []), ...(moreActions ?? []).filter(shown)];
   if (visible.length === 0 && more.length === 0) return null;
   return (
     <div className={cn("flex items-center justify-end gap-0.5", className)} onClick={(e) => e.stopPropagation()}>
@@ -100,7 +110,7 @@ export function RowActions({ actions = [], moreActions, className }: RowActionsP
               type="button"
               title="More"
               aria-label="More actions"
-              className="inline-flex size-7 items-center justify-center rounded-field border-none bg-transparent text-muted-foreground transition-colors hover:bg-transparent hover:text-primary"
+              className="inline-flex size-7 max-md:size-11 items-center justify-center rounded-field border-none bg-transparent text-muted-foreground transition-colors hover:bg-transparent hover:text-primary"
             >
               <MoreVertical className="w-3.5 h-3.5" strokeWidth={2} />
             </button>

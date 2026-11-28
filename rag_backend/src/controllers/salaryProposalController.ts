@@ -151,6 +151,7 @@ export const directorDecision = async (req: HrmsRequest, res: Response) => {
         const who = await whoAmI(req);
         if (!who.isDirector) return res.status(403).json({ success: false, message: "Only the director or senior management can decide this." });
         const p = await prisma.salaryProposal.findUnique({ where: { id: String(req.params.id) } });
+        if (p && p.employeeId === who.empno) return res.status(403).json({ success: false, message: "Someone else has to decide your own salary." });
         if (!p || p.status !== "PENDING_DIRECTOR") return res.status(400).json({ success: false, message: "This decision is not waiting for the director." });
         const decision = String(req.body?.decision ?? "").toUpperCase();
         const note = text(req.body?.note, 500);

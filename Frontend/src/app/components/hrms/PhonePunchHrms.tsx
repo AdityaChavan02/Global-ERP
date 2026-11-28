@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, MapPin, ShieldCheck, CheckCircle2, AlertTriangle, Loader2, Trash2 } from "lucide-react";
+import { Camera, MapPin, ShieldCheck, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { notify } from "../ui/notify";
@@ -11,10 +11,10 @@ import {
 
 /**
  * Punch in or out from the phone. Location is read at the moment of punching; the face is checked on the phone and only a
- * set of numbers is sent (never a picture). Saying no to the face check is always allowed and has no penalty.
+ * set of numbers is sent (never a picture). Face and location are both required.
  */
 interface Mine {
-  success: boolean; companyEnabled: boolean; enabled: boolean; method: "FACE" | "LOCATION_ONLY"; consented: boolean; refused: boolean; enrolled: boolean;
+  success: boolean; companyEnabled: boolean; enabled: boolean; consented: boolean; enrolled: boolean;
   consentText: string[]; sites: { id: string; name: string; radius: number }[]; maxAccuracy: number;
 }
 type Phase = "idle" | "locating" | "camera" | "check" | "sending";
@@ -48,14 +48,9 @@ export default function PhonePunchHrms() {
 
   const cancel = () => { runId.current++; stopCamera(streamRef.current); streamRef.current = null; setPhase("idle"); setPrompt(""); };
 
-  const consent = async (accept: boolean) => {
-    try { await request("/phone-punch/consent", { method: "POST", body: JSON.stringify({ accept }) }); await load(); if (!accept) notify.success("Noted. Nothing is stored and there is no consequence."); }
+  const acknowledge = async () => {
+    try { await request("/phone-punch/consent", { method: "POST", body: JSON.stringify({ accept: true }) }); await load(); }
     catch (e) { notify.error(e instanceof Error ? e.message : "Could not save."); }
-  };
-  const withdraw = async () => {
-    if (!window.confirm("Withdraw your consent and delete your face data?")) return;
-    try { await request("/phone-punch/me", { method: "DELETE" }); await load(); notify.success("Your face data was deleted."); }
-    catch (e) { notify.error(e instanceof Error ? e.message : "Could not delete."); }
   };
 
   /** Opens the camera and waits for steady, front-facing readings. */
@@ -95,20 +90,18 @@ export default function PhonePunchHrms() {
       const placeP: Promise<Place> = getPlace();
       const ch = await request<{ action: Challenge; token: string }>("/phone-punch/challenge");
       let descriptor: number[] | undefined; let liveness: boolean | undefined;
-      if (mine.method === "FACE") {
-        setPhase("camera"); setPrompt("Look at the camera");
-        const tracker = new LivenessTracker(ch.action);
-        let live = false; let best: Float32Array | null = null;
-        const ok = await watch(me, (r) => {
-          if (!live) { setPrompt(CHALLENGE_TEXT[ch.action]); tracker.feed(r); if (tracker.done) { live = true; setPrompt("Now look straight at the camera"); } return false; }
-          if (isFrontal(r)) { best = r.descriptor; return true; }
-          return false;
-        }, 30);
-        liveness = live;
-        if (!ok && !best) throw new Error(live ? "We could not see your face clearly. Try again." : "The check was not completed. Try again and follow the instruction on the screen.");
-        descriptor = Array.from(best as unknown as Float32Array);
-        stopCamera(streamRef.current); streamRef.current = null;
-      }
+      setPhase("camera"); setPrompt("Look at the camera");
+      const tracker = new LivenessTracker(ch.action);
+      let live = false; let best: Float32Array | null = null;
+      const ok = await watch(me, (r) => {
+        if (!live) { setPrompt(CHALLENGE_TEXT[ch.action]); tracker.feed(r); if (tracker.done) { live = true; setPrompt("Now look straight at the camera"); } return false; }
+        if (isFrontal(r)) { best = r.descriptor; return true; }
+        return false;
+      }, 30);
+      liveness = live;
+      if (!ok && !best) throw new Error(live ? "We could not see your face clearly. Try again." : "The check was not completed. Try again and follow the instruction on the screen.");
+      descriptor = Array.from(best as unknown as Float32Array);
+      stopCamera(streamRef.current); streamRef.current = null;
       setPhase("sending"); setPrompt("Sending…");
       const place = await placeP;
       const res = await fetch("/api/phone-punch/punch", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ descriptor, lat: place.lat, lng: place.lng, accuracy: place.accuracy, challenge: ch.token, liveness }) });
@@ -134,25 +127,23 @@ export default function PhonePunchHrms() {
         {mine && mine.companyEnabled && mine.enabled && !mine.consented && (
           <Panel icon={<ShieldCheck className="w-5 h-5 text-primary" />} title="Before you start">
             {mine.consentText.map((t) => <p key={t} className="text-body text-foreground">{t}</p>)}
-            {mine.refused && <p className="text-caption text-muted-foreground">You said no earlier. You can change your mind here.</p>}
             <div className="flex flex-wrap gap-2 pt-1">
-              <Button onClick={() => consent(true)}>I agree</Button>
-              <Button variant="outline" onClick={() => consent(false)}>No thanks</Button>
+              <Button onClick={acknowledge}>I have read this</Button>
             </div>
           </Panel>
         )}
 
-        {mine && mine.companyEnabled && mine.enabled && mine.consented && mine.method === "FACE" && !mine.enrolled && (
+        {mine && mine.companyEnabled && mine.enabled && mine.consented && !mine.enrolled && (
           <Panel icon={<Camera className="w-5 h-5 text-primary" />} title="Set up your face (once)">
             <p className="text-body text-muted-foreground">Hold the phone at eye level in good light and look straight at it. Your phone turns what it sees into numbers. No picture is kept or sent.</p>
             <Button onClick={enrol} disabled={busy}>{busy ? "Working…" : "Start"}</Button>
           </Panel>
         )}
 
-        {mine && mine.companyEnabled && mine.enabled && mine.consented && (mine.method === "LOCATION_ONLY" || mine.enrolled) && (
+        {mine && mine.companyEnabled && mine.enabled && mine.consented && mine.enrolled && (
           <Panel icon={<MapPin className="w-5 h-5 text-primary" />} title="Punch in or out">
             <p className="text-body text-muted-foreground">
-              {mine.method === "FACE" ? "Your location and a quick blink-or-turn check are used." : "Your location is used. No camera."} You must be at your work site: {mine.sites.map((s) => `${s.name} (within ${s.radius} m)`).join(", ") || "none set"}.
+              Your location and a quick blink-or-turn check are used. You must be at your work site: {mine.sites.map((s) => `${s.name} (within ${s.radius} m)`).join(", ") || "none set"}.
             </p>
             <Button size="lg" className="w-full h-14 text-lg" onClick={punch} disabled={busy}>{busy ? "Working…" : "Punch now"}</Button>
           </Panel>
@@ -173,11 +164,6 @@ export default function PhonePunchHrms() {
           </Panel>
         )}
 
-        {mine && mine.consented && (
-          <div className="text-center pt-2">
-            <button type="button" onClick={withdraw} className="inline-flex items-center gap-1.5 text-caption text-muted-foreground hover:text-crit"><Trash2 className="w-3.5 h-3.5" /> Withdraw my consent and delete my face data</button>
-          </div>
-        )}
       </div>
     </PageContainer>
   );

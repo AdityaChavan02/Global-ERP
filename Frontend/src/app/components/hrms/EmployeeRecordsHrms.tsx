@@ -1,3 +1,6 @@
+import ComplianceCapture from "./ComplianceCapture";
+import { RowActions } from "../ui/row-actions";
+import { useIsMobile } from "../ui/use-mobile";
 import { useEffect, useState } from "react";
 import { RefreshCw, Plus, Bell, IdCard, Trash2 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -67,7 +70,7 @@ function Items({ hr }: { hr: boolean }) {
             <div className="space-y-1"><Label>Replace after (months)</Label><Input inputMode="numeric" value={f.months} onChange={(e) => setF({ ...f, months: e.target.value.replace(/\D/g, "") })} /></div>
             <div className="space-y-1 @lg:col-span-2"><Label>Remarks</Label><Input value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} /></div>
           </div>
-          <div className="flex gap-2"><Button size="sm" onClick={issue} disabled={!f.emp}><Plus className="w-3.5 h-3.5" /> Record issue</Button><Button size="sm" variant="outline" onClick={remind}><Bell className="w-3.5 h-3.5" /> Remind those due</Button></div>
+          <div className="flex gap-2"><Button write size="sm" onClick={issue} disabled={!f.emp}><Plus className="w-3.5 h-3.5" /> Record issue</Button><Button size="sm" variant="outline" onClick={remind}><Bell className="w-3.5 h-3.5" /> Remind those due</Button></div>
         </div>
       )}
       <div className="rounded-card border border-border overflow-x-auto"><table className="w-full text-caption"><thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Person</th><th className="px-3 py-2">Item</th><th className="px-3 py-2">Issued</th><th className="px-3 py-2">Replace by</th><th className="px-3 py-2">Status</th>{hr && <th className="px-3 py-2" />}</tr></thead>
@@ -80,11 +83,53 @@ function Compliance({ hr }: { hr: boolean }) {
   const dir = useDir();
   const [data, setData] = useState<{ data: any[]; perPerson: any[] }>({ data: [], perPerson: [] });
   const [f, setF] = useState({ emp: "", type: "SAFETY_SHOES", date: today(), remarks: "" });
+  const phone = useIsMobile();
+  const [photo, setPhoto] = useState("");
+  const [saving, setSaving] = useState(false);
+  const logWithPhoto = async () => {
+    setSaving(true);
+    try {
+      const r = await request<{ success: boolean; message?: string }>(`/ppe/compliance`, { method: "POST", body: JSON.stringify({ employeeId: f.emp, itemType: f.type, logDate: f.date, remarks: f.remarks, photo }) });
+      if (r.success) { notify.success("Logged."); setF({ ...f, emp: "", remarks: "" }); setPhoto(""); load(); } else notify.error(r.message || "Could not save.");
+    } catch (e) { notify.error(e instanceof Error ? e.message : "Could not save."); }
+    finally { setSaving(false); }
+  };
+
   const load = () => request<any>(`/ppe/compliance`).then((r) => r.success && setData({ data: r.data, perPerson: r.perPerson })).catch(() => {});
   useEffect(() => { load(); }, []);
   const log = async () => { try { const r = await request<{ success: boolean; message?: string }>(`/ppe/compliance`, { method: "POST", body: JSON.stringify({ employeeId: f.emp, itemType: f.type, logDate: f.date, remarks: f.remarks }) }); if (r.success) { notify.success("Logged."); setF({ ...f, remarks: "" }); load(); } else notify.error(r.message || "Could not save."); } catch (e: any) { notify.error(e?.message || "Could not save."); } };
   const del = async (id: string) => { try { await request(`/ppe/compliance/${id}`, { method: "DELETE" }); load(); } catch { notify.error("Could not remove."); } };
+  const MISSING = [["SAFETY_SHOES", "No safety shoes"], ["UNIFORM", "No uniform"], ["ID_CARD", "No ID card"], ["HELMET", "No helmet"], ["PPE", "No protective item"]] as const;
+  const missingLabel = (t: string) => MISSING.find(([k]) => k === t)?.[1] ?? t;
+  if (phone) {
+    return (
+      <div className="space-y-3">
+        <div className="m-card space-y-3">
+          <ComplianceCapture photo={photo} onChange={setPhoto} />
+          <Combobox value={f.emp} onChange={(v) => setF({ ...f, emp: v })} options={personOptions(dir)} placeholder="Who is it?" searchPlaceholder="Search people..." />
+          <div className="flex flex-wrap gap-2">
+            {MISSING.map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={f.type === k} onClick={() => setF({ ...f, type: k })} className={`h-9 rounded-full px-3 text-label font-medium ${f.type === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>{label}</button>
+            ))}
+          </div>
+          <Input placeholder="Remark (optional)" value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} />
+          <Button className="w-full" disabled={!f.emp || saving} onClick={logWithPhoto}>{saving ? "Saving..." : "Record"}</Button>
+        </div>
+        {data.data.length === 0 ? <p className="py-4 text-center text-caption text-muted-foreground">Nothing in the last 30 days.</p> : data.data.map((e) => (
+          <div key={e.id} className="m-card flex items-center gap-3">
+            {e.hasPhoto && <a href={`/api/ppe/compliance/${e.id}/photo`} target="_blank" rel="noreferrer" className="shrink-0"><img src={`/api/ppe/compliance/${e.id}/photo`} alt="" className="h-12 w-12 rounded-xl object-cover" /></a>}
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-label font-semibold">{e.name}</div>
+              <div className="text-caption text-muted-foreground">{missingLabel(e.itemType)} · {e.logDate}</div>
+            </div>
+            {hr && <RowActions moreActions={[{ kind: "delete", label: "Remove", onClick: () => del(e.id) }]} />}
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
+
     <div className="space-y-4">
       <p className="text-caption text-muted-foreground">Log a day when someone came without their uniform or safety shoes. One entry per person, day and item. The last 30 days are shown.</p>
       <div className="flex flex-wrap items-end gap-2"><div className="w-60 space-y-1"><Label>Person</Label><Combobox value={f.emp} onChange={(v) => setF({ ...f, emp: v })} options={personOptions(dir)} placeholder="Choose a person" searchPlaceholder="Search people..." /></div><div className="w-44 space-y-1"><Label>What was missing</Label><Combobox value={f.type} onChange={(v) => setF({ ...f, type: v })} options={TYPES} placeholder="Item" searchPlaceholder="Search..." /></div><div className="space-y-1"><Label>Day</Label><Input type="date" max={today()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div><div className="flex-1 min-w-[10rem] space-y-1"><Label>Remarks</Label><Input value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} /></div><Button size="sm" onClick={log} disabled={!f.emp}>Log</Button></div>

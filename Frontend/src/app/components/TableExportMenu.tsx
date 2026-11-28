@@ -1,3 +1,4 @@
+import { csvField, escapeHtml } from "@/app/utils/safeExport";
 import { useState } from "react";
 import { MoreVertical, Printer, FileSpreadsheet, FileText, FileType2, FileDown } from "lucide-react";
 
@@ -63,7 +64,7 @@ export default function TableExportMenu({ tableData, title = "Export", className
   const handleCsv = () => {
     setExporting("csv");
     const isTransposed = tableData.rows.length === 1;
-    const escape = (val: string) => `"${(val ?? "").replace(/"/g, '""')}"`;
+    const escape = (val: string) => csvField(val);
     const csvRows = isTransposed
       ? tableData.headers.map((h, i) => [h, formatCellData(tableData.rows[0][i])].map(escape).join(","))
       : [
@@ -86,14 +87,14 @@ export default function TableExportMenu({ tableData, title = "Export", className
     setOpen(false);
     const isTransposed = tableData.rows.length === 1;
     const tableContent = isTransposed
-      ? `<tbody>${tableData.headers.map((h, i) => `<tr><th style="width: 33%; background-color: #010073; color: white;">${h}</th><td>${formatCellData(tableData.rows[0][i])}</td></tr>`).join("")}</tbody>`
-      : `<thead><tr>${tableData.headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-         <tbody>${tableData.rows.map(row => `<tr>${row.map(cell => formatCellData(cell)).map(cell => `<td>${formatCellData(cell)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      ? `<tbody>${tableData.headers.map((h, i) => `<tr><th style="width: 33%; background-color: #010073; color: white;">${escapeHtml(h)}</th><td>${escapeHtml(formatCellData(tableData.rows[0][i]))}</td></tr>`).join("")}</tbody>`
+      : `<thead><tr>${tableData.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+         <tbody>${tableData.rows.map(row => `<tr>${row.map(cell => formatCellData(cell)).map(cell => `<td>${escapeHtml(formatCellData(cell))}</td>`).join("")}</tr>`).join("")}</tbody>`;
 
     const tableHtml = `
       <html>
         <head>
-          <title>${title}</title>
+          <title>${escapeHtml(title)}</title>
           <style>
             body { font-family: Arial, Helvetica, sans-serif; padding: 24px; color: #111; }
             h2 { color: #010073; margin-bottom: 16px; font-size: 16px; }
@@ -109,7 +110,7 @@ export default function TableExportMenu({ tableData, title = "Export", className
           </style>
         </head>
         <body>
-          <h2>${title}</h2>
+          <h2>${escapeHtml(title)}</h2>
           <table>
             ${tableContent}
           </table>
@@ -132,7 +133,7 @@ export default function TableExportMenu({ tableData, title = "Export", className
     const isTransposed = tableData.rows.length === 1;
 
     // Build CSV content
-    const escape = (val: string) => `"${(val ?? "").replace(/"/g, '""')}"`;
+    const escape = (val: string) => csvField(val);
     const csvRows = isTransposed
       ? tableData.headers.map((h, i) => [h, formatCellData(tableData.rows[0][i])].map(escape).join(","))
       : [
@@ -181,19 +182,19 @@ export default function TableExportMenu({ tableData, title = "Export", className
     if (isTransposed) {
       tableHtml = `<tbody>${tableData.headers.map((h, i) =>
         `<tr>
-          <td style="padding:6pt 10pt;background:#010073;color:#ffffff;font-weight:bold;border:1pt solid #010073;width:30%;">${h}</td>
-          <td style="padding:6pt 10pt;border:1pt solid #D1D5DB;">${formatCellData(tableData.rows[0][i])}</td>
+          <td style="padding:6pt 10pt;background:#010073;color:#ffffff;font-weight:bold;border:1pt solid #010073;width:30%;">${escapeHtml(h)}</td>
+          <td style="padding:6pt 10pt;border:1pt solid #D1D5DB;">${escapeHtml(formatCellData(tableData.rows[0][i]))}</td>
         </tr>`
       ).join("")}</tbody>`;
     } else {
       const tableRows = tableData.rows.map(row =>
         `<tr>${row.map((cell, i) =>
-          `<td style="padding:6pt 10pt;border:1pt solid #D1D5DB;${i === 0 ? "font-weight:bold;" : ""}">${formatCellData(cell)}</td>`
+          `<td style="padding:6pt 10pt;border:1pt solid #D1D5DB;${i === 0 ? "font-weight:bold;" : ""}">${escapeHtml(formatCellData(cell))}</td>`
         ).join("")}</tr>`
       ).join("");
 
       const headerCells = tableData.headers.map(h =>
-        `<td style="padding:6pt 10pt;background:#010073;color:#ffffff;font-weight:bold;border:1pt solid #010073;">${h}</td>`
+        `<td style="padding:6pt 10pt;background:#010073;color:#ffffff;font-weight:bold;border:1pt solid #010073;">${escapeHtml(h)}</td>`
       ).join("");
       tableHtml = `<thead><tr>${headerCells}</tr></thead><tbody>${tableRows}</tbody>`;
     }
@@ -204,7 +205,7 @@ export default function TableExportMenu({ tableData, title = "Export", className
             xmlns="http://www.w3.org/TR/REC-html40">
         <head>
           <meta charset="utf-8">
-          <title>${title}</title>
+          <title>${escapeHtml(title)}</title>
           <!--[if gte mso 9]>
           <xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml>
           <![endif]-->
@@ -217,7 +218,7 @@ export default function TableExportMenu({ tableData, title = "Export", className
           </style>
         </head>
         <body>
-          <h2>${title}</h2>
+          <h2>${escapeHtml(title)}</h2>
           <table>
             ${tableHtml}
           </table>
@@ -242,14 +243,14 @@ export default function TableExportMenu({ tableData, title = "Export", className
     setExporting("pdf");
     const isTransposed = tableData.rows.length === 1;
     const tableContent = isTransposed
-      ? `<tbody>${tableData.headers.map((h, i) => `<tr><th style="width: 30%; background-color: #010073; color: white;">${h}</th><td>${formatCellData(tableData.rows[0][i])}</td></tr>`).join("")}</tbody>`
-      : `<thead><tr>${tableData.headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-         <tbody>${tableData.rows.map(row => `<tr>${row.map(cell => formatCellData(cell)).map(cell => `<td>${formatCellData(cell)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      ? `<tbody>${tableData.headers.map((h, i) => `<tr><th style="width: 30%; background-color: #010073; color: white;">${escapeHtml(h)}</th><td>${escapeHtml(formatCellData(tableData.rows[0][i]))}</td></tr>`).join("")}</tbody>`
+      : `<thead><tr>${tableData.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+         <tbody>${tableData.rows.map(row => `<tr>${row.map(cell => formatCellData(cell)).map(cell => `<td>${escapeHtml(formatCellData(cell))}</td>`).join("")}</tr>`).join("")}</tbody>`;
 
     const tableHtml = `
       <html>
         <head>
-          <title>${title}</title>
+          <title>${escapeHtml(title)}</title>
           <style>
             * { box-sizing: border-box; margin: 0; padding: 0; }
             body { font-family: Calibri, sans-serif; padding: 32px; color: #111; font-size: 11px; }
@@ -273,7 +274,7 @@ export default function TableExportMenu({ tableData, title = "Export", className
         <body>
           <div class="header">
             <div>
-              <h2>${title}</h2>
+              <h2>${escapeHtml(title)}</h2>
               <div style="font-size:9px;color:#6B7280;">Generated: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</div>
             </div>
             <div style="text-align:right;">

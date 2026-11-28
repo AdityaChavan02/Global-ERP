@@ -75,7 +75,7 @@ createRoot(document.getElementById("root")!).render(
   </RootErrorBoundary>,
 );
 
-// Installable app: register the service worker in the built site only (it never touches /api).
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+// Installable app and notifications: the service worker never caches /api.
+if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => undefined); });
 }

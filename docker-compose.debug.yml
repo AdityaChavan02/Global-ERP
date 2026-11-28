@@ -1,0 +1,7 @@
+# Optional: opens the server on this PC only, for the attendance device simulator or direct debugging.
+#   docker compose -f docker-compose.yml -f docker-compose.debug.yml up -d rag-backend
+# Windows sometimes reserves ports; if it refuses, pick another BACKEND_HOST_PORT in .env.
+services:
+  rag-backend:
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-5005}:5000"

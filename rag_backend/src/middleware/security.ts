@@ -7,6 +7,23 @@ import { Request, Response, NextFunction } from "express";
  *  - an origin allow-list for browsers (CORS).
  */
 
+/** What a database or library says when it fails: never something a person using the app should see. */
+const TECHNICAL = /prisma|invocation|invalid `|\n|\bat \w|ECONN|ENOENT|EACCES|syntax|relation "|column |constraint|violates|undefined|null \(|\{|\//i;
+const GENERIC = "Something went wrong. Please try again.";
+
+/** On a server failure the browser gets a plain sentence; the detail stays in the server log. */
+export function hideInternalErrors(req: Request, res: Response, next: NextFunction) {
+  const json = res.json.bind(res);
+  res.json = (body: any) => {
+    if (res.statusCode < 500 || res.statusCode === 503 || !body || typeof body !== "object") return json(body);
+    const { error, details, stack, message, ...rest } = body;
+    if (error || details || stack) console.error("[500]", req.method, req.path, error ?? details ?? stack);
+    const friendly = typeof message === "string" && message.length < 160 && !TECHNICAL.test(message) ? message : GENERIC;
+    return json({ ...rest, success: false, message: friendly, error: friendly });
+  };
+  next();
+}
+
 export function securityHeaders(req: Request, res: Response, next: NextFunction) {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
@@ -62,13 +79,14 @@ export function corsOrigin(): (origin: string | undefined, cb: (err: Error | nul
  * share one allowance. Anyone not signed in is counted by address. The token is verified, so it cannot be forged to dodge a limit.
  */
 import jwt from "jsonwebtoken";
+import { jwtSecret } from "../config/secrets";
 export function personOrAddress(req: Request): string {
     const raw = (req as Request & { cookies?: Record<string, string> }).cookies?.access_token
         ?? req.headers.cookie?.split(";").map((c) => c.trim()).find((c) => c.startsWith("access_token="))?.slice("access_token=".length)
         ?? req.headers.authorization?.split(" ")[1];
     if (raw) {
         try {
-            const d = jwt.verify(raw, process.env.JWT_SECRET || "your_very_secret_key_123") as { id?: number };
+            const d = jwt.verify(raw, jwtSecret(), { algorithms: ["HS256"] }) as { id?: number };
             if (d?.id != null) return `u:${d.id}`;
         } catch { /* fall through to the address */ }
     }

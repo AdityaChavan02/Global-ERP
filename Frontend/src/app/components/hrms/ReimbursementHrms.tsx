@@ -1,3 +1,7 @@
+import { FileText } from "lucide-react";
+import { useIsMobile } from "../ui/use-mobile";
+import Loader from "../ui/loader";
+import { RowActions } from "../ui/row-actions";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -117,6 +121,8 @@ export default function ReimbursementHrms() {
   const [approverEmpno, setApproverEmpno] = useState("");
   const [files, setFiles] = useState<{ name: string; url: string }[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const phone = useIsMobile();
+  const [claiming, setClaiming] = useState(false);
   const [applySubmitting, setApplySubmitting] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
   const [applySuccess, setApplySuccess] = useState<string | null>(null);
@@ -203,8 +209,8 @@ export default function ReimbursementHrms() {
 
   async function handleApply(e: FormEvent) {
     e.preventDefault();
-    if (!description.trim() || !amount || !approverEmpno) {
-      setApplyError("Description, amount, and approver are required.");
+    if (!description.trim() || !amount) {
+      setApplyError("Say what it was for and how much.");
       return;
     }
     if (billTo === "PROJECT" && !projectId) {
@@ -322,24 +328,18 @@ export default function ReimbursementHrms() {
   const myContent = (
     <div className="space-y-6">
       <div className="grid items-stretch gap-6 @3xl:grid-cols-[2fr_3fr]">
-      <Card className="border-border">
+      {phone && !claiming && <Button className="w-full" onClick={() => setClaiming(true)}>New claim</Button>}
+      <Card className={`border-border ${phone && !claiming ? "hidden" : ""}`}>
         <CardContent className="pt-6">
-          <div className="text-overline text-muted-foreground mb-4">Submit a Reimbursement</div>
+          <div className="mb-4 flex items-center justify-between">
+            <div className="text-overline text-muted-foreground">New claim</div>
+            {phone && <button type="button" className="text-caption font-semibold text-primary" onClick={() => setClaiming(false)}>Close</button>}
+          </div>
+
           <form onSubmit={handleApply} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div>
               <div>
-                <Label className="mb-1.5">Bill To</Label>
-                <Select value={billTo} onValueChange={(v) => setBillTo(v as ReimbursementBillTo)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="PROJECT">Project</SelectItem>
-                    <SelectItem value="OFFICE">Office</SelectItem>
-                    <SelectItem value="MISC">Miscellaneous</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="mb-1.5">Expense Category</Label>
+                <Label className="mb-1.5">Expense type</Label>
                 <Select value={expenseCategory} onValueChange={(v) => setExpenseCategory(v as ReimbursementExpenseCategory)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -351,27 +351,15 @@ export default function ReimbursementHrms() {
               </div>
             </div>
 
-            {billTo === "PROJECT" && (
-              <div>
-                <Label className="mb-1.5">Project</Label>
-                <Combobox value={projectId} onChange={setProjectId} options={projectOptions} placeholder="Select a project..." />
-              </div>
-            )}
-
             <div>
-              <Label className="mb-1.5">Description (bullet lines allowed)</Label>
+              <Label className="mb-1.5">What was it for?</Label>
               <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="- Cab fare to client site&#10;- Toll charges" />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="mb-1.5">Amount</Label>
+            <div>
+              <Label className="mb-1.5">Amount</Label>
                 <Input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
-              </div>
-              <div>
-                <Label className="mb-1.5">Approver</Label>
-                <Combobox value={approverEmpno} onChange={setApproverEmpno} options={approverOptions} placeholder="Select approver" className="text-caption" />
-              </div>
+              <p className="mt-1 text-caption text-muted-foreground">Your department head approves it first, then Finance.</p>
             </div>
 
             <div>
@@ -409,7 +397,34 @@ export default function ReimbursementHrms() {
       <Card className="border-border flex min-h-0 flex-col overflow-hidden">
         <CardContent className="flex min-h-0 flex-1 flex-col pt-6">
           <div className="text-overline text-muted-foreground mb-3 shrink-0">My Reimbursements</div>
-          <div className="min-h-0 flex-1 overflow-auto scroll-thin">
+          {phone && (
+            <ul className="divide-y divide-border">
+              {loadingMine && <li><Loader /></li>}
+              {!loadingMine && mine.length === 0 && <li className="py-6 text-center text-muted-foreground">No claims yet.</li>}
+              {!loadingMine && mine.map((r) => (
+                <li key={r.id} className="py-2.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[14px] font-medium">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</span>
+                    <span className="text-[15px] font-semibold tabular">{fmtRupee(r.amount)}</span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className="text-[12.5px] text-muted-foreground">{fmt(r.createdAt)}</span>
+                    <span className="flex items-center gap-1">
+                      <Badge variant={STATUS_VARIANTS[r.status]}>{r.status.replace("_", " ")}</Badge>
+                      {r.status === "PENDING_APPROVAL" && <ReminderButton entityType="Reimbursement" entityId={r.id} title={`Reimbursement: ${fmtRupee(r.amount)}`} />}
+                      {r.status === "APPROVED" && (
+                        <RowActions moreActions={[r.pdfUrl
+                          ? { kind: "download", label: "Download PDF", onClick: () => window.open(r.pdfUrl!, "_blank", "noopener") }
+                          : { kind: "custom", icon: FileText, label: "Make PDF", onClick: () => handleGeneratePdf(r) }]} />
+                      )}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className={phone ? "hidden" : "min-h-0 flex-1 overflow-auto scroll-thin"}>
+
             <Table>
               <TableHeader>
                 <TableRow>
@@ -466,8 +481,9 @@ export default function ReimbursementHrms() {
       </Card>
       </div>
 
-      {showApprovals && (
+      {showApprovals && (!phone || pendingForMe.length > 0) && (
       <Card className="border-border">
+
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-3">Approvals Awaiting You</div>
           <div className="overflow-x-auto min-w-0 scroll-thin">

@@ -102,13 +102,13 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
               <>
                 <CheckCircle2 className="h-4 w-4 text-good" />
                 <span className="text-body">Payroll confirmed by {conf.confirmedBy} on {conf.confirmedAt ? new Date(conf.confirmedAt).toLocaleDateString("en-GB") : ""}.</span>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => confirm(true)}>Withdraw</Button>
+                <Button write size="sm" variant="outline" disabled={busy} onClick={() => confirm(true)}>Withdraw</Button>
               </>
             ) : (
               <>
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
                 <span className="text-body flex-1">Payroll is not confirmed yet. Payslips cannot be emailed until Finance and Compliance confirms it.</span>
-                <Button size="sm" disabled={busy || loading} onClick={() => confirm(false)}>Confirm payroll</Button>
+                <Button write size="sm" disabled={busy || loading} onClick={() => confirm(false)}>Confirm payroll</Button>
               </>
             )}
           </div>
@@ -128,7 +128,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
                   <span className="font-medium flex-1 min-w-0 truncate">{i.name} <span className="text-caption text-muted-foreground">({i.empNo})</span></span>
                   <span className="text-caption text-muted-foreground truncate">{i.recipient}</span>
                   {i.alreadySent && <Badge variant="success">Sent</Badge>}
-                  <Button size="xs" variant="outline" disabled={busy || !canSend} onClick={() => send([i.empNo])}>Send only this</Button>
+                  <Button write size="xs" variant="outline" disabled={busy || !canSend} onClick={() => send([i.empNo])}>Send only this</Button>
                 </div>
               ))}
             </div>
@@ -164,7 +164,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
 
         {plan && plan.items.length > 0 && (
           <div className="flex flex-wrap items-center gap-4">
-            <Button disabled={busy || !canSend || pending === 0} onClick={() => send()}>{busy ? "Sending..." : `Send ${pending} payslip${pending === 1 ? "" : "s"}`}</Button>
+            <Button write disabled={busy || !canSend || pending === 0} onClick={() => send()}>{busy ? "Sending..." : `Send ${pending} payslip${pending === 1 ? "" : "s"}`}</Button>
             <label className="flex items-center gap-2 text-caption cursor-pointer">
               <Checkbox checked={resend} onCheckedChange={(c) => setResend(c === true)} /> Send again to people already sent
             </label>

@@ -44,7 +44,7 @@ function RequestForm({ onSent }: { onSent: () => void }) {
 
   return (
     <div className="rounded-card border border-border bg-card p-4 space-y-3 max-w-xl">
-      <h2 className="text-section text-foreground">Ask for grace</h2>
+      <h2 className="text-section text-foreground">Request a waiver</h2>
       <div className="space-y-1">
         <Label>The day you stayed late</Label>
         <Input type="date" max={new Date().toISOString().slice(0, 10)} value={date} onChange={(e) => setDate(e.target.value)} />
@@ -97,8 +97,8 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
                   {r.status === "PENDING" ? (
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Input className="h-7 w-20" inputMode="decimal" placeholder={`${(r.stayedMinutes / 60).toFixed(1)} h`} value={graceMin[r.id] ?? ""} onChange={(e) => setGraceMin((p) => ({ ...p, [r.id]: e.target.value.replace(/[^\d.]/g, "") }))} title="Hours of grace (leave blank for everything they stayed)" />
-                      <Button size="xs" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}><Check className="w-3 h-3" /> Approve</Button>
-                      <Button size="xs" variant="ghost" disabled={busy === r.id} onClick={() => decide(r, "REJECTED")}><X className="w-3 h-3" /> Decline</Button>
+                      <Button write size="xs" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}><Check className="w-3 h-3" /> Approve</Button>
+                      <Button write size="xs" variant="ghost" disabled={busy === r.id} onClick={() => decide(r, "REJECTED")}><X className="w-3 h-3" /> Decline</Button>
                     </div>
                   ) : <span className="text-muted-foreground">{r.status === "APPROVED" ? "Done" : "Done"}</span>}
                 </td>
@@ -131,10 +131,10 @@ export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "man
   useEffect(() => { load(); }, [hr]);
 
   return (
-    <PageContainer title={mode === "mine" ? "Late-Stay Grace" : "Late-Stay Approvals"}>
+    <PageContainer title={mode === "mine" ? "Late Arrival Waiver" : "Waiver Requests"}>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <p className="text-caption text-muted-foreground inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {mode === "mine" ? "Stayed late to finish work? Ask HR so the next day arrival is not counted as late." : "Decide who gets grace for staying late."}</p>
+          <p className="text-caption text-muted-foreground inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {mode === "mine" ? "Worked late? Ask HR to waive the late mark for your next day." : "Decide who gets grace for staying late."}</p>
           <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
         </div>
 

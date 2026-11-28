@@ -333,11 +333,15 @@ export async function listPendingApprovalsForApprover(empno: string, role: Role)
     });
 
     const matches: string[] = [];
+    const directors = await findDirectors();
     for (const req of pendingRequests) {
         const currentStage = req.stages[req.currentStageIndex];
         if (currentStage === ApprovalStage.MANAGER) {
             const candidates = await resolveApproverCandidates(req.applicantId, ApprovalStage.MANAGER);
             if (candidates.includes(empno)) matches.push(req.id);
+        } else if (currentStage === ApprovalStage.DIRECTOR) {
+            // Only the director decides this stage; HR sees it without being able to act (see the items list below).
+            if (directors.includes(empno)) matches.push(req.id);
         } else if (isHr) {
             matches.push(req.id);
         }
@@ -353,6 +357,8 @@ export type PendingApprovalItem =
           applicantName: string;
           stage: ApprovalStage;
           createdAt: Date;
+          /** False when the person may only look (HR watching a director-stage request). */
+          canDecide?: boolean;
           leaveApplication: NonNullable<Awaited<ReturnType<typeof prisma.leaveApplication.findFirst>>>;
       }
     | {
@@ -362,6 +368,7 @@ export type PendingApprovalItem =
           applicantName: string;
           stage: ApprovalStage;
           createdAt: Date;
+          canDecide?: boolean;
           compOffCredit: NonNullable<Awaited<ReturnType<typeof prisma.compOffCredit.findFirst>>>;
       };
 
@@ -375,7 +382,13 @@ export type PendingApprovalItem =
  * is intentionally excluded - that feature doesn't exist yet.
  */
 export async function listPendingApprovalItemsForApprover(empno: string, role: Role): Promise<PendingApprovalItem[]> {
-    const requestIds = await listPendingApprovalsForApprover(empno, role);
+    const deciding = new Set(await listPendingApprovalsForApprover(empno, role));
+    const watching: string[] = [];
+    if (role === Role.HR) {
+        const pending = await prisma.approvalRequest.findMany({ where: { status: ApprovalStatus.PENDING }, select: { id: true, stages: true, currentStageIndex: true } });
+        for (const p of pending) if (p.stages[p.currentStageIndex] === ApprovalStage.DIRECTOR && !deciding.has(p.id)) watching.push(p.id);
+    }
+    const requestIds = [...deciding, ...watching];
     if (requestIds.length === 0) return [];
 
     const requests = await prisma.approvalRequest.findMany({
@@ -407,5 +420,7 @@ export async function listPendingApprovalItemsForApprover(empno: string, role: R
             items.push({ approvalRequestId: r.id, entityType: ApprovalEntityType.COMP_OFF_WORK_REQUEST, applicantId: r.applicantId, applicantName: r.applicant.name, stage, createdAt: r.createdAt, compOffCredit: credit });
         }
     }
-    return items.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    return items
+        .map((i) => ({ ...i, canDecide: deciding.has(i.approvalRequestId) }))
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 }

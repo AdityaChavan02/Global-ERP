@@ -34,14 +34,18 @@ export function EmployeeDocumentPreviewDrawer({
   title,
   docs,
   loading = false,
+  startAt = 0,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   docs: PreviewDoc[];
   loading?: boolean;
+  /** Which document to show first. */
+  startAt?: number;
 }) {
   const [index, setIndex] = useState(0);
+  const touch = useRef<number | null>(null);
   const [preview, setPreview] = useState<{ key: string; url: string | null; error: boolean } | null>(null);
   const blobCache = useRef<Map<string, string>>(new Map());
 
@@ -50,7 +54,7 @@ export function EmployeeDocumentPreviewDrawer({
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setIndex(0);
+    if (open) setIndex(startAt);
   }
 
   const safeIndex = docs.length === 0 ? 0 : Math.min(index, docs.length - 1);
@@ -132,7 +136,16 @@ export function EmployeeDocumentPreviewDrawer({
           </div>
         ) : (
           <>
-            <div className="relative min-h-0 flex-1 bg-muted/40">
+            <div
+              className="relative min-h-0 flex-1 bg-muted/40"
+              onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
+              onTouchEnd={(e) => {
+                if (touch.current === null) return;
+                const dx = e.changedTouches[0].clientX - touch.current;
+                touch.current = null;
+                if (Math.abs(dx) > 70) go(dx < 0 ? 1 : -1);
+              }}
+            >
               {resolving && !error && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center text-caption text-muted-foreground">
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Preparing preview...
@@ -157,7 +170,7 @@ export function EmployeeDocumentPreviewDrawer({
               )}
             </div>
 
-            <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2.5">
+            <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2.5 max-md:[&>button]:min-h-11 max-md:[&>button]:text-[15px]">
               <button
                 type="button"
                 onClick={() => go(-1)}

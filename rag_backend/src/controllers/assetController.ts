@@ -1,5 +1,6 @@
 
 
+import { protect } from "../prisma/fieldCrypto";
 import { Request, Response } from "express";
 import { PrismaClient, Prisma, AssetHealthStatus } from "@prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
@@ -17,7 +18,7 @@ import {
   AssetHealthError,
 } from "../services/assetHealth.service";
 
-const prisma = new PrismaClient();
+const prisma = protect(new PrismaClient());
 const db = (req: AuthRequest): typeof prisma => (req.db as typeof prisma | undefined) ?? prisma;
 
 // GET ALL ASSET ASSIGNMENTS
@@ -388,7 +389,15 @@ export const getAssetImageUrl = async (req: AuthRequest, res: Response) => {
     if (!path) {
       return res.status(400).json({ success: false, error: "path is required" });
     }
-    const expiresIn = req.query.expiresIn ? Number(req.query.expiresIn) : 3600;
+    const expiresIn = req.query.expiresIn ? Number(req.query.expiresIn) : 600;
+    // HR and administrators see any asset photo; anyone else only photos of the equipment issued to them.
+    if (!isHrDepartmentUser(req) && !isAdminDepartmentUser(req)) {
+      const mine = await prisma.iTAssetDetail.findFirst({
+        where: { OR: [{ photoUrl: path }, { serialPlateUrl: path }], assetAssignment: { employeeId: String(req.user?.employee_id ?? "") } },
+        select: { id: true },
+      });
+      if (!mine) return res.status(403).json({ success: false, error: "You do not have access to this file." });
+    }
     const signedUrl = await getSignedAssetImageUrl(path, expiresIn);
     return res.status(200).json({ success: true, signedUrl });
   } catch (error: any) {

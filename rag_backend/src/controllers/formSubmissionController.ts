@@ -1,10 +1,11 @@
+import { protect } from "../prisma/fieldCrypto";
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuditService } from "../services/audit.service";
 import { validateNomineeSharesSum100 } from "../utils/nomineeShareValidation";
 
-const prisma = new PrismaClient();
+const prisma = protect(new PrismaClient());
 
 const generateExportVendorId = () => {
     const timestamp = Date.now().toString(36).toUpperCase();

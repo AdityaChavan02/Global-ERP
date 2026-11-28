@@ -137,6 +137,7 @@ export function ResizableDrawer({
       ref={panelRef}
       role="dialog"
       aria-modal="false"
+      data-slot="drawer-panel"
         style={{
           width,
           top: `calc(${NAVBAR_H}px + var(--shell-gap, 2px))`,

@@ -4,6 +4,9 @@ import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
 import { NotificationService } from "./notification.service";
 import { usersHolding } from "../utils/areaAccess";
+import { ApprovalStage } from "@prisma/client";
+import { resolveApproverCandidates } from "./approvalWorkflow.service";
+
 
 export class GrievanceValidationError extends Error {
     constructor(message: string) {
@@ -31,7 +34,9 @@ export async function submitGrievance(params: {
     description: string;
     category?: string | null;
     attachmentUrls?: string[];
+    anonymous?: boolean;
 }) {
+
     const employee = await prisma.employee.findUnique({ where: { EMPNO: params.employeeId } });
     if (!employee) {
         throw new GrievanceValidationError("Employee not found.");
@@ -59,8 +64,11 @@ export async function submitGrievance(params: {
         },
     });
 
+    if (params.anonymous) await prisma.$executeRaw`insert into hr_grievance_anonymous (grievance_id) values (${grievance.id}) on conflict do nothing`;
+
     await AuditService.logAction({
         action: "Submitted Grievance",
+
         moduleName: "HRMS.Grievance",
         recordId: grievance.id,
         targetEmpno: params.employeeId,
@@ -69,16 +77,24 @@ export async function submitGrievance(params: {
         newValue: { employeeId: params.employeeId, subject: params.subject },
     });
 
+    // Told about every new issue: HR, the department head, Finance and senior management. When it is raised
+    // anonymously only HR and senior management are told who raised it.
     const hrUsers = await usersHolding("grievance", "edit");
-    const hrRecipients = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean);
+    const seniors = await prisma.user.findMany({ where: { role: { in: [Role.MANAGEMENT, Role.SENIOR_MANAGER, "DIRECTOR" as Role] } }, select: { employee_id: true } });
+    const heads = await resolveApproverCandidates(params.employeeId, ApprovalStage.MANAGER);
+    const finance = (await PolicyConfigService.get<string>("payroll.confirmer_empno")) || "EMP006";
+    const knows = new Set([...hrUsers.map((u) => u.employee_id), ...seniors.map((u) => u.employee_id)].filter(Boolean));
+    const recipients = Array.from(new Set([...knows, ...heads, finance])).filter((e) => e && e !== params.employeeId);
     // A notification that cannot be delivered must never lose the issue the person has just raised.
     await Promise.all(
-        hrRecipients.map((recipientEmployeeId) =>
+        recipients.map((recipientEmployeeId) =>
+
             NotificationService.send({
                 recipientEmployeeId,
                 type: "grievance_submitted",
                 title: `New issue raised: ${grievance.subject}`,
-                body: `${employee.name} raised an issue (SLA: ${slaDays} day(s)). "${grievance.description.slice(0, 200)}"`,
+                body: `${params.anonymous && !knows.has(recipientEmployeeId) ? "Someone" : employee.name} raised an issue (answer due in ${slaDays} day(s)). "${grievance.description.slice(0, 200)}"`,
+
                 relatedEntityType: "Grievance",
                 relatedEntityId: grievance.id,
                 severity: "info",

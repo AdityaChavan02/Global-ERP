@@ -3,6 +3,10 @@ import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
 import { NotificationService } from "./notification.service";
 import { registerQuickDecider } from "./notificationActions";
+import { ApprovalStage } from "@prisma/client";
+import { resolveApproverCandidates } from "./approvalWorkflow.service";
+import { PolicyConfigService } from "./policyConfig.service";
+
 
 export class ReimbursementValidationError extends Error {
     constructor(message: string) {
@@ -46,23 +50,37 @@ interface SubmitReimbursementParams {
     files: { name: string; url: string; kind?: string }[];
 }
 
+/** The finance person who gives the final approval (the same one who confirms payroll). */
+export async function financeEmpno(): Promise<string> {
+    return (await PolicyConfigService.get<string>("payroll.confirmer_empno")) || "EMP006";
+}
+
+/** Who decides first: the person's department head; if there is none, Finance; if that is the claimant, senior management. */
+async function firstApprover(employeeId: string): Promise<string> {
+    const finance = await financeEmpno();
+    const heads = (await resolveApproverCandidates(employeeId, ApprovalStage.MANAGER)).filter((e) => e !== employeeId);
+    if (heads.length) return heads[0];
+    if (finance !== employeeId) return finance;
+    const senior = (await listSeniorManagementApprovers()).find((a) => a.empNo !== employeeId);
+    if (!senior) throw new ReimbursementValidationError("There is nobody to approve this claim. Please tell HR.");
+    return senior.empNo;
+}
+
 export async function submitReimbursement(params: SubmitReimbursementParams) {
+
     if (!params.description || !params.description.trim()) {
         throw new ReimbursementValidationError("A description is required.");
     }
-    if (!(params.amount > 0)) {
+    if (!(params.amount > 0 && params.amount <= 10_000_000)) {
         throw new ReimbursementValidationError("Amount must be greater than zero.");
     }
     if (params.billTo === ReimbursementBillTo.PROJECT && !params.projectId) {
         throw new ReimbursementValidationError("A project is required when billing to a project.");
     }
-    if (params.approverEmpno === params.employeeId) {
-        throw new ReimbursementValidationError("You cannot choose yourself as the approver.");
-    }
-    const approverPool = await listSeniorManagementApprovers();
-    if (!approverPool.some((a) => a.empNo === params.approverEmpno)) {
-        throw new ReimbursementValidationError("The chosen approver is not in the senior-management pool.");
-    }
+    // The route is fixed, not chosen: department head first, then Finance.
+    const finance = await financeEmpno();
+    const approverEmpno = await firstApprover(params.employeeId);
+
 
     const reimbursement = await prisma.reimbursement.create({
         data: {
@@ -73,7 +91,7 @@ export async function submitReimbursement(params: SubmitReimbursementParams) {
             expenseCategory: params.expenseCategory,
             description: params.description.trim(),
             amount: params.amount,
-            approverEmpno: params.approverEmpno,
+            approverEmpno,
             // Submitting the form IS the employee's digital signature (spec
             // F2: "On submit: employee digitally signs (accept)").
             employeeSignedAt: new Date(),
@@ -91,12 +109,29 @@ export async function submitReimbursement(params: SubmitReimbursementParams) {
         targetEmpno: params.employeeId,
         entityType: "Reimbursement",
         entityId: reimbursement.id,
-        newValue: { amount: params.amount, billTo: params.billTo, approverEmpno: params.approverEmpno },
+        newValue: { amount: params.amount, billTo: params.billTo, approverEmpno },
+
     });
 
     const employee = await prisma.employee.findUnique({ where: { EMPNO: params.employeeId }, select: { name: true } });
+    // Finance hears about it at the same time, and acts once the department head has approved.
+    if (finance !== approverEmpno && finance !== params.employeeId) {
+        await NotificationService.send({
+            recipientEmployeeId: finance,
+            type: "reimbursement_progress",
+            title: `${employee?.name ?? params.employeeId} submitted a reimbursement`,
+            body: `Rs. ${params.amount.toLocaleString("en-IN")}. It comes to you after the department head approves it.`,
+            relatedEntityType: "Reimbursement",
+            relatedEntityId: reimbursement.id,
+            severity: "info",
+            requiresAction: false,
+            dedupeKey: `reimbursement-heads-up:${reimbursement.id}`,
+        }).catch(() => undefined);
+    }
+
     await NotificationService.send({
-        recipientEmployeeId: params.approverEmpno,
+        recipientEmployeeId: approverEmpno,
+
         type: "reimbursement_pending",
         title: `${employee?.name ?? params.employeeId} submitted a reimbursement for your approval`,
         body: `Amount: Rs. ${params.amount.toLocaleString("en-IN")} - ${params.description.trim().slice(0, 140)}`,
@@ -132,10 +167,37 @@ export async function decideReimbursement(params: DecideReimbursementParams) {
         throw new ReimbursementValidationError("A remark is required to reject.");
     }
 
+    // A department head's approval passes the claim on to Finance; only Finance (or whoever stands last) completes it.
+    const finance = await financeEmpno();
+    if (params.decision === "APPROVED" && params.decidingEmpno !== finance && reimbursement.employeeId !== finance) {
+        const passed = await prisma.reimbursement.update({ where: { id: reimbursement.id }, data: { approverEmpno: finance } });
+        await AuditService.logAction({
+            action: "Department head approved reimbursement", moduleName: "HRMS.Reimbursement", recordId: reimbursement.id,
+            targetEmpno: reimbursement.employeeId, entityType: "Reimbursement", entityId: reimbursement.id,
+            newValue: { approvedBy: params.decidingEmpno, nowWith: finance },
+        });
+        const who = await prisma.employee.findUnique({ where: { EMPNO: reimbursement.employeeId }, select: { name: true } });
+        await NotificationService.send({
+            recipientEmployeeId: finance, type: "reimbursement_pending",
+            title: `Reimbursement waiting for Finance: ${who?.name ?? reimbursement.employeeId}`,
+            body: `Rs. ${reimbursement.amount.toLocaleString("en-IN")}. The department head has approved it.`,
+            relatedEntityType: "Reimbursement", relatedEntityId: reimbursement.id, severity: "info", requiresAction: true,
+            dedupeKey: `reimbursement-finance:${reimbursement.id}`,
+        });
+        await NotificationService.send({
+            recipientEmployeeId: reimbursement.employeeId, type: "reimbursement_progress",
+            title: "Your reimbursement is with Finance", body: "Your department head approved it.",
+            relatedEntityType: "Reimbursement", relatedEntityId: reimbursement.id, severity: "info", requiresAction: false,
+            dedupeKey: `reimbursement-with-finance:${reimbursement.id}`,
+        }).catch(() => undefined);
+        return passed;
+    }
+
     const updated = await prisma.reimbursement.update({
         where: { id: params.reimbursementId },
         data: {
-            status: params.decision === "APPROVED" ? ReimbursementStatus.APPROVED : ReimbursementStatus.REJECTED,
+            status: params.decision === "APPROVED"
+ ? ReimbursementStatus.APPROVED : ReimbursementStatus.REJECTED,
             // The approver's decision IS their digital signature on approval.
             approverSignedAt: params.decision === "APPROVED" ? new Date() : null,
             rejectReason: params.decision === "REJECTED" ? params.rejectReason!.trim() : null,

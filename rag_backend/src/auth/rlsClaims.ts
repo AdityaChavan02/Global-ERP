@@ -1,7 +1,8 @@
 import jwt from "jsonwebtoken";
 import { Role } from "@prisma/client";
+import { jwtSecret } from "../config/secrets";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your_very_secret_key_123";
+
 const ACCESS_TOKEN_TTL = "15m";
 
 /**
@@ -39,7 +40,7 @@ export const buildAccessTokenPayload = (user: AccessTokenUser, actor?: string | 
 });
 
 export const signAccessToken = (user: AccessTokenUser, actor?: string | null): string =>
-    jwt.sign(buildAccessTokenPayload(user, actor), JWT_SECRET, { expiresIn: ACCESS_TOKEN_TTL });
+    jwt.sign(buildAccessTokenPayload(user, actor), jwtSecret(), { algorithm: "HS256", expiresIn: ACCESS_TOKEN_TTL });
 
 /**
  * The exact JSON object that gets injected into the Postgres session as

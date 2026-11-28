@@ -28,6 +28,21 @@ async function amMember(req: AuthRequest, channelId: string): Promise<boolean> {
   return !!row;
 }
 
+/** May this person rename the channel or decide who is in it? Its owner, or an administrator; never in a direct message. */
+async function mayManage(req: AuthRequest, channelId: string): Promise<boolean> {
+  const channel = await prisma.channel.findUnique({ where: { id: channelId }, select: { kind: true } });
+  if (!channel || channel.kind === "dm") return false;
+  if (req.user?.role === "ADMIN") return true;
+  const row = await prisma.channelMember.findUnique({ where: { channelId_employeeId: { channelId, employeeId: me(req) } } });
+  return row?.role === "owner";
+}
+
+/** A message can be changed by the person who wrote it, while they are still in the channel. */
+async function myMessage(req: AuthRequest, messageId: string): Promise<boolean> {
+  const m = await prisma.channelMessage.findUnique({ where: { id: messageId }, select: { authorEmpno: true, channelId: true } });
+  return !!m && m.authorEmpno === me(req) && (await amMember(req, m.channelId));
+}
+
 /** GET /api/channels - my channels + DMs, newest activity first, with unread + last message. */
 export const listChannels = async (req: AuthRequest, res: Response) => {
   try {
@@ -158,6 +173,7 @@ export const getChannel = async (req: AuthRequest, res: Response) => {
 /** PATCH /api/channels/:id - owner edits name / description / colour / icon / archived. */
 export const updateChannel = async (req: AuthRequest, res: Response) => {
   try {
+    if (!(await mayManage(req, String(req.params.id)))) return res.status(403).json({ success: false, error: "Only the channel owner can change it." });
     const b = req.body ?? {};
     const data: Record<string, unknown> = {};
     for (const f of ["name", "description", "color", "icon", "archived"]) if (f in b) data[f] = b[f];
@@ -173,6 +189,7 @@ export const updateChannel = async (req: AuthRequest, res: Response) => {
 export const addMembers = async (req: AuthRequest, res: Response) => {
   try {
     const id = String(req.params.id);
+    if (!(await mayManage(req, id))) return res.status(403).json({ success: false, error: "Only the channel owner can add people." });
     const ids: string[] = Array.isArray(req.body?.employeeIds) ? req.body.employeeIds.filter(Boolean) : [];
     for (const e of ids) {
       await db(req).channelMember.upsert({
@@ -192,6 +209,10 @@ export const addMembers = async (req: AuthRequest, res: Response) => {
 /** DELETE /api/channels/:id/members/:empno */
 export const removeMember = async (req: AuthRequest, res: Response) => {
   try {
+    // Anyone may leave; removing someone else needs the owner.
+    if (String(req.params.empno) !== me(req) && !(await mayManage(req, String(req.params.id)))) {
+      return res.status(403).json({ success: false, error: "Only the channel owner can remove people." });
+    }
     await db(req).channelMember.delete({
       where: { channelId_employeeId: { channelId: String(req.params.id), employeeId: String(req.params.empno) } },
     });
@@ -304,6 +325,7 @@ export const postMessage = async (req: AuthRequest, res: Response) => {
 /** PATCH /api/channels/messages/:msgId { body } */
 export const editMessage = async (req: AuthRequest, res: Response) => {
   try {
+    if (!(await myMessage(req, String(req.params.msgId)))) return res.status(403).json({ success: false, error: "You can only edit your own messages." });
     const message = await db(req).channelMessage.update({
       where: { id: String(req.params.msgId) },
       data: { body: String(req.body?.body ?? "").trim(), editedAt: new Date() },
@@ -318,6 +340,7 @@ export const editMessage = async (req: AuthRequest, res: Response) => {
 /** DELETE /api/channels/messages/:msgId - soft delete. */
 export const deleteMessage = async (req: AuthRequest, res: Response) => {
   try {
+    if (!(await myMessage(req, String(req.params.msgId)))) return res.status(403).json({ success: false, error: "You can only delete your own messages." });
     await db(req).channelMessage.update({ where: { id: String(req.params.msgId) }, data: { deletedAt: new Date(), body: "" } });
     return res.json({ success: true });
   } catch (error: any) {

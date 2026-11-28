@@ -381,7 +381,7 @@ export function EmployeeEditDrawer({
 
             <div className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-card px-5 py-3">
               <Button variant="outline" onClick={onClose}>Cancel</Button>
-              <Button onClick={handleSave} disabled={saving || !!error}>
+              <Button write onClick={handleSave} disabled={saving || !!error}>
                 {saving ? "Saving..." : "Save changes"}
               </Button>
             </div>

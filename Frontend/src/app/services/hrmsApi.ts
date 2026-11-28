@@ -220,6 +220,7 @@ export type PendingApprovalItem =
   | {
       approvalRequestId: string;
       entityType: "LEAVE_APPLICATION";
+      canDecide?: boolean;
       applicantId: string;
       applicantName: string;
       stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE" | "DIRECTOR";
@@ -233,6 +234,7 @@ export type PendingApprovalItem =
       applicantName: string;
       stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE" | "DIRECTOR";
       createdAt: string;
+      canDecide?: boolean;
       compOffCredit: CompOffCredit;
     };
 
@@ -722,10 +724,10 @@ export interface AdvanceDeductionRow {
 
 export const hrmsApi = {
   // ── Grievance / Issue Management (HRMS spec 5.14 / 6.6) ──────────
-  submitGrievance: (subject: string, description: string, opts?: { category?: string; attachmentUrls?: string[] }) =>
+  submitGrievance: (subject: string, description: string, opts?: { category?: string; attachmentUrls?: string[]; anonymous?: boolean }) =>
     request<ApiResponse<Grievance>>(`/grievances`, {
       method: "POST",
-      body: JSON.stringify({ subject, description, category: opts?.category, attachmentUrls: opts?.attachmentUrls }),
+      body: JSON.stringify({ subject, description, category: opts?.category, attachmentUrls: opts?.attachmentUrls, anonymous: opts?.anonymous }),
     }),
 
   listMyGrievances: () => request<ApiResponse<Grievance[]>>(`/grievances/my-grievances`),

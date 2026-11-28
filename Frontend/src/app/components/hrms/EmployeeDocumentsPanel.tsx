@@ -1,3 +1,4 @@
+import { WriteButton } from "../ui/view-only";
 import { useEffect, useRef, useState } from "react";
 import { Download, FileText, Loader2, Trash2, Upload } from "lucide-react";
 
@@ -90,7 +91,7 @@ export function EmployeeDocumentsPanel({ empNo }: { empNo: string | null }) {
             </SelectContent>
           </Select>
         </div>
-        <button
+        <WriteButton
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={uploading || !empNo}
@@ -98,7 +99,7 @@ export function EmployeeDocumentsPanel({ empNo }: { empNo: string | null }) {
         >
           {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
           {uploading ? "Uploading..." : "Upload"}
-        </button>
+        </WriteButton>
         <input ref={fileRef} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
       </div>
 
@@ -126,7 +127,7 @@ export function EmployeeDocumentsPanel({ empNo }: { empNo: string | null }) {
               >
                 <Download className="h-3.5 w-3.5" />
               </a>
-              <button
+              <WriteButton
                 type="button"
                 onClick={() => handleDelete(d.id)}
                 disabled={deletingId === d.id}
@@ -134,7 +135,7 @@ export function EmployeeDocumentsPanel({ empNo }: { empNo: string | null }) {
                 aria-label={`Delete ${d.filename}`}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              </WriteButton>
             </li>
           ))}
         </ul>

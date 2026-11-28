@@ -1,0 +1,31 @@
+import { useEffect, useState } from "react";
+import { BellRing } from "lucide-react";
+import { notify } from "../../ui/notify";
+import { enablePush, pushState, PushState } from "../../../utils/push";
+
+/** One row that turns on phone notifications (late arrival, approvals). Hidden once on, unless `always`. */
+export default function NotificationSwitch({ always = false }: { always?: boolean }) {
+  const [state, setState] = useState<PushState | null>(null);
+  useEffect(() => { pushState().then(setState).catch(() => setState("unavailable")); }, []);
+  if (!state || (state === "on" && !always)) return null;
+
+  const turnOn = async () => {
+    try { setState(await enablePush()); }
+    catch (e) { notify.error(e instanceof Error ? e.message : "Could not switch notifications on."); }
+  };
+  const text: Record<PushState, string> = {
+    on: "Notifications are on for this device.",
+    off: "Get told on this phone if you are marked late or something needs you.",
+    blocked: "Notifications are blocked. Allow them for this site in your browser settings.",
+    unavailable: "This phone cannot get notifications here. Open the secure (https) address; on iPhone, add it to the Home Screen first.",
+  };
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+      <BellRing className="h-6 w-6 shrink-0 text-primary" aria-hidden />
+      <p className="min-w-0 flex-1 text-sm leading-snug text-foreground">{text[state]}</p>
+      {state === "off" && (
+        <button type="button" onClick={turnOn} className="h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground active:opacity-90">Allow</button>
+      )}
+    </div>
+  );
+}

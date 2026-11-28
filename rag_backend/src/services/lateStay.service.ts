@@ -84,6 +84,7 @@ export async function decideGrace(id: string, decision: "APPROVED" | "REJECTED",
     const row = await prisma.lateStayGrace.findUnique({ where: { id } });
     if (!row) throw new Error("Request not found.");
     if (row.status !== "PENDING") throw new Error("This request was already decided.");
+    if (row.employeeId === by) throw new Error("Someone else has to decide your own request.");
     const grace = decision === "APPROVED" ? Math.min(row.stayedMinutes, Math.max(0, Math.round(opts.graceMinutes ?? row.stayedMinutes))) : 0;
     const updated = await prisma.lateStayGrace.update({
         where: { id },

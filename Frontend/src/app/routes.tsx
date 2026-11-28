@@ -70,7 +70,8 @@ const DocumentsHrms = lazy(() => import("./components/hrms/DocumentsHrms"));
 const GrievanceHrms = lazy(() => import("./components/hrms/GrievanceHrms"));
 const CompanyPoliciesHrms = lazy(() => import("./components/hrms/CompanyPoliciesHrms"));
 import AppShell from "./components/shell/AppShell";
-const DashboardHome = lazy(() => import("./components/shell/DashboardHome"));
+const LandingRedirect = lazy(() => import("./components/shell/LandingRedirect"));
+const MobileHub = lazy(() => import("./components/shell/mobile/MobileHub"));
 const CeoDashboard = lazy(() => import("./components/CeoDashboard"));
 const SystemAdminDashboard = lazy(() => import("./components/SystemAdminDashboard"));
 const SettingsPage = lazy(() => import("./components/shell/SettingsPage"));
@@ -85,6 +86,10 @@ const ReimbursementHrms = lazy(() => import("./components/hrms/ReimbursementHrms
 
 const EmployeeEditPage = lazy(() => import("./components/hrms/EmployeeEditPage"));
 const MyDashboardHrms = lazy(() => import("./components/hrms/MyDashboardHrms"));
+const MyHolidays = lazy(() => import("./components/hrms/MyHolidays"));
+const ReviewsHrms = lazy(() => import("./components/hrms/ReviewsHrms"));
+
+
 const ExitProcessPage = lazy(() => import("./components/hrms/ExitProcessPage"));
 const ExitOverviewPage = lazy(() => import("./components/hrms/ExitOverviewPage"));
 const OfferAcceptPage = lazy(() => import("./components/hiring/OfferAcceptPage"));
@@ -184,14 +189,17 @@ export const router = createBrowserRouter([
   {
     Component: AppShell,
     children: [
-      { path: "/dashboard", Component: DashboardHome },
+      { path: "/dashboard", Component: LandingRedirect },
+      { path: "/menu/:hubId", Component: MobileHub },
       { path: "/ceo-overview", Component: CeoDashboard },
       { path: "/system-admin", Component: SystemAdminDashboard },
       { path: "/settings", Component: SettingsPage },
       { path: "/inbox", Component: InboxPage },
       { path: "/decisions", Component: DecisionsPage },
       { path: "/hrms/my-punch", Component: PhonePunchHrms },
-      { path: "/hrms/phone-punch", Component: PhonePunchAdminHrms },
+      // Punch review lives on the Attendance screen now.
+      { path: "/hrms/phone-punch", element: <Navigate to="/hrms/attendance/compliance" replace /> },
+
       { path: "/audit", Component: AuditPage },
       { path: "/tasks", Component: TasksPage },
       { path: "/chat", Component: Chat },
@@ -215,6 +223,8 @@ export const router = createBrowserRouter([
       { path: "/hrms/salary-payslips", Component: SalaryAndPayslips },
       { path: "/hrms/my-salary", Component: SalaryAndPayslips },
       { path: "/hrms/my-dashboard", Component: MyDashboardHrms },
+      { path: "/hrms/my-holidays", Component: MyHolidays },
+
       // My HR portal: employee-side views of the shared HR pages. They keep
       // the "My HR" rail space (the /hrms/my- prefix); the components render
       // their own employee view.
@@ -252,7 +262,8 @@ export const router = createBrowserRouter([
       { path: "/hrms/contractors", Component: ContractorsHrms },
       { path: "/hrms/access", Component: AccessRolesHrms },
       { path: "/hrms/insights", Component: ManagementInsightsPage },
-      { path: "/hrms/team-reviews", Component: TeamReviews },
+      { path: "/hrms/team-reviews", Component: ReviewsHrms },
+
       { path: "/hrms/attendance", Component: AttendanceHrms },
       { path: "/hrms/attendance/compliance", Component: AttendanceComplianceHrms },
       { path: "/hrms/attendance/biometric", Component: BiometricDevicesHrms },

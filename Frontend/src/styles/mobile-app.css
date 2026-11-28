@@ -1,0 +1,165 @@
+/* The phone and tablet app. Loaded last, so it settles anything the earlier phone files set. Big screens are untouched. */
+
+@media (max-width: 1180px) and (pointer: coarse), (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  /* One focus style everywhere: a soft grey glow, never a blue outline. */
+  *:focus, *:focus-visible { outline: none !important; --tw-ring-color: transparent !important; --tw-ring-shadow: 0 0 #0000 !important; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, [data-slot="select-trigger"]:focus-visible,
+  input:focus, textarea:focus, [data-slot="input"]:focus {
+    border-color: color-mix(in srgb, var(--foreground) 28%, transparent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 9%, transparent), 0 0 14px color-mix(in srgb, var(--foreground) 12%, transparent) !important;
+  }
+  button:focus-visible, a:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--foreground) 18%, transparent) !important; }
+  * { -webkit-tap-highlight-color: transparent; }
+}
+
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  /* Fields: outline only, modest size, no grey fill. */
+  .m-app [data-slot="input"], .m-app [data-slot="select-trigger"], .m-app textarea, .m-app [data-slot="textarea"],
+  [data-slot="dialog-content"] [data-slot="input"], [data-slot="dialog-content"] [data-slot="select-trigger"], [data-slot="dialog-content"] textarea,
+  .m-app [role="combobox"], .m-app input[type="date"], .m-app [data-slot="popover-trigger"] {
+    background: transparent !important; min-height: 40px; height: auto; font-size: 14px; border-radius: 12px;
+  }
+  .m-app input, .m-app select, .m-app textarea { font-size: 16px; }
+  .m-app [data-slot="table-toolbar"] input { height: 38px; font-size: 16px; }
+
+  /* Buttons: no grey fills, a size that fits the text. */
+  .m-app [data-slot="button"], [data-slot="dialog-content"] [data-slot="button"] { min-height: 38px; font-size: 14px; border-radius: 12px; }
+  .m-app [data-slot="button"].bg-secondary, .m-app [data-slot="button"].bg-muted, .m-app button.bg-muted, .m-app button.bg-secondary { background: transparent !important; border: 1px solid var(--border); }
+  .m-app .text-section { font-size: 15px; }
+
+  /* Menus and drop-downs open right under what was tapped (the browser places them). Nothing rises from the bottom. */
+  [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"] {
+    border-radius: 14px !important; max-height: 60vh; animation: m-fade 220ms ease both;
+  }
+  [data-slot="popover-content"] { max-width: calc(100vw - 24px); }
+
+  /* Full screens and detail views fade in slowly inside the main area. */
+  [data-slot="drawer-panel"], [data-slot="dialog-content"], [data-slot="sheet-content"] { animation: m-fade 320ms ease both !important; bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+  .m-app .m-page > * { animation: m-fade 280ms ease both; }
+
+  /* Bottom bar: a floating pill of frosted glass. */
+  .m-app .m-bar {
+    left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+    border-radius: 999px; padding: 4px 6px !important;
+    background: color-mix(in srgb, var(--card) 62%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+  .m-app .m-bar a { height: 50px; font-size: 10.5px; border-radius: 999px; gap: 1px; }
+  .m-app .m-bar a svg { width: 20px; height: 20px; }
+  .m-app .m-bar a[aria-current="page"] { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+  .m-app .m-bar-space { height: 72px; }
+
+  /* Search boxes in section headers stay small. */
+  .m-app [data-slot="card"] input[placeholder^="Search"] { height: 36px; min-height: 36px; font-size: 16px; }
+
+  /* Small helpers used by the phone screens. */
+  .m-card { border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / 0.07); padding: 12px 14px; }
+  .m-line { border: 1px solid var(--border); border-radius: 14px; }
+}
+
+/* Loading: a soft glowing ring, in light and dark. */
+.m-loader { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 220px; }
+.m-loader i {
+  width: 34px; height: 34px; border-radius: 999px; border: 3px solid color-mix(in srgb, var(--primary) 18%, transparent); border-top-color: var(--primary);
+  animation: m-spin 900ms linear infinite; box-shadow: 0 0 22px 4px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+@keyframes m-spin { to { transform: rotate(360deg); } }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .m-loader i { animation-duration: 2s; } [data-slot="dialog-content"], .m-app .m-page > * { animation: none !important; } }
+
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  /* Empty states: a short, quiet line. */
+  .m-app .m-page .rounded-card.border-dashed { padding: 28px 16px; border: 0; font-size: 13px; }
+
+  /* Pickers at the top of a page: plain, small text, no fill. */
+  .m-app [data-m-plain] [role="combobox"] { border: 0; background: transparent !important; padding-left: 0; font-size: 13px; font-weight: 600; min-height: 32px; }
+
+  /* Fields inside cards: slim. */
+  .m-app [data-slot="card"] [data-slot="input"], .m-app [data-slot="card"] [data-slot="select-trigger"] { min-height: 38px; font-size: 14px; }
+  .m-app [data-m-bar] { gap: 8px; }
+  .m-app [data-m-bar] [data-slot="select-trigger"] { border-radius: 999px; }
+  .m-app [data-slot="card"] [data-slot="button"]:not(.w-full):not([class*="max-md:w-full"]) { width: auto; }
+
+  /* Inbox: smaller rows; when a message is open it is the whole screen, in one card. */
+  .m-app [data-inbox-row] { padding: 10px 12px; margin-bottom: 6px; border-radius: 14px; }
+  .m-app [data-inbox-row] .text-label { font-size: 13px; }
+  .m-app [data-inbox-row] .text-caption { font-size: 12.5px; }
+  .m-app [data-inbox]:has([data-inbox-reader="open"]) [data-inbox-head], .m-app [data-inbox]:has([data-inbox-reader="open"]) [data-inbox-tabs] { display: none; }
+  .m-app [data-inbox-reader="open"] { background: var(--card); border-radius: 16px; width: 100%; }
+  .m-app [data-inbox-reader="open"] > div { border: 0; padding: 12px 16px; flex: 0 0 auto; }
+  .m-app [data-inbox-reader="open"] h2 { font-size: 15px; }
+  .m-app [data-inbox-reader="open"] p { font-size: 14px; }
+}
+
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  .m-app .m-page [data-slot="badge"], .m-app .m-page .m-card [data-slot="badge"] { font-size: 11.5px; padding: 2px 8px; }
+  .m-app [data-slot="card"] [data-slot="card-content"] .p-5 { padding: 4px 0; }
+  .m-app [data-slot="card"] .text-page-title { font-size: 17px; }
+}
+
+/* Frosted glass needs something behind it: the page now runs to the bottom edge and scrolls under the pill. */
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  .m-app .m-bar-space { display: none; }
+  .m-app .m-page { padding-bottom: calc(86px + env(safe-area-inset-bottom)); scroll-padding-bottom: 90px; }
+  .m-app .m-bar {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--card) 38%, transparent), color-mix(in srgb, var(--card) 22%, transparent)) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+    backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+    border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  }
+  .m-app .m-bar a { color: var(--foreground); }
+  .m-app .m-bar a[aria-current="page"] { color: var(--primary); background: color-mix(in srgb, var(--primary) 16%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25); }
+}
+/* People who ask for less transparency get a solid bar. */
+@media (prefers-reduced-transparency: reduce) {
+  .m-app .m-bar { background: var(--card) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Close crosses carry no border, ring or glow, on any screen. */
+button[aria-label="Close"], button[aria-label="Close"]:focus, button[aria-label="Close"]:focus-visible,
+[data-slot="dialog-content"] > button.absolute, [data-slot="dialog-content"] > button.absolute:focus, [data-slot="dialog-content"] > button.absolute:focus-visible,
+[data-slot="sheet-content"] > button.absolute, [data-slot="sheet-content"] > button.absolute:focus, [data-slot="sheet-content"] > button.absolute:focus-visible {
+  border: 0 !important; outline: none !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important; --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+/* Light mode: a very pale grey behind the cards. */
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  html:not(.dark) .m-app, html:not(.dark) .m-app .m-page { background: #f8f9fb; }
+  html:not(.dark) .m-app header { background: var(--card); }
+}
+
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  /* The bar is clear glass: mostly see-through, lightly blurred, with a bright rim. */
+  .m-app .m-bar {
+    background: color-mix(in srgb, var(--card) 10%, rgb(130 140 170 / 0.08)) !important;
+    -webkit-backdrop-filter: blur(9px) saturate(200%) contrast(1.05);
+    backdrop-filter: blur(9px) saturate(200%) contrast(1.05);
+    border: 1px solid rgb(255 255 255 / 0.55);
+    box-shadow: 0 8px 26px rgb(15 23 42 / 0.18), 0 0 0 1px rgb(15 23 42 / 0.06), inset 0 1px 1px rgb(255 255 255 / 0.7), inset 0 -8px 16px rgb(255 255 255 / 0.12);
+  }
+  html.dark .m-app .m-bar { border-color: rgb(255 255 255 / 0.16); box-shadow: 0 8px 26px rgb(0 0 0 / 0.45), inset 0 1px 1px rgb(255 255 255 / 0.18); }
+  /* The open tab: no filled background, just a short line under it. */
+  .m-app .m-bar a, .m-app .m-bar a[aria-current="page"] { background: transparent !important; box-shadow: none !important; position: relative; text-shadow: 0 0 6px color-mix(in srgb, var(--card) 90%, transparent); }
+  .m-app .m-bar a[aria-current="page"]::after { content: ""; position: absolute; bottom: 3px; left: 50%; width: 22px; height: 3px; margin-left: -11px; border-radius: 3px; background: var(--primary); }
+
+  /* Search placeholders: small and quiet. */
+  .m-app input[placeholder]::placeholder, [data-slot="dialog-content"] input::placeholder, [data-radix-popper-content-wrapper] input::placeholder, .m-app textarea::placeholder { font-size: 13px; }
+}
+
+/* Icons only, a narrower pill, and a gentle pop in and out while the page is being used. */
+@media (max-width: 767px), (max-height: 500px) and (max-width: 950px) {
+  .m-app .m-bar {
+    left: 32px; right: 32px; max-width: 420px; margin-inline: auto; padding: 2px 6px !important;
+    transition: left 380ms cubic-bezier(0.34, 1.56, 0.64, 1), right 380ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: 50% 100%;
+  }
+  .m-app .m-bar a { height: 46px; }
+  .m-app .m-bar a svg { width: 22px; height: 22px; transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .m-app .m-bar a[aria-current="page"]::after { bottom: 4px; width: 18px; margin-left: -9px; }
+  .m-app .m-bar[data-drawn-in="true"] { left: 64px; right: 64px; transform: scale(0.94); }
+  .m-app .m-bar[data-drawn-in="true"] a svg { transform: scale(0.92); }
+  .m-app .m-bar a:active svg { transform: scale(0.82); }
+}
+@media (prefers-reduced-motion: reduce) { .m-app .m-bar, .m-app .m-bar a svg { transition: none !important; } }

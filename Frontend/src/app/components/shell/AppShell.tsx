@@ -1,10 +1,16 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { refreshAccess } from "../../utils/auth";
 import { Outlet, useLocation, useSearchParams } from "react-router";
 import TopNavbar from "./TopNavbar";
 import AreaGate from "./AreaGate";
+import Loader from "../ui/loader";
+
 import LeftSidebar from "./LeftSidebar";
 import MobileNav from "./MobileNav";
+import MobileHeader from "./mobile/MobileHeader";
+import { useSwipeBack } from "./mobile/useSwipeBack";
+import { useMobileTables } from "./mobile/useMobileTables";
+import { useIsMobile } from "../ui/use-mobile";
 import CopilotPanel from "./CopilotPanel";
 import NotificationToaster from "./NotificationToaster";
 import IdleTimeoutProvider from "./IdleTimeoutProvider";
@@ -34,6 +40,10 @@ function AppShellInner() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rightPanel = useRightPanelReservation();
   useAccountThemeSync();
+  const phone = useIsMobile();
+  const page = useRef<HTMLDivElement>(null);
+  useSwipeBack(phone);
+  useMobileTables(page, phone, location.pathname);
 
   const [userPanelOpen, setUserPanelOpen] = useState(() => {
     try { return localStorage.getItem(PANEL_KEY) !== "0"; } catch { return true; }
@@ -83,21 +93,21 @@ function AppShellInner() {
   const panelOpen = userPanelOpen;
 
   return (
-    <div className="h-screen w-full flex flex-col overflow-hidden bg-background">
+    <div className="m-app h-[100dvh] w-full flex flex-col overflow-hidden bg-background">
       {/* Full-width top bar, above everything. */}
-      <TopNavbar copilotOpen={copilotOpen} onToggleCopilot={() => setCopilotOpen((v) => !v)} />
+      {phone ? <MobileHeader /> : <TopNavbar copilotOpen={copilotOpen} onToggleCopilot={() => setCopilotOpen((v) => !v)} />}
 
       {/* Below the navbar: an inset frame. Every surface - the rail, the
           nav panel, the main container, the Copilot panel - is its own
           rounded card, separated by the --shell-gap gutter. */}
       <div className="app-canvas flex-1 min-h-0 flex overflow-hidden bg-background" style={{ padding: "var(--shell-gap, 2px)" }}>
-        <div className="hidden md:flex h-full shrink-0">
+        {!phone && <div className="flex h-full shrink-0">
           <LeftSidebar
             panelOpen={panelOpen}
             onTogglePanel={() => setUserPanelOpen((v) => !v)}
             onOpenPanel={() => setUserPanelOpen(true)}
           />
-        </div>
+        </div>}
 
         <main
           className="flex-1 min-w-0 min-h-0 flex overflow-hidden transition-[padding] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]"
@@ -105,13 +115,13 @@ function AppShellInner() {
         >
           <div
             key={location.pathname}
-            className="route-enter @container h-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden scroll-thin bg-card border border-border rounded-md"
+            ref={page}
+            className="m-page route-enter @container h-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden scroll-thin bg-card border border-border rounded-md"
           >
             <Suspense
               fallback={
-                <div className="h-full flex items-center justify-center">
-                  <div className="h-5 w-5 rounded-full border-2 border-border border-t-primary animate-spin" />
-                </div>
+                <Loader className="h-full" />
+
               }
             >
               <AreaGate><Outlet /></AreaGate>
@@ -121,8 +131,9 @@ function AppShellInner() {
         <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} />
       </div>
 
-      <div className="md:hidden h-14 shrink-0" />
-      <MobileNav />
+      {phone && <div className="m-bar-space shrink-0" />}
+
+      {phone && <MobileNav />}
       <NotificationToaster />
       <IdleTimeoutProvider />
 

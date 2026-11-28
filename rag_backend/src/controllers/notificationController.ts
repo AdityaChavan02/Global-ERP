@@ -13,7 +13,10 @@ import prisma from "../prisma/client";
  */
 
 function requireOwnEmployee(req: HrmsRequest, res: Response): string | null {
-    if (!req.employee?.EMPNO) {
+    // Director logins have no employee record but do receive notifications under their login number.
+    const isDirector = req.user?.role === Role.MANAGEMENT || req.user?.role === ("DIRECTOR" as Role);
+    const empno = req.employee?.EMPNO ?? (isDirector ? req.user?.employee_id : undefined);
+    if (!empno) {
         // A login with no employee record (HR or admin system account) has nothing to show.
         if (req.method === "GET") {
             res.status(200).json({ success: true, data: [], count: 0, byCategory: {} });
@@ -22,7 +25,7 @@ function requireOwnEmployee(req: HrmsRequest, res: Response): string | null {
         res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         return null;
     }
-    return req.employee.EMPNO;
+    return empno;
 }
 
 function parseCategory(v: unknown): NotificationCategory | undefined {
