@@ -34,6 +34,10 @@ EXPOSE 5000
 # Compile TypeScript to JavaScript
 RUN npx tsc
 
+# Run without administrator rights: only the folders the server writes to belong to it.
+RUN mkdir -p uploads/storage static/captchas logs && chown -R node:node uploads static logs
+USER node
+
 # Start backend server properly in production.
 # `npx prisma generate` is not in the CMD — it runs during the build phase;
 # downloading the engine at runtime causes Render port-scan timeouts.

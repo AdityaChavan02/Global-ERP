@@ -62,6 +62,8 @@ services:
       - ${DATA_DIR:-../data}/storage:/app/uploads/storage
     networks: [private]
     logging: *default-logging
+    # The server runs as user 1000 (not root). Once, before the first start on a new machine:
+    #   chown -R 1000:1000 <DATA_DIR>/storage
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
     mem_limit: 3g

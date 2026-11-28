@@ -10,7 +10,7 @@ Items the security review of 2026-11-28 could not finish without the owner. Ever
 | P7 | The database password is in git history. | Changing a live credential and rewriting history are yours to decide. | Create a new database password at the host (Supabase gives a new one). Do not reuse the old one. Rewriting history is optional once it is dead. |
 | P4 | Whole-database and disk encryption. Identity numbers and files are encrypted by the app; names, salaries and punches are readable to anyone holding the database or the disk. | Needs the host or the PC. | Online: managed database with encryption at rest (Supabase has it). On this PC: turn on BitLocker. |
 | P8 | Backups sit on the same PC as the data. (A restore was tested on 2026-11-28 and passed.) | Needs a place off this PC. | Copy encrypted backups to a second device or bucket in India. The files in `backups/2026-11-28` are not encrypted: delete them once you have an encrypted copy. |
-| P9 | C: filled up on 2026-11-28 and stopped the product. Nothing warns about it. | A scheduled task on this PC is your setting to add. | Keep 20 GB free on C:, or tell me to add a daily disk-space check. |
+| P9 | C: filled up on 2026-11-28 and stopped the product. A check script now exists (`scripts/windows/check-health.ps1`) but nothing runs it. | A scheduled task on this PC is your setting to add. | In Task Scheduler, run it hourly; keep 20 GB free on C:. |
 | FIELD_KEY | The encryption key is in `.env` on this PC. If it is lost, encrypted numbers and files cannot be recovered. | Only you can keep an offline copy. | Copy the `FIELD_KEY` line to a password manager or a sealed paper copy. |
 
 ## Decisions

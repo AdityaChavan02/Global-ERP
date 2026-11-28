@@ -67,11 +67,27 @@ Keep one offline copy of every key, held by the owner.
 4. Start the new version; check `/api/health` and one sign-in.
 5. To roll back: check out the previous commit, rebuild, start. Database changes so far only add things, so older code still runs, except that it cannot read encrypted values: never roll back past 5ca3c20c without restoring the matching backup.
 
+The server runs as an ordinary user (1000). Restored or newly created storage folders must belong to it: `docker exec -u 0 globalerp-rag-backend-1 chown -R node:node /app/uploads/storage`.
+
 ## Recovery order
 
 1. Database. 2. Keys. 3. Storage folder. 4. Server and web app. 5. Attendance device feed. 6. Email and push.
 
 Test a restore monthly: `bash scripts/restore-test.sh <backup file>` (first run 2026-11-28: passed, about 4 minutes).
+
+## After an incident, and after a restore
+
+Within a week of an incident write down, without blaming anyone: what happened, when it was noticed, who was affected, why the controls did not stop it, and what changes. Each action gets an owner and a date, and an attack test where one is possible.
+
+Before reconnecting a restored system: new passwords and keys if they may have been seen, the current code (never an older, known-weak build), `bash scripts/security-test.sh` passing, and one manual sign-in.
+
+## Ways data could be taken out
+
+Exports and downloads by a permitted person (recorded in the audit log under `Exports`), a copied backup or disk (encrypt both, see parked P4 and P8), a stolen session (short life, ended on password change and exit), the email channel (payslips and password mails), and the people who administer the PC or the cloud accounts. There is no alert on unusual export volume yet.
+
+## Health check
+
+`scripts/windows/check-health.ps1` warns about low disk space and a stopped product. Schedule it hourly.
 
 ## Reporting a security problem
 

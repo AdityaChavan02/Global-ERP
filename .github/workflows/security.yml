@@ -11,6 +11,16 @@ permissions:
   contents: read
 
 jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No keys or private keys committed
+        run: |
+          if git grep -nIE '(re_[A-Za-z0-9]{8}_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{35}|gsk_[A-Za-z0-9]{32,}|sk-[A-Za-z0-9_-]{40,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' -- . ':(exclude)*package-lock.json' ':(exclude).github/*' | cut -d: -f1,2 | grep .; then
+            echo "Something that looks like a secret is in the files listed above."; exit 1
+          fi
+
   server:
     runs-on: ubuntu-latest
     defaults:
@@ -26,6 +36,11 @@ jobs:
       - run: npx tsc --noEmit -p tsconfig.json
       - name: Known vulnerabilities (critical stops the build)
         run: npm audit --omit=dev --audit-level=critical
+      - run: npm sbom --sbom-format cyclonedx --package-lock-only > sbom-server.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: component-list-server
+          path: rag_backend/sbom-server.json
 
   web:
     runs-on: ubuntu-latest

@@ -1,5 +1,6 @@
 import { openFile } from "./config/fileVault";
 import { safeLinks } from "./middleware/safeLinks";
+import { onceOnly } from "./middleware/onceOnly";
 import { mayReadStored } from "./utils/storageAccess";
 import { resolveInside } from "./config/supabase-storage";
 import { decisionAudit } from "./middleware/decisionAudit";
@@ -106,6 +107,10 @@ const NON_HR_MODULES = process.env.NON_HR_MODULES === "true";
 app.use(["/api/storage/upload", "/api/storage-only/upload"], rateLimit({ windowMs: 60_000, max: 20 }));
 app.use(cookieParser());
 app.use("/api", safeLinks); // no "javascript:" links stored for someone else to click
+// Things a double tap must not raise twice.
+for (const path of ["/api/leave/apply", "/api/comp-off/request-work", "/api/reimbursements", "/api/grievances", "/api/late-stay", "/api/requisitions", "/api/salary-proposals", "/api/attendance/regularisations"]) {
+  app.post(path, onceOnly);
+}
 app.use("/api", decisionAudit); // keeps a record of consents, signatures and decisions
 
 // Add a simple test route so we can verify the backend is running

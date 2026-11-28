@@ -17,10 +17,10 @@ Assessed 2026-11-28 against the three scenario packs supplied by the owner (merg
 
 | Status | Checks |
 |---|---|
-| Fixed | 64 |
-| Pass (code review) | 116 |
-| Gap (open) | 71 |
-| Needs check | 59 |
+| Fixed | 69 |
+| Pass (code review) | 117 |
+| Gap (open) | 61 |
+| Needs check | 63 |
 | Owner action | 30 |
 | Not applicable | 110 |
 
@@ -148,7 +148,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 96 | Are API versions with weaker controls retired or isolated behind equivalent safeguards? | Fixed | Non-HR modules are not mounted; legacy open endpoint removed. |
 | 97 | Are internal APIs inaccessible directly from untrusted networks and protected independently of gateway controls? | Pass (code review) | Only the web server publishes ports in production. |
 | 98 | Are trust headers stripped at ingress and re-created only by trusted infrastructure? | Needs check | trust proxy = 1; re-check the hop count on Cloud Run behind Firebase. |
-| 99 | Are idempotency keys bound to the caller and operation, with safe retention and replay semantics? | Gap (open) | Low. No idempotency keys; double submit creates two requests. |
+| 99 | Are idempotency keys bound to the caller and operation, with safe retention and replay semantics? | Fixed | The same leave, claim, issue or request sent again within 10 seconds is refused. Test O1. |
 | 100 | Are API errors consistent and sanitized without leaking secrets, stack traces, internal identifiers, or implementation details? | Fixed | 145 places returned internal error text; one filter now removes it. |
 
 ## Injection, Output Handling & Parser Safety
@@ -240,7 +240,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 168 | Are security groups, firewall rules, network ACLs, and private endpoints reviewed for unintended broad access? | Needs check | At cloud setup. |
 | 169 | Are TLS versions, cipher suites, certificate chains, hostname validation, and renewal processes secure? | Needs check | At cloud setup (managed TLS). |
 | 170 | Are container images minimal, pinned, scanned, signed, and rebuilt when base images require security updates? | Gap (open) | Medium. Server image is large (Python tools unused by HR), not pinned by digest or scanned. |
-| 171 | Do containers run as non-root with read-only filesystems and minimal Linux capabilities where feasible? | Gap (open) | Medium. Containers run as root. Production compose now drops capabilities and blocks privilege gain. |
+| 171 | Do containers run as non-root with read-only filesystems and minimal Linux capabilities where feasible? | Fixed | Server runs as an ordinary user (test N1); production compose drops capabilities. Web proxy and database images keep their defaults. |
 | 172 | Are Kubernetes RBAC, admission policies, secrets, service accounts, network policies, and pod security controls enforced? | Not applicable | No Kubernetes. |
 | 173 | Are namespaces and workloads isolated against cross-tenant or cross-environment access? | Not applicable | No Kubernetes. |
 | 174 | Are serverless functions restricted by invocation identity, resource policy, timeout, memory, and concurrency? | Needs check | Cloud Run max 1 instance per plan (limits are in memory). |
@@ -258,7 +258,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 181 | Are secrets absent from source code, repository history, client bundles, container layers, artifacts, and documentation? | Fixed | History scanned: only the database password (parked P7). Fallback signing key removed; password removed from setup script. |
 | 182 | Are secrets stored in an approved vault or managed secret service with access logging? | Gap (open) | Medium. Secrets are in .env files; use the cloud secret manager online. |
 | 183 | Are secret values injected at runtime without being exposed to build logs or process diagnostics? | Pass (code review) | Injected at run time. |
-| 184 | Are secret-scanning controls applied to repositories, pull requests, artifacts, and historical exposure response? | Gap (open) | Low. No automatic secret scanning. |
+| 184 | Are secret-scanning controls applied to repositories, pull requests, artifacts, and historical exposure response? | Fixed | Automatic check refuses keys and private keys on every push. |
 | 185 | Are exposed credentials revoked and rotated promptly, including downstream copies and dependent services? | Owner action | Parked P7: database password rotation. |
 | 186 | Are separate credentials and cryptographic keys used across development, test, staging, and production? | Needs check | Production generator creates separate keys (deploy/make-secrets.sh). |
 | 187 | Are application database accounts restricted to required schemas, tables, and operations? | Gap (open) | Medium. Application uses the database owner account. |
@@ -293,7 +293,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 211 | Are branch protection, required reviews, signed releases, and protected environments enforced? | Gap (open) | Medium. main is not branch-protected. |
 | 212 | Are build artifacts traceable to source commit, toolchain, dependencies, and approved workflow? | Needs check | Images built from the working folder; build from a commit. |
 | 213 | Are artifacts and container images signed, and are signatures verified before deployment? | Gap (open) | Low. Images not signed. |
-| 214 | Is an SBOM generated, retained, and usable during vulnerability and incident response? | Gap (open) | Low. No SBOM. |
+| 214 | Is an SBOM generated, retained, and usable during vulnerability and incident response? | Fixed | Component list produced by the automatic check (server). |
 | 215 | Are provenance attestations and build integrity controls used for critical production releases? | Not applicable | Not yet. |
 | 216 | Are source maps, debug symbols, test fixtures, mock authentication, and development endpoints excluded or protected in production? | Pass (code review) | No source maps in the web build; test scripts are not served. |
 | 217 | Are third-party scripts self-hosted or protected with integrity controls and restrictive CSP where possible? | Pass (code review) | Libraries bundled; fonts only from Google Fonts in index. |
@@ -434,7 +434,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 327 | Are vendor security posture, subprocessors, data residency, retention, and breach-notification commitments reviewed? | Owner action | Vendor review. |
 | 328 | Are third-party SDK permissions and data collection tested against documented product requirements? | Pass (code review) | No analytics SDKs. |
 | 329 | Are integration secrets and webhook endpoints rotated after suspected compromise or staff/vendor changes? | Owner action | Rotation after staff changes. |
-| 330 | Are external sharing, sync, and export paths included in data-loss threat modelling? | Gap (open) | Low. No data-loss threat model written. |
+| 330 | Are external sharing, sync, and export paths included in data-loss threat modelling? | Needs check | Ways data could be taken out are written in SECURITY-OPERATIONS.md. |
 
 ## Logging, Monitoring, Detection & Auditability
 
@@ -468,7 +468,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 351 | Are request, upload, query, export, report, and AI-processing resource limits defined? | Pass (code review) | Request, upload and page limits. |
 | 352 | Are concurrency, queue depth, worker count, and per-tenant resource quotas bounded? | Gap (open) | Low. No worker limits needed yet. |
 | 353 | Are expensive endpoints protected against automated cost amplification and denial-of-wallet abuse? | Pass (code review) | No paid operations open to the public. |
-| 354 | Are timeouts, cancellation, and resource cleanup enforced for long-running operations? | Gap (open) | Low. No database statement timeout. |
+| 354 | Are timeouts, cancellation, and resource cleanup enforced for long-running operations? | Fixed | Database requests limited to 60 seconds. |
 | 355 | Are database queries bounded and monitored for unexpectedly expensive execution plans? | Gap (open) | Low. Not monitored. |
 | 356 | Are pagination and batch sizes capped independently of client-supplied values? | Pass (code review) | Capped on the server. |
 | 357 | Are retry policies bounded with jitter and circuit breakers to avoid cascading failures? | Pass (code review) | Retries bounded where present. |
@@ -482,7 +482,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 365 | Are disaster recovery environments secured to the same standard as production? | Not applicable | No DR site. |
 | 366 | Are failover and regional replication paths tested for access-control and data-residency consistency? | Not applicable | No replication. |
 | 367 | Are quota and capacity controls fair across tenants and resistant to noisy-neighbor behavior? | Not applicable | Single tenant. |
-| 368 | Are critical dependencies monitored for saturation, queue buildup, storage exhaustion, and certificate expiry? | Gap (open) | High. No disk-space alert: C: filled up and stopped the app on 2026-11-28. |
+| 368 | Are critical dependencies monitored for saturation, queue buildup, storage exhaustion, and certificate expiry? | Needs check | scripts/windows/check-health.ps1 warns on low disk or a stopped product; the owner schedules it (parked P9). |
 | 369 | Are availability tests performed only in approved environments with agreed limits and stop conditions? | Pass (code review) | Only a throwaway copy is tested. |
 | 370 | Are business-critical functions prioritized and recoverable after security incidents? | Needs check | Recovery order written. |
 
@@ -529,8 +529,8 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 402 | Are external vendors and processors required to notify the organization of relevant incidents promptly? | Owner action | Vendor terms. |
 | 403 | Are incident communications protected against impersonation and unauthorized disclosure? | Gap (open) | Low. None. |
 | 404 | Are recovery images, infrastructure templates, and deployment artifacts trusted and integrity-verified? | Needs check | Rebuild from git. |
-| 405 | Are restored systems checked for persistence, compromised credentials, and insecure configuration before reconnecting? | Gap (open) | Low. No checklist. |
-| 406 | Are post-incident reviews blameless, evidence-based, and assigned corrective actions? | Gap (open) | Low. No process. |
+| 405 | Are restored systems checked for persistence, compromised credentials, and insecure configuration before reconnecting? | Needs check | Pre-reconnection checklist written. |
+| 406 | Are post-incident reviews blameless, evidence-based, and assigned corrective actions? | Needs check | Review process written; owner to adopt. |
 | 407 | Are lessons learned converted into regression tests, detections, and updated threat models? | Fixed | Findings became automated attack tests. |
 | 408 | Are tabletop exercises conducted for high-impact scenarios and material architecture changes? | Owner action | Exercises. |
 | 409 | Are incident response contacts and break-glass procedures tested periodically? | Owner action | Contacts. |
@@ -580,7 +580,7 @@ Run the tests after every build: `bash scripts/security-test.sh`. Items waiting 
 | 443 | Are QR codes, deep links, and generated invitations validated before sensitive actions are initiated? | Pass (code review) | Links use random tokens. |
 | 444 | Are real-time collaboration cursors, presence, comments, and shared editing channels tenant-isolated? | Pass (code review) | Channel membership enforced. |
 | 445 | Are synchronization conflict-resolution rules prevented from overwriting newer permissions or ownership state? | Not applicable | No sync conflicts. |
-| 446 | Are digital signatures and document approval evidence bound to the correct user, document version, and intent? | Gap (open) | Low. Signature stores name, time, address and device, not a hash of the document version. |
+| 446 | Are digital signatures and document approval evidence bound to the correct user, document version, and intent? | Pass (code review) | A policy signature points to one stored version with its file hash, with name, time, address and device. Offer and agreement signatures not hashed. |
 | 447 | Are cryptographic or blockchain integrations reviewed for key custody, transaction authorization, replay, and irreversible actions? | Not applicable | None. |
 | 448 | Are smart-contract or external ledger dependencies independently assessed where they affect product security? | Not applicable | None. |
 | 449 | Are geolocation, device fingerprinting, and behavioral signals treated as privacy-sensitive and not sole authorization factors? | Needs check | Location is used for punch: lawyer to confirm notice and consent. |

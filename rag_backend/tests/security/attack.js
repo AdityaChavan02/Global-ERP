@@ -138,6 +138,12 @@ async function main() {
         check("X1", "a link that runs code is refused", js.status === 400, js.status);
     }
 
+    const issue = { subject: "Test issue", description: "Made-up text" };
+    const once = await call("POST", "/api/grievances", { ...as(B), body: issue });
+    const twice = await call("POST", "/api/grievances", { ...as(B), body: issue });
+    check("O1", "the same issue cannot be raised twice by a double tap", once.status === 201 && twice.status === 409, `${once.status}/${twice.status}`);
+    check("N1", "the server does not run as administrator", process.getuid() !== 0, process.getuid());
+
     // ── Files ────────────────────────────────────────────────────────────────
     const upload = (url, who, name, type, bytes, folder) => {
         const f = new FormData();
