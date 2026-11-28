@@ -143,6 +143,22 @@ async function main() {
     const twice = await call("POST", "/api/grievances", { ...as(B), body: issue });
     check("O1", "the same issue cannot be raised twice by a double tap", once.status === 201 && twice.status === 409, `${once.status}/${twice.status}`);
     check("N1", "the server does not run as administrator", process.getuid() !== 0, process.getuid());
+    const gid = once.json?.data?.id;
+    check("M1", "nobody else can delete your sent request", (await call("DELETE", `/api/my-requests/issue/${gid}`, as(A))).status === 409);
+    check("M2", "nobody else can change it", (await call("PATCH", `/api/my-requests/issue/${gid}`, { ...as(A), body: { subject: "changed" } })).status === 409);
+    const edited = await call("PATCH", `/api/my-requests/issue/${gid}`, { ...as(B), body: { subject: "Corrected subject" } });
+    check("M3", "you can correct it before anyone acts", edited.status === 200, edited.status + " " + edited.text);
+    const gone = await call("DELETE", `/api/my-requests/issue/${gid}`, as(B));
+    check("M4", "you can withdraw it, and that is recorded", gone.status === 200 && (await db.auditLog.count({ where: { entityId: gid, moduleName: "Requests" } })) === 2, gone.status + " " + gone.text);
+    const acted = await call("POST", "/api/grievances", { ...as(B), body: { subject: "Second issue", description: "Made-up" } });
+    await db.grievance.update({ where: { id: acted.json.data.id }, data: { status: "ASSIGNED" } });
+    check("M5", "once someone has acted it cannot be changed", (await call("DELETE", `/api/my-requests/issue/${acted.json.data.id}`, as(B))).status === 409);
+
+    const acc = await call("GET", "/api/access/me", as(B));
+    const pm = await call("GET", "/api/phone-punch/me", as(B));
+    check("Q1", "phone punch is off for people nobody switched on", acc.json?.phonePunch === false && pm.json?.enabled === false, `${acc.status} ${acc.json?.phonePunch} ${pm.json?.enabled}`);
+    check("Q2", "and they cannot accept its notice or enrol", (await call("POST", "/api/phone-punch/consent", { ...as(B), body: { accept: true } })).status === 403);
+    check("Q3", "and cannot switch themselves on", (await call("PUT", "/api/phone-punch/admin/profile/EMP902", { ...as(B), body: { enabled: true, siteIds: [] } })).status === 403);
 
     // ── Files ────────────────────────────────────────────────────────────────
     const upload = (url, who, name, type, bytes, folder) => {

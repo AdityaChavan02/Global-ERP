@@ -11,7 +11,7 @@ import {
   DEPARTMENT_ITEMS,
   FINANCE_ITEMS,
   HR_MANAGEMENT_GROUPS,
-  MY_HR_ITEMS,
+  myHrSections,
   DIRECTOR_ITEMS,
   isDirectorUser,
   visibleItems,
@@ -61,7 +61,8 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   const hrGroups = HR_MANAGEMENT_GROUPS
     .map((g) => ({ label: g.label || undefined, icon: g.icon, items: visibleItems(g.items, user) }))
     .filter((g) => g.items.length > 0);
-  const personal = visibleItems(MY_HR_ITEMS, user);
+  // My HR as drop-downs, each with the icon of its first page.
+  const personal: ShellSection[] = myHrSections(user).map((g) => ({ label: g.label, icon: g.items[0].icon, items: g.items }));
 
   const spaces: ShellSpace[] = [];
 
@@ -78,7 +79,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     spaces.push({
       id: "personal", label: "My HR", Icon: PersonalIcon, color: SPACE_COLORS.personal,
       match: (p) => startsWithAny(p, ["/hrms/my-", "/hrms/salary-payslips"]),
-      sections: [{ items: personal }],
+      sections: personal,
     });
     return spaces;
   }
@@ -132,7 +133,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     Icon: PersonalIcon,
     color: SPACE_COLORS.personal,
     match: (p) => startsWithAny(p, ["/hrms/my-", "/hrms/salary-payslips"]),
-    sections: [{ items: personal }],
+    sections: personal,
   });
 
   return spaces;

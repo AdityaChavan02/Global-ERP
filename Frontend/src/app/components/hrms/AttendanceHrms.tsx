@@ -91,8 +91,8 @@ function DayCards({ records, loading, onRegularise }: { records: AttendanceRecor
                 <span className="font-medium text-foreground">{fmtDate(r.date)}</span>
               </div>
               <div className="mt-4 flex items-center justify-between text-[14px]">
-                <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(r.punchIn)}</span></span>
-                <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(r.punchOut)}</span></span>
+                <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(r.punchIn)}</span>{r.inVia && <span className="ml-1 text-[11px] text-muted-foreground">{r.inVia}</span>}</span>
+                <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(r.punchOut)}</span>{r.outVia && <span className="ml-1 text-[11px] text-muted-foreground">{r.outVia}</span>}</span>
               </div>
             </div>
             <RowActions moreActions={[{ kind: "custom", icon: PencilLine, label: "Regularise", onClick: () => onRegularise(r.date.slice(0, 10)) }]} />
@@ -139,8 +139,8 @@ function RecordsTable({ records, loading, onRegularise }: { records: AttendanceR
               return (
                 <TableRow key={r.id} className="hover:bg-muted">
                   <TableCell className="text-foreground">{fmtDate(r.date)}</TableCell>
-                  <TableCell className="text-muted-foreground">{fmtTime(r.punchIn)}{r.punchIn2 && <span className="block text-caption">Night: {fmtTime(r.punchIn2)}</span>}</TableCell>
-                  <TableCell className="text-muted-foreground">{fmtTime(r.punchOut)}{r.punchOut2 && <span className="block text-caption">Night: {fmtTime(r.punchOut2)}</span>}</TableCell>
+                  <TableCell className="text-muted-foreground">{fmtTime(r.punchIn)}{r.inVia && <span className="ml-1 text-caption opacity-70">{r.inVia}</span>}{r.punchIn2 && <span className="block text-caption">Night: {fmtTime(r.punchIn2)}</span>}</TableCell>
+                  <TableCell className="text-muted-foreground">{fmtTime(r.punchOut)}{r.outVia && <span className="ml-1 text-caption opacity-70">{r.outVia}</span>}{r.punchOut2 && <span className="block text-caption">Night: {fmtTime(r.punchOut2)}</span>}</TableCell>
                   <TableCell className="text-muted-foreground">{formatHM(r.hoursWorked)}</TableCell>
                   <TableCell>
                     {r.punchOut ? (

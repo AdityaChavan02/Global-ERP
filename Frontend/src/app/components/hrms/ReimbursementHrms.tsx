@@ -1,4 +1,5 @@
 import { FileText } from "lucide-react";
+import { SentActions } from "../ui/sent-actions";
 import { useIsMobile } from "../ui/use-mobile";
 import Loader from "../ui/loader";
 import { RowActions } from "../ui/row-actions";
@@ -412,6 +413,10 @@ export default function ReimbursementHrms() {
                     <span className="flex items-center gap-1">
                       <Badge variant={STATUS_VARIANTS[r.status]}>{r.status.replace("_", " ")}</Badge>
                       {r.status === "PENDING_APPROVAL" && <ReminderButton entityType="Reimbursement" entityId={r.id} title={`Reimbursement: ${fmtRupee(r.amount)}`} />}
+                      {r.status === "PENDING_APPROVAL" && (
+                        <SentActions kind="claim" id={r.id} what="claim" onDone={loadMine}
+                          fields={[{ name: "amount", label: "Amount (Rs.)", value: r.amount, type: "number" }, { name: "description", label: "Description", value: r.description, type: "long" }]} />
+                      )}
                       {r.status === "APPROVED" && (
                         <RowActions moreActions={[r.pdfUrl
                           ? { kind: "download", label: "Download PDF", onClick: () => window.open(r.pdfUrl!, "_blank", "noopener") }
@@ -453,6 +458,10 @@ export default function ReimbursementHrms() {
                     <TableCell><Badge variant={STATUS_VARIANTS[r.status]}>{r.status.replace("_", " ")}</Badge></TableCell>
                     <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
                     <TableCell className="text-right">
+                      {r.status === "PENDING_APPROVAL" && (
+                        <SentActions kind="claim" id={r.id} what="claim" onDone={loadMine}
+                          fields={[{ name: "amount", label: "Amount (Rs.)", value: r.amount, type: "number" }, { name: "description", label: "Description", value: r.description, type: "long" }]} />
+                      )}
                       {r.status === "PENDING_APPROVAL" && (
                         <ReminderButton
                           entityType="Reimbursement"

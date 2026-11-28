@@ -268,6 +268,9 @@ export interface AttendanceRecord {
   /** Second pair for full-day (day + night shift) workers. */
   punchIn2?: string | null;
   punchOut2?: string | null;
+  /** "Device" or "Phone": where the punch was made. */
+  inVia?: string | null;
+  outVia?: string | null;
   hoursWorked: number | null;
   isLate: boolean;
   isShortHours: boolean;

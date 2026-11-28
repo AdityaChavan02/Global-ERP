@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { LogOut, Settings, Fingerprint, ChevronRight } from "lucide-react";
 import { getCurrentUser, getUserInitials, logout } from "../../../utils/auth";
 import { landingPath } from "../../../config/landing";
@@ -11,13 +11,20 @@ export default function MobileHub() {
   const { hubId } = useParams();
   const navigate = useNavigate();
   const user = getCurrentUser();
+  const [params] = useSearchParams();
   const tab = tabsFor(user).find((t) => t.id === hubId && t.sections);
   if (!tab) return <Navigate to={landingPath(user, false)} replace />;
+
+  const filled = tab.sections!.filter((s) => s.items.length > 0);
+  // Many pages: first one card per heading, then that heading's pages. The address remembers which, so Back works.
+  const grouped = (tab.id === "hr" || tab.id === "me") && filled.length > 1;
+  const opened = grouped ? filled.find((s) => s.label === params.get("group")) : undefined;
+  const shown = grouped ? (opened ? [opened] : []) : filled;
 
   const row = "flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-left text-[15px] text-foreground active:bg-accent";
   return (
     <div className="mx-auto max-w-xl space-y-5 px-4 py-4">
-      {tab.account && (
+      {tab.account && !opened && (
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground">{getUserInitials(user?.name)}</div>
           <div className="min-w-0">
@@ -26,7 +33,7 @@ export default function MobileHub() {
           </div>
         </div>
       )}
-      {tab.id === "time" && (
+      {tab.id === "time" && user?.phonePunch && (
         <Link to="/hrms/my-punch" className="flex min-h-20 items-center gap-4 rounded-2xl bg-primary px-5 text-primary-foreground active:opacity-90">
           <Fingerprint className="h-9 w-9 shrink-0" aria-hidden />
           <span className="flex-1">
@@ -37,13 +44,27 @@ export default function MobileHub() {
         </Link>
       )}
       {tab.id === "time" && <NotificationSwitch />}
-      {tab.account && <NotificationSwitch always />}
-      {tab.sections!.filter((s) => s.items.length > 0).map((section, i) => (
+      {tab.account && !opened && <NotificationSwitch />}
+      {grouped && !opened && (
+        <div className="grid grid-cols-2 gap-3">
+          {filled.map((section, i) => {
+            const GroupIcon = section.icon ?? section.items[0].icon;
+            return (
+              <Link key={section.label} to={`/menu/${tab.id}?group=${encodeURIComponent(section.label!)}`} className="m-group" style={{ animationDelay: `${i * 45}ms` }}>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><GroupIcon className="h-6 w-6" aria-hidden /></span>
+                <span className="mt-3 block text-[15px] font-semibold leading-tight text-foreground">{section.label}</span>
+                <span className="block text-xs text-muted-foreground">{section.items.length} {section.items.length === 1 ? "page" : "pages"}</span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+      {shown.map((section, i) => (
         <section key={section.label ?? i}>
-          {section.label && <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{section.label}</h2>}
+          {section.label && !opened && <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{section.label}</h2>}
           <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5">
-            {section.items.map((item) => (
-              <Link key={item.id} to={item.path} className="m-tile">
+            {section.items.map((item, j) => (
+              <Link key={item.id} to={item.path} className="m-tile" style={{ animationDelay: `${Math.min(j, 11) * 25}ms` }}>
                 {/* Fixed icon and label boxes, so icons and text line up across every card in a row. */}
                 <span className="flex h-8 w-full items-center justify-center text-primary"><item.icon className="h-7 w-7" aria-hidden /></span>
                 <span className="m-tile-label">{item.label}</span>
@@ -52,7 +73,7 @@ export default function MobileHub() {
           </div>
         </section>
       ))}
-      {tab.account && (
+      {tab.account && !opened && (
         <div className="space-y-2">
           <div className={`${row} justify-between`}><span>Light or dark screen</span><ThemeToggle /></div>
           <Link to="/settings" className={row}><Settings className="h-5 w-5 text-muted-foreground" aria-hidden />Settings</Link>

@@ -1,4 +1,5 @@
 import { useIsMobile } from "../ui/use-mobile";
+import { SentActions } from "../ui/sent-actions";
 import { WriteButton } from "../ui/view-only";
 import { FormEvent, useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
@@ -531,6 +532,7 @@ export default function GrievanceHrms() {
                   <TableHead>Status</TableHead>
                   <TableHead>Raised</TableHead>
                   <TableHead>Resolution</TableHead>
+                  <TableHead aria-label="Actions" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -559,6 +561,12 @@ export default function GrievanceHrms() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">{fmt(g.createdAt)}</TableCell>
                       <TableCell className="text-muted-foreground max-w-xs truncate">{g.resolution || "-"}</TableCell>
+                      <TableCell className="text-right">
+                        {g.status === "OPEN" && (
+                          <SentActions kind="issue" id={g.id} what="issue" onDone={loadMine}
+                            fields={[{ name: "subject", label: "Subject", value: g.subject }, { name: "description", label: "What happened", value: g.description, type: "long" }]} />
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
               </TableBody>

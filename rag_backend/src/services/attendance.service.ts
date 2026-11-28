@@ -224,10 +224,21 @@ function explicitRange(from?: string, to?: string): { gte: Date; lte: Date } | u
 
 export async function listAttendance(employeeId: string, opts?: { month?: string; from?: string; to?: string }) {
     const dateRange = explicitRange(opts?.from, opts?.to) ?? monthRange(opts?.month);
-    return prisma.attendanceRecord.findMany({
+    const records = await prisma.attendanceRecord.findMany({
         where: { employeeId, ...(dateRange ? { date: dateRange } : {}) },
         orderBy: { date: "desc" },
     });
+    return withPunchSource(employeeId, records);
+}
+
+/** Says where each in and out was punched: on the office device, or with the phone. Nothing is guessed: a time that
+ *  was typed in by a correction matches no punch and carries no label. */
+export async function withPunchSource<T extends { punchIn: Date | null; punchOut: Date | null }>(employeeId: string, records: T[]) {
+    const times = records.flatMap((r) => [r.punchIn, r.punchOut]).filter((t): t is Date => !!t);
+    if (!times.length) return records.map((r) => ({ ...r, inVia: null, outVia: null }));
+    const punches = await prisma.biometricPunch.findMany({ where: { employeeId, punchAt: { in: times } }, select: { punchAt: true, deviceSerial: true } });
+    const via = new Map(punches.map((p) => [p.punchAt.getTime(), p.deviceSerial === "PHONE" ? "Phone" : "Device"]));
+    return records.map((r) => ({ ...r, inVia: (r.punchIn && via.get(r.punchIn.getTime())) || null, outVia: (r.punchOut && via.get(r.punchOut.getTime())) || null }));
 }
 
 export async function getAttendanceSummary(employeeId: string, month: string) {

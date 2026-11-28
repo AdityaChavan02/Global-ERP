@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { SentActions } from "../ui/sent-actions";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
@@ -641,6 +642,10 @@ export default function LeaveHrms() {
                       <TableCell className="text-right">
                         <div className="flex flex-col items-end gap-1.5">
                           {a.status === "PENDING" && (
+                            <SentActions kind="leave" id={a.id} what="leave request" onDone={loadMyLeave}
+                              fields={[{ name: "reason", label: "Reason (to change dates, delete this and apply again)", value: a.reason, type: "long" }]} />
+                          )}
+                          {a.status === "PENDING" && (
                             <>
                             <ReminderButton
                               entityType="LeaveApplication"
@@ -692,7 +697,12 @@ export default function LeaveHrms() {
                       <Badge variant={r.status === "APPROVED" ? "success" : r.status === "REJECTED" ? "destructive" : "warning"}>{r.status}</Badge>
                     </TableCell>
                     <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
-                    <TableCell />
+                    <TableCell className="text-right">
+                      {r.status === "PENDING" && (
+                        <SentActions kind="regularisation" id={r.id} what="correction request" onDone={loadMyLeave}
+                          fields={[{ name: "note", label: "Reason", value: r.note, type: "long" }]} />
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -11,14 +11,16 @@ import { tabForPath, tabsFor, titleForPath } from "./hubs";
 /** Phone top bar: back, where you are, notifications. Nothing else. */
 export default function MobileHeader() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const group = new URLSearchParams(search).get("group");
   const tabs = tabsFor(getCurrentUser());
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     hrmsApi.unreadCount().then((r) => setUnread(r.count ?? 0)).catch(() => setUnread(0));
   }, [pathname]);
 
-  const isTabRoot = tabs.some((t) => t.to === pathname);
+  // An opened HR group is one step inside its tab, so it has a Back button and its own heading.
+  const isTabRoot = !group && tabs.some((t) => t.to === pathname);
   // Back goes to the previous screen; opened directly (a notification, a link), it goes to the cards the page lives in.
   const back = () => {
     if (window.history.state?.idx > 0) navigate(-1);
@@ -31,7 +33,7 @@ export default function MobileHeader() {
           <ChevronLeft className="h-6 w-6" aria-hidden />
         </button>
       )}
-      <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold text-foreground">{titleForPath(tabs, pathname) || APP_NAME}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold text-foreground">{group || titleForPath(tabs, pathname) || APP_NAME}</h1>
       {/* On a phone the bell opens the notifications screen itself, not a pop-up. */}
       <button type="button" aria-label={unread ? `${unread} new notifications` : "Notifications"} onClick={() => navigate("/inbox")} className="relative flex h-11 w-11 items-center justify-center rounded-full text-foreground active:bg-accent">
         <Bell className="h-5 w-5" aria-hidden />

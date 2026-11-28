@@ -221,7 +221,8 @@ export const MY_HR_ITEMS: NavItem[] = [
 
   { id: "my-reimbursement", label: "Reimbursements", path: "/hrms/my-reimbursement", icon: RiRefundFill, visible: always },
   { id: "my-attendance", label: "Attendance", path: "/hrms/my-attendance", icon: RiTimeFill, visible: always },
-  { id: "my-punch", label: "Phone Punch", path: "/hrms/my-punch", icon: RiFingerprintFill, visible: always },
+  // Only people an administrator has switched on for punching with their phone see it.
+  { id: "my-punch", label: "Phone Punch", path: "/hrms/my-punch", icon: RiFingerprintFill, visible: (u) => !!u?.phonePunch },
   { id: "my-late-stay", label: "Late Arrival Waiver", path: "/hrms/my-late-stay", icon: RiTimeFill, visible: always },
   { id: "my-trainings", label: "My Trainings", path: "/hrms/my-trainings", icon: RiStarFill, visible: always },
   { id: "my-performance", label: "Performance Review", path: "/hrms/my-performance", icon: RiStarFill, visible: always },
@@ -232,6 +233,24 @@ export const MY_HR_ITEMS: NavItem[] = [
   { id: "company-policies", label: "Company Policies", path: "/hrms/my-company-policies", icon: RiBook2Fill, visible: always },
   { id: "my-inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
 ];
+
+/**
+ * My HR in a few headings instead of one long list: drop-downs in the computer sidebar, cards on a phone. "Time" is
+ * left out on a phone, where it has its own tab.
+ */
+export const MY_HR_GROUPS: { id: string; label: string; ids: string[] }[] = [
+  { id: "time", label: "Time", ids: ["my-attendance", "my-leave", "my-holidays", "my-late-stay", "my-punch"] },
+  { id: "pay", label: "Pay", ids: ["my-salary-payslips", "my-reimbursement"] },
+  { id: "work", label: "Work and growth", ids: ["my-dashboard", "my-performance", "my-trainings", "my-induction"] },
+  { id: "records", label: "Documents and assets", ids: ["my-documents", "my-it-assets"] },
+  { id: "help", label: "Company and help", ids: ["company-policies", "my-grievance"] },
+];
+
+export function myHrSections(user: CurrentUser | null): { id: string; label: string; items: NavItem[] }[] {
+  const mine = visibleItems(MY_HR_ITEMS, user);
+  return MY_HR_GROUPS.map((g) => ({ id: g.id, label: g.label, items: g.ids.map((id) => mine.find((i) => i.id === id)).filter(Boolean) as NavItem[] }))
+    .filter((g) => g.items.length > 0);
+}
 
 export function visibleItems(items: NavItem[], user: CurrentUser | null): NavItem[] {
   return items

@@ -112,6 +112,7 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
         <Card>
           <CardHeader><CardTitle>Who can punch from a phone</CardTitle></CardHeader>
           <CardContent className="space-y-4">
+            <p className="text-body text-muted-foreground">Only the people listed here see phone punch and can use it. Everyone else punches on the office device. Search a name to add someone.</p>
             <div className="relative max-w-sm">
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a person to add…" />
               {found.length > 0 && (
@@ -126,8 +127,8 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
             <Table>
               <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>Sites</TableHead><TableHead>Status</TableHead><TableHead className="w-10" /></TableRow></TableHeader>
               <TableBody>
-                {d.people.length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nobody yet. Add a site first, then search for a person.</TableCell></TableRow>}
-                {d.people.map((p) => (
+                {d.people.filter((p) => p.enabled).length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nobody yet. Add a site first, then search for a person.</TableCell></TableRow>}
+                {d.people.filter((p) => p.enabled).map((p) => (
                   <TableRow key={p.employee_id}>
                     <TableCell className="whitespace-normal"><div className="font-medium">{p.name}</div><div className="text-caption text-muted-foreground">{p.employee_id}{p.department ? ` · ${p.department}` : ""}</div></TableCell>
                     <TableCell className="whitespace-normal text-caption">

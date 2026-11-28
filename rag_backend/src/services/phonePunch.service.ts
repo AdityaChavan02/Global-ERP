@@ -90,16 +90,17 @@ export async function settings() {
 
 export type Profile = { employee_id: string; enabled: boolean; method: string; site_ids: string[]; consent_version: string | null; consent_at: Date | null; refused_at: Date | null; template_enc: string | null; enrolled_at: Date | null };
 export async function getProfile(empno: string): Promise<Profile | null> {
-    const find = () => prisma.$queryRaw<Profile[]>`select * from hr_phone_profiles where employee_id = ${empno}`;
-    const rows = await find();
-    if (rows[0]) return rows[0];
-    // Phone punch is for everyone (owner's decision, 2026-11-27): a person without a setting yet gets it switched on.
-    // HR can still switch one person off, which is remembered.
-    const person = empno ? await prisma.employee.findFirst({ where: { EMPNO: empno, deletedAt: null, status: { not: "EXITED" } }, select: { EMPNO: true } }) : null;
-    if (!person) return null;
-    await prisma.$executeRaw`insert into hr_phone_profiles (employee_id, enabled, method, site_ids, updated_at) values (${empno}, true, 'FACE', ${[] as string[]}, now()) on conflict (employee_id) do nothing`;
-    return (await find())[0] ?? null;
+    // Phone punch is only for the people an administrator switches on, one by one (owner's decision, 2026-11-28).
+    // Nobody is switched on by default; everyone else keeps punching on the office device.
+    const rows = await prisma.$queryRaw<Profile[]>`select * from hr_phone_profiles where employee_id = ${empno}`;
+    return rows[0] ?? null;
+}
 
+/** Whether this person is shown phone punch at all: the company switch is on and they have been switched on. */
+export async function allowedFor(empno: string): Promise<boolean> {
+    if (!empno) return false;
+    const [s, p] = await Promise.all([settings(), getProfile(empno)]);
+    return s.enabled && !!p?.enabled;
 }
 export type Site = { id: string; name: string; latitude: number; longitude: number; radius_m: number; is_active: boolean };
 export async function sitesFor(ids: string[]): Promise<Site[]> {

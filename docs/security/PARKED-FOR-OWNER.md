@@ -19,7 +19,7 @@ Items the security review of 2026-11-28 could not finish without the owner. Ever
 |---|---|---|
 | P2 | 72 old audit entries hold Aadhaar, PAN or bank fields in plain text. New ones are masked. | Audit entries are locked on purpose. Masking the old ones edits evidence: it needs your written yes. |
 | P3 | `testdata/globalerp-testdata.sql.gz` in the repository has real names, salaries and punches (identity numbers are made up). | Removing it changes what other PCs use for testing, and it stays in history. |
-| P5 | Face punch shows a notice; there is no consent choice or alternative, because you asked for no exemptions. The compliance register expects written consent and an alternative. | Lawyer's advice before online use. |
+| P5 | Face punch is now only for the people an administrator switches on (the office device is the alternative for everyone else). Those switched on see a notice, with no consent tick. The compliance register expects written consent and an alternative. | Lawyer's advice before online use. |
 | P6 | A rehearsal copy (three `hrrehearse` containers) is running, and one of them keeps restarting. | Removing it deletes its data. |
 | Audit space | About 560,000 old attendance-fold audit rows use most of the database (385 MB of the 500 MB free tier). New ones are no longer written. | Deleting them is permanent. I can archive them to an encrypted file first, then delete on your yes. |
 | Shared Director login | One login for several people; the typed name is recorded. | Separate logins are safer; your call. |

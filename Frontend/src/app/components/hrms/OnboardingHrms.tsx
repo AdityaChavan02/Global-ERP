@@ -38,6 +38,7 @@ import { getEmployeesPaged, approveOnboardingForm, getEmployeeByEmpNo, updateEmp
 import { generatePdfFromHtml } from "../../utils/pdfGenerator";
 import { uploadFile as uploadFileToR2 } from "../../utils/supabaseStorage";
 import { RowActions } from "../ui/row-actions";
+import { CandidateTrack, Step } from "./OnboardingTrack";
 import { EmployeeDocumentPreviewDrawer, PreviewDoc } from "./EmployeeDocumentPreviewDrawer";
 import { EmployeeDocumentDownloadDrawer } from "./EmployeeDocumentDownloadDrawer";
 
@@ -693,38 +694,16 @@ export default function OnboardingHrms() {
             />
             <div className="text-caption text-muted-foreground mt-2">{inProgressRows.length} in progress, {completedRows.length} completed</div>
           </div>
-          <div className="overflow-x-auto min-w-0">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border">
-                  {["Candidate", "Department", "Onboarding form", "ESI form 1", "EPF form 11", "Nomination (form 2)", "Documents"].map((h) => (
-                    <th key={h} className="px-4 py-2.5 text-left text-caption font-bold text-foreground">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {inProgressRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-caption text-muted-foreground">
-                      No active onboarding workflows. Use the Generate &amp; send tab to start.
-                    </td>
-                  </tr>
-                ) : (
-                  inProgressRows.map((row) => (
-                    <tr key={row.id} className="hover:bg-muted/40 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="text-label text-foreground">{row.name}</div>
-                        <div className="text-caption text-muted-foreground mt-0.5">{row.email}</div>
-                      </td>
-
-                      <td className="px-4 py-3 text-caption text-muted-foreground">
-                        {row.department}
-                      </td>
-
-                      <td className="px-4 py-3">
+          <ul className="@container divide-y divide-border">
+            {inProgressRows.length === 0 ? (
+              <li className="px-4 py-12 text-center text-caption text-muted-foreground">No active onboarding workflows. Use the Generate &amp; send tab to start.</li>
+            ) : (
+              inProgressRows.map((row, rowIndex) => (
+                <CandidateTrack key={row.id} index={rowIndex} name={row.name} email={row.email} department={row.department} total={5}
+                  done={[row.submission?.status === "Saved", row.esiForm?.status === "Approved", row.epfForm?.status === "Approved", row.nomForm?.status === "Approved", !!row.submission?.form?.documents].filter(Boolean).length}>
+                      <Step index={0} title="Onboarding form" state={row.submission ? (row.submission.status === "Saved" ? "done" : "submitted") : "none"}>
                         {row.submission ? (
                           <div className="flex flex-col gap-1.5">
-                            <StatusDot state={row.submission.status === "Saved" ? "done" : "pending"} label={row.submission.status === "Saved" ? "Saved to Master" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => openReview(row.submission!)}
@@ -742,15 +721,12 @@ export default function OnboardingHrms() {
                               )}
                             </div>
                           </div>
-                        ) : (
-                          <StatusDot state="none" label="Pending Form" />
-                        )}
-                      </td>
+                        ) : null}
+                      </Step>
 
-                      <td className="px-4 py-3">
+                      <Step index={1} title="ESI form 1" state={row.hasEsi ? (row.esiForm?.status === "Approved" ? "done" : "submitted") : "none"}>
                         {row.hasEsi ? (
                           <div className="flex flex-col gap-1.5">
-                            <StatusDot state={row.esiForm?.status === "Approved" ? "done" : "pending"} label={row.esiForm?.status === "Approved" ? "Checked" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={`/esi-form?candidateId=${row.id}&review=true`}
@@ -803,15 +779,12 @@ export default function OnboardingHrms() {
                               )}
                             </div>
                           </div>
-                        ) : (
-                          <StatusDot state="none" label="Pending Form" />
-                        )}
-                      </td>
+                        ) : null}
+                      </Step>
 
-                      <td className="px-4 py-3">
+                      <Step index={2} title="EPF form 11" state={row.hasEpf ? (row.epfForm?.status === "Approved" ? "done" : "submitted") : "none"}>
                         {row.hasEpf ? (
                           <div className="flex flex-col gap-1.5">
-                            <StatusDot state={row.epfForm?.status === "Approved" ? "done" : "pending"} label={row.epfForm?.status === "Approved" ? "Checked" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={`/epf-form?candidateId=${row.id}&review=true`}
@@ -864,15 +837,12 @@ export default function OnboardingHrms() {
                               )}
                             </div>
                           </div>
-                        ) : (
-                          <StatusDot state="none" label="Pending Form" />
-                        )}
-                      </td>
+                        ) : null}
+                      </Step>
 
-                      <td className="px-4 py-3">
+                      <Step index={3} title="Nomination (form 2)" state={row.hasNomination ? (row.nomForm?.status === "Approved" ? "done" : "submitted") : "none"}>
                         {row.hasNomination ? (
                           <div className="flex flex-col gap-1.5">
-                            <StatusDot state={row.nomForm?.status === "Approved" ? "done" : "pending"} label={row.nomForm?.status === "Approved" ? "Checked" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={`/nomination-form?candidateId=${row.id}&review=true`}
@@ -925,15 +895,12 @@ export default function OnboardingHrms() {
                               )}
                             </div>
                           </div>
-                        ) : (
-                          <StatusDot state="none" label="Pending Form" />
-                        )}
-                      </td>
+                        ) : null}
+                      </Step>
 
-                      <td className="px-4 py-3">
+                      <Step index={4} title="Documents" state={row.submission?.form?.documents ? "done" : "none"} last>
                         {row.submission?.form?.documents ? (
                           <div className="flex flex-col gap-1.5">
-                            <StatusDot state="doc" label="Uploaded" />
                             <div className="flex flex-col gap-1 mt-1">
                               {row.submission.form.documents.aadharUrl && (
                                 <ZstdDocumentLink url={row.submission.form.documents.aadharUrl} className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5">
@@ -952,16 +919,12 @@ export default function OnboardingHrms() {
                               )}
                             </div>
                           </div>
-                        ) : (
-                          <StatusDot state="none" label="Pending" />
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                        ) : null}
+                      </Step>
+                </CandidateTrack>
+              ))
+            )}
+          </ul>
 
           {completedRows.length > 0 && (
             <div className="mt-8 border-t border-border pt-4 px-4">

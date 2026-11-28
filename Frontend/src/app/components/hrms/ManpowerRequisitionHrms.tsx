@@ -10,6 +10,8 @@ import { Label } from "../ui/label";
 import { Combobox } from "../ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { notify } from "../ui/notify";
+import { SentActions } from "../ui/sent-actions";
+import { getCurrentUser } from "../../utils/auth";
 import { request } from "../../services/apiClient";
 import { hodHiringApi } from "../../services/recruitmentApi";
 import { DEPARTMENT_NAMES } from "../../config/departments";
@@ -179,6 +181,17 @@ export default function ManpowerRequisitionHrms() {
     } catch (e: any) { notify.error(e?.message || "Could not send."); }
     finally { setBusy(null); }
   };
+  // The person who raised a requisition can change or withdraw it until HR decides.
+  const me = getCurrentUser()?.employee_id;
+  const mine = (r: Req) => (r as unknown as { raisedBy?: string }).raisedBy === me;
+  const sentActions = (r: Req) => (
+    <SentActions kind="requisition" id={r.id} what="requisition" onDone={load}
+      fields={[
+        { name: "designation", label: "Role", value: r.designation },
+        { name: "vacancies", label: "How many", value: r.vacancies, type: "number" },
+        { name: "requiredBy", label: "Needed by", value: r.requiredBy ? String(r.requiredBy).slice(0, 10) : "", type: "date" },
+      ]} />
+  );
   if (phone) {
     // Phone: one line per requisition; tap to see the rest.
     return (
@@ -210,6 +223,7 @@ export default function ManpowerRequisitionHrms() {
                         <div><div className="text-muted-foreground">Raised by</div>{r.raisedByName}</div>
                         {r.decisionNote && <div><div className="text-muted-foreground">HR note</div>{r.decisionNote}</div>}
                       </div>
+                      {r.status === "PENDING_HR" && mine(r) && sentActions(r)}
                       {r.status === "PENDING_HR" && who === "HR" && (
                         <div className="flex gap-2">
                           <Button size="sm" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}>Approve</Button>
@@ -259,7 +273,7 @@ export default function ManpowerRequisitionHrms() {
             <div className="flex flex-wrap gap-2">{stat("PENDING_HR", "Waiting for HR")}{stat("RECRUITMENT_IN_PROGRESS", "In recruitment")}{stat("REJECTED", "Rejected")}{stat("CLOSED", "Closed")}</div>
             <div className="rounded-card border border-border overflow-x-auto">
               <table className="w-full text-caption">
-                <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">No.</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Needed</th><th className="px-3 py-2">Salary range</th><th className="px-3 py-2">Raised by</th><th className="px-3 py-2">Status</th>{who === "HR" && <th className="px-3 py-2">Action</th>}</tr></thead>
+                <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">No.</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Needed</th><th className="px-3 py-2">Salary range</th><th className="px-3 py-2">Raised by</th><th className="px-3 py-2">Status</th>{(who === "HR" || rows.some((r) => r.status === "PENDING_HR" && mine(r))) && <th className="px-3 py-2">Action</th>}</tr></thead>
                 <tbody>
                   {rows.length === 0 ? <tr><td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">{loading ? "Loading." : "No requisitions."}</td></tr> : rows.map((r) => (
                     <tr key={r.id} className="border-t border-border align-top">
@@ -270,8 +284,12 @@ export default function ManpowerRequisitionHrms() {
                       <td className="px-3 py-2 whitespace-nowrap">{r.salaryMin ? `${inr(r.salaryMin)}${r.salaryMax && r.salaryMax !== r.salaryMin ? ` to ${inr(r.salaryMax)}` : ""}` : "-"}</td>
                       <td className="px-3 py-2">{r.raisedByName}<div className="text-muted-foreground">{fmt(r.raisedAt)}</div></td>
                       <td className="px-3 py-2"><Badge variant={STATUS[r.status]?.tone ?? "secondary"}>{STATUS[r.status]?.label ?? r.status}</Badge>{r.decisionNote && <div className="text-muted-foreground mt-1">{r.decidedByName}: {r.decisionNote}</div>}</td>
+                      {who !== "HR" && rows.some((x) => x.status === "PENDING_HR" && mine(x)) && (
+                        <td className="px-3 py-2">{r.status === "PENDING_HR" && mine(r) && sentActions(r)}</td>
+                      )}
                       {who === "HR" && (
                         <td className="px-3 py-2">
+                          {r.status === "PENDING_HR" && mine(r) && sentActions(r)}
                           {r.status === "PENDING_HR" ? (
                             <div className="flex gap-1.5"><Button size="xs" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}><Check className="w-3 h-3" /> Approve</Button><Button size="xs" variant="ghost" disabled={busy === r.id} onClick={() => setRejecting(r)}><X className="w-3 h-3" /> Reject</Button></div>
                           ) : r.status === "RECRUITMENT_IN_PROGRESS" ? <Button write size="xs" variant="outline" disabled={busy === r.id} onClick={() => close(r)}>Close</Button> : null}

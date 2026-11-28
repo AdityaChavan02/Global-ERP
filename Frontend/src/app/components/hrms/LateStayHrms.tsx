@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SentActions } from "../ui/sent-actions";
 import { RefreshCw, Clock, Check, X } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
@@ -81,7 +82,7 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
       <table className="w-full text-caption">
         <thead><tr className="text-left text-muted-foreground bg-muted/40">
           {hr && <th className="px-3 py-2">Person</th>}
-          <th className="px-3 py-2">Stayed on</th><th className="px-3 py-2">Beyond shift</th><th className="px-3 py-2">Grace for</th><th className="px-3 py-2">Reason</th><th className="px-3 py-2">Status</th>{hr && <th className="px-3 py-2">Decision</th>}
+          <th className="px-3 py-2">Stayed on</th><th className="px-3 py-2">Beyond shift</th><th className="px-3 py-2">Grace for</th><th className="px-3 py-2">Reason</th><th className="px-3 py-2">Status</th>{hr ? <th className="px-3 py-2">Decision</th> : <th className="px-3 py-2" aria-label="Actions" />}
         </tr></thead>
         <tbody>
           {rows.map((r) => (
@@ -92,6 +93,14 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
               <td className="px-3 py-2">{fmt(r.appliesOn)}{r.status === "APPROVED" ? ` · ${hrs(r.graceMinutes)}` : ""}</td>
               <td className="px-3 py-2 max-w-[22rem]">{r.reason}{r.decisionNote ? <div className="text-muted-foreground">HR: {r.decisionNote}</div> : null}</td>
               <td className="px-3 py-2"><Badge variant={TONE[r.status]}>{r.status === "PENDING" ? "Waiting for HR" : r.status === "APPROVED" ? "Approved" : "Declined"}</Badge></td>
+              {!hr && (
+                <td className="px-3 py-2 text-right">
+                  {r.status === "PENDING" && (
+                    <SentActions kind="late-stay" id={r.id} what="waiver request" onDone={onChanged}
+                      fields={[{ name: "reason", label: "Reason", value: r.reason, type: "long" }]} />
+                  )}
+                </td>
+              )}
               {hr && (
                 <td className="px-3 py-2">
                   {r.status === "PENDING" ? (

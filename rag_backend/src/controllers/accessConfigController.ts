@@ -16,8 +16,13 @@ import { getAccessTier } from "../middleware/accessScope";
 const PROTECTED: Role[] = [Role.ADMIN, Role.DIRECTOR, Role.SYSTEM_ADMIN, Role.MANAGEMENT];
 const actor = (req: HrmsRequest) => req.user?.email ?? req.user?.employee_id ?? "access administrator";
 
+import { allowedFor as phonePunchAllowed } from "../services/phonePunch.service";
+
 export const getMyModules = async (req: HrmsRequest, res: Response) =>
-    res.json({ success: true, tier: getAccessTier(req), areas: await effectiveAreas(req), modules: await effectiveModules(req) });
+    res.json({
+        success: true, tier: getAccessTier(req), areas: await effectiveAreas(req), modules: await effectiveModules(req),
+        phonePunch: await phonePunchAllowed(String(req.user?.employee_id ?? req.user?.empno ?? "")),
+    });
 
 /** GET /api/access/registry - the modules, the roles a template can be set for, and the departments. */
 export const getRegistry = async (_req: HrmsRequest, res: Response) => {

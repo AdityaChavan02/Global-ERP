@@ -3,11 +3,23 @@ import { BellRing } from "lucide-react";
 import { notify } from "../../ui/notify";
 import { enablePush, pushState, PushState } from "../../../utils/push";
 
-/** One row that turns on phone notifications (late arrival, approvals). Hidden once on, unless `always`. */
-export default function NotificationSwitch({ always = false }: { always?: boolean }) {
+/** One row that asks to turn on phone notifications (late arrival, approvals). Once the phone has allowed them for
+ *  this site it never shows again. */
+export default function NotificationSwitch() {
   const [state, setState] = useState<PushState | null>(null);
-  useEffect(() => { pushState().then(setState).catch(() => setState("unavailable")); }, []);
-  if (!state || (state === "on" && !always)) return null;
+  useEffect(() => {
+    pushState()
+      .then(async (s) => {
+        // Already allowed but not linked (for example after signing in again): link it quietly instead of asking.
+        if (s === "off" && "Notification" in window && Notification.permission === "granted") {
+          await enablePush().catch(() => undefined);
+          return setState("on");
+        }
+        setState(s);
+      })
+      .catch(() => setState("unavailable"));
+  }, []);
+  if (!state || state === "on") return null;
 
   const turnOn = async () => {
     try { setState(await enablePush()); }

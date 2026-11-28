@@ -1,21 +1,21 @@
-import { Clock, Fingerprint, IndianRupee, UserRound, Users, BarChart3, CheckCircle2, Inbox, type LucideIcon } from "lucide-react";
+import { Clock, UserRound, Users, BarChart3, CheckCircle2, Inbox, type LucideIcon } from "lucide-react";
 import { CurrentUser } from "../../../utils/auth";
-import { DIRECTOR_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, NavItem, isDirectorUser, visibleItems } from "../../../config/navigationConfig";
+import { DIRECTOR_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, NavItem, isDirectorUser, myHrSections, visibleItems } from "../../../config/navigationConfig";
 
-export interface HubSection { label?: string; items: NavItem[] }
+export interface HubSection { label?: string; icon?: NavItem["icon"]; items: NavItem[] }
 /** One icon in the phone's bottom bar. With `sections` it opens a screen of cards; otherwise it opens that page. */
 export interface Tab { id: string; label: string; Icon: LucideIcon; to: string; sections?: HubSection[]; account?: boolean }
 
-// Phone Punch is not a card here: it has its own bottom-bar icon and the large button on this screen.
+// Phone Punch is not a card here: it is the large button on this screen, for those who have it.
 const TIME = ["my-attendance", "my-leave", "my-holidays", "my-late-stay"];
-
-const SHOWN_ELSEWHERE = ["my-punch", "my-inbox"];
-const PAY = ["my-salary-payslips", "my-reimbursement"];
 
 export function tabsFor(user: CurrentUser | null): Tab[] {
   const mine = visibleItems(MY_HR_ITEMS, user);
   const pick = (ids: string[]) => ids.map((id) => mine.find((i) => i.id === id)).filter(Boolean) as NavItem[];
-  const rest = mine.filter((i) => !TIME.includes(i.id) && !PAY.includes(i.id) && !SHOWN_ELSEWHERE.includes(i.id));
+  // Everything personal that is not about time sits under My HR, in a few cards.
+  const personal = myHrSections(user)
+    .filter((g) => g.id !== "time")
+    .map((g) => ({ label: g.label, icon: g.items[0].icon, items: g.items }));
   const hub = (id: string, label: string, Icon: LucideIcon, sections: HubSection[], account?: boolean): Tab => ({ id, label, Icon, to: `/menu/${id}`, sections, account });
 
   if (isDirectorUser(user)) {
@@ -26,26 +26,23 @@ export function tabsFor(user: CurrentUser | null): Tab[] {
       hub("people", "People", Users, [{ items: people ? [{ ...people, label: "Overview" }, ...(people.children ?? [])] : [] }]),
       { id: "decisions", label: "Decisions", Icon: CheckCircle2, to: "/decisions" },
       { id: "inbox", label: "Inbox", Icon: Inbox, to: "/inbox" },
-      hub("me", "Me", UserRound, [{ label: "My records", items: mine.filter((i) => i.id !== "my-inbox") }], true),
+      hub("me", "My HR", UserRound, myHrSections(user).map((g) => ({ label: g.label, icon: g.items[0].icon, items: g.items })), true),
     ];
   }
 
-  const groups = HR_MANAGEMENT_GROUPS.map((g) => ({ label: g.label || "Everyday", items: visibleItems(g.items, user) })).filter((g) => g.items.length > 0);
+  const groups = HR_MANAGEMENT_GROUPS.map((g) => ({ label: g.label || "Everyday", icon: g.icon, items: visibleItems(g.items, user) })).filter((g) => g.items.length > 0);
   return [
     ...(groups.length ? [hub("hr", "HR", Users, groups)] : []),
     hub("time", "My time", Clock, [{ items: pick(TIME) }]),
-    { id: "punch", label: "Punch", Icon: Fingerprint, to: "/hrms/my-punch" },
-    hub("pay", "Pay", IndianRupee, [{ items: pick(PAY) }]),
-    hub("me", "Me", UserRound, [{ items: rest }], true),
+    hub("me", "My HR", UserRound, personal, true),
   ];
 }
 
-/** The bottom-bar icon a page belongs to, so it stays highlighted while the person is inside it. */
+/** The bottom-bar icon a page belongs to, so it stays highlighted while the person is inside it. A page that is listed
+ *  under the profile icon as well as somewhere more specific belongs to the specific one. */
 export function tabForPath(tabs: Tab[], path: string): Tab | undefined {
-  return (
-    tabs.find((t) => t.to === path) ??
-    tabs.find((t) => t.sections?.some((s) => s.items.some((i) => path === i.path || path.startsWith(i.path + "/"))))
-  );
+  const holds = (t: Tab) => !!t.sections?.some((s) => s.items.some((i) => path === i.path || path.startsWith(i.path + "/")));
+  return tabs.find((t) => t.to === path) ?? tabs.find((t) => !t.account && holds(t)) ?? tabs.find(holds);
 }
 
 /** The heading of a page on a phone. */

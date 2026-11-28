@@ -60,6 +60,8 @@ export interface CurrentUser {
   modules?: Partial<Record<AreaKey, { level: "view" | "edit"; scope: "ALL" | "BELOW" }>>;
   /** "SENIOR" | "HR" | "MANAGER" | "JUNIOR" as decided by the server. */
   tier?: string;
+  /** True only for people switched on for face punch from their phone. */
+  phonePunch?: boolean;
 }
 
 /** The CEO: a MANAGEMENT user flagged is_ceo. Signs employment agreements. */
@@ -173,11 +175,12 @@ export async function refreshAccess(): Promise<boolean> {
     const raw = localStorage.getItem("user");
     if (!raw) return false;
     const u = JSON.parse(raw);
-    const before = JSON.stringify([u.areas, u.modules, u.tier]);
+    const before = JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch]);
     u.areas = j.areas ?? {};
     u.modules = j.modules ?? {};
     u.tier = j.tier;
-    if (JSON.stringify([u.areas, u.modules, u.tier]) === before) return false;
+    u.phonePunch = !!j.phonePunch;
+    if (JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch]) === before) return false;
     localStorage.setItem("user", JSON.stringify(u));
     return true;
   } catch {

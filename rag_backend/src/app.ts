@@ -1,6 +1,7 @@
 import { openFile } from "./config/fileVault";
 import { safeLinks } from "./middleware/safeLinks";
 import { onceOnly } from "./middleware/onceOnly";
+import myRequestRoutes from "./routes/myRequests.routes";
 import { mayReadStored } from "./utils/storageAccess";
 import { resolveInside } from "./config/supabase-storage";
 import { decisionAudit } from "./middleware/decisionAudit";
@@ -228,6 +229,7 @@ app.use("/api", exitRoutes);
 app.use("/api/recruitment", recruitmentRoutes);
 app.use("/api/recruitment-requests", recruitmentRequestsRoutes);
 app.use("/api/late-stay", lateStayRoutes);
+app.use("/api/my-requests", myRequestRoutes); // edit or withdraw your own request while nobody has acted on it
 app.use("/api/requisitions", requisitionRoutes);
 app.use("/api/salary-proposals", salaryProposalRoutes);
 app.use("/api/hr-reports", hrReportsRoutes);
