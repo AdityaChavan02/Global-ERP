@@ -1,5 +1,5 @@
 # Use Node.js image
-FROM node:20
+FROM node:26
 
 # Attendance, late flags and scheduled jobs are all in Indian time; the base image defaults to UTC.
 ENV TZ=Asia/Kolkata
