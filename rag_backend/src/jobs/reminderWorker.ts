@@ -29,7 +29,7 @@ function reminderHtml(title: string, note: string | null, dueAt: Date): string {
     </div>`;
 }
 
-async function tick(): Promise<void> {
+export async function tick(): Promise<void> {
     const now = new Date();
     const fireCutoff = new Date(now.getTime() + LEAD_MS);
 

@@ -44,7 +44,7 @@ export async function runAllDailyJobsOnce(): Promise<void> {
  * plausible batch runtime, < the 24h gap to the next run). Best-effort - a DB
  * hiccup here must not stop the batch, so it fails open.
  */
-async function claimDailyBatch(): Promise<boolean> {
+export async function claimDailyBatch(): Promise<boolean> {
     const by = `${process.pid}@${new Date().toISOString()}`;
     try {
         const rows = await prisma.$queryRaw<{ name: string }[]>`

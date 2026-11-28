@@ -53,6 +53,8 @@ export async function submitGrievance(params: {
     const slaDeadline = new Date();
     slaDeadline.setDate(slaDeadline.getDate() + slaDays);
 
+    // A request about one's own personal data goes to the security contact, who answers for it.
+    const aboutData = /personal data/i.test(params.category ?? "");
     const grievance = await prisma.grievance.create({
         data: {
             employeeId: params.employeeId,

@@ -21,6 +21,7 @@ import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 const ISSUE_TYPES = [
   "Harassment or misconduct",
+  "My personal data (see, correct or delete)",
   "Payroll or benefits",
   "Workplace or facilities",
   "Manager or team",

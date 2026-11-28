@@ -106,7 +106,12 @@ export const saveUserAccess = async (req: HrmsRequest, res: Response) => {
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) return res.status(404).json({ success: false, message: "Login not found." });
     const data: Record<string, unknown> = {};
-    if (req.body?.grants !== undefined) data.areaAccess = cleanGrantMap(req.body.grants) as object;
+    if (req.body?.grants !== undefined) {
+        const grants = cleanGrantMap(req.body.grants);
+        data.areaAccess = grants as object;
+        // Extra access lasts 90 days from when it was last saved.
+        data.grantsExpireAt = Object.keys(grants).length ? new Date(Date.now() + 90 * 86_400_000) : null;
+    }
     if (req.body?.role !== undefined) {
         if (PROTECTED.includes(user.role)) return res.status(400).json({ success: false, message: "The role of an Admin, Director or System Admin login is set by the administrator." });
         const role = String(req.body.role);

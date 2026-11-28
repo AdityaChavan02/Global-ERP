@@ -1,5 +1,8 @@
 import { openFile } from "./config/fileVault";
 import { safeLinks } from "./middleware/safeLinks";
+import { sanitizeInput } from "./middleware/sanitizeInput";
+import { hostingCookie } from "./middleware/hostingCookie";
+import internalRoutes from "./routes/internal.routes";
 import { onceOnly } from "./middleware/onceOnly";
 import myRequestRoutes from "./routes/myRequests.routes";
 import { mayReadStored } from "./utils/storageAccess";
@@ -77,7 +80,9 @@ import mfaRoutes from "./routes/mfa.routes";
 
 const app = express();
 // Behind the Docker proxy the real address arrives in X-Forwarded-For; the rate limiter relies on it.
-app.set("trust proxy", 1);
+// How many proxies sit in front: 1 behind the Docker web server; set TRUST_PROXY_HOPS for the cloud (verify with
+// /internal/whoami), or everyone would share one rate limit.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
 app.use(securityHeaders);
 app.use(hideInternalErrors);
 // Pages anyone can reach without signing in accept only small requests.
@@ -107,7 +112,10 @@ app.use("/api", rateLimit({ windowMs: 60_000, max: 900, key: personOrAddress }))
 const NON_HR_MODULES = process.env.NON_HR_MODULES === "true";
 app.use(["/api/storage/upload", "/api/storage-only/upload"], rateLimit({ windowMs: 60_000, max: 20 }));
 app.use(cookieParser());
+app.use(hostingCookie); // Firebase Hosting forwards only the "__session" cookie
+app.use("/internal", internalRoutes); // scheduled jobs, with a key; not forwarded by the website
 app.use("/api", safeLinks); // no "javascript:" links stored for someone else to click
+app.use("/api", sanitizeInput);
 // Things a double tap must not raise twice.
 for (const path of ["/api/leave/apply", "/api/comp-off/request-work", "/api/reimbursements", "/api/grievances", "/api/late-stay", "/api/requisitions", "/api/salary-proposals", "/api/attendance/regularisations"]) {
   app.post(path, onceOnly);

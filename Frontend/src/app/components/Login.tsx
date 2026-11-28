@@ -346,7 +346,7 @@ export default function Login() {
                                         <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Back to login
                                     </button>
                                     <h1 className="text-page-title text-foreground">Forgot Password</h1>
-                                    <p className="text-caption text-muted-foreground mt-1">Enter your email and we'll send you a 6-digit reset code.</p>
+                                    <p className="text-caption text-muted-foreground mt-1">Enter your email. A 6-digit code is sent to you by email, or HR is told and gives you one.</p>
                                 </div>
 
                                 <form onSubmit={handleForgotSubmit} className="space-y-6">

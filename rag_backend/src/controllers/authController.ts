@@ -37,8 +37,11 @@ const AUTH_COOKIE_BASE = {
     sameSite: "lax" as const,
     path: "/",
 };
-const ACCESS_COOKIE = { ...AUTH_COOKIE_BASE, maxAge: 15 * 60 * 1000 };            // 15 min
-const REFRESH_COOKIE = { ...AUTH_COOKIE_BASE, maxAge: 7 * 24 * 60 * 60 * 1000 };  // 7 days
+// Signed out when the website is closed or left idle (owner's decision, 2026-11-28). The cookies have no lifetime of
+// their own, so the browser drops them on closing; the server ends a session not refreshed within IDLE_MS.
+const IDLE_MS = 10 * 60 * 1000;
+const ACCESS_COOKIE = { ...AUTH_COOKIE_BASE };
+const REFRESH_COOKIE = { ...AUTH_COOKIE_BASE };
 
 type SessionUser = {
     id: number; employee_id: string; department_id: string | null; role: any; is_ceo: boolean; email: string; username: string;
@@ -54,8 +57,7 @@ export async function finishLogin(req: Request, res: Response, user: SessionUser
 
     const accessToken = signAccessToken(user, actorName);
     const refreshToken = crypto.randomBytes(40).toString("hex");
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7); // 7 days
+    const expiresAt = new Date(Date.now() + IDLE_MS);
     await prisma.refreshToken.create({ data: { token: hashToken(refreshToken), user_id: user.id, expires_at: expiresAt, actorName } });
 
     res.cookie("access_token", accessToken, ACCESS_COOKIE);
@@ -174,7 +176,7 @@ export const setNewPassword = async (req: AuthRequest, res: Response) => {
         await revokeSessions(req.user.id);
         const refreshToken = crypto.randomBytes(40).toString("hex");
         const actorName = typeof req.user.actor === "string" ? req.user.actor : null;
-        await prisma.refreshToken.create({ data: { token: hashToken(refreshToken), user_id: user.id, expires_at: new Date(Date.now() + REFRESH_COOKIE.maxAge), actorName } });
+        await prisma.refreshToken.create({ data: { token: hashToken(refreshToken), user_id: user.id, expires_at: new Date(Date.now() + IDLE_MS), actorName } });
         res.cookie("access_token", signAccessToken(user, actorName), ACCESS_COOKIE);
         res.cookie("refresh_token", refreshToken, REFRESH_COOKIE);
         await AuditService.logAction({
@@ -198,7 +200,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
         if (!email) return res.status(400).json({ message: "Email is required." });
         // Not awaited: an unknown email and a real one are answered equally fast.
         void requestPasswordResetSvc(String(email)).catch((e) => console.error("Password reset request failed:", e));
-        return res.status(200).json({ message: "If that email has a login, a code has been sent." });
+        return res.status(200).json({ message: "If that email has a login, a code is on its way: by email, or ask HR for it." });
     } catch (error) {
         console.error("Forgot password error:", error);
         return res.status(500).json({ message: "Server error" });
@@ -265,6 +267,20 @@ export const logoutUser = async (req: Request, res: Response) => {
     return res.status(200).json({ message: "Logged out" });
 };
 
+/** Signs this login out everywhere except here. */
+export const endOtherSessions = async (req: AuthRequest, res: Response) => {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+    if (!user) return res.status(401).json({ message: "Sign in again." });
+    await revokeSessions(user.id);
+    const actorName = typeof req.user?.actor === "string" ? req.user.actor : null;
+    const refreshToken = crypto.randomBytes(40).toString("hex");
+    await prisma.refreshToken.create({ data: { token: hashToken(refreshToken), user_id: user.id, expires_at: new Date(Date.now() + IDLE_MS), actorName } });
+    res.cookie("access_token", signAccessToken(user, actorName), ACCESS_COOKIE);
+    res.cookie("refresh_token", refreshToken, REFRESH_COOKIE);
+    await AuditService.logAction({ userId: user.id, action: "Signed out other devices", moduleName: "Authentication", ipAddress: req.ip });
+    return res.json({ success: true, message: "Every other device has been signed out." });
+};
+
 export const refreshUserToken = async (req: Request, res: Response) => {
     const refreshToken = req.cookies.refresh_token;
     if (!refreshToken) {
@@ -281,7 +297,7 @@ export const refreshUserToken = async (req: Request, res: Response) => {
     if (!tokenRecord || expired || closed) {
         if (tokenRecord) {
             // Cut short well before its seven days means it had already been exchanged: someone is using an old copy.
-            const reused = expired && tokenRecord.expires_at.getTime() - tokenRecord.created_at.getTime() < REFRESH_COOKIE.maxAge - 60_000;
+            const reused = expired && tokenRecord.expires_at.getTime() - tokenRecord.created_at.getTime() < IDLE_MS - 60_000;
             if ((reused && tokenRecord.user.role !== "DIRECTOR") || closed) {
                 await revokeSessions(tokenRecord.user_id);
                 await AuditService.logAction({ userId: tokenRecord.user_id, action: closed ? "Sessions ended: login closed" : "Sessions ended: an old sign-in token was used again", moduleName: "Authentication", ipAddress: req.ip, userAgent: req.headers["user-agent"] });
@@ -312,8 +328,7 @@ export const refreshUserToken = async (req: Request, res: Response) => {
 
     // 3. Generate a NEW refresh token and reset the 7-day clock
     const newRefreshToken = crypto.randomBytes(40).toString('hex');
-    const newExpiresAt = new Date();
-    newExpiresAt.setDate(newExpiresAt.getDate() + 7);
+    const newExpiresAt = new Date(Date.now() + IDLE_MS);
 
     await prisma.refreshToken.create({
         data: { token: hashToken(newRefreshToken), user_id: tokenRecord.user.id, expires_at: newExpiresAt, actorName: tokenRecord.actorName }

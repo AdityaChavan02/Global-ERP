@@ -67,6 +67,10 @@ async function seed() {
 
 async function main() {
     const users = await seed();
+    // The test HR person is the security contact and the one who manages access.
+    for (const key of ["security.contact_empno", "access.configurer_empno"]) {
+        await db.$executeRaw`insert into hr_policy_config (key, value, effective_from, created_at, updated_at, organization_id) values (${key}, '"EMP904"'::jsonb, now(), now(), now(), 'default-org')`;
+    }
     const mail = (e) => users[e].email;
 
     // ── Not signed in ────────────────────────────────────────────────────────
@@ -170,6 +174,7 @@ async function main() {
     const pdf = Buffer.from("%PDF-1.4\n% made-up test file\n" + "A".repeat(4000));
     check("F1", "stranger cannot upload to any folder", (await upload("/api/storage-only/upload", null, "a.pdf", "application/pdf", pdf, "channel-files")).status === 401);
     check("F2", "a script renamed to .pdf is refused", (await upload("/api/storage-only/upload", A, "a.pdf", "application/pdf", Buffer.from("<script>x</script>"), "channel-files")).status === 400);
+    check("F10", "a PDF carrying a script is refused", (await upload("/api/storage-only/upload", A, "a.pdf", "application/pdf", Buffer.from("%PDF-1.4\n1 0 obj << /S /JavaScript /JS (app.alert(1)) >> endobj"), "channel-files")).status === 400);
     check("F3", "folder escaping is refused", (await upload("/api/storage-only/upload", A, "a.pdf", "application/pdf", pdf, "../../x")).status === 400);
     const esc = await upload("/api/assets/storage/upload", A, "a.pdf", "application/pdf", pdf, "../../../../tmp/escape");
     check("F4", "asset upload cannot leave its folder", esc.status >= 400 && !fs.existsSync("/tmp/escape"), esc.status);
@@ -232,6 +237,23 @@ async function main() {
     await new Promise((r) => setTimeout(r, 5500));
     check("S7", "marking someone exited ends their open session", (await call("GET", "/api/notifications", as(H))).status === 401);
 
+    // ── Forgot password without a mailbox ────────────────────────────────────
+    const asked = await call("POST", "/api/forgot-password", { body: { email: mail("EMP901") }, headers: fresh() });
+    await new Promise((r) => setTimeout(r, 2000));
+    check("W1", "forgot password without a mailbox tells the contact", asked.status === 200 && (await db.notification.count({ where: { recipientEmployeeId: "EMP904", title: { contains: "cannot sign in" } } })) === 1, asked.status);
+    const hr2 = await login(mail("EMP904"));
+    const other = await login(mail("EMP901"), "Another-Long-Pass-91");
+    check("W2", "an ordinary person cannot make a reset code", (await call("POST", "/api/account-access/reset-code/EMP902", { cookies: other.cookie })).status === 403);
+    const made = await call("POST", "/api/account-access/reset-code/EMP902", { cookies: hr2.cookie });
+    check("W3", "the access manager can", made.status === 200 && /^\d{6}$/.test(made.json?.code || ""), made.status + " " + made.text);
+    const reset = await call("POST", "/api/reset-password", { body: { email: mail("EMP902"), code: made.json?.code, newPassword: "Fresh-Start-Pass-77" }, headers: fresh() });
+    check("W4", "the code sets a new password", reset.status === 200 && (await login(mail("EMP902"), "Fresh-Start-Pass-77")).status === 200, reset.status + " " + reset.text);
+    check("W5", "sign-in cookies vanish when the browser closes", other.set.every((c) => !/Max-Age|Expires/i.test(c)), other.set.join(" | "));
+    const life = await db.refreshToken.findFirst({ where: { user_id: users.EMP901.id }, orderBy: { id: "desc" } });
+    check("W6", "an unused session ends within ten minutes", life && life.expires_at.getTime() - Date.now() <= 10 * 60_000, life?.expires_at);
+    check("W7", "other devices can be signed out", (await call("POST", "/api/sessions/end-others", { cookies: other.cookie })).status === 200);
+    check("W8", "prototype tricks are refused", (await call("POST", "/api/grievances", { cookies: hr2.cookie, headers: { "content-type": "application/json" }, body: JSON.parse('{"subject":"x","description":"y","__proto__":{"role":"ADMIN"}}') })).status === 400);
+
     // ── Errors, headers and limits ───────────────────────────────────────────
     const big = await call("POST", "/api/login", { body: { email: "x@test.invalid", password: "x".repeat(2 * 1024 * 1024) }, headers: fresh() });
     check("D1", "oversized sign-in request is refused", big.status === 413, big.status);
@@ -244,12 +266,50 @@ async function main() {
     for (let i = 0; i < 12; i++) last = await call("POST", "/api/login", { body: { email: mail("EMP904"), password: "wrong-wrong" }, headers: same });
     check("R1", "repeated wrong passwords are slowed down", last.status === 429, last.status);
 
+    await cloudChecks(mail);
+
     const failed = results.filter((r) => !r.ok);
     for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.id}  ${r.name}${r.detail ? "   -> " + r.detail : ""}`);
     console.log(`\n${results.length - failed.length} passed, ${failed.length} failed`);
     await db.$disconnect();
     await appDb.$disconnect();
     process.exit(failed.length ? 1 : 0);
+}
+
+/** The same server as it runs behind Firebase Hosting, started a second time on another port. */
+async function cloudChecks(mail) {
+    const { spawn } = require("child_process");
+    const jobsKey = crypto.randomBytes(32).toString("hex");
+    const server = spawn("node", ["dist/server.js"], { cwd: "/app", env: { ...process.env, PORT: "5001", SINGLE_COOKIE: "true", JOBS_KEY: jobsKey, DISABLE_DEVICE_POLLER: "true" }, stdio: "ignore" });
+    const base = "http://localhost:5001";
+    const req = async (method, url, { cookie, body, headers = {} } = {}) => {
+        const r = await fetch(base + url, { method, headers: { ...headers, ...(cookie ? { cookie } : {}), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+        const set = r.headers.getSetCookie();
+        return { status: r.status, set, cookie: set.map((c) => c.split(";")[0]).join("; "), json: await r.json().catch(() => null) };
+    };
+    try {
+        for (let i = 0; i < 40; i++) {
+            if (await fetch(base + "/api/health").then((r) => r.ok).catch(() => false)) break;
+            await new Promise((r) => setTimeout(r, 1000));
+        }
+        const inn = await req("POST", "/api/login", { body: { email: mail("EMP904"), password: PASS }, headers: { "x-forwarded-for": "10.77.0.1" } });
+        const only = inn.set.length === 1 && inn.set[0].startsWith("__session=") && /HttpOnly/i.test(inn.set[0]) && /Secure/i.test(inn.set[0]);
+        check("G1", "cloud sign-in uses one __session cookie, HttpOnly and Secure", inn.status === 200 && only, `${inn.status} ${inn.set.map((c) => c.split("=")[0])}`);
+        check("G2", "that cookie signs requests in", (await req("GET", "/api/notifications", { cookie: inn.cookie })).status === 200);
+        const again = await req("POST", "/api/refresh", { cookie: inn.cookie });
+        check("G3", "it can be renewed", again.status === 200 && again.set.length === 1 && again.cookie !== inn.cookie, again.status);
+        const out = await req("POST", "/api/logout", { cookie: again.cookie });
+        check("G4", "signing out clears it", out.status === 200 && out.set.some((c) => /^__session=;/.test(c)), out.set.join(" | "));
+        check("G5", "job addresses are hidden without the key", (await req("POST", "/internal/run/frequent")).status === 404);
+        const job = await req("POST", "/internal/run/frequent", { headers: { "x-jobs-key": jobsKey } });
+        check("G6", "and run with it", job.status === 200 && Object.values(job.json || {}).every((v) => v === "ok"), JSON.stringify(job.json));
+        const agent = require("/app/dist/agent/punchAgent");
+        const row = { deviceUserId: "7", punchAt: new Date(2026, 10, 29, 9, 5, 3), verifyMode: 15 };
+        check("G7", "punch agent writes the line the server reads", agent.line(row) === "7\t2026-11-29 09:05:03\t0\t15", agent.line(row));
+        check("G8", "a refused key does not count as sent", !agent.accepted(200, "OK") && agent.accepted(200, "OK: 0"));
+    } finally {
+        server.kill();
+    }
 }
 
 main().catch((e) => {

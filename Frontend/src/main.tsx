@@ -5,6 +5,7 @@ import { ThemeProvider } from "./theme/theme-provider.tsx";
 import { applySavedTheme } from "./theme/themes.ts";
 import { installChunkReload } from "./app/lib/chunkReload.ts";
 import "./styles/index.css";
+import { endSessionIfWebsiteWasClosed } from "./app/utils/sessionPresence";
 
 applySavedTheme();
 installChunkReload();
@@ -67,13 +68,16 @@ class RootErrorBoundary extends React.Component<
   }
 }
 
-createRoot(document.getElementById("root")!).render(
-  <RootErrorBoundary>
-    <ThemeProvider defaultTheme="light" storageKey="global-erp-ui-theme">
-      <App />
-    </ThemeProvider>
-  </RootErrorBoundary>,
-);
+// Settle first whether the website had been closed, so nothing signed-in is shown if it had.
+void endSessionIfWebsiteWasClosed().finally(() => {
+  createRoot(document.getElementById("root")!).render(
+    <RootErrorBoundary>
+      <ThemeProvider defaultTheme="light" storageKey="global-erp-ui-theme">
+        <App />
+      </ThemeProvider>
+    </RootErrorBoundary>,
+  );
+});
 
 // Installable app and notifications: the service worker never caches /api.
 if ("serviceWorker" in navigator) {

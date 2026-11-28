@@ -1,0 +1,12 @@
+# What is NOT sent to Google when the server is built there.
+node_modules/
+dist/
+uploads/
+logs/
+.env
+.env.*
+*.log
+*.sql
+*.pdf
+tests/
+.git/

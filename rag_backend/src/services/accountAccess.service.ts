@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import * as bcrypt from "bcrypt";
 import prisma from "../prisma/client";
+import { tellContact } from "./securityContact";
 import { revokeSessions } from "../auth/session";
 import { hashPassword, passwordProblem } from "../auth/passwords";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
@@ -139,24 +140,64 @@ export async function requestPasswordReset(email: string): Promise<void> {
     data: { codeExpiresAt: new Date() },
   });
 
+  const address = await deliverableAddress(user);
+  if (!address) {
+    // No real mailbox for this login: tell the security contact, who gives the person a code from Access and Roles.
+    await prisma.accountAccessEvent.create({ data: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", sentToEmail: "(told HR)" } });
+    await tellContact({
+      title: `${user.username} cannot sign in`,
+      body: `${user.username} (${user.employee_id}) forgot their password. Open Access and Roles, choose them, and press "Password code". Check it is really them before telling them the code.`,
+      dedupeKey: `forgot:${user.id}:${Date.now()}`,
+      entityType: "PasswordHelp",
+      entityId: user.employee_id,
+    });
+    return;
+  }
+
   const code = generateResetCode();
   const codeHash = await bcrypt.hash(code, 10);
   await prisma.accountAccessEvent.create({
     data: {
       userId: user.id,
       type: "FORGOT_PASSWORD_REQUESTED",
-      sentToEmail: user.email,
+      sentToEmail: address,
       codeHash,
       codeExpiresAt: new Date(Date.now() + RESET_CODE_TTL_MS),
     },
   });
 
   await sendEmail({
-    to: user.email,
+    to: address,
     subject: "{{ORGANIZATION_NAME}} - Your password reset code",
     html: credentialEmailHtml({ name: user.username, email: user.email, code }),
     department: "HR",
   }).catch(() => false);
+}
+
+const REACHABLE = (a: string | null | undefined): a is string =>
+  !!a && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(a.trim()) && !/\.(local|invalid|test|example)$/i.test(a.trim());
+
+/** The login's own address if mail can reach it, otherwise the one on the employee record. */
+async function deliverableAddress(user: { email: string; employee_id: string }): Promise<string | null> {
+  if (REACHABLE(user.email)) return user.email;
+  const e = user.employee_id ? await prisma.employee.findUnique({ where: { EMPNO: user.employee_id }, select: { presentEmail: true, permanentEmail: true } }) : null;
+  return [e?.presentEmail, e?.permanentEmail].find(REACHABLE)?.trim() ?? null;
+}
+
+/** A reset code handed over in person, for a login that no email can reach. The helper never learns the password. */
+export async function issueResetCode(empno: string, byEmpno: string): Promise<string> {
+  const user = await prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: empno } } });
+  if (!user) throw new AccountAccessError("This employee has no login.");
+  await prisma.accountAccessEvent.updateMany({
+    where: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", completedAt: null, codeExpiresAt: { gt: new Date() } },
+    data: { codeExpiresAt: new Date() },
+  });
+  const code = generateResetCode();
+  const event = await prisma.accountAccessEvent.create({
+    data: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", sentToEmail: "(code given in person)", initiatedByEmpno: byEmpno, codeHash: await bcrypt.hash(code, 10), codeExpiresAt: new Date(Date.now() + RESET_CODE_TTL_MS) },
+  });
+  await AuditService.logAction({ action: "Gave a password reset code", moduleName: "Auth.AccountAccess", recordId: event.id, targetEmpno: empno });
+  return code;
 }
 
 /** Find the most recent still-open reset request for this email and check

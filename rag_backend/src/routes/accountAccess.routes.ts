@@ -3,6 +3,8 @@ import { Role } from "@prisma/client";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireRole } from "../middleware/rbac";
 import { forceResetHandler, listAccessEventsHandler } from "../controllers/accountAccessController";
+import { requireArea } from "../utils/areaAccess";
+import { issueResetCode, AccountAccessError } from "../services/accountAccess.service";
 
 // System-Admin credential operations + the HR/System-Admin-visible access
 // log. Distinct from the HR-only /employee/:empNo/send-login-details in
@@ -18,6 +20,18 @@ const guardSystemAdmin = [authMiddleware, requireAuth, requireRole(Role.SYSTEM_A
 const guardReadLog = [authMiddleware, requireAuth, requireRole(Role.SYSTEM_ADMIN, Role.HR, Role.ADMIN)];
 
 router.post("/account-access/force-reset/:empno", ...guardSystemAdmin, forceResetHandler);
+// For someone no email can reach: a one-time code to pass on in person. Only someone who manages access.
+router.post("/account-access/reset-code/:empno", authMiddleware, requireAuth, requireArea("access_roles", { needAll: true }), async (req: any, res) => {
+  try {
+    const empno = String(req.params.empno);
+    if (empno === req.user?.employee_id) return res.status(403).json({ success: false, message: "Ask someone else to give you a code." });
+    return res.json({ success: true, code: await issueResetCode(empno, String(req.user?.employee_id ?? "")) });
+  } catch (e: any) {
+    if (e instanceof AccountAccessError) return res.status(400).json({ success: false, message: e.message });
+    console.error("[account-access] reset code:", e);
+    return res.status(500).json({ success: false, message: "Could not make a code." });
+  }
+});
 router.get("/account-access/log", ...guardReadLog, listAccessEventsHandler);
 
 export default router;

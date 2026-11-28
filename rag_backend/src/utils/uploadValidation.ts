@@ -48,7 +48,8 @@ export function documentUploadFileFilter(
 export function contentMatchesExtension(name: string, data: Buffer): boolean {
     const ext = name.toLowerCase().slice(name.lastIndexOf("."));
     const starts = (...bytes: number[]) => bytes.every((b, i) => data[i] === b);
-    if (ext === ".pdf") return data.subarray(0, 1024).includes("%PDF-");
+    // A document, not a program: PDFs that carry scripts, launch commands or other files inside are refused.
+    if (ext === ".pdf") return data.subarray(0, 1024).includes("%PDF-") && !/\/(JavaScript|Launch|EmbeddedFiles?|RichMedia)(?![A-Za-z])/.test(data.toString("latin1"));
     if (ext === ".jpg" || ext === ".jpeg") return starts(0xff, 0xd8, 0xff);
     if (ext === ".png") return starts(0x89, 0x50, 0x4e, 0x47);
     if (ext === ".webp") return data.subarray(0, 4).toString("latin1") === "RIFF" && data.subarray(8, 12).toString("latin1") === "WEBP";

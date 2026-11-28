@@ -451,6 +451,8 @@ model User {
   // Set whenever a temp password is issued (new login, or a forced reset);
   // the next login must set a real password before anything else works.
   mustChangePassword Boolean              @default(false) @map("must_change_password")
+  // When the extra access above ends (90 days after it was given).
+  grantsExpireAt     DateTime?            @map("grants_expire_at")
   // Tokens issued before this moment are refused (set on password change or reset).
   sessionsValidFrom  DateTime?            @map("sessions_valid_from")
   // Per-person grants on top of the login level: { "recruitment": "edit", "onboarding": "edit", ... }.

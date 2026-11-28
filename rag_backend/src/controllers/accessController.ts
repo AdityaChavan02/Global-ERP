@@ -75,6 +75,7 @@ export const setAccessPreset = async (req: HrmsRequest, res: Response) => {
             role: newRole,
             department_id: preset.hrDepartment ? "dept-hr" : user.department_id === "dept-hr" ? null : user.department_id,
             areaAccess: preset.grants as object,
+            grantsExpireAt: Object.keys(preset.grants).length ? new Date(Date.now() + 90 * 86_400_000) : null,
         },
     });
     const grade = gradeFor(newRole);

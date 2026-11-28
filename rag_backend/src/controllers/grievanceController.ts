@@ -25,6 +25,8 @@ async function hideRaisers<T extends { id: string; employeeId: string }>(req: Hr
     return rows.map((r) => (anon.has(r.id) && r.employeeId !== me ? { ...r, employeeId: "", employee: { name: "Anonymous", EMPNO: "" } } : r));
 }
 
+import { tellContact } from "../services/securityContact";
+
 export const submitMyGrievance = async (req: HrmsRequest, res: Response) => {
     try {
         if (!req.employee?.EMPNO) {
@@ -46,6 +48,13 @@ export const submitMyGrievance = async (req: HrmsRequest, res: Response) => {
 
             attachmentUrls: Array.isArray(attachmentUrls) ? attachmentUrls.filter((u): u is string => typeof u === "string") : [],
         });
+        if (/personal data/i.test(typeof category === "string" ? category : "")) {
+            await tellContact({
+                title: "A request about personal data",
+                body: `${anonymous === true ? "Someone" : req.employee.EMPNO} asked to see, correct or delete their personal data. Open Issue Management and answer within the time the law allows.`,
+                dedupeKey: `datarequest:${grievance.id}`, entityType: "Grievance", entityId: grievance.id,
+            });
+        }
         return res.status(201).json({ success: true, data: grievance });
     } catch (error: any) {
         if (error instanceof GrievanceValidationError) {

@@ -11,6 +11,7 @@ import { registerLeaveAccrualJob } from "./jobs/leaveAccrual.job";
 import { registerCredentialDeliveryJob } from "./jobs/credentialDelivery.job";
 import { registerCelebrationsJob } from "./jobs/celebrations.job";
 import { registerHrFollowUpJob } from "./jobs/hrFollowUp.job";
+import { registerSecurityJobs } from "./jobs/security.jobs";
 import { startReminderWorker } from "./jobs/reminderWorker";
 import { initAutoTasksJob } from "./jobs/autoTasks.job";
 import { startBiometricDeviceHealthWorker } from "./jobs/biometricDeviceHealth.job";
@@ -68,6 +69,7 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     registerLeaveAccrualJob();
     registerCredentialDeliveryJob();
     registerCelebrationsJob();
+    registerSecurityJobs();
     registerHrFollowUpJob();
     initAutoTasksJob();
     startDailyScheduler();
@@ -80,8 +82,9 @@ const server = app.listen(PORT, "0.0.0.0", () => {
         setTimeout(() => startPollers(attempt + 1), Math.min(60_000, 5_000 * attempt));
       });
     };
-    startPollers();
-    initPgVectorIndexes().catch((err) => console.error("[PgVectorInit] Unexpected failure:", err));
+    // In the cloud the terminal is out of reach: the office punch agent sends the punches instead.
+    if (process.env.DISABLE_DEVICE_POLLER !== "true") startPollers();
+    if (process.env.NON_HR_MODULES === "true") initPgVectorIndexes().catch((err) => console.error("[PgVectorInit] Unexpected failure:", err));
 });
 
 // Graceful shutdown. On a deploy or `docker stop` the process gets SIGTERM; as the container's

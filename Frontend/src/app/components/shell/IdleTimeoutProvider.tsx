@@ -1,103 +1,74 @@
-import { APP_NAME } from "../../config/brand";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { AlarmClock } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { logout as clientLogout } from "../../utils/auth";
 import { logout as serverLogout } from "../../services/authApi";
-import { API_BASE } from "../../services/apiClient";
-import {
-  useIdleTimeout,
-  getStoredIdleWindow,
-  setStoredIdleWindow,
-  type IdleWindowHours,
-} from "../../hooks/useIdleTimeout";
-
-function notifyDesktop(title: string, body: string) {
-  try {
-    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-      new Notification(title, { body });
-    }
-  } catch {
-    /* desktop notifications are a nicety, never block on them */
-  }
-}
+import { refreshOnce } from "../../services/apiClient";
 
 /**
- * F0.6 idle timeout. Mounted once in AppShell. First run (no window saved
- * on this device yet) asks 1h or 3h, stored in localStorage - this is a
- * per-device UI preference, not an account setting, so it stays client-side
- * rather than adding a schema column for it.
+ * Signed out after five minutes without use (owner's decision, 2026-11-28), with a warning a minute before. Closing the
+ * website also signs out: see utils/sessionPresence.ts. While the person is active the session is renewed, because the
+ * server ends one that has not been renewed for ten minutes.
  */
+const IDLE_MS = 5 * 60_000;
+const WARN_MS = 60_000;
+const RENEW_MS = 2 * 60_000;
+const EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"] as const;
+
 export default function IdleTimeoutProvider() {
   const navigate = useNavigate();
-  const [windowHours, setWindowHours] = useState<IdleWindowHours | null>(() => getStoredIdleWindow());
-  // A guard flag only, never rendered - a ref so setting it inside the
-  // effect below doesn't count as a render-triggering state update.
-  const desktopNotifiedRef = useRef(false);
+  const [warning, setWarning] = useState(false);
+  const lastUse = useRef(Date.now());
+  const lastRenew = useRef(0);
+  const leaving = useRef(false);
 
-  const onExpire = useCallback(() => {
-    // Best-effort server-side revoke, then always clear local state and
-    // redirect - a failed network call must never leave the user stuck on
-    // a "signed out" screen that still has a working session underneath.
+  const expire = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
     serverLogout().catch(() => {});
-    clientLogout(navigate);
+    // The phone keeps its notifications: this is a timeout, not the person handing the device on.
+    clientLogout(navigate, { keepPush: true });
   }, [navigate]);
 
-  const { warning, stayLoggedIn } = useIdleTimeout(windowHours, onExpire);
-
   useEffect(() => {
-    if (warning && !desktopNotifiedRef.current) {
-      notifyDesktop("Still there?", "You have been idle in " + APP_NAME + ". Stay signed in to keep your session.");
-      desktopNotifiedRef.current = true;
-    }
-    if (!warning) desktopNotifiedRef.current = false;
-  }, [warning]);
+    const used = () => {
+      // After the time is up, a touch must not revive the session.
+      if (Date.now() - lastUse.current >= IDLE_MS) return expire();
+      lastUse.current = Date.now();
+      setWarning(false);
+    };
+    const check = () => {
+      const idle = Date.now() - lastUse.current;
+      if (idle >= IDLE_MS) return expire();
+      setWarning(idle >= IDLE_MS - WARN_MS);
+      if (idle < RENEW_MS && Date.now() - lastRenew.current >= RENEW_MS) {
+        lastRenew.current = Date.now();
+        void refreshOnce();
+      }
+    };
+    EVENTS.forEach((e) => window.addEventListener(e, used, { passive: true, capture: true }));
+    document.addEventListener("visibilitychange", check);
+    check();
+    const timer = setInterval(check, 5_000);
+    return () => {
+      EVENTS.forEach((e) => window.removeEventListener(e, used, { capture: true }));
+      document.removeEventListener("visibilitychange", check);
+      clearInterval(timer);
+    };
+  }, [expire]);
 
-  const choose = (hours: IdleWindowHours) => {
-    setStoredIdleWindow(hours);
-    setWindowHours(hours);
-  };
-
-  const handleStaySignedIn = () => {
-    stayLoggedIn();
-    fetch(`${API_BASE}/refresh`, { method: "POST", credentials: "same-origin" }).catch(() => {});
-  };
-
+  if (!warning) return null;
   return (
-    <>
-      <Dialog open={windowHours === null} onOpenChange={() => {}}>
-        <DialogContent centered className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Stay signed in for how long?</DialogTitle>
-          </DialogHeader>
-          <p className="text-body text-muted-foreground">
-            After this much time with no activity on this device, we will warn you before signing you out.
-          </p>
-          <DialogFooter className="@md:justify-center gap-2">
-            <Button variant="secondary" onClick={() => choose(1)}>1 hour</Button>
-            <Button variant="secondary" onClick={() => choose(3)}>3 hours</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {warning && (
-        <div className="fixed bottom-4 right-4 z-[100] w-80 rounded-card border border-border bg-card shadow-overlay p-4 animate-in-rise">
-          <div className="flex items-start gap-3">
-            <AlarmClock className="w-5 h-5 text-warn shrink-0 mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <p className="text-label text-foreground">Still there?</p>
-              <p className="text-caption text-muted-foreground mt-0.5">
-                You have been idle. You will be signed out in about a minute unless you stay signed in.
-              </p>
-              <Button size="sm" className="mt-3" onClick={handleStaySignedIn}>
-                Stay signed in
-              </Button>
-            </div>
-          </div>
+    <div role="alert" className="fixed bottom-24 right-4 z-[200] w-80 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-card shadow-overlay p-4 animate-in-rise md:bottom-4">
+      <div className="flex items-start gap-3">
+        <AlarmClock className="w-5 h-5 text-warn shrink-0 mt-0.5" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-label text-foreground">Still there?</p>
+          <p className="text-caption text-muted-foreground mt-0.5">You will be signed out in under a minute.</p>
+          <Button size="sm" className="mt-3" onClick={() => { lastUse.current = Date.now(); setWarning(false); void refreshOnce(); }}>Stay signed in</Button>
         </div>
-      )}
-    </>
+      </div>
+    </div>
   );
 }

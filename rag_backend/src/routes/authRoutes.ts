@@ -1,7 +1,7 @@
 import express from "express";
 import {
     loginUser, logoutUser, refreshUserToken,
-    setNewPassword, forgotPassword, verifyResetCode, resetPassword,
+    setNewPassword, endOtherSessions, forgotPassword, verifyResetCode, resetPassword,
 } from "../controllers/authController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth } from "../middleware/rbac";
@@ -19,5 +19,6 @@ router.post("/reset-password", resetPassword);
 
 // First-login (or voluntary) password change - requires an active session.
 router.post("/set-new-password", authMiddleware, requireAuth, setNewPassword);
+router.post("/sessions/end-others", authMiddleware, requireAuth, endOtherSessions);
 
 export default router;

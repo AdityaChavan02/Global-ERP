@@ -1,3 +1,4 @@
+import { NotificationService } from "../services/notification.service";
 import { parseHhmm } from "../utils/customShift";
 import { setContractorWorkerRate, reviseStructureForCtc } from "../services/salaryStructure.service";
 import { syncLoginLevel } from "../utils/loginLevel";
@@ -722,6 +723,16 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
     }
 
     const changedKeys = Object.keys(updateData).filter((k) => k !== "updatedBy");
+    // The person is told in the product when how to reach them, or where their pay goes, is changed.
+    const WATCHED: Record<string, string> = { presentEmail: "email address", permanentEmail: "email address", presentMobile: "mobile number", permanentMobile: "mobile number", bankAccountNumber: "bank account", bankName: "bank account", bankIfscCode: "bank account" };
+    const moved = [...new Set(changedKeys.filter((k) => WATCHED[k] && String(updateData[k] ?? "") !== String((existing as Record<string, unknown>)[k] ?? "")).map((k) => WATCHED[k]))];
+    if (moved.length) {
+        await NotificationService.send({
+            recipientEmployeeId: String(empNo), type: "security_notice", title: "Your details were changed",
+            body: `Your ${moved.join(" and ")} was changed. If you did not ask for this, tell HR at once.`,
+            relatedEntityType: "Employee", relatedEntityId: String(empNo), severity: "warning", requiresAction: false, dedupeKey: `contactchange:${empNo}:${Date.now()}`,
+        }).catch(() => undefined);
+    }
     await AuditService.logAction({
       userId: req.user?.id,
       action: managerChanged ? "Updated Employee Details (Reporting Manager Changed)" : "Updated Employee Details",

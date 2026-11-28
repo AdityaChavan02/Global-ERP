@@ -8,6 +8,7 @@ import { Checkbox } from "../ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
+import PasswordCodeButton from "./PasswordCodeButton";
 import { getCurrentUser, canEditArea } from "../../utils/auth";
 import {
   hrmsApi, AccessModule, AccessGrant, AccessOwnMap, AccessRegistry, AccessTemplates, AccessUserRow, AccessUserDetail, AccessAuditRow,
@@ -204,6 +205,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
                 </div>
                 {canEdit && (
                   <div className="flex items-center gap-2">
+                    <PasswordCodeButton empNo={detail.user.empNo} name={detail.user.name} />
                     {dirty && <span className="text-caption text-muted-foreground">Unsaved changes</span>}
                     <Button variant="outline" size="sm" disabled={!dirty || saving} onClick={() => { setOwn(detail.own); setRole(detail.user.role); setPacks(detail.user.packs ?? []); }}>Discard</Button>
                     <Button size="sm" disabled={!dirty || saving} onClick={save}>{saving ? "Saving..." : "Save"}</Button>

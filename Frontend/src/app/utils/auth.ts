@@ -136,9 +136,10 @@ export function getUserInitials(name?: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export function logout(navigate: (path: string) => void) {
-  // Stop this device getting the person's notifications, then end the session on the server (not only on screen).
-  void disablePush().finally(() => fetch("/api/logout", { method: "POST", credentials: "same-origin", keepalive: true }).catch(() => undefined));
+export function logout(navigate: (path: string) => void, opts: { keepPush?: boolean } = {}) {
+  // Signing out on purpose stops this device getting the person's notifications; a timeout does not. Then end the
+  // session on the server (not only on screen).
+  void (opts.keepPush ? Promise.resolve() : disablePush()).finally(() => fetch("/api/logout", { method: "POST", credentials: "same-origin", keepalive: true }).catch(() => undefined));
   localStorage.removeItem("token");
   localStorage.removeItem("user");
   navigate("/");

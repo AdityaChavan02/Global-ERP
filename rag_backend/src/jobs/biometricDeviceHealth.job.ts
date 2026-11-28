@@ -84,7 +84,7 @@ async function checkDeviceHealth() {
     }
 }
 
-async function tick() {
+export async function tick() {
     await selfHealReconcile();
     await checkDeviceHealth();
 }

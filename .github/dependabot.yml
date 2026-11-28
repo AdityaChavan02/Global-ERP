@@ -1,0 +1,17 @@
+# Watches the libraries for new and security releases and proposes the update. Nothing is merged on its own.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /rag_backend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /Frontend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: /rag_backend
+    schedule: { interval: monthly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

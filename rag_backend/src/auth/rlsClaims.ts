@@ -3,7 +3,7 @@ import { Role } from "@prisma/client";
 import { jwtSecret } from "../config/secrets";
 
 
-const ACCESS_TOKEN_TTL = "15m";
+const ACCESS_TOKEN_TTL = "8m";
 
 /**
  * The subset of the User record needed to mint an access token. Both the

@@ -5,6 +5,9 @@ import { useTheme } from "../../../theme/use-theme";
 import { ThemeGallery } from "../../../theme/ThemeGallery";
 import { getCurrentUser } from "../../utils/auth";
 import { departmentLabel } from "../../config/departments";
+import { Button } from "../ui/button";
+import { notify } from "../ui/notify";
+import { request } from "../../services/apiClient";
 
 /**
  * Account settings, rendered as a full page in the main area (route
@@ -117,6 +120,19 @@ function ProfileSection() {
           <span className="text-body text-foreground tabular">{f.value}</span>
         </Row>
       ))}
+      <Row title="Other devices" hint="Signs your login out everywhere except here. Use it if you signed in somewhere you no longer trust.">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            request<{ message: string }>("/sessions/end-others", { method: "POST" })
+              .then((r) => notify.success(r.message))
+              .catch((e) => notify.error(e instanceof Error ? e.message : "Could not do that."))
+          }
+        >
+          Sign out other devices
+        </Button>
+      </Row>
       <p className="text-caption text-muted-foreground pt-4">
         Your profile details and password are managed by HR. Contact HR to change them.
       </p>
