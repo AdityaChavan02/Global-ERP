@@ -112,7 +112,6 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
         <Card>
           <CardHeader><CardTitle>Who can punch from a phone</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-body text-muted-foreground">Only the people listed here see phone punch and can use it. Everyone else punches on the office device. Search a name to add someone.</p>
             <div className="relative max-w-sm">
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a person to add…" />
               {found.length > 0 && (
@@ -156,7 +155,6 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
         <Card>
           <CardHeader><CardTitle>To review</CardTitle></CardHeader>
           <CardContent className="space-y-2">
-            <p className="text-caption text-muted-foreground">Punches the system could not confirm. Nothing is recorded until you approve. The person's department head sees these too.</p>
             <Table>
               <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>When</TableHead><TableHead>Why</TableHead><TableHead className="w-44" /></TableRow></TableHeader>
               <TableBody>

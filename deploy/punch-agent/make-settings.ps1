@@ -20,7 +20,7 @@ $today = (Get-Date).Date.ToString("yyyy-MM-dd") + "T00:00:00+05:30"
     "DEVICE_SERIAL=$DeviceSerial"
     "API_URL=$url"
     "ESSL_ADMS_KEY=$($cfg.ESSL_ADMS_KEY)"
-    "INTERVAL_SEC=60"
+    "INTERVAL_SEC=5"
     "STATE_FILE=agent.state.json"
     "START_FROM=$today"
 ) | Set-Content -LiteralPath (Join-Path $PSScriptRoot "agent.env") -Encoding ascii

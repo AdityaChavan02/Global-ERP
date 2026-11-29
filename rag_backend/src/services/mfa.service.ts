@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { authenticator } from "otplib";
 import QRCode from "qrcode";
 import prisma from "../prisma/client";
+import { hasPasskey, removeAll } from "./passkey.service";
 
 /**
  * The second sign-in step (an authenticator app code) for everyone who can see salary, identity data or access settings
@@ -27,18 +28,19 @@ const enforced = () => process.env.MFA_REQUIRED === "true";
 type Row = { totp_enabled: boolean; totp_secret_enc: string | null; totp_last_step: string | null; totp_recovery: string[] };
 const rowOf = async (id: number): Promise<Row> => (await prisma.$queryRaw<Row[]>`select totp_enabled, totp_secret_enc, totp_last_step::text, totp_recovery from "User" where id = ${id}`)[0];
 
-export type Gate = { action: "pass" } | { action: "code_required" } | { action: "bad_code" } | { action: "setup" };
+export type Gate = { action: "pass" } | { action: "code_required" } | { action: "bad_code" } | { action: "setup" } | { action: "passkey" };
 
 const wrong = new Map<number, { count: number; since: number }>();
 
 export async function gate(user: U, body: { totpCode?: unknown; recoveryCode?: unknown }): Promise<Gate> {
     const r = await rowOf(user.id);
-    if (!r.totp_enabled) {
+    const keyed = await hasPasskey(user.id);
+    if (!r.totp_enabled && !keyed) {
         return enforced() && needsMfa(user) ? { action: "setup" } : { action: "pass" };
     }
     const code = typeof body.totpCode === "string" ? body.totpCode.replace(/\s/g, "") : "";
     const rec = typeof body.recoveryCode === "string" ? body.recoveryCode : "";
-    if (!code && !rec) return { action: "code_required" };
+    if (!code && !rec) return keyed ? { action: "passkey" } : { action: "code_required" };
     // Five wrong codes pause this account's second step for 15 minutes, wherever the tries come from.
     const recent = wrong.get(user.id);
     const inWindow = !!recent && Date.now() - recent.since < 15 * 60_000;
@@ -97,5 +99,13 @@ export async function confirmSetup(userId: number, code: unknown): Promise<strin
 
 export async function resetFor(userId: number) {
     await prisma.$executeRaw`update "User" set totp_enabled = false, totp_secret_enc = null, totp_last_step = null, totp_recovery = ARRAY[]::TEXT[] where id = ${userId}`;
+    await removeAll(userId);
+}
+
+/** One-time codes for the day the device is lost. Shown once; stored hashed. */
+export async function newRecoveryCodes(userId: number): Promise<string[]> {
+    const codes = Array.from({ length: 8 }, () => crypto.randomBytes(5).toString("hex"));
+    await prisma.$executeRaw`update "User" set totp_recovery = ${codes.map(hash)} where id = ${userId}`;
+    return codes.map((c) => `${c.slice(0, 5)}-${c.slice(5)}`);
 }
 export const isEnabled = async (userId: number) => (await rowOf(userId)).totp_enabled;

@@ -22,6 +22,7 @@ const CMD_PREPARE_DATA = 1500;
 const CMD_ATTLOG_RRQ = 13;
 const CMD_AUTH = 1102;
 const CMD_OPTIONS_RRQ = 11;
+const CMD_GET_FREE_SIZES = 50;
 /** Attendance-log function code. pyzk passes 0 for the attendance log; the
  *  MB160 firmware refuses 1 with "code 4989" (found 2026-10-14). */
 const FCT_ATTLOG = 0;
@@ -162,6 +163,13 @@ export class ZKTecoTcpClient {
         if (code !== CMD_ACK_OK) return null;
         const m = /~SerialNumber=([^\0]*)/.exec(payload.toString("latin1"));
         return m ? m[1].trim() || null : null;
+    }
+
+    /** How many attendance records the terminal holds (CMD_GET_FREE_SIZES, the ninth number, as pyzk reads it).
+     *  Verified against the MB160 on 2026-11-29: it matches the full log and takes about 35 ms. */
+    async getRecordCount(): Promise<number | null> {
+        const { code, payload } = await this.sendCommand(CMD_GET_FREE_SIZES, Buffer.alloc(0));
+        return code === CMD_ACK_OK && payload.length >= 36 ? payload.readInt32LE(32) : null;
     }
 
     private onData(chunk: Buffer) {

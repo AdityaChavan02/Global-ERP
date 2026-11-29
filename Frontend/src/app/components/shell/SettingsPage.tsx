@@ -8,6 +8,8 @@ import { departmentLabel } from "../../config/departments";
 import { Button } from "../ui/button";
 import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
+import { passkeyAddDevice, passkeysWork } from "../../services/passkeyApi";
+import { useIsMobile } from "../ui/use-mobile";
 
 /**
  * Account settings, rendered as a full page in the main area (route
@@ -49,7 +51,7 @@ function AppearanceSection() {
   ];
   return (
     <>
-      <Row title="Mode" hint="Light, dark, or follow your operating system.">
+      <Row title="Mode">
         <div className="flex gap-2">
           {opts.map(({ v, label, Icon }) => (
             <button
@@ -81,10 +83,7 @@ function NotificationsSection() {
   };
   return (
     <>
-      <Row
-        title="Desktop alerts"
-        hint="Get a browser notification for new mentions, approvals and reminders while Global-ERP is open in this browser."
-      >
+      <Row title="Alerts on this device">
         {perm === "granted" ? (
           <span className="inline-flex items-center gap-1.5 text-label text-good"><Check className="w-4 h-4" /> Enabled</span>
         ) : perm === "denied" ? (
@@ -97,7 +96,7 @@ function NotificationsSection() {
           </button>
         )}
       </Row>
-      <Row title="In-app notifications" hint="The bell in the top bar always shows every notification, grouped by type - mentions, approvals, reminders, tasks and system.">
+      <Row title="In-app notifications">
         <span className="text-caption text-muted-foreground">Always on</span>
       </Row>
     </>
@@ -120,7 +119,17 @@ function ProfileSection() {
           <span className="text-body text-foreground tabular">{f.value}</span>
         </Row>
       ))}
-      <Row title="Other devices" hint="Signs your login out everywhere except here. Use it if you signed in somewhere you no longer trust.">
+      <Row title="Passkey on this device">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!passkeysWork()}
+          onClick={() => passkeyAddDevice().then(() => notify.success("Passkey added on this device.")).catch((e) => notify.error(e instanceof Error ? e.message : "Could not add it."))}
+        >
+          Add passkey
+        </Button>
+      </Row>
+      <Row title="Other devices">
         <Button
           variant="outline"
           size="sm"
@@ -133,9 +142,7 @@ function ProfileSection() {
           Sign out other devices
         </Button>
       </Row>
-      <p className="text-caption text-muted-foreground pt-4">
-        Your profile details and password are managed by HR. Contact HR to change them.
-      </p>
+      <p className="text-caption text-muted-foreground pt-4">HR changes these details.</p>
     </>
   );
 }
@@ -145,12 +152,45 @@ export default function SettingsPage() {
   const raw = params.get("section");
   const section: SectionId = SECTIONS.some((s) => s.id === raw) ? (raw as SectionId) : "appearance";
   const active = SECTIONS.find((s) => s.id === section)!;
+  const phone = useIsMobile();
+  const body = (
+    <>
+      {section === "appearance" && <AppearanceSection />}
+      {section === "notifications" && <NotificationsSection />}
+      {section === "profile" && <ProfileSection />}
+    </>
+  );
+  const choose = (id: SectionId) => setParams(id === "appearance" ? {} : { section: id }, { replace: true });
+
+  // Phone: three equal tabs on top and one card below, using the full width.
+  if (phone) {
+    return (
+      <div className="mx-auto max-w-xl space-y-3 px-4 py-4">
+        <div role="tablist" aria-label="Settings" className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
+          {SECTIONS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={section === id}
+              onClick={() => choose(id)}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[12px] font-semibold transition-colors ${section === id ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+            >
+              <Icon className="h-5 w-5" aria-hidden />
+              {label === "Notifications" ? "Alerts" : label}
+            </button>
+          ))}
+        </div>
+        <section className="@container rounded-2xl border border-border bg-card px-4 py-1">{body}</section>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full flex min-h-0">
       <aside className="w-60 shrink-0 border-r border-border bg-muted/30 p-3 flex flex-col gap-0.5 overflow-y-auto">
         <div className="px-2.5 py-2 text-overline text-muted-foreground">Settings</div>
-        {SECTIONS.map(({ id, label, Icon, desc }) => (
+        {SECTIONS.map(({ id, label, Icon }) => (
           <button
             key={id}
             onClick={() => setParams(id === "appearance" ? {} : { section: id }, { replace: true })}
@@ -161,7 +201,7 @@ export default function SettingsPage() {
             <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${section === id ? "text-primary" : "text-muted-foreground"}`} />
             <span className="min-w-0">
               <span className={`block text-label ${section === id ? "font-semibold" : ""}`}>{label}</span>
-              <span className="block text-caption text-muted-foreground truncate">{desc}</span>
+
             </span>
           </button>
         ))}
@@ -172,12 +212,7 @@ export default function SettingsPage() {
           <h1 className="text-page-title text-foreground flex items-center gap-2.5">
             <active.Icon className="w-5 h-5 text-primary" /> {active.label}
           </h1>
-          <p className="text-caption text-muted-foreground mt-1">{active.desc}</p>
-          <div className="mt-6">
-            {section === "appearance" && <AppearanceSection />}
-            {section === "notifications" && <NotificationsSection />}
-            {section === "profile" && <ProfileSection />}
-          </div>
+          <div className="mt-6">{body}</div>
         </div>
       </div>
     </div>

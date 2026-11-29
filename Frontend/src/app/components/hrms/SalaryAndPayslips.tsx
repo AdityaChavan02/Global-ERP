@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Eye, Download, DownloadCloud } from "lucide-react";
+import { DownloadMenu } from "../ui/download-menu";
+import { Eye, DownloadCloud } from "lucide-react";
 
 import { RowActions } from "../ui/row-actions";
 import { useIsMobile } from "../ui/use-mobile";
@@ -229,16 +230,7 @@ export default function SalaryAndPayslips() {
                         <TableCell className="text-muted-foreground">{inr(p.totalDeductions)}</TableCell>
                         <TableCell className="font-medium text-foreground">{inr(p.netPayable)}</TableCell>
                         <TableCell className="text-right">
-                          <button
-                            type="button"
-                            aria-label="Download payslip"
-                            title="Download payslip"
-                            disabled={busyId === p.id}
-                            onClick={(e) => { e.stopPropagation(); savePayslip(p); }}
-                            className="rounded-field p-1 text-muted-foreground transition-fast hover:bg-secondary hover:text-foreground disabled:opacity-50"
-                          >
-                            <Download className={`size-4 ${busyId === p.id ? "animate-pulse" : ""}`} />
-                          </button>
+                          <DownloadMenu label="Download payslip" options={[{ format: "PDF", run: () => savePayslip(p) }]} busy={busyId === p.id} />
                         </TableCell>
                         <TableCell className="text-right">
                           <button
@@ -257,9 +249,6 @@ export default function SalaryAndPayslips() {
                   </TableBody>
                 </Table>
               </div>
-              <p className="mt-3 text-caption text-muted-foreground max-md:hidden">
-                Tap or click a month to open the payslip. Use the download icon to save it.
-              </p>
             </CardContent>
           </Card>
         </div>

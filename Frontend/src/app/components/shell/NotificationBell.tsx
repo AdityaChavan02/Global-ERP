@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { canChat, getCurrentUser as chatUser } from "../../utils/auth";
+import { chatAbout } from "../../utils/chatAbout";
 import { useNavigate } from "react-router";
 import {
   Bell, MoreVertical, ExternalLink, ChevronDown,
@@ -109,9 +111,7 @@ export default function NotificationBell() {
   };
   const mentionInChat = (n: HrmsNotification) => {
     setOpen(false);
-    const href = notificationHref(n);
-    const link = href ? `${window.location.origin}${href}` : "";
-    navigate(`/channels?text=${encodeURIComponent(`Regarding "${n.title}" ${link}:\n`)}`);
+    void chatAbout(n).then(navigate);
   };
 
   // Subjects with new activity stay in the inbox; read items live under History.
@@ -315,7 +315,7 @@ function NotificationRow({
             {n.readAt ? <><Mail className="w-3.5 h-3.5" /> Mark unread</> : <><MailOpen className="w-3.5 h-3.5" /> Mark read</>}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onSetReminder}><CalendarClock className="w-3.5 h-3.5" /> Set a reminder</DropdownMenuItem>
-          <DropdownMenuItem onClick={onMentionInChat}><MessageSquare className="w-3.5 h-3.5" /> Mention in chat</DropdownMenuItem>
+          {canChat(chatUser()) && <DropdownMenuItem onClick={onMentionInChat}><MessageSquare className="w-3.5 h-3.5" /> Reply in chat</DropdownMenuItem>}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onDelete} className="text-crit focus:text-crit">
             <Trash2 className="w-3.5 h-3.5" /> Delete

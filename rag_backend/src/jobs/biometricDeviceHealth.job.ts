@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { reconcile } from "../services/biometricAttendance.service";
 import { NotificationService } from "../services/notification.service";
 import { usersHolding } from "../utils/areaAccess";
+import { registerDailyJob } from "../services/scheduler";
 
 /**
  * Two jobs in one 15-minute tick, both aimed at the same problem: the eSSL
@@ -31,11 +32,11 @@ const RECONCILE_WINDOW_DAYS = 2;
 
 let started = false;
 
-async function selfHealReconcile() {
+async function selfHealReconcile(pendingOnly = true) {
     const to = new Date();
     const from = new Date(to.getTime() - RECONCILE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
     try {
-        const result = await reconcile({ from, to });
+        const result = await reconcile({ from, to, pendingOnly });
         if (result.reResolved > 0 || result.foldedDays > 0) {
             console.log(`[BiometricDeviceHealth] reconcile: ${result.reResolved} re-resolved, ${result.foldedDays} day(s) re-folded`);
         }
@@ -92,6 +93,8 @@ export async function tick() {
 export function startBiometricDeviceHealthWorker() {
     if (started) return;
     started = true;
+    // Once a day every recent day is read again in full, in case a rule or a roster changed under it.
+    registerDailyJob({ name: "attendance-full-reread", run: () => selfHealReconcile(false) });
     void tick();
     setInterval(() => void tick().catch((e) => console.error("[BiometricDeviceHealth]", e)), INTERVAL_MS);
     console.log("[BiometricDeviceHealth] started, ticks every 15m (reconcile self-heal + offline watchdog)");

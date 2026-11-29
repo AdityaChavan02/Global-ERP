@@ -8,8 +8,6 @@
 import fs from "fs";
 import { ZKTecoTcpClient, type RawZkAttendanceRecord } from "../services/zktecoClient";
 
-// A short re-send covers a batch that was cut off; anything wider makes the server redo work every minute.
-const OVERLAP_MS = 30 * 60 * 1000;
 const BATCH = 100;
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -40,17 +38,13 @@ function settings(file: string | undefined) {
         serial: need("DEVICE_SERIAL"),
         api: need("API_URL").replace(/\/+$/, ""),
         key: need("ESSL_ADMS_KEY"),
-        everyMs: Math.max(20, Number(process.env.INTERVAL_SEC || 60)) * 1000,
+        everyMs: Math.max(3, Number(process.env.INTERVAL_SEC || 5)) * 1000,
         state: process.env.STATE_FILE || "punch-agent.state.json",
         // Nothing older than this is ever sent, so years of history are not uploaded on the first run.
         startFrom: new Date(process.env.START_FROM || new Date().toISOString()),
     };
 }
 type Settings = ReturnType<typeof settings>;
-
-function lastSent(c: Settings): Date {
-    try { return new Date(JSON.parse(fs.readFileSync(c.state, "utf8")).lastPunchAt); } catch { return c.startFrom; }
-}
 
 async function send(c: Settings, rows: RawZkAttendanceRecord[]): Promise<void> {
     const res = await fetch(`${c.api}/iclock/cdata?SN=${encodeURIComponent(c.serial)}&table=ATTLOG`, {
@@ -64,26 +58,57 @@ async function send(c: Settings, rows: RawZkAttendanceRecord[]): Promise<void> {
     if (!accepted(res.status, body)) throw new Error(`server did not accept the batch (${res.status} ${body.slice(0, 40)})`);
 }
 
+// Asking the terminal how many records it holds takes a fraction of a second; downloading them all takes about eight.
+// So the count is asked often and the log is read only when it changed (and now and then regardless, to be safe).
+const FULL_READ_MS = 60 * 60_000;
+// A sign of life, so a silent terminal is noticed (it counts as silent after 45 minutes).
+const HEARTBEAT_MS = 10 * 60_000;
+let seenCount: number | null = null;
+let readAt = 0;
+let toldAt = 0;
+
 async function cycle(c: Settings): Promise<void> {
     const client = new ZKTecoTcpClient(c.ip, c.port, c.commKey);
-    let logs: RawZkAttendanceRecord[];
+    let logs: RawZkAttendanceRecord[] | null = null;
+    let count: number | null = null;
     try {
         await client.connect();
         const serial = await client.getSerialNumber();
         if (serial !== c.serial) throw new Error(`terminal says serial ${serial}, settings say ${c.serial}: nothing sent`);
-        logs = await client.getAttendanceLogs();
+        count = await client.getRecordCount();
+        if (count === null || count !== seenCount || Date.now() - readAt >= FULL_READ_MS) logs = await client.getAttendanceLogs();
     } finally {
         await client.disconnect().catch(() => undefined);
     }
-    const from = new Date(Math.max(c.startFrom.getTime(), lastSent(c).getTime() - OVERLAP_MS));
-    const fresh = logs.filter((l) => l.punchAt >= from).sort((a, b) => a.punchAt.getTime() - b.punchAt.getTime());
-    if (!fresh.length) { await send(c, []); return; }
-    for (let i = 0; i < fresh.length; i += BATCH) {
-        const part = fresh.slice(i, i + BATCH);
-        await send(c, part);
-        fs.writeFileSync(c.state, JSON.stringify({ lastPunchAt: part[part.length - 1].punchAt.toISOString() }));
+    if (!logs) {
+        if (Date.now() - toldAt >= HEARTBEAT_MS) { await send(c, []); toldAt = Date.now(); }
+        return;
     }
-    console.log(`${new Date().toISOString()} sent ${fresh.length} punches`);
+    const fresh = newRecords(logs, readState(c), c.startFrom);
+    for (let i = 0; i < fresh.length; i += BATCH) await send(c, fresh.slice(i, i + BATCH));
+    if (!fresh.length && Date.now() - toldAt >= HEARTBEAT_MS) await send(c, []);
+    // Only now are these records dealt with: had sending failed, the next round sends them again.
+    const newest = logs.reduce((max, l) => Math.max(max, l.punchAt.getTime()), 0);
+    fs.writeFileSync(c.state, JSON.stringify({ sent: logs.length, lastPunchAt: new Date(newest || Date.now()).toISOString() }));
+    seenCount = count;
+    readAt = Date.now();
+    if (fresh.length) { toldAt = Date.now(); console.log(`${new Date().toISOString()} sent ${fresh.length} new punches`); }
+}
+
+type State = { sent?: number; lastPunchAt?: string };
+function readState(c: Settings): State {
+    try { return JSON.parse(fs.readFileSync(c.state, "utf8")) as State; } catch { return {}; }
+}
+
+/**
+ * Only what has never been sent. The terminal adds to the end of its log, so everything after the number already sent
+ * is new, whatever its clock says. Without that number (first run) or after the log was cleared on the terminal, the
+ * time of the last punch sent is used instead.
+ */
+export function newRecords<T extends { punchAt: Date }>(logs: T[], state: State, startFrom: Date): T[] {
+    if (state.sent !== undefined && state.sent <= logs.length) return logs.slice(state.sent).filter((l) => l.punchAt >= startFrom);
+    const after = state.lastPunchAt ? new Date(state.lastPunchAt) : null;
+    return logs.filter((l) => l.punchAt >= startFrom && (!after || l.punchAt > after));
 }
 
 async function run(): Promise<void> {

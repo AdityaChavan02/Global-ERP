@@ -69,15 +69,11 @@ export default function LeaveSheetHrms() {
               </SelectContent>
             </Select>
           </div>
-          <p className="text-caption text-muted-foreground max-w-md">
-            Generated and utilised are earned leave days, April to March. Balance = previous year + generated − utilised.
-          </p>
         </div>
 
         <div className="mb-2 flex items-center gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => scroller.current?.scrollBy({ left: -500, behavior: "smooth" })}>← Earlier</Button>
           <Button type="button" size="sm" variant="outline" onClick={() => scroller.current?.scrollBy({ left: 500, behavior: "smooth" })}>Later →</Button>
-          <span className="text-caption text-muted-foreground">Scroll sideways to see every month and the leave totals at the end.</span>
         </div>
         <div ref={scroller} className="w-full max-w-full overflow-x-scroll border border-border rounded-md" style={{ maxWidth: "100%" }}>
           <table className="border-collapse text-label min-w-max">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import SeniorLogins from "./SeniorLogins";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
@@ -9,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
 import PasswordCodeButton from "./PasswordCodeButton";
+import SecondStepResetButton from "./SecondStepResetButton";
 import { getCurrentUser, canEditArea } from "../../utils/auth";
 import {
   hrmsApi, AccessModule, AccessGrant, AccessOwnMap, AccessRegistry, AccessTemplates, AccessUserRow, AccessUserDetail, AccessAuditRow,
@@ -206,6 +208,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
                 {canEdit && (
                   <div className="flex items-center gap-2">
                     <PasswordCodeButton empNo={detail.user.empNo} name={detail.user.name} />
+                    <SecondStepResetButton key={detail.user.empNo} empNo={detail.user.empNo} name={detail.user.name} />
                     {dirty && <span className="text-caption text-muted-foreground">Unsaved changes</span>}
                     <Button variant="outline" size="sm" disabled={!dirty || saving} onClick={() => { setOwn(detail.own); setRole(detail.user.role); setPacks(detail.user.packs ?? []); }}>Discard</Button>
                     <Button size="sm" disabled={!dirty || saving} onClick={save}>{saving ? "Saving..." : "Save"}</Button>
@@ -247,9 +250,6 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
                 </div>
               </div>
 
-              <div className="text-caption text-muted-foreground">
-                The right-hand choice is this person's own setting. "As per role and department" leaves the module to the role and department settings. The middle column shows what they get today and where it comes from.
-              </div>
               <GrantGrid registry={registry} value={own} onChange={setOwn} allowInherit disabled={!canEdit} effective={detail.effective} />
             </>
           )}
@@ -312,11 +312,6 @@ function TemplateTab({ kind, registry, templates, canEdit, reload }: { kind: "RO
             </div>
           )}
         </div>
-        <div className="text-caption text-muted-foreground">
-          {kind === "ROLE"
-            ? "This is what everyone at this level gets. A department setting and a person's own setting can add to or replace it."
-            : "Added on top of the level for everyone in this department. Leave a department untouched if it needs nothing extra."}
-        </div>
         {key && <GrantGrid registry={registry} value={draft} onChange={setDraft} allowInherit={false} disabled={!canEdit} />}
       </CardContent>
     </Card>
@@ -360,9 +355,6 @@ export default function AccessRolesHrms() {
 
   return (
     <PageContainer title="Access & Roles">
-      <p className="text-body text-muted-foreground mb-4 max-w-3xl">
-        Every feature is a module. Choose who sees it and who can work in it. A change in a module applies within seconds; a new level applies when the person signs in again.
-      </p>
       {!canEdit && (
         <div className="mb-4 rounded-card border border-border bg-muted/50 px-4 py-3 text-body text-foreground">
           You can look at these settings but not change them. Only the person who manages access can.
@@ -377,7 +369,9 @@ export default function AccessRolesHrms() {
             <TabsTrigger value="roles">Levels</TabsTrigger>
             <TabsTrigger value="departments">Departments</TabsTrigger>
             <TabsTrigger value="audit">Changes</TabsTrigger>
+            {canEdit && <TabsTrigger value="senior">Senior management</TabsTrigger>}
           </TabsList>
+          {canEdit && <TabsContent value="senior" className="mt-4"><SeniorLogins /></TabsContent>}
           <TabsContent value="people" className="mt-4"><PeopleTab registry={registry} canEdit={canEdit} /></TabsContent>
           <TabsContent value="roles" className="mt-4"><TemplateTab kind="ROLE" registry={registry} templates={templates} canEdit={canEdit} reload={loadTemplates} /></TabsContent>
           <TabsContent value="departments" className="mt-4"><TemplateTab kind="DEPARTMENT" registry={registry} templates={templates} canEdit={canEdit} reload={loadTemplates} /></TabsContent>

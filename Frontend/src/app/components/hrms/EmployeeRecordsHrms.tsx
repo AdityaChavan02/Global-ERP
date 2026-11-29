@@ -1,8 +1,9 @@
 import ComplianceCapture from "./ComplianceCapture";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { RowActions } from "../ui/row-actions";
 import { useIsMobile } from "../ui/use-mobile";
 import { useEffect, useState } from "react";
-import { RefreshCw, Plus, Bell, IdCard, Trash2 } from "lucide-react";
+import { Plus, Bell, IdCard, Trash2 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -12,7 +13,7 @@ import { Combobox } from "../ui/combobox";
 import { notify } from "../ui/notify";
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 
 const TYPES = [{ value: "UNIFORM", label: "Uniform" }, { value: "SAFETY_SHOES", label: "Safety shoes" }, { value: "PPE", label: "Other protective item" }];
 const TYPE_LABEL: Record<string, string> = { UNIFORM: "Uniform", SAFETY_SHOES: "Safety shoes", PPE: "Protective item" };
@@ -41,7 +42,6 @@ function IdCards() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-2"><div className="w-64 space-y-1"><Label>Employee</Label><Combobox value={emp} onChange={setEmp} options={personOptions(dir)} placeholder="Choose a person" searchPlaceholder="Search people..." /></div><div className="space-y-1"><Label>Valid till (optional)</Label><Input type="date" value={valid} onChange={(e) => setValid(e.target.value)} /></div><Button size="sm" onClick={issue} disabled={!emp}><IdCard className="w-3.5 h-3.5" /> Issue and print</Button></div>
-      <p className="text-caption text-muted-foreground">The card shows the Engineering Cluster Pune logo, the person's photo, name, ID, designation and department. Add the photo in the Employee Master first.</p>
       <div className="rounded-card border border-border overflow-x-auto"><table className="w-full text-caption"><thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Card no.</th><th className="px-3 py-2">Person</th><th className="px-3 py-2">Issued</th><th className="px-3 py-2">Status</th><th className="px-3 py-2" /></tr></thead>
         <tbody>{rows.length === 0 ? <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">No cards issued yet.</td></tr> : rows.map((c) => (<tr key={c.id} className="border-t border-border"><td className="px-3 py-2 font-mono">{c.cardNo}</td><td className="px-3 py-2">{c.name}<div className="text-muted-foreground">{c.department}</div></td><td className="px-3 py-2">{c.issuedOn}{c.validTo ? ` · till ${c.validTo}` : ""}</td><td className="px-3 py-2"><Badge variant={c.status === "ACTIVE" ? "success" : "secondary"}>{c.status.charAt(0) + c.status.slice(1).toLowerCase()}</Badge></td><td className="px-3 py-2"><div className="flex gap-1.5"><Button size="xs" variant="outline" onClick={() => openPdf(`/id-cards/${c.id}/pdf`)}>Print</Button>{c.status === "ACTIVE" && <><Button size="xs" variant="ghost" onClick={() => setStatus(c, "LOST")}>Lost</Button><Button size="xs" variant="ghost" onClick={() => setStatus(c, "RETURNED")}>Returned</Button></>}</div></td></tr>))}</tbody></table></div>
     </div>
@@ -131,7 +131,6 @@ function Compliance({ hr }: { hr: boolean }) {
   return (
 
     <div className="space-y-4">
-      <p className="text-caption text-muted-foreground">Log a day when someone came without their uniform or safety shoes. One entry per person, day and item. The last 30 days are shown.</p>
       <div className="flex flex-wrap items-end gap-2"><div className="w-60 space-y-1"><Label>Person</Label><Combobox value={f.emp} onChange={(v) => setF({ ...f, emp: v })} options={personOptions(dir)} placeholder="Choose a person" searchPlaceholder="Search people..." /></div><div className="w-44 space-y-1"><Label>What was missing</Label><Combobox value={f.type} onChange={(v) => setF({ ...f, type: v })} options={TYPES} placeholder="Item" searchPlaceholder="Search..." /></div><div className="space-y-1"><Label>Day</Label><Input type="date" max={today()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div><div className="flex-1 min-w-[10rem] space-y-1"><Label>Remarks</Label><Input value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} /></div><Button size="sm" onClick={log} disabled={!f.emp}>Log</Button></div>
       {data.perPerson.length > 0 && <div className="flex flex-wrap gap-2">{data.perPerson.slice(0, 8).map((p) => <Badge key={p.employeeId} variant={p.count >= 5 ? "critical" : "warning"}>{p.name}: {p.count} day{p.count === 1 ? "" : "s"}</Badge>)}</div>}
       <div className="rounded-card border border-border overflow-x-auto"><table className="w-full text-caption"><thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Day</th><th className="px-3 py-2">Person</th><th className="px-3 py-2">Missing</th><th className="px-3 py-2">Remarks</th>{hr && <th className="px-3 py-2" />}</tr></thead>
@@ -141,15 +140,15 @@ function Compliance({ hr }: { hr: boolean }) {
 }
 
 export default function EmployeeRecordsHrms() {
-  const hr = isHr(getCurrentUser());
+  const hr = worksFor(getCurrentUser(), "records");
   const [tab, setTab] = useState<"ppe" | "compliance" | "cards">(hr ? "ppe" : "compliance");
   const [k, setK] = useState(0);
+  useLiveRefresh(() => setK((x) => x + 1));
   return (
     <PageContainer title="Uniform, Safety Shoes and ID Cards">
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-1.5">{(hr ? ([["ppe", "Uniform and shoes"], ["compliance", "Daily compliance"], ["cards", "ID cards"]] as const) : ([["ppe", "Uniform and shoes"], ["compliance", "Daily compliance"]] as const)).map(([key, label]) => <Button key={key} size="sm" variant={tab === key ? "default" : "outline"} onClick={() => setTab(key as any)}>{label}</Button>)}</div>
-          <Button variant="ghost" size="sm" onClick={() => setK(k + 1)}><RefreshCw className="w-3.5 h-3.5" /></Button>
         </div>
         {tab === "ppe" ? <Items key={`i${k}`} hr={hr} /> : tab === "compliance" ? <Compliance key={`c${k}`} hr={hr} /> : <IdCards key={`d${k}`} />}
       </div>

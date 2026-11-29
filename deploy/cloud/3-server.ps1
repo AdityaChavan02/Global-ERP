@@ -15,6 +15,7 @@ $vars = [ordered]@{
     APP_LEVEL_AUTHORIZATION = "true"; TRUST_PROXY_HOPS = "2"; MFA_REQUIRED = $mfa
     CORS_ORIGINS = $origins; CLIENT_URL = $site
     MAIL_FROM = "$($Cfg.MAIL_FROM)"; MAIL_ALLOWED_DOMAIN = "$($Cfg.MAIL_ALLOWED_DOMAIN)"
+    LOGIN_ONLY_DOMAINS = "$($Cfg.LOGIN_ONLY_DOMAINS)"
 }
 $varsFile = Join-Path $Root "backups\cloud-vars.yaml"
 New-Item -ItemType Directory -Force (Split-Path $varsFile) | Out-Null

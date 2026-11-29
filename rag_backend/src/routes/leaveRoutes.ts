@@ -14,8 +14,8 @@ import {
 } from "../controllers/leaveController";
 import { requestMyCompOffWork, decideCompOffWorkController, listMyCompOffCredits } from "../controllers/compOffController";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
-import { requireArea } from "../utils/areaAccess";
+import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
+import { requireArea, selfOrArea } from "../utils/areaAccess";
 import { getLeaveSheetController } from "../controllers/arrearsController";
 
 const router = Router();
@@ -45,7 +45,7 @@ router.get("/comp-off/my-credits", ...globalMiddlewares, listMyCompOffCredits);
 
 // HR only: view any employee's balance, and enter a past-dated
 // regularization on their behalf (never available to the employee themself).
-router.get("/employee/:empNo/leave-balance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getLeaveBalancesForEmployee);
+router.get("/employee/:empNo/leave-balance", ...globalMiddlewares, selfOrArea("leave", "empNo", { manager: true }), getLeaveBalancesForEmployee);
 router.post("/employee/:empNo/leave/regularize", ...globalMiddlewares, requireArea("leave"), regularizeLeaveForEmployee);
 
 // HR only: org-wide leave report (browse/report view, not the

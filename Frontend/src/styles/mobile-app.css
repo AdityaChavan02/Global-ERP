@@ -175,3 +175,41 @@ button[aria-label="Close"], button[aria-label="Close"]:focus, button[aria-label=
 @keyframes m-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .m-app .m-group, .m-app .m-tile, .m-app .m-bar a[aria-current="page"]::after { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .m-app .m-bar, .m-app .m-bar a svg { transition: none !important; } }
+
+/* Phone: the dots that hide a password were oversized. (iPhones keep 16px, or they zoom in when the field is tapped.) */
+@media (max-width: 767px) {
+  input[type="password"]:not(:placeholder-shown) { font-size: 12px !important; letter-spacing: 0.04em; }
+  @supports (-webkit-touch-callout: none) {
+    input[type="password"]:not(:placeholder-shown) { font-size: 16px !important; letter-spacing: -0.08em; }
+  }
+}
+
+/* Phone: every page fits the width of whatever phone it is on - nothing to drag sideways to see. */
+@media (max-width: 767px) {
+  html, body, #root { max-width: 100%; overflow-x: hidden; overscroll-behavior: none; }
+  .m-app .m-page { overflow-x: hidden; }
+  /* Rows of tabs, filters and buttons move onto a second line instead of running off the screen. */
+  .m-app .m-page :is(.flex, .inline-flex):is(.gap-1, .gap-1\.5, .gap-2, .gap-3):not(.flex-col):not(.flex-nowrap) { flex-wrap: wrap; }
+  .m-app .m-page [role="tablist"], .m-app .m-page [data-slot="tabs-list"] { flex-wrap: wrap; height: auto; width: 100%; max-width: 100%; }
+  .m-app .m-page [role="tab"] { flex: 1 1 auto; }
+  /* Long names, numbers and addresses break rather than push the page wider. */
+  .m-app .m-page { overflow-wrap: anywhere; }
+  .m-app .m-page :is(img, video, canvas, svg, input, select, textarea) { max-width: 100%; }
+  .m-app .m-page :is(.flex, .grid) > * { min-width: 0; }
+}
+
+/* Phone: panels and pop-ups are exactly as wide as the screen. Several asked for 380 to 600 pixels, wider than the phone,
+   which made people zoom out to see them. */
+@media (max-width: 767px) {
+  [data-slot="dialog-content"] { max-width: 100vw !important; min-width: 0 !important; overflow-x: hidden; overflow-wrap: anywhere; }
+  [data-slot="dialog-content"][data-drawer] { left: 0 !important; right: 0 !important; width: 100% !important; border-radius: 16px 16px 0 0; padding: 16px; }
+  [data-slot="dialog-content"]:not([data-drawer]) { width: calc(100vw - 1rem) !important; padding: 16px; }
+  [data-slot="dialog-content"] :is(.flex, .inline-flex):is(.gap-1, .gap-1\.5, .gap-2, .gap-3):not(.flex-col):not(.flex-nowrap) { flex-wrap: wrap; }
+  [data-slot="dialog-content"] :is(.flex, .grid) > * { min-width: 0; }
+  [data-slot="dialog-content"] :is(img, video, canvas, input, select, textarea, iframe) { max-width: 100%; }
+  [data-slot="dialog-content"] table { display: block; max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
+  [data-radix-popper-content-wrapper] > * { max-width: calc(100vw - 1rem); }
+}
+
+/* The bottom bar floats over a panel: leave room so a panel's last button is never hidden under it. */
+@media (max-width: 767px) { [data-slot="dialog-content"][data-drawer] { padding-bottom: 88px; } }

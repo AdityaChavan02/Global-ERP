@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLiveRefresh } from "../hooks/useLiveRefresh";
 import { useNavigate } from "react-router";
-import { Check, X, ExternalLink, RefreshCw } from "lucide-react";
+import { Check, X, ExternalLink } from "lucide-react";
 import PageContainer from "./shell/PageContainer";
 import { notify } from "./ui/notify";
 import { hrmsApi, HrmsNotification } from "../services/hrmsApi";
@@ -38,6 +39,7 @@ export default function DecisionsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
+  useLiveRefresh(() => void load());
 
   const waiting = useMemo(() => items.filter((n) => n.requiresAction && !n.actionTakenAt), [items]);
 
@@ -61,9 +63,6 @@ export default function DecisionsPage() {
         <p className="text-sm text-muted-foreground">
           {loading ? "Loading…" : waiting.length === 0 ? "Nothing is waiting for you." : `${waiting.length} waiting for your decision`}
         </p>
-        <button onClick={load} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" aria-label="Refresh">
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </button>
       </div>
       <div className="rounded-md border border-border bg-card divide-y divide-border">
         {waiting.map((n) => {

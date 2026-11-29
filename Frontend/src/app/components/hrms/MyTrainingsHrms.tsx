@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Award, RefreshCw, CalendarDays, Clock } from "lucide-react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { ExternalLink, Award, CalendarDays, Clock } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -32,6 +33,7 @@ export default function MyTrainingsHrms() {
     try { const r = await request<{ success: boolean; data: Mine[] }>(`/training/mine`); if (r.success) setRows(r.data); } catch { /* shown as empty */ } finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
+  useLiveRefresh(() => void load());
   const open = rows.find((r) => r.id === openId) ?? null;
 
   const feedback = async (a: Mine) => {
@@ -55,7 +57,6 @@ export default function MyTrainingsHrms() {
       <div className="space-y-5">
         <div className="flex items-center justify-between">
           <p className="text-caption text-muted-foreground">{todo.length ? `${todo.length} training${todo.length === 1 ? "" : "s"} waiting for you. Open one to see everything about it.` : "You are up to date. Open a training to see its details."}</p>
-          <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
         </div>
         {rows.length === 0 ? (
           <div className="rounded-card border border-dashed border-border p-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No trainings assigned to you yet."}</div>

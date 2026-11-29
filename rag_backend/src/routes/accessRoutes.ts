@@ -7,11 +7,12 @@ import {
 } from "../controllers/managementInsightsController";
 import { getMyModules, getRegistry, getTemplates, saveTemplate, resetTemplate, searchUsers, getUserAccess, saveUserAccess, getAccessAudit } from "../controllers/accessConfigController";
 import { requireArea } from "../utils/areaAccess";
+import { rulesOwnerOnly } from "../services/rulesOwner";
 
 // Per-route middleware (see accountAccess.routes.ts for why not router.use()).
 const router = Router();
 const authed = [authMiddleware, requireAuth, loadEmployeeContext];
-const configure = [authMiddleware, requireAuth, requireArea("access_roles")];
+const configure = [authMiddleware, requireAuth, requireArea("access_roles"), rulesOwnerOnly];
 const senior = [authMiddleware, requireAuth, loadEmployeeContext, requireArea("insights")];
 router.get("/access/me", ...authed, getMyModules);
 router.get("/access/registry", ...configure, getRegistry);

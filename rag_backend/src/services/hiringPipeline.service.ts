@@ -3,6 +3,7 @@ import crypto from "crypto";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { sendEmail } from "./mailService";
+import { deliverableAddress } from "./accountAccess.service";
 import { AuditService } from "./audit.service";
 import { AutoTasks } from "./autoTasks.service";
 import { NotificationService } from "./notification.service";
@@ -228,11 +229,13 @@ export class HiringPipeline {
         });
 
         // notify the CEO(s)
-        const ceos = await prisma.user.findMany({ where: { is_ceo: true }, select: { email: true } });
+        const ceos = await prisma.user.findMany({ where: { is_ceo: true }, select: { email: true, employee_id: true } });
         const base = origin(req);
         for (const ceo of ceos) {
+            const to = await deliverableAddress(ceo);
+            if (!to) continue; // they still get the task in the app
             await sendEmail({
-                to: ceo.email,
+                to,
                 subject: "{{ORGANIZATION_NAME}} - Employment agreement awaiting your signature",
                 html: emailShell(
                     "Agreement awaiting signature",

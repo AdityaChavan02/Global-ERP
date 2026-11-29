@@ -6,6 +6,9 @@ export interface LoginResponse {
   /** MFA_SETUP_REQUIRED: the password was right but the second step must be set up first. */
   code?: string;
   setupToken?: string;
+  /** PASSKEY_REQUIRED: the short-lived proof of the password, and the question for the passkey. */
+  ticket?: string;
+  options?: unknown;
   recoveryCodes?: string[];
   redirect_to?: string;
   user: {

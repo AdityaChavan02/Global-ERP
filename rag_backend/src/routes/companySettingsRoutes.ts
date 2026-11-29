@@ -1,8 +1,9 @@
-import { requireArea } from "../utils/areaAccess";
+import { requireArea, requireAnyArea } from "../utils/areaAccess";
+import { alertRuleChange, rulesOwnerOnly } from "../services/rulesOwner";
 import { Router } from "express";
-import { Role } from "@prisma/client";
+
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireRole, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
+import { requireAuth, loadEmployeeContext } from "../middleware/rbac";
 import {
     getOrganizationSettings, updateOrganizationSettings,
     listDepartments, createDepartment, updateDepartment, deleteDepartment,
@@ -19,7 +20,12 @@ import {
  * affects every employee's attendance calc at once.
  */
 const router = Router();
-const guard = [authMiddleware, requireAuth, loadEmployeeContext, requireRole(Role.ADMIN, Role.DIRECTOR)];
+// A change here changes the rules for everyone: one person makes it, and senior management is told.
+const tellSeniors = (req: any, res: any, next: any) => {
+  if (req.method !== "GET") res.on("finish", () => { if (res.statusCode < 300) void alertRuleChange(req.user?.employee_id, "changed Company Settings"); });
+  next();
+};
+const guard = [authMiddleware, requireAuth, loadEmployeeContext, requireArea("company_settings"), rulesOwnerOnly, tellSeniors];
 
 router.get("/company-settings/organization", ...guard, getOrganizationSettings);
 router.patch("/company-settings/organization", ...guard, updateOrganizationSettings);
@@ -38,7 +44,7 @@ router.get("/company-settings/roster", ...guard, listShiftAssignments);
 router.post("/company-settings/roster", ...guard, upsertShiftAssignment);
 router.delete("/company-settings/roster/:id", ...guard, deleteShiftAssignment);
 
-const hrGuard = [authMiddleware, requireAuth, loadEmployeeContext, requireArea("company_settings")];
+const hrGuard = [authMiddleware, requireAuth, loadEmployeeContext, requireAnyArea("contractors", "company_settings")];
 router.get("/company-settings/contractors", ...hrGuard, listContractors);
 router.post("/company-settings/contractors", ...hrGuard, createContractor);
 router.patch("/company-settings/contractors/:id", ...hrGuard, updateContractor);

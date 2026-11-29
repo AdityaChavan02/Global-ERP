@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { useSearchParams } from "react-router";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -30,15 +32,12 @@ function Kpi({ label, value, hint, tone, onClick }: { label: string; value: stri
   );
 }
 
-function Section({ title, hint, children, action }: { title: string; hint?: string; children: React.ReactNode; action?: React.ReactNode }) {
+function Section({ title, children, action }: { title: string; hint?: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <Card className="border-border">
       <CardContent className="pt-6">
         <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <div className="text-section font-bold text-foreground">{title}</div>
-            {hint && <div className="text-caption text-muted-foreground mt-0.5 max-w-2xl">{hint}</div>}
-          </div>
+          <div className="text-section font-bold text-foreground">{title}</div>
           {action}
         </div>
         {children}
@@ -65,7 +64,21 @@ function GraceCard({ label, w }: { label: string; w: GraceWindow }) {
 
 type Reminder = { subject: string; message: string; toEmpno?: string; about?: string };
 
+/** A topic on the overview: its name and the one number that says whether to open it. */
+function Topic({ title, value, bad, onClick }: { title: string; value: string | number; bad?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex items-center justify-between gap-3 rounded-card border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/40 active:bg-muted/60">
+      <span className="text-label font-semibold text-foreground">{title}</span>
+      <span className={`shrink-0 text-section font-bold tabular ${bad ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}>{value} ›</span>
+    </button>
+  );
+}
+
 export default function ManagementInsightsPage() {
+  // Which topic is open; kept in the address so Back returns to the overview.
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") ?? "";
+  const open = (v: string) => setParams(v ? { view: v } : {});
   const [data, setData] = useState<ManagementInsights | null>(null);
   const [failed, setFailed] = useState(false);
   const [dept, setDept] = useState<{ name: string; rows: DepartmentPerson[] | null } | null>(null);
@@ -87,6 +100,11 @@ export default function ManagementInsightsPage() {
     hrmsApi.getPerformanceScores().then((r) => { setScores(r.data ?? []); setFormula(r.formula ?? []); }).catch(() => setScores([]));
     hrmsApi.listReminderRecipients().then((r) => setRecipients(r.data ?? [])).catch(() => setRecipients([]));
   }, [load]);
+  useLiveRefresh(() => {
+    load();
+    hrmsApi.getPerformanceScores().then((r) => { setScores(r.data ?? []); setFormula(r.formula ?? []); }).catch(() => setScores([]));
+    hrmsApi.listReminderRecipients().then((r) => setRecipients(r.data ?? [])).catch(() => setRecipients([]));
+  });
 
   function openDept(name: string) {
     setDept({ name, rows: null });
@@ -130,32 +148,26 @@ export default function ManagementInsightsPage() {
 
   const g = data.grace;
   const w = data.waitingOnHr;
-  const payChange = data.payroll?.previousGross ? Math.round(((data.payroll.gross - data.payroll.previousGross) / data.payroll.previousGross) * 1000) / 10 : null;
-  const overdueIssues = data.openIssues.filter((i) => i.overdue).length;
+    const overdueIssues = data.openIssues.filter((i) => i.overdue).length;
   const remind = (subject: string, message: string, about?: string) => setReminder({ subject, message, about });
 
   return (
     <PageContainer title="Management Insights">
-      <p className="text-body text-muted-foreground mb-6 max-w-2xl">
-        As of {data.asOf}. Click any chart bar, row or card to see who is behind the number. Reminders go to HR or the department head as a notification.
-      </p>
-
-      {/* The numbers that ask for a decision */}
-      <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-4 mb-4">
-        <Kpi label="Paid for grace this month" value={inr(g.thisMonth.total)} tone="bad" hint={`${inr(g.thisYear.total)} this year so far`} />
-        <Kpi label="Repeat defaulters" value={data.defaulters.length} tone={data.defaulters.length ? "bad" : "good"} hint="Late 3+ times this month, 3+ deductions or 2+ corrections in 90 days" />
-        <Kpi label="Open issues" value={data.openIssues.length} tone={overdueIssues ? "bad" : undefined} hint={overdueIssues ? `${overdueIssues} past their deadline` : "None past their deadline"} />
-        <Kpi label="Documents complete" value={`${data.documents.percentComplete}%`} tone={data.documents.percentComplete < 100 ? "bad" : "good"} hint={`${data.documents.peopleComplete} of ${data.documents.peopleTotal} people have all ${data.documents.required.length} required documents`} />
-      </div>
-      <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-4 mb-6">
-        <Kpi label="People" value={data.headcount.total} hint={`${data.headcount.company} company payroll, ${data.headcount.contractWorkers} contract workers`} />
-        <Kpi label="In today" value={data.attendanceToday.present} hint={`${data.attendanceToday.late} arrived late`} />
-        <Kpi label={data.payroll ? `Payroll gross, ${monthLabel(data.payroll.month)}` : "Payroll"} value={data.payroll ? short(data.payroll.gross) : "-"} hint={data.payroll ? `Net ${inr(data.payroll.net)}${payChange !== null ? `, ${payChange >= 0 ? "+" : ""}${payChange}% on the month before` : ""}` : undefined} />
-        <Kpi label="Corrections this month" value={data.corrections.length} hint={`${w.attendanceCorrections} waiting (${w.correctionsWithHr} with HR)`} />
-      </div>
+      {view ? (
+        <Button variant="ghost" size="sm" className="mb-3" onClick={() => open("")}>‹ Overview</Button>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4 mb-4">
+            <Kpi label="In today" value={data.attendanceToday.present} hint={`of ${data.headcount.total}, ${data.attendanceToday.late} late`} />
+            <Kpi label="Repeat defaulters" value={data.defaulters.length} tone={data.defaulters.length ? "bad" : "good"} onClick={() => open("defaulters")} />
+            <Kpi label="Open issues" value={data.openIssues.length} tone={overdueIssues ? "bad" : undefined} hint={overdueIssues ? `${overdueIssues} overdue` : undefined} onClick={() => open("issues")} />
+            <Kpi label="Paid for grace" value={short(g.thisMonth.total)} tone="bad" hint="this month" onClick={() => open("grace")} />
+          </div>
+        </>
+      )}
 
       <div className="space-y-6">
-        <Section title="What grace has cost" hint="Pay given for time not worked: late arrivals and short days that carried no deduction, plus HR corrections valued at the half-day deduction they avoided (an estimate).">
+        {view === "grace" && (<Section title="What grace has cost">
           <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-4 mb-6">
             <GraceCard label="This month" w={g.thisMonth} />
             <GraceCard label="This quarter" w={g.thisQuarter} />
@@ -175,10 +187,10 @@ export default function ManagementInsightsPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </Section>
+        </Section>)}
 
         <div className="grid gap-6 @3xl:grid-cols-2">
-          <Section title="Late rate by month" hint="Share of days company-payroll staff arrived late.">
+          {!view && (<Section title="Late rate by month">
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data.lateTrend.map((t) => ({ ...t, label: monthLabel(t.month) }))}>
@@ -190,8 +202,8 @@ export default function ManagementInsightsPage() {
                 </LineChart>
               </ResponsiveContainer>
             </div>
-          </Section>
-          <Section title="Payroll gross by month">
+          </Section>)}
+          {view === "payroll" && (<Section title="Payroll gross by month">
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.payrollTrend.map((t) => ({ ...t, label: monthLabel(t.month) }))}>
@@ -203,10 +215,10 @@ export default function ManagementInsightsPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </Section>
+          </Section>)}
         </div>
 
-        <Section title="Late rate by department this month" hint="Click a bar to see every person in that department.">
+        {!view && (<Section title="Late rate by department this month">
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.attendanceThisMonth}>
@@ -220,9 +232,9 @@ export default function ManagementInsightsPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </Section>
+        </Section>)}
 
-        <Section title="Repeat defaulters" hint="Late three or more times this month, three or more deductions in 90 days, or two or more corrections in 90 days. Click a name for the dates.">
+        {view === "defaulters" && (<Section title="Repeat defaulters">
           <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
@@ -250,9 +262,9 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>
+        </Section>)}
 
-        <Section title="Corrections and grace this month" hint="Every attendance correction: who asked, why, and what HR decided.">
+        {view === "corrections" && (<Section title="Corrections and grace this month">
           <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
@@ -273,9 +285,9 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>
+        </Section>)}
 
-        <Section title="Open issues" hint="Issues employees have raised that are not yet resolved. Take action here, or remind whoever owns it.">
+        {view === "issues" && (<Section title="Open issues">
           <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
@@ -301,10 +313,10 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>
+        </Section>)}
 
         <div className="grid gap-6 @3xl:grid-cols-2">
-          <Section title="Recruitment progress" hint={`${data.recruitment.openRoles} open role(s). Candidates by stage:`}>
+          {view === "recruitment" && (<Section title="Recruitment progress">
             <div className="h-48 mb-4">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.recruitment.funnel} layout="vertical">
@@ -336,9 +348,9 @@ export default function ManagementInsightsPage() {
                 Stalled (no movement for 2+ weeks): {data.recruitment.stalled.map((s) => `${s.name} (${s.stage}, ${s.idleDays} d)`).join(", ")}
               </div>
             )}
-          </Section>
+          </Section>)}
 
-          <Section title="Documents and pending paperwork" hint={`Required on file: ${data.documents.required.join(", ")}.`}>
+          {view === "documents" && (<Section title="Documents and pending paperwork">
             <Table>
               <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>Missing</TableHead><TableHead /></TableRow></TableHeader>
               <TableBody>
@@ -366,10 +378,10 @@ export default function ManagementInsightsPage() {
                 ))}
               </TableBody>
             </Table>
-          </Section>
+          </Section>)}
         </div>
 
-        <Section title="Performance" hint={`Monthly reviews written by department heads (four ratings out of 5). ${data.performance.reviewed} of ${data.performance.eligible} people reviewed for ${monthLabel(data.performance.period)}. The computed score below is separate and advisory.`}>
+        {view === "performance" && (<Section title="Performance">
           <div className="grid gap-6 @3xl:grid-cols-2">
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
@@ -396,9 +408,9 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>
+        </Section>)}
 
-        <Section title="Performance scores" hint="Worked out from attendance, punctuality, full days and the department head's review. Lowest first. Click a person to see every part of their score.">
+        {view === "scores" && (<Section title="Performance scores">
           {formula.length > 0 && <div className="mb-4"><FormulaNote formula={formula} /></div>}
           <div className="overflow-x-auto min-w-0">
             <Table>
@@ -419,9 +431,9 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>
+        </Section>)}
 
-        <Section title="Contractors this month" hint="Man-days present and overtime, billed at each contractor's rates.">
+        {view === "contractors" && (<Section title="Contractors this month">
           <Table>
             <TableHeader><TableRow><TableHead>Contractor</TableHead><TableHead className="text-right">Workers</TableHead><TableHead className="text-right">Man-days</TableHead><TableHead className="text-right">OT hours</TableHead><TableHead className="text-right">Billed so far</TableHead></TableRow></TableHeader>
             <TableBody>
@@ -436,9 +448,22 @@ export default function ManagementInsightsPage() {
               ))}
             </TableBody>
           </Table>
-        </Section>
+        </Section>)}
 
-        <PolicyChangesSection />
+        {view === "policy" && <PolicyChangesSection />}
+
+        {!view && (
+          <div className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-3">
+            <Topic title="Payroll" value={data.payroll ? short(data.payroll.gross) : "-"} onClick={() => open("payroll")} />
+            <Topic title="Corrections" value={data.corrections.length} bad={w.correctionsWithHr > 0} onClick={() => open("corrections")} />
+            <Topic title="Documents" value={`${data.documents.percentComplete}%`} bad={data.documents.percentComplete < 100} onClick={() => open("documents")} />
+            <Topic title="Recruitment" value={data.recruitment.openRoles} onClick={() => open("recruitment")} />
+            <Topic title="Performance" value={`${data.performance.reviewed}/${data.performance.eligible}`} onClick={() => open("performance")} />
+            <Topic title="Scores" value={scores.length} onClick={() => open("scores")} />
+            <Topic title="Contractors" value={data.contractors.length} onClick={() => open("contractors")} />
+            <Topic title="Policy changes" value="" onClick={() => open("policy")} />
+          </div>
+        )}
       </div>
 
       {/* Drill-down: a department */}
@@ -570,7 +595,7 @@ function PolicyChangesSection() {
   useEffect(() => { hrmsApi.getPolicyChanges().then((r) => setBatches(r.batches ?? [])).catch(() => setBatches([])); }, []);
   const show = (v: unknown) => (v === true ? "On" : v === false ? "Off" : Array.isArray(v) ? v.join(", ") : v === null || v === undefined ? "-" : String(v));
   return (
-    <Section title="Policy changes" hint="Every change HR makes to the Policy Configuration is recorded here. Only senior management can see this page section; HR and others are not told.">
+    <Section title="Policy changes">
       {batches.length === 0 ? (
         <div className="text-body text-muted-foreground py-4">No policy has been changed yet.</div>
       ) : (

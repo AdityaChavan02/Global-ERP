@@ -79,10 +79,6 @@ export default function TeamReviews() {
         </ul>
       )}
       <div className={phone ? "hidden" : ""}>
-      <p className="text-body text-muted-foreground mb-6 max-w-2xl">
-
-        Rate each person on your team for {period || "this month"}: four things out of 5, and a note. Senior management reads these. You can change a review until the month ends.
-      </p>
       {formula.length > 0 && <div className="mb-6"><FormulaNote formula={formula} /></div>}
       <Card className="border-border">
         <CardContent className="pt-6">

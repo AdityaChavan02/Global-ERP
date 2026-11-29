@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useNavigate } from "react-router";
-import { RefreshCw, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
@@ -143,7 +144,7 @@ export default function HRDashboard() {
   }, []);
   useEffect(() => { load(); }, [load]);
   // Keep the numbers fresh without anyone pressing a button.
-  useEffect(() => { const t = setInterval(load, 120_000); return () => clearInterval(t); }, [load]);
+  useLiveRefresh(() => { hrmsApi.hrDashboardOverview().then((r) => { setD(r); setError(""); }).catch(() => undefined); });
 
   const open = (kind: string, label: string, value?: string) => () => setPick({ kind, label, value });
   const maxDept = Math.max(1, ...(d?.people.byDepartment.map((x) => x.n) ?? [1]));
@@ -152,10 +153,6 @@ export default function HRDashboard() {
     <PageContainer title="HR Dashboard">
       <div className="space-y-8">
         <div className="flex items-center justify-between">
-          <p className="text-body text-muted-foreground">
-            {d ? `As of ${new Date(d.asOf).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}. ` : ""}Click any number to see who or what is behind it.
-          </p>
-          <Button variant="ghost" size="sm" onClick={load} disabled={busy}><RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} /> Refresh</Button>
         </div>
 
         {error && !d && <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}

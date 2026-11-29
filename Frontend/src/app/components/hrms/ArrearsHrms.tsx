@@ -89,10 +89,6 @@ export default function ArrearsHrms() {
             </Select>
           </div>
         </div>
-        <p className="text-caption text-muted-foreground max-w-3xl">
-          A weekly off that someone works counts as 1 arrear day (0.5 for a half day). Arrears are used up, in the same month or any later month, against absences, half days cut for lateness and weekly offs lost because the person was absent the day before and after.
-          Arrears never expire: whatever is not used stays and carries across financial years.
-        </p>
 
         <div className="overflow-x-auto min-w-0 border border-border rounded-md">
           <table className="w-full border-collapse">

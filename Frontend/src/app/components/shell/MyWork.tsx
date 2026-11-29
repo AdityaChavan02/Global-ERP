@@ -10,7 +10,7 @@ import { ListTodo, CheckCircle2, CalendarDays, ClipboardCheck, CalendarClock } f
 import { tasksApi, Task } from "../../services/tasksApi";
 import { projectApi, MyProject } from "../../services/projectApi";
 import { PRIORITY_META, isOverdue, relativeDue } from "../tasks/taskMeta";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 import { hrmsApi, PendingApprovalItem } from "../../services/hrmsApi";
 
 type Period = "week" | "month" | "quarter" | "half" | "year";
@@ -80,7 +80,7 @@ const CardShell = ({ title, right, children }: { title: string; right?: React.Re
  */
 export default function MyWork() {
   const user = getCurrentUser();
-  const hrOrAdmin = isHr(user);
+  const hrOrAdmin = worksFor(user, "leave");
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<MyProject[]>([]);

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Download, RefreshCw } from "lucide-react";
+import { DownloadMenu } from "../ui/download-menu";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { Download } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -92,7 +94,7 @@ function Vacancies() {
   if (!d) return <p className="text-caption text-muted-foreground">Loading.</p>;
   return (
     <div className="space-y-3">
-      <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => downloadCsv("/hr-reports/vacancies", "vacancy-report")}><Download className="w-3.5 h-3.5" /> Download CSV</Button></div>
+      <div className="flex justify-end"><DownloadMenu label="Vacancy report" options={[{ format: "CSV", run: () => downloadCsv("/hr-reports/vacancies", "vacancy-report") }]} /></div>
       <div className={box}><table className="w-full text-caption"><thead><tr className="text-left text-muted-foreground bg-muted/40"><th className={th}>Department</th><th className={th}>Requisitions</th><th className={th}>Asked</th><th className={th}>Waiting for HR</th><th className={th}>In recruitment</th><th className={th}>Filled</th><th className={th}>Open now</th><th className={th}>Rejected</th><th className={th}>Oldest open</th></tr></thead>
         <tbody>
           {d.data.length === 0 ? <tr><td colSpan={9} className="px-3 py-8 text-center text-muted-foreground">No requisitions yet.</td></tr> : d.data.map((r) => (
@@ -137,7 +139,7 @@ function SalaryHistory() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Input className="w-64" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a person or department" />
-        <Button size="sm" variant="outline" onClick={() => downloadCsv("/hr-reports/salary-history", "salary-history")}><Download className="w-3.5 h-3.5" /> Download CSV</Button>
+        <DownloadMenu label="Salary history" options={[{ format: "CSV", run: () => downloadCsv("/hr-reports/salary-history", "salary-history") }]} />
       </div>
       <p className="text-caption text-muted-foreground">Only finance and the director can open this list. Every row is a decision finance has fixed.</p>
       <div className={box}><table className="w-full text-caption"><thead><tr className="text-left text-muted-foreground bg-muted/40"><th className={th}>Person</th><th className={th}>What</th><th className={th}>Before</th><th className={th}>After</th><th className={th}>Change</th><th className={th}>Designation</th><th className={th}>Effective</th><th className={th}>Letter</th></tr></thead>
@@ -156,7 +158,7 @@ function Letters() {
   if (!rows) return <p className="text-caption text-muted-foreground">Loading.</p>;
   return (
     <div className="space-y-3">
-      <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => downloadCsv("/hr-reports/letters", "letter-register")}><Download className="w-3.5 h-3.5" /> Download CSV</Button></div>
+      <div className="flex justify-end"><DownloadMenu label="Letter register" options={[{ format: "CSV", run: () => downloadCsv("/hr-reports/letters", "letter-register") }]} /></div>
       <div className={box}><table className="w-full text-caption"><thead><tr className="text-left text-muted-foreground bg-muted/40"><th className={th}>Letter no.</th><th className={th}>Kind</th><th className={th}>Person</th><th className={th}>Issued</th></tr></thead>
         <tbody>{rows.length === 0 ? <tr><td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">No letters numbered yet.</td></tr> : rows.map((r) => <tr key={r.id} className="border-t border-border"><td className={`${th} font-mono`}>{r.letterNo}</td><td className={th}>{r.series}</td><td className={th}>{r.subjectName || "-"}</td><td className={th}>{new Date(r.issuedAt).toLocaleDateString("en-GB")}</td></tr>)}</tbody></table></div>
     </div>
@@ -174,13 +176,13 @@ export function HrReportsBody({ withSummary = true }: { withSummary?: boolean })
   ].filter(Boolean) as [Tab, string][]);
   const [tab, setTab] = useState<Tab>(tabs[0]?.[0] ?? "vacancies");
   const [k, setK] = useState(0);
+  useLiveRefresh(() => setK((x) => x + 1));
   if (tabs.length === 0) return <p className="text-caption text-muted-foreground">These reports are for people who have been given the HR Reports module.</p>;
   const active = tabs.some(([key]) => key === tab) ? tab : tabs[0][0];
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">{tabs.map(([key, label]) => <Button key={key} size="sm" variant={active === key ? "default" : "outline"} onClick={() => setTab(key)}>{label}</Button>)}</div>
-        <Button variant="ghost" size="sm" onClick={() => setK(k + 1)}><RefreshCw className="w-3.5 h-3.5" /></Button>
       </div>
       {active === "summary" ? <Summary key={k} /> : active === "vacancies" ? <Vacancies key={k} /> : active === "training" ? <TrainingReport key={k} /> : active === "salary" ? <SalaryHistory key={k} /> : <Letters key={k} />}
     </div>

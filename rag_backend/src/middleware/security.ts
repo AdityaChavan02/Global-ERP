@@ -26,6 +26,11 @@ export function hideInternalErrors(req: Request, res: Response, next: NextFuncti
 
 export function securityHeaders(req: Request, res: Response, next: NextFunction) {
     res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet"); // a private app: nothing here is for search engines
+    // Declared crawlers are turned away outright. (One that lies about what it is still meets sign-in and rate limits.)
+    if (/bot\b|bot\/|crawl|spider|scrapy|python-requests|GPTBot|ClaudeBot|CCBot|Bytespider/i.test(String(req.headers["user-agent"] ?? "")) && !req.path.startsWith("/iclock") && !req.path.startsWith("/internal")) {
+        return void res.status(403).json({ message: "Automated access is not allowed." });
+    }
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");

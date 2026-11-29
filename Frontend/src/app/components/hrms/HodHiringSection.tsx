@@ -84,7 +84,6 @@ function OpenRoleDialog({ open, onOpenChange, titles, onDone }: { open: boolean;
             {file ? file.name : "Attach the job description (PDF or Word)"}
             <input type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
           </label>
-          <p className="text-caption text-muted-foreground">The role opens straight away. You can add or replace the job description later.</p>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
@@ -128,7 +127,6 @@ function AddCandidateDialog({ role, onClose, onDone }: { role: HodRole | null; o
             <div className="space-y-1"><Label>Source</Label><Combobox value={source} onChange={setSource} options={SOURCES} placeholder="Where from" searchPlaceholder="Search..." /></div>
             <div className="space-y-1"><Label>Expected CTC (optional)</Label><Input value={ctc} onChange={(e) => setCtc(e.target.value)} placeholder="e.g. 4,80,000" /></div>
           </div>
-          <p className="text-caption text-muted-foreground">HR then sends the application form and schedules the interviews. You can follow every step here.</p>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -225,7 +223,6 @@ export default function HodHiringSection() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-section text-foreground">Hiring for {data.department}</h2>
-          <p className="text-caption text-muted-foreground">Open a role, add its job description, add candidates and follow their interviews. You see your own department only.</p>
         </div>
         <Button write size="sm" onClick={() => setOpenRole(true)}><Plus className="w-3.5 h-3.5" /> Open a role</Button>
       </div>

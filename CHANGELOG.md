@@ -2,6 +2,18 @@
 
 Newest first. Each entry names what changes for the people using the product. Details are in the git history.
 
+## 2026-11-29
+
+- Phone: pop-ups and side panels now take the width of the screen, so no zooming out is needed.
+- Management chat for managers and senior management: names highlighted as you type them, pictures, unread count and alerts, messages stored encrypted. The AI chat is removed.
+- Passkeys replace the authenticator app; an administrator can reset one for a lost phone.
+- Marathi and Hindi switch on web and phone (the most common screen texts; native review still to be done).
+- Director logins, and senior management can be chosen for approvals.
+- Only the finance rules owner can change company rules and access; each change notifies senior management.
+- Screens refresh by themselves; one download button with a choice of format.
+- Attendance calendar shows weekly offs that are unpaid under the sandwich rule. Penalties are worked out for whole months.
+- Salary decision drafts can be edited or deleted before they are sent.
+
 ## 2026-11-28
 
 - Sign-out when the website is closed, or after 5 minutes without use.

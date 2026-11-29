@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Plus } from "lucide-react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { Plus } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -94,6 +95,7 @@ export default function PerformanceHrms({ mode = "manage" }: { mode?: "mine" | "
   };
   useEffect(() => { loadCycles(); }, []);
   useEffect(() => { load(); }, [cycleId]);
+  useLiveRefresh(() => { void loadCycles(); void load(); });
   const openCycle = async () => { try { const r = await request<{ success: boolean; message?: string; appraisals?: number }>(`/appraisals/cycles`, { method: "POST", body: JSON.stringify({ fy: fy || undefined }) }); if (r.success) { notify.success(`Cycle opened for ${r.appraisals} people.`); setFy(""); await loadCycles(); } else notify.error(r.message || "Could not open."); } catch (e: any) { notify.error(e?.message || "Could not open."); } };
   const others = rows.filter((r) => r.employeeId !== who.empno);
   const waiting = others.filter((r) => r.waitingOnMe);
@@ -106,7 +108,7 @@ export default function PerformanceHrms({ mode = "manage" }: { mode?: "mine" | "
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2"><div className="w-56 max-md:w-36" data-m-plain><Combobox value={cycleId}
  onChange={setCycleId} options={cycles.map((c) => ({ value: c.id, label: c.name, hint: c.status }))} placeholder="Choose a year" searchPlaceholder="Search..." /></div>{cycle && <span className="text-caption text-muted-foreground">{cycle.total} people{cycle.byStatus.CLOSED ? ` · ${cycle.byStatus.CLOSED} complete` : ""}</span>}</div>
-          <div className="flex gap-2 items-center"><Button variant="ghost" size="sm" onClick={() => { loadCycles(); load(); }} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>{canOpen && (<><Input className="h-8 w-28" placeholder="2026-27" value={fy} onChange={(e) => setFy(e.target.value)} /><Button size="sm" onClick={openCycle}><Plus className="w-3.5 h-3.5" /> Open yearly cycle</Button></>)}</div>
+          <div className="flex gap-2 items-center">{canOpen && (<><Input className="h-8 w-28" placeholder="2026-27" value={fy} onChange={(e) => setFy(e.target.value)} /><Button size="sm" onClick={openCycle}><Plus className="w-3.5 h-3.5" /> Open yearly cycle</Button></>)}</div>
         </div>
         {mode === "mine" && own && own.status === "SELF" && <div className="rounded-card border border-primary/30 bg-primary/5 p-4 flex items-center justify-between"><div><div className="text-label text-foreground">Your self review is waiting</div><div className="text-caption text-muted-foreground">Write what you accomplished this year.</div></div><Button size="sm" onClick={() => setOpen(own)}>Write it</Button></div>}
         {mode === "mine" && own && own.status === "CLOSED" && <div className="rounded-card border border-border p-4 flex items-center justify-between"><div><div className="text-label text-foreground">Your annual review is complete</div><div className="text-caption text-muted-foreground">Final rating {own.directorRating} / 5</div></div><Button size="sm" variant="outline" onClick={() => setOpen(own)}>See result</Button></div>}

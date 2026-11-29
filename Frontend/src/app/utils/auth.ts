@@ -167,6 +167,25 @@ export function areaScope(user: CurrentUser | null, area: AreaKey): "ALL" | "BEL
   return user?.modules?.[area]?.scope ?? null;
 }
 
+/** Chat is one room for managers and senior management; the server refuses everyone else. */
+export function canChat(user: CurrentUser | null): boolean {
+  return ["TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "DIRECTOR", "HR", "ADMIN"].includes(String(user?.role));
+}
+
+/** Sent on `window` when the stored permissions change, so the menus can redraw. */
+export const ACCESS_CHANGED = "clusterhr:access-changed";
+
+/** Holds a module for the whole company (to see it; view-only pages hide the buttons themselves). What Access & Roles
+ *  says, not the role's name, decides which version of a screen a person gets. */
+export function worksFor(user: CurrentUser | null, area: AreaKey): boolean {
+  return hasArea(user, area) && areaScope(user, area) !== "BELOW";
+}
+
+/** May change that module for anyone, not only the people below them. */
+export function managesArea(user: CurrentUser | null, area: AreaKey): boolean {
+  return canEditArea(user, area) && areaScope(user, area) !== "BELOW";
+}
+
 /** Ask the server what this person may see and keep it with the stored user. True when it changed. */
 export async function refreshAccess(): Promise<boolean> {
   try {
@@ -176,13 +195,16 @@ export async function refreshAccess(): Promise<boolean> {
     const raw = localStorage.getItem("user");
     if (!raw) return false;
     const u = JSON.parse(raw);
-    const before = JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch]);
+    const before = JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner]);
+    u.rulesOwner = !!j.rulesOwner;
     u.areas = j.areas ?? {};
     u.modules = j.modules ?? {};
     u.tier = j.tier;
     u.phonePunch = !!j.phonePunch;
-    if (JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch]) === before) return false;
+    if (JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner]) === before) return false;
     localStorage.setItem("user", JSON.stringify(u));
+    // Several parts of the screen ask; whichever answer arrives first must reach the menu, not only its asker.
+    window.dispatchEvent(new Event(ACCESS_CHANGED));
     return true;
   } catch {
     return false;

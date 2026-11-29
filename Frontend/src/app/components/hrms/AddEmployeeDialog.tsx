@@ -119,10 +119,10 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
               <Field label="Full name *">
                 <Input value={f.name} onChange={(e) => set("name", e.target.value)} />
               </Field>
-              <Field label="Biometric code (PIN on the eSSL device)" hint="Links the person to the device so punches count from the first scan. Leave blank if not enrolled yet.">
+              <Field label="Biometric code (PIN on the eSSL device)">
                 <Input value={f.biometricCode} onChange={(e) => set("biometricCode", e.target.value)} placeholder="e.g. 46" inputMode="numeric" />
               </Field>
-              <Field label="Employee number" hint="Left blank, it follows the biometric code (46 becomes EMP046) or the next free number.">
+              <Field label="Employee number">
                 <Input value={f.EMPNO} onChange={(e) => set("EMPNO", e.target.value)} placeholder={f.biometricCode && /^\d+$/.test(f.biometricCode) ? `EMP${f.biometricCode.padStart(3, "0")}` : nextEmpno} />
               </Field>
               <Field label="Gender">
@@ -196,19 +196,19 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Reporting manager (employee number)" hint="Optional. Leave approvals also reach the department's managers.">
+              <Field label="Reporting manager (employee number)">
                 <Input value={f.reportingManagerId} onChange={(e) => set("reportingManagerId", e.target.value)} placeholder="e.g. EMP001" />
               </Field>
             </Section>
 
             <Section title="Pay and statutory">
               {f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR" ? (
-                <Field label="Monthly pay rate (INR) *" hint="This worker's own agreed rate. Their pay is worked out from it.">
+                <Field label="Monthly pay rate (INR) *">
                   <Input inputMode="numeric" value={f.monthlyRate} onChange={(e) => set("monthlyRate", e.target.value)} />
                 </Field>
               ) : null}
               {f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR" ? (
-                <Field label="Hourly rate (INR per hour)" hint="This worker own rate for hours beyond the regular 8. Leave blank to use the monthly rate divided by days and 8 hours.">
+                <Field label="Hourly rate (INR per hour)">
                   <Input inputMode="decimal" value={f.hourlyRate} onChange={(e) => set("hourlyRate", e.target.value)} />
                 </Field>
               ) : null}
@@ -236,7 +236,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
             </Section>
 
             <Section title="Login">
-              <Field label="Level" hint="Junior: own data. Manager: their department's attendance and leave approvals. Senior: everything, including the audit log.">
+              <Field label="Level">
                 <Select value={f.level} onValueChange={(v) => set("level", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>

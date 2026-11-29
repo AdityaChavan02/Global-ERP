@@ -1,10 +1,11 @@
 import { WriteButton } from "../ui/view-only";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import ReminderButton from "../reminders/ReminderButton";
 import { hiringApi } from "../../services/hiringApi";
 import { hrmsApi } from "../../services/hrmsApi";
-import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, Briefcase, FileText, Clock, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, Briefcase, FileText, Clock, ThumbsUp, ThumbsDown } from "lucide-react";
 import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import PageContainer from "../shell/PageContainer";
 import { StatCard } from "../ui/stat-card";
@@ -137,6 +138,7 @@ export default function RecruitmentTracker() {
       .catch(() => setError("Could not load the recruitment pipeline."))
       .finally(() => { setLoading(false); setRefreshing(false); });
   };
+  useLiveRefresh(() => void fetchAll(true));
 
   useEffect(() => {
     let alive = true;
@@ -174,9 +176,6 @@ export default function RecruitmentTracker() {
     <PageContainer title="Recruitment Tracker">
       <div className="space-y-5">
         <div className="flex items-center justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={() => fetchAll(true)} disabled={loading || refreshing}>
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-          </Button>
           {!selectedRoleId && (
             <Button write size="sm" onClick={() => setNewRoleOpen(true)}>
               <Plus className="w-3.5 h-3.5" /> New role
@@ -365,7 +364,6 @@ function RoleDetailsDialog({ role, onClose, onSaved }: { role: RecruitmentRole |
     <Dialog open={!!role} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Role details and CTC - {role?.title}</DialogTitle></DialogHeader>
-        <p className="text-caption text-muted-foreground">These are sent to a candidate before the application form. The candidate must accept them before you send the form.</p>
         <RoleBriefFields value={brief} onChange={setBrief} />
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -540,9 +538,6 @@ function RequestJdDialog({ role, onClose, onDone }: { role: RecruitmentRole; onC
             <Label>Note (optional)</Label>
             <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you need in the JD" />
           </div>
-          <p className="text-caption text-muted-foreground">
-            They get a notification and can upload the JD from their Recruitment requests inbox. The role opens automatically once it is in.
-          </p>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -657,9 +652,6 @@ function NewRoleDialog({
             {jdFrom && (
               <>
                 <Input value={jdNote} onChange={(e) => setJdNote(e.target.value)} placeholder="Note for them (optional)" />
-                <p className="text-caption text-muted-foreground">
-                  The role opens as "JD Pending" until they upload it. Candidates can be added after that.
-                </p>
               </>
             )}
           </div>

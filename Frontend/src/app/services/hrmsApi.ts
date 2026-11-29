@@ -547,7 +547,7 @@ export interface ComplianceDetail {
   todayHoursWorked?: number | null;
   heatStrip: {
     date: string;
-    status: "FUTURE" | "WEEKEND" | "HOLIDAY" | "ON_LEAVE" | "ABSENT" | "LATE" | "GRACE_LATE" | "SHORT_LEAVE" | "PRESENT";
+    status: "FUTURE" | "WEEKEND" | "OFF_UNPAID" | "HOLIDAY" | "ON_LEAVE" | "ABSENT" | "LATE" | "GRACE_LATE" | "SHORT_LEAVE" | "PRESENT";
     punchIn?: string | null;
     punchOut?: string | null;
     hoursWorked?: number | null;

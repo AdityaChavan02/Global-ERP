@@ -126,6 +126,7 @@ function DialogContent({
       <DialogPrimitive.Content
         ref={contentRef}
         data-slot="dialog-content"
+        data-drawer={asDrawer || undefined}
         style={
           asDrawer
             ? {

@@ -214,7 +214,6 @@ export function EmployeeEditDrawer({
                           <SelectItem value="REMOTE">Remote</SelectItem>
                         </SelectContent>
                       </Select>
-                      <p className="mt-1 text-caption text-muted-foreground">Onsite/Remote never punch the office device - attendance treats them differently.</p>
                     </div>
                     <div>
                       <Label className="text-label">Shift Category / Class</Label>
@@ -237,7 +236,6 @@ export function EmployeeEditDrawer({
                           <Input type="time" value={(data as any).customShiftEnd ?? ""} onChange={(e) => setData((p) => ({ ...p, customShiftEnd: e.target.value } as any))} className="w-32" />
                         </div>
                       )}
-                      <p className="mt-1 text-caption text-muted-foreground">Governs shift expectations and punch timing compliance.</p>
                       <label className="mt-3 flex items-start gap-2 text-caption text-foreground">
                         <input
                           type="checkbox"
@@ -247,7 +245,6 @@ export function EmployeeEditDrawer({
                         />
                         <span>
                           Works a full day (day shift then night shift, 24 hours).
-                          <span className="block text-muted-foreground">They punch twice: in and out for the day shift, then in and out for the night shift. Hours beyond the regular hours are overtime (set in Policy Configuration).</span>
                         </span>
                       </label>
                       {(data as any).employmentType === "CONTRACTOR_LABOR" && (
@@ -258,7 +255,6 @@ export function EmployeeEditDrawer({
                             value={(data as any).hourlyRate ?? ""}
                             onChange={(e) => setData((p) => ({ ...p, hourlyRate: e.target.value === "" ? null : Number(e.target.value) } as any))}
                           />
-                          <p className="mt-1 text-caption text-muted-foreground">This worker own rate for hours beyond the regular 8. Blank uses the monthly rate divided by days and 8 hours.</p>
                         </div>
                       )}
                     </div>
@@ -273,7 +269,6 @@ export function EmployeeEditDrawer({
                     <Field label="Mobile" value={data.presentMobile} onChange={(v) => set("presentMobile", v)} />
                     <div>
                       <Field label="Personal email (payslips are sent here)" value={data.presentEmail} onChange={(v) => set("presentEmail", v.trim())} />
-                      <p className="mt-1 text-caption text-muted-foreground">Leave blank if the person has no email: their payslip then goes to their department mailbox. Contract workers always use the department mailbox.</p>
                     </div>
                     <Field label="Emergency Contact" value={data.emergencyContactPerson} onChange={(v) => set("emergencyContactPerson", v)} />
                     <Field label="Emergency Mobile" value={data.emergencyMobile} onChange={(v) => set("emergencyMobile", v)} />

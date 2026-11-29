@@ -332,7 +332,7 @@ export class PolicyConfigService {
         // The office shift is kept the same in Company Settings and in both groups of Policy Configuration.
         const { propagateShiftSettings } = await import("./shiftSettings.service");
         if (await propagateShiftSettings(Object.fromEntries(real.map((c) => [c.key, c.value])), organizationId)) CACHE.clear();
-        void notifySeniorOfPolicyChange(batchId, real.length, actor.actorLabel ?? "HR");
+        void notifySeniorOfPolicyChange(batchId, real.length, actor.actorLabel ?? "HR", real.map((c) => (c as { label?: string }).label || c.key).slice(0, 6).join(", ") + (real.length > 6 ? " and more" : ""));
         // Recalculate only what these settings touch, in the background and only for open months.
         void import("./policyChangeEffects.service").then((m) => m.applyPolicyChangeEffects(real.map((c) => c.key))).catch((e) => console.error("[policy] follow-up recalculation failed:", e));
         return { saved: real.length, errors };
@@ -354,26 +354,11 @@ export class PolicyConfigService {
     }
 }
 
-/** Tells every senior-management login that settings were changed. Nobody else is told. */
-async function notifySeniorOfPolicyChange(batchId: string, count: number, by: string) {
+/** Senior management is told at once, and urgently, what was changed and by whom. */
+async function notifySeniorOfPolicyChange(batchId: string, count: number, by: string, what: string) {
     try {
-        const { NotificationService } = await import("./notification.service");
-        const seniors = await prisma.user.findMany({ where: { role: { in: ["MANAGEMENT", "SENIOR_MANAGER"] as any } }, select: { employee_id: true } });
-        const ids = seniors.map((s) => s.employee_id).filter(Boolean) as string[];
-        const known = new Set((await prisma.employee.findMany({ where: { EMPNO: { in: ids } }, select: { EMPNO: true } })).map((e) => e.EMPNO));
-        for (const s of seniors) {
-            // A login with no employee record cannot receive a notification: skip it and carry on with the others.
-            if (!s.employee_id || !known.has(s.employee_id)) continue;
-            await NotificationService.send({
-                recipientEmployeeId: s.employee_id,
-                type: "policy_changed",
-                title: `${count} policy setting${count === 1 ? "" : "s"} changed`,
-                body: `${by} saved changes to the Policy Configuration. Open Management Insights to see what changed.`,
-                severity: "info",
-                requiresAction: false,
-                dedupeKey: `policy-change:${batchId}:${s.employee_id}`,
-            } as any).catch((e: unknown) => console.error("[policy] could not notify", s.employee_id, e));
-        }
+        const { alertSeniorManagement } = await import("./rulesOwner");
+        await alertSeniorManagement(`${count} policy setting${count === 1 ? "" : "s"} changed`, `${by} changed: ${what}. Open Management Insights to see the old and new values.`, `policy:${batchId}`);
     } catch (e) {
         console.error("[policy] senior notification failed:", e);
     }

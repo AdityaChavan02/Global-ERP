@@ -1,7 +1,8 @@
 import { useOfficeShift } from "../../hooks/useOfficeShift";
+import { DownloadMenu } from "../ui/download-menu";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Download, Wallet, Edit } from "lucide-react";
+import { Search, Wallet, Edit } from "lucide-react";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import { Card, CardContent } from "../ui/card";
@@ -196,13 +197,7 @@ const shift = useOfficeShift();  const classOpts = EMPLOYEE_CLASS_OPTS.map((o) =
                 className="pl-9"
               />
             </div>
-            <a
-              href="/api/employees/export.csv"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-label font-medium rounded-field shadow-raised hover:opacity-90 transition-opacity"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export CSV
-            </a>
+            <DownloadMenu label="Download employee list" options={[{ format: "CSV", run: () => window.open("/api/employees/export.csv", "_blank", "noopener") }]} />
           </div>
 
           {error && (

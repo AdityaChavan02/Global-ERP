@@ -1,4 +1,5 @@
 import Loader from "../ui/loader";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { RowActions } from "../ui/row-actions";
 import { useIsMobile } from "../ui/use-mobile";
 import { PencilLine } from "lucide-react";
@@ -200,12 +201,17 @@ export default function AttendanceHrms() {
       setRecords(recs);
       setSummary(summaryRes.data ?? null);
     } catch {
-      setRecords([]);
-      setSummary(null);
+      // A quiet refresh that fails leaves what is on screen.
+      if (!silent) {
+        setRecords([]);
+        setSummary(null);
+      }
     } finally {
       setLoading(false);
     }
   }
+
+  useLiveRefresh(() => void load(true), !!empno && month === new Date().toLocaleDateString("en-CA").slice(0, 7));
 
   useEffect(() => {
     load();

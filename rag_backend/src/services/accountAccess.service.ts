@@ -6,6 +6,7 @@ import { revokeSessions } from "../auth/session";
 import { hashPassword, passwordProblem } from "../auth/passwords";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { sendEmail } from "./mailService";
+import { loginMailbox, reachable } from "../utils/mailbox";
 import { AuditService } from "./audit.service";
 
 /**
@@ -70,6 +71,9 @@ async function issueTempPassword(params: {
 }) {
   const user = await prisma.user.findUnique({ where: { id: params.userId } });
   if (!user) throw new AccountAccessError("Login not found.");
+  // Checked before anything changes: a new password that cannot be delivered would only lock the person out.
+  const to = await deliverableAddress(user);
+  if (!to) throw new AccountAccessError('There is no email address that can receive this. Add one on their employee record, or use "Password code".');
 
   const password = generateTempPassword();
   const password_hash = await hashPassword(password);
@@ -84,13 +88,13 @@ async function issueTempPassword(params: {
     data: {
       userId: user.id,
       type: params.type,
-      sentToEmail: user.email,
+      sentToEmail: to,
       initiatedByEmpno: params.initiatedByEmpno,
     },
   });
 
   const emailed = await sendEmail({
-    to: user.email,
+    to,
     subject: "{{ORGANIZATION_NAME}} - Your Global-ERP login",
     html: credentialEmailHtml({ name: user.username, email: user.email, password }),
     department: "HR",
@@ -101,7 +105,7 @@ async function issueTempPassword(params: {
     moduleName: "Auth.AccountAccess",
     recordId: event.id,
     targetEmpno: user.employee_id,
-    newValue: { email: user.email, emailed },
+    newValue: { email: to, emailed },
   });
 
   return { emailed, eventId: event.id };
@@ -174,14 +178,12 @@ export async function requestPasswordReset(email: string): Promise<void> {
   }).catch(() => false);
 }
 
-const REACHABLE = (a: string | null | undefined): a is string =>
-  !!a && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(a.trim()) && !/\.(local|invalid|test|example)$/i.test(a.trim());
-
-/** The login's own address if mail can reach it, otherwise the one on the employee record. */
-async function deliverableAddress(user: { email: string; employee_id: string }): Promise<string | null> {
-  if (REACHABLE(user.email)) return user.email;
+/** The login's own address if it is a mailbox, otherwise the one on the employee record. */
+export async function deliverableAddress(user: { email: string; employee_id: string }): Promise<string | null> {
+  const own = loginMailbox(user.email);
+  if (own) return own;
   const e = user.employee_id ? await prisma.employee.findUnique({ where: { EMPNO: user.employee_id }, select: { presentEmail: true, permanentEmail: true } }) : null;
-  return [e?.presentEmail, e?.permanentEmail].find(REACHABLE)?.trim() ?? null;
+  return [e?.presentEmail, e?.permanentEmail].find(reachable)?.trim() ?? null;
 }
 
 /** A reset code handed over in person, for a login that no email can reach. The helper never learns the password. */

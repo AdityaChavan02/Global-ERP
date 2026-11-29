@@ -26,16 +26,20 @@ export class ReimbursementValidationError extends Error {
 export async function listSeniorManagementApprovers() {
     const users = await prisma.user.findMany({
         where: { OR: [{ role: { in: [Role.SENIOR_MANAGER, Role.MANAGEMENT] } }, { is_ceo: true }] },
-        select: { employee_id: true },
+        select: { employee_id: true, username: true },
     });
     const empnos = Array.from(new Set(users.map((u) => u.employee_id)));
     if (empnos.length === 0) return [];
     const employees = await prisma.employee.findMany({
-        where: { EMPNO: { in: empnos }, status: "ACTIVE" },
-        select: { EMPNO: true, name: true, designation: true },
-        orderBy: { name: "asc" },
+        where: { EMPNO: { in: empnos } },
+        select: { EMPNO: true, name: true, designation: true, status: true },
     });
-    return employees.map((e) => ({ empNo: e.EMPNO, name: e.name, designation: e.designation }));
+    const by = new Map(employees.map((e) => [e.EMPNO, e]));
+    // Directors and management often have no employee record; they approve all the same.
+    return users
+        .filter((u) => u.employee_id && (by.get(u.employee_id)?.status ?? "ACTIVE") === "ACTIVE")
+        .map((u) => ({ empNo: u.employee_id, name: by.get(u.employee_id)?.name ?? u.username, designation: by.get(u.employee_id)?.designation ?? "Senior management" }))
+        .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 interface SubmitReimbursementParams {

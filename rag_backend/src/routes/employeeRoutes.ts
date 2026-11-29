@@ -25,11 +25,12 @@ import {
   requireHrDepartment,
   requireEmployeeMasterListAccess,
   loadEmployeeContext,
-  requireEmployeeOwnership,
-  requireEmployeeMasterRecordReadAccess,
+
+
 } from "../middleware/rbac";
 import { createRateLimiter } from "../middleware/rateLimit";
-import { requireArea, ownerOrPayroll } from "../utils/areaAccess";
+import { requireArea, ownerOrPayroll, selfOrArea, areaLevelFor, takenAway } from "../utils/areaAccess";
+import { canAccessEmployeeResource, isAdminDepartmentUser } from "../middleware/rbac";
 import { hideMoneyFromNonPayroll } from "../middleware/moneyVisibility";
 
 import { seesPrivateDetails } from "../utils/profileVisibility";
@@ -71,14 +72,19 @@ router.get("/employees/export.csv", authMiddleware, requireAuth, requireArea("em
 }, exportEmployeesCsv);
 
 // Medical (insurance) policy: seen by the person and HR; written by HR.
-const ownerOrHr = (req: any, res: any, next: any) =>
-  req.user?.employee_id === req.params.empNo || isHrDepartmentUser(req) ? next() : res.status(403).json({ success: false, message: "Only the person and HR can see this." });
+// Insurance details are private: looking at Employee Master is not enough, it takes the right to edit it (or being HR).
+const ownerOrHr = async (req: any, res: any, next: any) => {
+  try {
+    if (req.user?.employee_id === req.params.empNo || (await areaLevelFor(req, "employees")) === "edit") return next();
+    if (!(await takenAway(req, "employees")) && isHrDepartmentUser(req)) return next();
+    return res.status(403).json({ success: false, message: "Only the person and HR can see this." });
+  } catch (e) { next(e); }
+};
 router.get("/employee/:empNo/medical", authMiddleware, requireAuth, ownerOrHr, async (req: any, res: any) => {
   const rows = await prisma.$queryRaw<any[]>`select policy_number, insurer, valid_till from hr_medical_policies where employee_id = ${String(req.params.empNo)}`;
   res.json({ success: true, data: rows[0] ?? null });
 });
-router.put("/employee/:empNo/medical", authMiddleware, requireAuth, async (req: any, res: any) => {
-  if (!isHrDepartmentUser(req)) return res.status(403).json({ success: false, message: "Only HR can change this." });
+router.put("/employee/:empNo/medical", authMiddleware, requireAuth, requireArea("employees"), async (req: any, res: any) => {
   const empNo = String(req.params.empNo);
   const text = (v: unknown) => String(v ?? "").trim().slice(0, 80);
   const number = text(req.body?.policyNumber), insurer = text(req.body?.insurer), validTill = text(req.body?.validTill);
@@ -88,10 +94,10 @@ router.put("/employee/:empNo/medical", authMiddleware, requireAuth, async (req: 
   res.json({ success: true });
 });
 
-router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterRecordReadAccess("empNo", { allowManagerOfTarget: true }), hideMoneyFromNonPayroll, getEmployeeByEmpNo);
+router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext, selfOrArea("employees", "empNo", { manager: true, elseIf: (req, target) => isHrDepartmentUser(req) || isAdminDepartmentUser(req) || canAccessEmployeeResource(req, target) }), hideMoneyFromNonPayroll, getEmployeeByEmpNo);
 router.put("/employee/:empNo", authMiddleware, requireAuth, requireArea("employees"), hideMoneyFromNonPayroll, updateEmployee);
 router.delete("/employee/:empNo", authMiddleware, requireAuth, requireArea("employees"), deleteEmployee);
-router.post("/employee/:empNo/reveal-pii", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeOwnership("empNo"), revealPiiRateLimit, revealEmployeePiiField);
+router.post("/employee/:empNo/reveal-pii", authMiddleware, requireAuth, loadEmployeeContext, selfOrArea("employees", "empNo", { elseIf: canAccessEmployeeResource }), revealPiiRateLimit, revealEmployeePiiField);
 router.post("/employee/:empNo/send-login-details", authMiddleware, requireAuth, requireArea("employees"), sendLoginDetailsHandler);
 
 // Salary Structure / CTC Calculator (HRMS spec 5.3 / 6.2). Writes are

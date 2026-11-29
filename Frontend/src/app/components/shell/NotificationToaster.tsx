@@ -12,7 +12,7 @@ import { notificationHref } from "../../utils/notificationLink";
 // viewer granted permission.
 
 const POLL_MS = 20_000;
-const SHOW_MS = 8_000;
+const SHOW_MS = 12_000;
 const SEEN_KEY = "global-erp.notif.seen";
 const REMINDED_KEY = "global-erp.reminder.notified";
 
@@ -32,6 +32,8 @@ export default function NotificationToaster() {
 
   const pop = useCallback((t: HrmsNotification | { id: string; kind: "reminder"; title: string; body: string }) => {
     setToasts((prev) => [t, ...prev].slice(0, 4));
+    // An urgent one stays until it is read or closed.
+    if ("severity" in t && t.severity === "critical") return;
     window.setTimeout(() => setToasts((prev) => prev.filter((x) => x.id !== t.id)), SHOW_MS);
   }, []);
 
@@ -78,10 +80,12 @@ export default function NotificationToaster() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-[300] flex flex-col gap-2 w-[320px]">
+    <div role="alert" aria-live="assertive" className="fixed z-[300] flex flex-col gap-3 inset-x-3 top-[calc(env(safe-area-inset-top)+3.75rem)] md:inset-x-auto md:top-auto md:bottom-5 md:right-5 md:w-[440px]">
       {toasts.map((n) => {
         const isReminder = "kind" in n;
         const href = isReminder ? null : notificationHref(n as HrmsNotification);
+        const severity = isReminder ? "info" : (n as HrmsNotification).severity;
+        const tone = severity === "critical" ? { bar: "border-l-crit", icon: "bg-crit/10 text-crit" } : severity === "warning" ? { bar: "border-l-warn", icon: "bg-warn/10 text-warn" } : { bar: "border-l-primary", icon: "bg-primary/10 text-primary" };
         return (
           <div
             key={n.id}
@@ -89,19 +93,19 @@ export default function NotificationToaster() {
             tabIndex={0}
             onClick={() => !isReminder && open(n as HrmsNotification)}
             onKeyDown={(e) => e.key === "Enter" && !isReminder && open(n as HrmsNotification)}
-            className="bg-card border border-border rounded-card shadow-overlay p-3 flex items-start gap-2.5 cursor-pointer animate-in slide-in-from-right duration-200"
+            className={`bg-card border border-border border-l-[6px] ${tone.bar} rounded-card shadow-overlay p-4 flex items-start gap-3.5 cursor-pointer animate-in slide-in-from-right duration-200`}
             style={{ boxShadow: "0 12px 40px -12px rgba(15,21,33,0.35)" }}
           >
-            <span className={`mt-0.5 shrink-0 ${isReminder ? "text-primary" : (n as HrmsNotification).severity === "critical" ? "text-crit" : (n as HrmsNotification).severity === "warning" ? "text-warn" : "text-primary"}`}>
-              {isReminder ? <Clock className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tone.icon}`}>
+              {isReminder ? <Clock className="w-6 h-6" /> : <Bell className="w-6 h-6" />}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-label text-foreground truncate">{n.title}</div>
-              <div className="text-caption text-muted-foreground line-clamp-2">{n.body}</div>
-              {href && <div className="text-overline text-primary mt-1">Click to open</div>}
+              <div className="text-[17px] font-bold leading-snug text-foreground">{n.title}</div>
+              <div className="mt-1 text-[14.5px] leading-snug text-foreground/80 line-clamp-4">{n.body}</div>
+              {href && <div className="mt-2 text-label font-bold text-primary">Open</div>}
             </div>
-            <button onClick={(e) => { e.stopPropagation(); dismiss(n.id); }} className="text-muted-foreground/60 hover:text-foreground shrink-0">
-              <X className="w-3.5 h-3.5" />
+            <button aria-label="Close" onClick={(e) => { e.stopPropagation(); dismiss(n.id); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+              <X className="w-5 h-5" />
             </button>
           </div>
         );

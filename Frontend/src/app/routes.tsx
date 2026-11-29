@@ -3,7 +3,7 @@
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Outlet, Navigate, useRouteError, isRouteErrorResponse } from "react-router";
 import Login from "./components/Login";
-const Chat = lazy(() => import("./components/chat"));
+
 
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 const AssetManagementForm = lazy(() => import("./components/AssetManagementForm"));
@@ -77,6 +77,7 @@ const SystemAdminDashboard = lazy(() => import("./components/SystemAdminDashboar
 const SettingsPage = lazy(() => import("./components/shell/SettingsPage"));
 const TasksPage = lazy(() => import("./components/tasks/TasksPage"));
 const ChannelsPage = lazy(() => import("./components/channels/ChannelsPage"));
+const TeamChat = lazy(() => import("./components/teamchat/TeamChat"));
 const InboxPage = lazy(() => import("./components/InboxPage"));
 const DecisionsPage = lazy(() => import("./components/DecisionsPage"));
 const PhonePunchHrms = lazy(() => import("./components/hrms/PhonePunchHrms"));
@@ -96,7 +97,7 @@ const OfferAcceptPage = lazy(() => import("./components/hiring/OfferAcceptPage")
 const AgreementSignPage = lazy(() => import("./components/hiring/AgreementSignPage"));
 const ExitInterviewPublicPage = lazy(() => import("./components/hiring/ExitInterviewPublicPage"));
 const ITAssetsHrms = lazy(() => import("./components/hrms/ITAssetsHrms"));
-import { getCurrentUser, isHr } from "./utils/auth";
+import { getCurrentUser, isHr, managesArea } from "./utils/auth";
 
 function RouteFallback() {
   return (
@@ -173,7 +174,7 @@ function SuspenseLayout() {
 }
 
 function HrmsEmployeeMaster() {
-  return <AdminDashboard initialTab="master" showTabNavigation={false} showMasterActions={isHr(getCurrentUser())} />;
+  return <AdminDashboard initialTab="master" showTabNavigation={false} showMasterActions={managesArea(getCurrentUser(), "employees")} />;
 }
 
 export const router = createBrowserRouter([
@@ -202,8 +203,9 @@ export const router = createBrowserRouter([
 
       { path: "/audit", Component: AuditPage },
       { path: "/tasks", Component: TasksPage },
-      { path: "/chat", Component: Chat },
+
       { path: "/channels", Component: ChannelsPage },
+      { path: "/chat", Component: TeamChat },
       { path: "/hrms", Component: HrmsEmployeeMaster },
       { path: "/hrms/employees", Component: HrmsEmployeeMaster },
       { path: "/hrms/reimbursement", Component: ReimbursementHrms },

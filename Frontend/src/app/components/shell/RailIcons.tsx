@@ -19,6 +19,12 @@ function Svg({ size = 16, children, ...rest }: IconProps & { children: ReactNode
 
 export type RailIcon = (props: IconProps) => ReactElement;
 
+export const ChatIcon: RailIcon = (p) => (
+  <Svg {...p}>
+    <path d="M4 5.4C4 4.6 4.6 4 5.4 4h13.2c.8 0 1.4.6 1.4 1.4v9.2c0 .8-.6 1.4-1.4 1.4H10l-4.4 3.7c-.6.5-1.6.1-1.6-.7Z" />
+  </Svg>
+);
+
 export const HomeIcon: RailIcon = (p) => (
   <Svg {...p}>
     <path d="M11.29 2.6a1.1 1.1 0 0 1 1.42 0l8 6.86c.25.21.39.52.39.84V20a1.4 1.4 0 0 1-1.4 1.4h-3.9a1 1 0 0 1-1-1v-4.2a1 1 0 0 0-1-1h-2.6a1 1 0 0 0-1 1v4.2a1 1 0 0 1-1 1H5.3A1.4 1.4 0 0 1 3.9 20v-9.7c0-.32.14-.63.39-.84Z" />

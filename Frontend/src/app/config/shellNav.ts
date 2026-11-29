@@ -6,7 +6,9 @@ import {
   PersonalIcon,
   type RailIcon,
 } from "../components/shell/RailIcons";
-import { CurrentUser } from "../utils/auth";
+import { CurrentUser, canChat } from "../utils/auth";
+import { MessageSquare } from "lucide-react";
+import { ChatIcon } from "../components/shell/RailIcons";
 import {
   DEPARTMENT_ITEMS,
   FINANCE_ITEMS,
@@ -65,21 +67,23 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   const personal: ShellSection[] = myHrSections(user).map((g) => ({ label: g.label, icon: g.items[0].icon, items: g.items }));
 
   const spaces: ShellSpace[] = [];
+  // Chat sits at the top for those who have it.
+  const chat: ShellSpace[] = canChat(user)
+    ? [{ id: "chat", label: "Chat", Icon: ChatIcon, color: SPACE_COLORS.home, match: (p) => p === "/chat", sections: [{ items: [{ id: "chat", label: "Chat", path: "/chat", icon: MessageSquare, visible: () => true }] }] }]
+    : [];
+  spaces.push(...chat);
 
-  // The Director gets one short space (Insights, People, Decisions, Reports, Inbox) plus their own HR.
+  // Directors and senior management get one short space (Insights, People, Decisions, Reports, Inbox): they keep no
+  // fixed hours, so there are no personal HR pages for them - they look after other people's.
   if (isDirectorUser(user)) {
     spaces.push({
       id: "director",
-      label: "Management",
+
+      label: "HR",
       Icon: HomeIcon,
       color: SPACE_COLORS.home,
-      match: (p) => !startsWithAny(p, ["/hrms/my-", "/hrms/salary-payslips"]),
+      match: (p) => p !== "/chat",
       sections: [{ items: visibleItems(DIRECTOR_ITEMS, user) }],
-    });
-    spaces.push({
-      id: "personal", label: "My HR", Icon: PersonalIcon, color: SPACE_COLORS.personal,
-      match: (p) => startsWithAny(p, ["/hrms/my-", "/hrms/salary-payslips"]),
-      sections: personal,
     });
     return spaces;
   }
@@ -141,5 +145,5 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
 
 /** The space that owns the current route, or the first space. */
 export function spaceForPath(spaces: ShellSpace[], path: string): ShellSpace {
-  return spaces.find((s) => s.match(path)) ?? spaces[0];
+  return spaces.find((s) => s.match(path)) ?? spaces.find((s) => s.id !== "chat") ?? spaces[0];
 }

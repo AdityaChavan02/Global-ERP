@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { KeyRound, Mail, RefreshCw, ShieldAlert } from "lucide-react";
+import { useLiveRefresh } from "../hooks/useLiveRefresh";
+import { KeyRound, Mail, ShieldAlert } from "lucide-react";
 import PageContainer from "./shell/PageContainer";
 import { Card, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
@@ -43,6 +44,7 @@ export default function SystemAdminDashboard() {
       .catch(() => {})
       .finally(() => { setLoading(false); setRefreshing(false); });
   };
+  useLiveRefresh(() => load(true));
 
   useEffect(() => {
     let alive = true;
@@ -109,9 +111,6 @@ export default function SystemAdminDashboard() {
           <div className="text-overline text-muted-foreground">Access event log</div>
           <div className="flex items-center gap-2">
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, EMPNO, email..." className="w-64 h-8 text-caption" />
-            <Button variant="ghost" size="sm" onClick={() => load(true)} disabled={loading || refreshing}>
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            </Button>
           </div>
         </div>
 

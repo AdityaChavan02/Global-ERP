@@ -68,6 +68,10 @@ import payrollCalcRoutes from "./routes/payrollCalc.routes";
 import trainingRoutes from "./routes/training.routes";
 import { inductionRouter, idCardRouter, ppeRouter, appraisalRouter } from "./routes/hrExtras.routes";
 import channelsRoutes from "./routes/channels.routes";
+import teamChatRoutes from "./routes/teamChat.routes";
+import passkeyRoutes from "./routes/passkey.routes";
+import { attendanceChanged } from "./services/attendancePulse";
+import seniorLoginRoutes from "./routes/seniorLogins.routes";
 import publicRecruitmentFormRoutes from "./routes/publicRecruitmentForm.routes";
 import hiringPipelineRoutes from "./routes/hiringPipeline.routes";
 import publicHiringRoutes from "./routes/publicHiring.routes";
@@ -86,7 +90,7 @@ app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
 app.use(securityHeaders);
 app.use(hideInternalErrors);
 // Pages anyone can reach without signing in accept only small requests.
-app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/refresh", "/api/mfa", "/api/public"], express.json({ limit: "1mb" }));
+app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/refresh", "/api/mfa", "/api/passkey", "/api/public"], express.json({ limit: "1mb" }));
 app.use(
   cors({
     // Only the apps own origins may call the API from a browser (set CORS_ORIGINS for a public address).
@@ -121,6 +125,13 @@ for (const path of ["/api/leave/apply", "/api/comp-off/request-work", "/api/reim
   app.post(path, onceOnly);
 }
 app.use("/api", decisionAudit); // keeps a record of consents, signatures and decisions
+// Anything saved moves the change stamp, so open screens reload themselves (sign-in and "read" markers do not count).
+app.use("/api", (req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS" && !/\/(refresh|login|logout|read|read-all|team-chat\/read)$/.test(req.path)) {
+    res.on("finish", () => { if (res.statusCode < 300) attendanceChanged(); });
+  }
+  next();
+});
 
 // Add a simple test route so we can verify the backend is running
 app.get("/api/test", (req, res) => {
@@ -197,6 +208,10 @@ app.use("/api", personalizationRoutes);
 app.use("/api", employeeRoutes);
 app.use("/api", accountAccessRoutes);
 app.use("/api", accessRoutes);
+app.use("/api/passkey", rateLimit({ windowMs: 15 * 60_000, max: 40, message: "Too many attempts. Please wait 15 minutes and try again." }));
+app.use("/api", passkeyRoutes);
+app.use("/api", teamChatRoutes);
+app.use("/api", seniorLoginRoutes);
 app.use("/api", payslipRoutes);
 if (NON_HR_MODULES) app.use("/api", employeeQueryRoutes); // AI database questions: not part of the HR product
 if (NON_HR_MODULES) app.use("/api", exportVendorRoutes);

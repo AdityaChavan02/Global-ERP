@@ -1,4 +1,5 @@
 import { WriteButton } from "../ui/view-only";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useEffect, useState, useMemo } from "react";
 import { Plus, Copy, Check, ExternalLink, Eye, FileText, CheckCircle2, Clock, FileCheck2, CircleDashed, ArrowRight } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -180,11 +181,17 @@ export default function OnboardingHrms() {
   useEffect(() => {
     loadOnboardingData();
   }, []);
+  useLiveRefresh(() => {
+    loadOnboardingData();
+  });
 
   useEffect(() => {
     fetchOnboardingPage(onboardingPage, onboardingLimit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onboardingPage]);
+  useLiveRefresh(() => {
+    fetchOnboardingPage(onboardingPage, onboardingLimit);
+  });
 
   const candidateRows = useMemo(() => {
     return candidates.map((cand) => {
@@ -501,9 +508,6 @@ export default function OnboardingHrms() {
         <div className="bg-card border border-border rounded-card p-5">
           <div className="mb-4 border-b border-border pb-3">
             <h2 className="text-section text-foreground">Candidate onboarding link generator</h2>
-            <p className="text-caption text-muted-foreground mt-1">
-              Generate secure form links for candidate onboarding. Candidates can submit forms one by one.
-            </p>
           </div>
 
           <form onSubmit={handleGenerateLinks} className="grid grid-cols-1 @lg:grid-cols-4 gap-3 items-end">
@@ -607,7 +611,6 @@ export default function OnboardingHrms() {
         <div className="bg-card border border-border rounded-card overflow-hidden">
           <div className="px-4 py-3 border-b border-border">
             <h3 className="text-label font-semibold text-foreground">Generated packages</h3>
-            <p className="text-caption text-muted-foreground mt-0.5">Every candidate a package was generated for. Open the eye to review their submitted forms as PDFs, or download them.</p>
           </div>
           <div className="overflow-x-auto min-w-0">
             <table className="w-full text-caption">
@@ -1077,6 +1080,7 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
     hiringApi.pipeline().then((r) => { if (r.success) setRows(r.data); }).catch(() => setRows((p) => p ?? []));
   };
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLiveRefresh(() => { load(); });
 
   const active = (rows ?? []).filter((r) => !["Registered", "Completed", "Draft"].includes(r.stage));
   if (rows === null || active.length === 0) return null;
@@ -1100,7 +1104,6 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
       <div className="mb-3 border-b border-border pb-3 flex items-center justify-between">
         <div>
           <h2 className="text-section text-foreground">Hiring pipeline</h2>
-          <p className="text-caption text-muted-foreground mt-1">Candidates who accepted an offer, through to registration.</p>
         </div>
         <Button variant="ghost" size="xs" onClick={() => navigate("/hrms/recruitment-logs?tab=appointments")}>Open Appointment Letters</Button>
       </div>

@@ -1,4 +1,5 @@
 import { useIsMobile } from "../ui/use-mobile";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { SentActions } from "../ui/sent-actions";
 import { WriteButton } from "../ui/view-only";
 import { FormEvent, useEffect, useState } from "react";
@@ -16,7 +17,7 @@ import { StatCard } from "../ui/stat-card";
 import { Search, Paperclip, X, Loader2 } from "lucide-react";
 import { hrmsApi, Grievance, GrievanceStatus, HrmsEmployee } from "../../services/hrmsApi";
 import { uploadFile as uploadFileToR2 } from "../../utils/supabaseStorage";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 const ISSUE_TYPES = [
@@ -273,7 +274,7 @@ export default function GrievanceHrms() {
   const empno = getMyEmpno();
 
   const inMyHrPortal = useMyHrPortal();
-  const isHrUser = isHr(getCurrentUser()) && !inMyHrPortal;
+  const isHrUser = worksFor(getCurrentUser(), "grievance") && !inMyHrPortal;
 
   const [myGrievances, setMyGrievances] = useState<Grievance[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -358,11 +359,23 @@ export default function GrievanceHrms() {
     loadMetrics();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useLiveRefresh(() => {
+    // Issue Management (HR Portal) is queue + metrics only; the personal
+    // sections below only render outside it, at /hrms/my-grievance.
+    if (!isHrUser) {
+      loadMine();
+      loadAssignedToMe();
+    }
+    loadMetrics();
+  });
 
   useEffect(() => {
     loadQueue();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter]);
+  useLiveRefresh(() => {
+    loadQueue();
+  });
 
   function handleDrawerChanged() {
     loadMine();

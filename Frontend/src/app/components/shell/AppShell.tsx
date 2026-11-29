@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { refreshAccess } from "../../utils/auth";
+import { ACCESS_CHANGED, refreshAccess } from "../../utils/auth";
 import { Outlet, useLocation, useSearchParams } from "react-router";
 import TopNavbar from "./TopNavbar";
 import AreaGate from "./AreaGate";
@@ -11,7 +11,6 @@ import MobileHeader from "./mobile/MobileHeader";
 import { useSwipeBack } from "./mobile/useSwipeBack";
 import { useMobileTables } from "./mobile/useMobileTables";
 import { useIsMobile } from "../ui/use-mobile";
-import CopilotPanel from "./CopilotPanel";
 import NotificationToaster from "./NotificationToaster";
 import IdleTimeoutProvider from "./IdleTimeoutProvider";
 import { RightPanelProvider } from "./RightPanelProvider";
@@ -30,16 +29,20 @@ export default function AppShell() {
 }
 
 function AppShellInner() {
-  const [copilotOpen, setCopilotOpen] = useState(false);
   // Pull this person's areas from the server so the menu matches what they may open.
   const [accessTick, setAccessTick] = useState(0);
   const location = useLocation();
   // Asked again when the app is opened or brought back to the front, so a permission given meanwhile shows up.
   useEffect(() => {
-    const ask = () => { if (!document.hidden) void refreshAccess().then((changed) => changed && setAccessTick((t) => t + 1)); };
+    const redraw = () => setAccessTick((t) => t + 1);
+    const ask = () => { if (!document.hidden) void refreshAccess(); };
+    window.addEventListener(ACCESS_CHANGED, redraw);
     ask();
     document.addEventListener("visibilitychange", ask);
-    return () => document.removeEventListener("visibilitychange", ask);
+    return () => {
+      window.removeEventListener(ACCESS_CHANGED, redraw);
+      document.removeEventListener("visibilitychange", ask);
+    };
   }, []);
   const [searchParams, setSearchParams] = useSearchParams();
   const rightPanel = useRightPanelReservation();
@@ -87,19 +90,20 @@ function AppShellInner() {
   const routeSettled = settledPath === location.pathname;
 
   const rightDrawerPushing =
-    routeSettled && !!rightPanel && rightPanel.reservedWidth > 0 && !copilotOpen;
+    !phone && routeSettled && !!rightPanel && rightPanel.reservedWidth > 0;
   const reserved = rightDrawerPushing
     ? `calc(${rightPanel!.reservedWidth}px + var(--shell-gap, 2px))`
     : 0;
 
   // The left nav panel follows the user's own choice; a drawer no longer
   // folds it (the reservation already narrows the centre area).
-  const panelOpen = userPanelOpen;
+  // Chat is one conversation: it has no side panel and takes the whole width.
+  const panelOpen = userPanelOpen && location.pathname !== "/chat";
 
   return (
     <div className="m-app h-[100dvh] w-full flex flex-col overflow-hidden bg-background">
       {/* Full-width top bar, above everything. */}
-      {phone ? <MobileHeader /> : <TopNavbar copilotOpen={copilotOpen} onToggleCopilot={() => setCopilotOpen((v) => !v)} />}
+      {phone ? <MobileHeader /> : <TopNavbar />}
 
       {/* Below the navbar: an inset frame. Every surface - the rail, the
           nav panel, the main container, the Copilot panel - is its own
@@ -132,7 +136,6 @@ function AppShellInner() {
             </Suspense>
           </div>
         </main>
-        <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} />
       </div>
 
       {phone && <div className="m-bar-space shrink-0" />}

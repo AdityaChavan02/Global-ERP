@@ -32,9 +32,10 @@ import {
     exportEmployeeRegisterController,
 } from "../controllers/attendanceRegisterController";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
+import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
 import { requireManagerOrAbove } from "../middleware/accessScope";
-import { requireArea } from "../utils/areaAccess";
+import { requireArea, selfOrArea } from "../utils/areaAccess";
+import { attendanceStamp } from "../services/attendancePulse";
 import { getArrearsController, addArrearCreditController, deleteArrearCreditController } from "../controllers/arrearsController";
 import { arrearsLedger } from "../services/arrears.service";
 
@@ -60,8 +61,11 @@ router.patch("/attendance/regularisations/:id/decide", ...globalMiddlewares, dec
 router.post("/attendance/team/:empNo/regularisation", ...globalMiddlewares, requireManagerOrAbove, raiseTeamRegularisationController);
 
 // Manager/HR view of a direct report or, for HR, any employee.
-router.get("/employee/:empNo/attendance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), listAttendanceForEmployee);
-router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getAttendanceSummaryForEmployee);
+const oneAttendance = selfOrArea("attendance", "empNo", { manager: true });
+// A number that changes when any attendance changes; it carries nothing about anyone.
+router.get("/attendance/pulse", authMiddleware, requireAuth, (_req, res) => { res.json({ stamp: attendanceStamp() }); });
+router.get("/employee/:empNo/attendance", ...globalMiddlewares, oneAttendance, listAttendanceForEmployee);
+router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, oneAttendance, getAttendanceSummaryForEmployee);
 
 // Monthly register in the HR sheet layout (P/A/HA/WO/PH/LV + totals). HR and Senior see
 // everyone; a manager sees only their own department; juniors have no team view.
@@ -86,8 +90,8 @@ router.delete("/attendance/arrears/credits/:id", ...globalMiddlewares, requireAr
 router.get("/attendance/register", ...globalMiddlewares, requireManagerOrAbove, getMonthlyRegisterController);
 router.get("/attendance/register/export", ...globalMiddlewares, requireManagerOrAbove, exportMonthlyRegisterController);
 router.get("/attendance/workbook/export", ...globalMiddlewares, requireArea("attendance"), exportAttendanceWorkbookController);
-router.get("/employee/:empNo/attendance/register", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getEmployeeRegisterController);
-router.get("/employee/:empNo/attendance/register/export", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), exportEmployeeRegisterController);
+router.get("/employee/:empNo/attendance/register", ...globalMiddlewares, oneAttendance, getEmployeeRegisterController);
+router.get("/employee/:empNo/attendance/register/export", ...globalMiddlewares, oneAttendance, exportEmployeeRegisterController);
 
 // HR only: biometric (eSSL) device registry, enroll-number map, batch
 // ingest (LAN bridge / re-import), unmapped-punch queue and reconcile.
@@ -113,7 +117,7 @@ router.get("/attendance/org-overview", ...globalMiddlewares, requireManagerOrAbo
 router.get("/attendance/org-dashboard", ...globalMiddlewares, requireArea("attendance"), getOrgDashboardStatsController);
 router.get("/attendance/export", ...globalMiddlewares, requireArea("attendance"), exportAttendanceRecordsController);
 // HR only: F5 compliance drawer detail for one employee.
-router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getComplianceDetailController);
+router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, oneAttendance, getComplianceDetailController);
 // HR only: directly correct an employee's attendance for a specific day.
 router.post("/employee/:empNo/attendance/regularise", ...globalMiddlewares, requireArea("attendance"), createHrRegularisationController);
 

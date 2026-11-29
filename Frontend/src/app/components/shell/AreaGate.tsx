@@ -28,7 +28,8 @@ export default function AreaGate({ children }: { children: ReactNode }) {
   }
   const user = getCurrentUser();
   if (hasArea(user, area)) {
-    const viewOnly = !canEditArea(user, area);
+    // Policy Configuration is changed by one person only; others with the Policies module read it.
+    const viewOnly = !canEditArea(user, area) || (pathname.startsWith("/hrms/policy") && !(user as { rulesOwner?: boolean } | null)?.rulesOwner);
     return (
       <ViewOnlyProvider value={viewOnly}>
         {children}

@@ -11,7 +11,7 @@ export function useMobileTables(ref: RefObject<HTMLElement | null>, enabled: boo
     const label = () => {
       root.querySelectorAll("table").forEach((table) => {
         const heads = Array.from(table.querySelectorAll("thead tr:last-child > *")).map((h) => h.textContent?.trim() ?? "");
-        if (heads.length < 2 || heads.length > 9) return;
+        if (heads.length < 2 || heads.length > 16) return;
         table.classList.add("m-cards");
         table.querySelectorAll("tbody > tr").forEach((tr) => {
           Array.from(tr.children).forEach((td, i) => {

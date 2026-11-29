@@ -1,7 +1,8 @@
 import Loader from "../ui/loader";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useIsMobile } from "../ui/use-mobile";
 import { useEffect, useState } from "react";
-import { Plus, RefreshCw, Check, X } from "lucide-react";
+import { Plus, Check, X } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -155,6 +156,7 @@ export default function ManpowerRequisitionHrms() {
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, [filter]);
+  useLiveRefresh(() => void load());
 
   const decide = async (r: Req, decision: "APPROVED" | "REJECTED") => {
     setBusy(r.id);
@@ -264,7 +266,6 @@ export default function ManpowerRequisitionHrms() {
             {who === "HEAD" ? "Ask HR for new people for your department. HR reviews it, and approval opens the role in Recruitment." : who === "HR" ? "Review requisitions from department heads. Approving opens the role in Recruitment." : "Requisitions across the company (view only)."}
           </p>
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
             {canRaise && <Button write size="sm" onClick={() => setRaise(true)}><Plus className="w-3.5 h-3.5" /> Raise requisition</Button>}
           </div>
         </div>

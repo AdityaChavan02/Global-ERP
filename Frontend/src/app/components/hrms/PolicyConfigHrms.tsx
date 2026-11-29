@@ -330,9 +330,6 @@ export default function PolicyConfigHrms() {
                     </div>
                     <div>
                       <div className="text-section font-bold text-foreground">Holiday Calendar</div>
-                      <p className="text-caption text-muted-foreground mt-0.5">
-                        Add each holiday yourself. It updates every employee's leave calendar, attendance and payroll.
-                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 rounded-field border border-border">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { SentActions } from "../ui/sent-actions";
-import { RefreshCw, Clock, Check, X } from "lucide-react";
+import { Clock, Check, X } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -8,7 +9,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 
 interface Row {
   id: string; employeeId: string; employeeName?: string; department?: string | null; workDate: string; appliesOn: string;
@@ -123,7 +124,7 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
 /** mine: the person own grace requests, in My HR. manage: the requests waiting for HR to decide. */
 export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "manage" }) {
   const user = getCurrentUser();
-  const hr = isHr(user);
+  const hr = worksFor(user, "late_stay");
   const [mine, setMine] = useState<Row[]>([]);
   const [all, setAll] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -138,13 +139,13 @@ export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "man
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, [hr]);
+  useLiveRefresh(() => void load());
 
   return (
     <PageContainer title={mode === "mine" ? "Late Arrival Waiver" : "Waiver Requests"}>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <p className="text-caption text-muted-foreground inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {mode === "mine" ? "Worked late? Ask HR to waive the late mark for your next day." : "Decide who gets grace for staying late."}</p>
-          <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
         </div>
 
         {mode === "manage" && hr && (

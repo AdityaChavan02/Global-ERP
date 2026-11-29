@@ -1,4 +1,6 @@
 import { EmployeeDocumentPreviewDrawer } from "./EmployeeDocumentPreviewDrawer";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { DownloadMenu } from "../ui/download-menu";
 import { RowActions } from "../ui/row-actions";
 import { useIsMobile } from "../ui/use-mobile";
 import { WriteButton } from "../ui/view-only";
@@ -13,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { ResizableDrawer } from "../ui/resizable-drawer";
-import { FileText, Download, Trash2, Search, X, Plus, Upload } from "lucide-react";
+import { FileText, Trash2, Search, X, Plus, Upload } from "lucide-react";
 import {
   hrmsApi,
   EmployeeDocument,
@@ -24,7 +26,7 @@ import {
   HrDocumentDetail,
   HrmsEmployee,
 } from "../../services/hrmsApi";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 const DOCUMENT_TYPE_OPTIONS: EmployeeDocumentType[] = [
@@ -76,6 +78,9 @@ function MyDocumentsSection() {
   useEffect(() => {
     load();
   }, []);
+  useLiveRefresh(() => {
+    load();
+  });
 
   async function handleUpload(file: File) {
     setUploading(true);
@@ -218,9 +223,7 @@ function MyDocumentsSection() {
                       </Select>
                     </TableCell>
                     <TableCell className="text-right space-x-3">
-                      <a href={d.downloadURL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-caption text-primary hover:underline font-medium">
-                        <Download className="w-3 h-3" /> Download
-                      </a>
+                      <DownloadMenu label="Download" options={[{ format: "Original file", run: () => window.open(d.downloadURL, "_blank", "noopener") }]} />
                       <WriteButton
                         onClick={() => handleDelete(d.id)}
                         disabled={deletingId === d.id}
@@ -322,6 +325,9 @@ function DocumentCenterSection() {
   useEffect(() => {
     load();
   }, []);
+  useLiveRefresh(() => {
+    load();
+  });
 
   useEffect(() => {
     const q = pickerQuery.trim();
@@ -519,9 +525,7 @@ function DocumentCenterSection() {
                 <div className="text-caption text-muted-foreground">Uploaded</div>
                 <div className="text-body text-foreground">{fmtDate(selectedDoc.createdAt)}</div>
               </div>
-              <a href={selectedDoc.downloadURL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-body text-primary hover:underline font-medium">
-                <Download className="w-3.5 h-3.5" /> Download
-              </a>
+              <DownloadMenu label="Download" options={[{ format: "Original file", run: () => window.open(selectedDoc.downloadURL, "_blank", "noopener") }]} />
               <div className="pt-4 border-t border-border">
                 <Button write variant="outline" className="text-destructive" disabled={deleting} onClick={handleDeleteDoc}>
                   <Trash2 className="w-3.5 h-3.5 mr-1.5" /> {deleting ? "Deleting..." : "Delete for Everyone"}
@@ -539,7 +543,7 @@ export default function DocumentsHrms() {
   const user = getCurrentUser();
   const empno = user?.employee_id ?? null;
   const inMyHrPortal = useMyHrPortal();
-  const hrOrAdmin = isHr(user) && !inMyHrPortal;
+  const hrOrAdmin = worksFor(user, "documents") && !inMyHrPortal;
 
   if (!empno) {
     return (

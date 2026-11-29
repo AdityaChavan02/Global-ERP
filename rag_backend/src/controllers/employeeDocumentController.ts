@@ -1,6 +1,7 @@
 import { Response } from "express";
 import { EmployeeDocumentType, DocumentClassification } from "@prisma/client";
 import { HrmsRequest, canAccessEmployeeResource } from "../middleware/rbac";
+import { areaLevelFor, takenAway } from "../utils/areaAccess";
 import prisma from "../prisma/client";
 import {
     uploadEmployeeDocument,
@@ -113,7 +114,9 @@ export const deleteDocument = async (req: HrmsRequest, res: Response) => {
         if (!doc) {
             return res.status(404).json({ success: false, message: "Document not found." });
         }
-        if (!canAccessEmployeeResource(req, doc.employeeId)) {
+        const own = doc.employeeId === req.user?.employee_id;
+        const allowed = own || (await areaLevelFor(req, "documents")) === "edit" || (!(await takenAway(req, "documents")) && canAccessEmployeeResource(req, doc.employeeId));
+        if (!allowed) {
             return res.status(403).json({ success: false, message: "You do not have permission to access this resource" });
         }
         await deleteEmployeeDocument(id as string, req.user?.email);

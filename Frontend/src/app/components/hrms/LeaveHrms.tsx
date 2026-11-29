@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { SentActions } from "../ui/sent-actions";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -26,7 +27,7 @@ import {
   OrgLeaveApplicationRow,
   AttendanceRegularisation,
 } from "../../services/hrmsApi";
-import { getCurrentUser, isHr, hasArea } from "../../utils/auth";
+import { getCurrentUser, isHr, hasArea, managesArea, worksFor } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import HolidayCalendarWidget from "./HolidayCalendarWidget";
 import ReminderButton from "../reminders/ReminderButton";
@@ -77,7 +78,7 @@ export default function LeaveHrms() {
   const inMyHrPortal = useMyHrPortal();
   const phone = useIsMobile();
 
-  const hrOrAdmin = (isHr(user) || hasArea(user, "leave")) && !inMyHrPortal;
+  const hrOrAdmin = worksFor(user, "leave") && !inMyHrPortal;
 
   const [gender, setGender] = useState<string | null>(null);
 
@@ -142,6 +143,12 @@ export default function LeaveHrms() {
       .then((j) => setArrears(j?.data?.available ?? 0))
       .catch(() => setArrears(null));
   }, []);
+  useLiveRefresh(() => {
+    fetch("/api/attendance/me/arrears", { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((j) => setArrears(j?.data?.available ?? 0))
+      .catch(() => setArrears(null));
+  });
 
 
   async function loadMyLeave() {
@@ -242,6 +249,20 @@ export default function LeaveHrms() {
     loadOrgApplications();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useLiveRefresh(() => {
+    // The HR Portal view is a pure oversight page (Org Overview + Every
+    // Application) - it never renders myLeaveContent, so skip the personal
+    // apply-for-leave data.
+    if (!hrOrAdmin) {
+      loadMyLeave();
+      loadCredits();
+      loadMyGender();
+    }
+    // HR needs the approvals queue on its own page too.
+    loadQueue();
+    loadOrgOverview();
+    loadOrgApplications();
+  });
 
   const effectiveLeaveType: LeaveType = leaveTypeOptions.includes(leaveType) ? leaveType : "CL";
 
@@ -383,7 +404,7 @@ export default function LeaveHrms() {
   async function decideReg(id: string, decision: "APPROVED" | "REJECTED") {
     try {
       let remark: string | undefined;
-      if (!isHr(user)) {
+      if (!managesArea(user, "attendance")) {
         // A department head never changes attendance: the reason goes to HR with the request.
         const reason = window.prompt(decision === "APPROVED" ? "Reason for HR to review (required):" : "Reason for rejecting (required):");
         if (!reason || !reason.trim()) return;
@@ -715,9 +736,6 @@ export default function LeaveHrms() {
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-3">Approvals Awaiting You</div>
-          <p className="text-caption text-muted-foreground mb-4">
-            Applications where you are the current approver. You can also approve or reject these directly from your notification inbox.
-          </p>
           {queueError && (
             <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
           )}
@@ -825,7 +843,7 @@ export default function LeaveHrms() {
                           <TableCell className="text-muted-foreground max-w-xs truncate" title={reg.note}>{reg.note}{reg.hodReason && reg.hodReason !== reg.note ? ` - Head: ${reg.hodReason}` : ""}</TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
-                              <Button size="icon" variant="outline" title={isHr(user) ? "Approve" : "Send to HR"} aria-label={isHr(user) ? "Approve" : "Send to HR"} className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => decideReg(reg.id, "APPROVED")}>
+                              <Button size="icon" variant="outline" title={managesArea(user, "attendance") ? "Approve" : "Send to HR"} aria-label={managesArea(user, "attendance") ? "Approve" : "Send to HR"} className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => decideReg(reg.id, "APPROVED")}>
                                 <Check className="h-4 w-4" />
                               </Button>
                               <Button size="icon" variant="outline" title="Reject" aria-label="Reject" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => decideReg(reg.id, "REJECTED")}>
@@ -1017,7 +1035,7 @@ export default function LeaveHrms() {
         // personal apply-for-leave tab. HR/Admin apply for their own leave
         // from My HR.
         <Tabs defaultValue="approvals" className="w-full">
-          {isHr(user) && (
+          {managesArea(user, "leave") && (
             <div className="mb-3 flex justify-end">
               <Button write onClick={() => setHrApplyOpen(true)}>Apply leave for someone</Button>
             </div>

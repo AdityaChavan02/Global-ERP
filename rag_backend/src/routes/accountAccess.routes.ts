@@ -3,7 +3,7 @@ import { Role } from "@prisma/client";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireRole } from "../middleware/rbac";
 import { forceResetHandler, listAccessEventsHandler } from "../controllers/accountAccessController";
-import { requireArea } from "../utils/areaAccess";
+import { requireArea, areaLevelFor } from "../utils/areaAccess";
 import { issueResetCode, AccountAccessError } from "../services/accountAccess.service";
 
 // System-Admin credential operations + the HR/System-Admin-visible access
@@ -17,7 +17,11 @@ import { issueResetCode, AccountAccessError } from "../services/accountAccess.se
 // regardless of path - see policyConfigRoutes.ts for the bug this avoids.
 const router = Router();
 const guardSystemAdmin = [authMiddleware, requireAuth, requireRole(Role.SYSTEM_ADMIN)];
-const guardReadLog = [authMiddleware, requireAuth, requireRole(Role.SYSTEM_ADMIN, Role.HR, Role.ADMIN)];
+// Whoever holds Access & Roles may read the log, as may the roles that always could.
+const byRole = requireRole(Role.SYSTEM_ADMIN, Role.HR, Role.ADMIN);
+const guardReadLog = [authMiddleware, requireAuth, async (req: any, res: any, next: any) => {
+  try { return (await areaLevelFor(req, "access_roles")) ? next() : byRole(req, res, next); } catch (e) { next(e); }
+}];
 
 router.post("/account-access/force-reset/:empno", ...guardSystemAdmin, forceResetHandler);
 // For someone no email can reach: a one-time code to pass on in person. Only someone who manages access.

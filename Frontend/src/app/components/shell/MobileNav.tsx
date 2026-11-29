@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { getCurrentUser } from "../../utils/auth";
 import { tabForPath, tabsFor } from "./mobile/hubs";
+import { unreadLabel, useChatUnread } from "../../hooks/useChatUnread";
 
 /** The bar draws in while the person scrolls or touches the page, and pops back out a moment after they stop. */
 function useDrawnIn(): boolean {
@@ -32,12 +33,14 @@ export default function MobileNav() {
   const tabs = tabsFor(getCurrentUser());
   const current = tabForPath(tabs, pathname)?.id;
   const drawnIn = useDrawnIn();
+  const unread = useChatUnread();
   return (
     <nav aria-label="Main" data-drawn-in={drawnIn} className="m-bar fixed bottom-0 inset-x-0 z-[150] flex border-t border-border bg-card">
       {tabs.map(({ id, to, label, Icon }) => (
         <Link key={id} to={to} aria-label={label} title={label} aria-current={current === id ? "page" : undefined}
-          className={`flex h-14 flex-1 items-center justify-center ${current === id ? "text-primary" : "text-muted-foreground"}`}>
+          className={`relative flex h-14 flex-1 items-center justify-center ${current === id ? "text-primary" : "text-muted-foreground"}`}>
           <Icon className="h-6 w-6" aria-hidden />
+          {id === "chat" && unread > 0 && <span aria-label={`${unread} unread`} className="absolute left-1/2 top-1.5 ml-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-crit px-1 text-[11px] font-bold text-white">{unreadLabel(unread)}</span>}
         </Link>
       ))}
     </nav>

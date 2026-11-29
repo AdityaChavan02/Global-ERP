@@ -672,7 +672,6 @@ function SettlementForm({ value, onChange, empNo }: { value: unknown; onChange: 
         <Button write type="button" size="sm" variant="secondary" onClick={autoFill} disabled={suggesting}>
           {suggesting ? "Computing." : "Auto-fill from records"}
         </Button>
-        <span className="text-caption text-muted-foreground">Pulls salary payable, leave encashment and gratuity from the salary structure, attendance and leave balance.</span>
       </div>
       {basis.length > 0 && (
         <ul className="text-caption text-muted-foreground list-disc pl-5 space-y-0.5">

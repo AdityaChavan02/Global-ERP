@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
@@ -70,6 +71,9 @@ function MyAssetsSection() {
   useEffect(() => {
     void load();
   }, []);
+  useLiveRefresh(() => {
+    void load();
+  });
 
   function openReport(asset: ITAssetDetailRow) {
     setReportingFor(asset);
@@ -356,6 +360,9 @@ function AssetRegisterSection() {
   useEffect(() => {
     void load();
   }, []);
+  useLiveRefresh(() => {
+    void load();
+  });
 
   async function openDetail(id: string) {
     setLoadingDetail(true);

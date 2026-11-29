@@ -20,7 +20,7 @@ import { getOfferLetters, createOfferLetter, OfferLetterData } from "../../servi
 import { hiringApi, Agreement } from "../../services/hiringApi";
 import { approveOnboardingForm } from "../../services/adminApi";
 import { accountAccessApi, AccessEvent } from "../../services/accountAccessApi";
-import { getCurrentUser, isCeo, isHr } from "../../utils/auth";
+import { getCurrentUser, isCeo, isHr, hasArea } from "../../utils/auth";
 import { AssetRegisterSectionWrapper } from "./ITAssetsHrms";
 
 type LogTab = "applications" | "feedback" | "offers" | "appointments" | "assets" | "access";
@@ -47,7 +47,7 @@ const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(
 export default function RecruitmentLogs() {
   const [params] = useSearchParams();
   // Account Access is a security log - only HR sees the tab at all.
-  const tabs = isHr(getCurrentUser()) ? [...BASE_TABS, ACCESS_TAB] : BASE_TABS;
+  const tabs = isHr(getCurrentUser()) || hasArea(getCurrentUser(), "access_roles") ? [...BASE_TABS, ACCESS_TAB] : BASE_TABS;
   const tabIds = tabs.map((t) => t.id);
   const initialTab = params.get("tab");
   const [tab, setTab] = useState<LogTab>(
@@ -559,9 +559,6 @@ function AccountAccessTable({ search }: { search: string }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-caption text-muted-foreground">
-        Every credential event - who it was for, when, and where it was sent. Passwords and reset codes are never stored or shown here.
-      </p>
       <div className="overflow-x-auto">
         <table className="w-full text-caption">
           <thead>

@@ -21,6 +21,7 @@ const isHeadRole = (req: AuthRequest) =>
 /** App-level membership guard (belt and braces alongside RLS; also holds when
  *  the RLS client falls back to the bypass connection). */
 async function amMember(req: AuthRequest, channelId: string): Promise<boolean> {
+  if (channelId === "leadership") return false; // the management room is opened only by its own, role-checked addresses
   if (req.user?.role === "ADMIN") return true;
   const row = await prisma.channelMember.findUnique({
     where: { channelId_employeeId: { channelId, employeeId: me(req) } },
@@ -58,7 +59,7 @@ export const listChannels = async (req: AuthRequest, res: Response) => {
       },
     });
     const rows = mine
-      .filter((m) => !m.channel.archived)
+      .filter((m) => !m.channel.archived && m.channel.kind !== "leadership")
       .map((m) => {
         const last = m.channel.messages[0] ?? null;
         return {

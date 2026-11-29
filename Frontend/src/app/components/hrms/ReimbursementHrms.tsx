@@ -1,4 +1,6 @@
 import { FileText } from "lucide-react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { DownloadMenu } from "../ui/download-menu";
 import { SentActions } from "../ui/sent-actions";
 import { useIsMobile } from "../ui/use-mobile";
 import Loader from "../ui/loader";
@@ -27,7 +29,7 @@ import {
 } from "../../services/hrmsApi";
 import { renderCompanyDoc, exportPagesToPdf, uploadCompanyDoc, downloadBlob } from "../../lib/docTemplates";
 import type { ReimbursementSheetData } from "../../lib/docTemplates/reimbursementExpenseSheet";
-import { getCurrentUser, isHr, isAdmin } from "../../utils/auth";
+import { getCurrentUser, isHr, isAdmin, worksFor } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import ReminderButton from "../reminders/ReminderButton";
 
@@ -98,7 +100,7 @@ export default function ReimbursementHrms() {
   const user = getCurrentUser();
   const empno = user?.employee_id ?? null;
   const inMyHrPortal = useMyHrPortal();
-  const hrOrAdmin = (isHr(user) || isAdmin(user)) && !inMyHrPortal;
+  const hrOrAdmin = worksFor(user, "payroll") && !inMyHrPortal;
   const canBrowseAll = hrOrAdmin || isFinanceUser(user);
 
   const [approvers, setApprovers] = useState<SeniorManagementApprover[]>([]);
@@ -187,11 +189,25 @@ export default function ReimbursementHrms() {
     setProjects([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useLiveRefresh(() => {
+    // The HR Portal view is a pure oversight table - it never renders
+    // myContent, so skip fetching the personal / approvals-awaiting-you data.
+    if (!hrOrAdmin) {
+      loadMine();
+      loadPendingForMe();
+    }
+    hrmsApi.getReimbursementApprovers().then((res) => setApprovers(res.data ?? [])).catch(() => setApprovers([]));
+    // Claims are not tied to projects in the HR product.
+    setProjects([]);
+  });
 
   useEffect(() => {
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allStatusFilter]);
+  useLiveRefresh(() => {
+    loadAll();
+  });
 
   async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -471,9 +487,7 @@ export default function ReimbursementHrms() {
                       )}
                       {r.status === "APPROVED" && (
                         r.pdfUrl ? (
-                          <a href={r.pdfUrl} target="_blank" rel="noreferrer" className="text-caption text-primary hover:underline font-medium">
-                            Download PDF
-                          </a>
+                          <DownloadMenu label="Download" options={[{ format: "PDF", run: () => window.open(r.pdfUrl, "_blank", "noopener") }]} />
                         ) : (
                           <Button size="sm" variant="outline" disabled={!!pdfGeneratingFor} onClick={() => handleGeneratePdf(r)}>
                             Generate PDF

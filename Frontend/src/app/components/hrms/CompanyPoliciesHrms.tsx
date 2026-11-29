@@ -1,4 +1,5 @@
 import { WriteButton } from "../ui/view-only";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useEffect, useRef, useState } from "react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -11,7 +12,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from ".
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { ShieldCheck, FileText, CheckCircle2, Eye, BellRing } from "lucide-react";
 import { hrmsApi, PolicyDocument, PolicyDocumentWithStatus, PolicyAcknowledgmentAuditRow } from "../../services/hrmsApi";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import { EmployeeDocumentPreviewDrawer } from "./EmployeeDocumentPreviewDrawer";
 
@@ -27,7 +28,7 @@ function fmtDate(iso: string | null): string {
 export default function CompanyPoliciesHrms() {
   const user = getCurrentUser();
   const inMyHrPortal = useMyHrPortal();
-  const hrOrAdmin = isHr(user) && !inMyHrPortal;
+  const hrOrAdmin = worksFor(user, "policies") && !inMyHrPortal;
 
   const [docs, setDocs] = useState<PolicyDocumentWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,6 +94,12 @@ export default function CompanyPoliciesHrms() {
     void loadManage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useLiveRefresh(() => {
+    // The HR Portal view is Manage + Audit Log only - the personal read &
+    // sign list is a My HR page (/hrms/my-company-policies), not a tab here.
+    if (!hrOrAdmin) void load();
+    void loadManage();
+  });
 
   async function handleRemind(doc: PolicyDocument) {
     setRemindingId(doc.id);
@@ -251,9 +258,6 @@ export default function CompanyPoliciesHrms() {
                   <div>
                     <Label className="mb-1.5">Title</Label>
                     <Input value={uploadTitle} onChange={(e) => setUploadTitle(e.target.value)} placeholder="e.g. Code of Conduct Policy" />
-                    <p className="text-caption text-muted-foreground mt-1">
-                      Uploading with a title that matches an existing policy publishes it as a new version. Employees who already acknowledged the old version will need to acknowledge the new one.
-                    </p>
                   </div>
                   <div>
                     <Label className="mb-1.5">Effective date (optional)</Label>
@@ -359,7 +363,6 @@ export default function CompanyPoliciesHrms() {
                   <ShieldCheck className="w-4 h-4 text-muted-foreground" />
                   <div className="text-overline text-muted-foreground">Acknowledgment Audit Log</div>
                 </div>
-                <p className="text-caption text-muted-foreground mb-4">Every signature ever recorded, across every employee and every document version. This log is create-only and cannot be edited.</p>
                 <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>

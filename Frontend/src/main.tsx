@@ -1,4 +1,5 @@
 import React from "react";
+import { startLanguage } from "./app/i18n/engine";
 import { createRoot } from "react-dom/client";
 import App from "./app/App.tsx";
 import { ThemeProvider } from "./theme/theme-provider.tsx";
@@ -68,8 +69,16 @@ class RootErrorBoundary extends React.Component<
   }
 }
 
+// One address for everyone: passkeys only work on the address they were made on, so the spare Firebase addresses
+// send people to the main one (set at build time as VITE_MAIN_HOST).
+const mainHost = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_MAIN_HOST;
+if (mainHost && /\.(web\.app|firebaseapp\.com)$/.test(window.location.hostname) && !window.location.hostname.includes("--")) {
+  window.location.replace(`https://${mainHost}${window.location.pathname}${window.location.search}`);
+}
+
 // Settle first whether the website had been closed, so nothing signed-in is shown if it had.
 void endSessionIfWebsiteWasClosed().finally(() => {
+  startLanguage();
   createRoot(document.getElementById("root")!).render(
     <RootErrorBoundary>
       <ThemeProvider defaultTheme="light" storageKey="global-erp-ui-theme">

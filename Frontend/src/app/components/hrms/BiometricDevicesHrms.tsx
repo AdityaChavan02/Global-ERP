@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Plus, RotateCw, Link2, Trash2, Users, AlertTriangle, UserX, Wifi, PlugZap } from "lucide-react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { Plus, RotateCw, Link2, Trash2, Users, AlertTriangle, UserX, Wifi, PlugZap } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
@@ -73,6 +74,7 @@ export default function BiometricDevicesHrms() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useLiveRefresh(() => load());
 
   // Employee options for the remap / enroll pickers: the unenrolled list plus
   // any employee already linked to a device user. Free text is allowed so HR
@@ -144,13 +146,7 @@ export default function BiometricDevicesHrms() {
         initial={addTarget ? { name: addTarget.name, biometricCode: addTarget.code } : undefined}
       />
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <p className="text-caption text-muted-foreground max-w-2xl">
-          The office eSSL device pushes punches over ADMS. This screen manages the device registry,
-          the enroll-number to employee map, and anything the device recorded that did not resolve to
-          an employee.
-        </p>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load}><RefreshCw className="w-3.5 h-3.5" /> Refresh</Button>
           <Button write size="sm" onClick={runReconcile} disabled={reconciling}>
             <RotateCw className="w-3.5 h-3.5" /> {reconciling ? "Reconciling." : "Reconcile now"}
           </Button>
@@ -256,10 +252,6 @@ export default function BiometricDevicesHrms() {
             <Card className="border-border mt-4">
               <CardContent className="pt-6">
                 <div className="text-overline text-muted-foreground mb-3 flex items-center gap-1.5"><Link2 className="w-3.5 h-3.5" /> Manual enroll-number overrides</div>
-                <p className="text-caption text-muted-foreground mb-3">
-                  Normally the device enroll id is the EMPNO and no override is needed. These point a specific
-                  device code at an employee (mistyped code, or a code reused for a new joiner).
-                </p>
                 <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
@@ -357,10 +349,6 @@ export default function BiometricDevicesHrms() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-3">Punches with no employee</div>
-              <p className="text-caption text-muted-foreground mb-3">
-                The device recorded these but the code did not resolve to an employee. Map the code, then the
-                punches fold into attendance automatically (a reconcile runs on save).
-              </p>
               <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
@@ -414,10 +402,6 @@ export default function BiometricDevicesHrms() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-3 flex items-center gap-1.5"><UserX className="w-3.5 h-3.5" /> Active staff not on any device</div>
-              <p className="text-caption text-muted-foreground mb-3">
-                The device cannot record attendance for these employees. Enrol them on the device under their
-                exact EMPNO.
-              </p>
               <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
@@ -543,9 +527,6 @@ function AddDeviceDialog({ device, onClose, onSaved }: { device?: BiometricDevic
                 <Label className="text-caption">Poll every (seconds)</Label>
                 <Input value={pollIntervalSec} onChange={(e) => setPollIntervalSec(e.target.value)} placeholder="60" inputMode="numeric" />
               </div>
-              <p className="text-caption text-muted-foreground col-span-2">
-                Save first, then use "Test connection" on the device row to confirm it can actually reach the device before relying on it.
-              </p>
             </div>
           )}
         </div>

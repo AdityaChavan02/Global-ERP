@@ -31,3 +31,8 @@ Run by `scripts/e2e-recruitment.js` against the live API, removing everything it
 - HR can open a role (title capitalised, saved to the dropdown), add a candidate, and cannot add the same email twice for a role or a malformed email;
 - the application form is created with a secret token; the candidate can open and submit it with the token; a wrong token or a path trick gets nothing; a second submission on the same link is refused;
 - an ordinary employee cannot read recruitment data or the employee master.
+
+## Update 2026-11-29 (this list is the earlier review; items above may since have been closed)
+Added since: passkeys as the second step with an administrator reset; chat messages and files encrypted at rest; director logins with one-time codes; company rules and access changeable only by the finance rules owner, with a notice to senior management; search-engine and crawler blocking; the AI chat route removed.
+Checked on this date: `scripts/security-test.sh` 105 passed, 0 failed.
+Still needs the owner: a second administrator, an offline copy of `FIELD_KEY`, a passkey test on a real phone, and a pass over the earlier open items above to mark which are closed.

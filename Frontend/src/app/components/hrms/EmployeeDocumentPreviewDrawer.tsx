@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, FileWarning, Loader2 } from "lucide-react";
+import { DownloadMenu } from "../ui/download-menu";
+import { ChevronLeft, ChevronRight, FileWarning, Loader2 } from "lucide-react";
 
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { fetchAndDecompressZstd, getMimeTypeFromOriginalName } from "../../utils/zstdHelper";
@@ -112,15 +113,7 @@ export function EmployeeDocumentPreviewDrawer({
       bodyScroll={false}
       headerAction={
         current ? (
-          <a
-            href={resolvedUrl ?? current.url}
-            download={name || undefined}
-            target="_blank"
-            rel="noreferrer"
-            className="mr-6 mt-0.5 inline-flex items-center gap-1 rounded-field px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <Download className="h-3.5 w-3.5" /> Download
-          </a>
+          <DownloadMenu label="Download" options={[{ format: String((name || current.url) ?? "").split("?")[0].split(".").pop()?.toUpperCase() || "File", run: () => window.open(resolvedUrl ?? current.url, "_blank", "noopener") }]} className="mr-6" />
         ) : undefined
       }
     >

@@ -5,9 +5,6 @@ import { ContractorsTab } from "./CompanySettingsHrms";
 export default function ContractorsHrms() {
   return (
     <PageContainer title="Contractors">
-      <p className="text-body text-muted-foreground mb-6 max-w-2xl">
-        Add the manpower contractors whose workers punch in at the factory. Deleting a contractor also exits every worker under it.
-      </p>
       <ContractorsTab />
     </PageContainer>
   );

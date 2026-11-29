@@ -8,7 +8,7 @@ import { Avatar } from "../ui/avatar";
 import Loader from "../ui/loader";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 
 import { Mail, Phone, Briefcase, Activity, CheckCircle, Clock, Pencil } from "lucide-react";
 import { request } from "../../services/apiClient";
@@ -29,7 +29,7 @@ function Field({ label, value }: { label: string; value?: string | null }) {
 /** Shown only to the person and HR; the server refuses everyone else, and then nothing appears. */
 function MedicalPolicy({ empNo }: { empNo: string }) {
   const user = getCurrentUser();
-  const hr = isHr(user);
+  const hr = worksFor(user, "employees");
   const [data, setData] = useState<{ policy_number: string; insurer: string; valid_till: string } | null | undefined>(undefined);
   const [form, setForm] = useState<{ policyNumber: string; insurer: string; validTill: string } | null>(null);
   const load = () =>

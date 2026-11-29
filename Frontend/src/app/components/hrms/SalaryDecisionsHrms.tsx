@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Plus, RefreshCw, FileText } from "lucide-react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { Plus, FileText } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -10,6 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { notify } from "../ui/notify";
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
+
+import SalaryDraftActions from "./SalaryDraftActions";
 
 export interface Proposal {
   id: string; kind: string; employeeId: string | null; candidateId: string | null; subjectName: string; department: string | null;
@@ -137,6 +140,7 @@ export default function SalaryDecisionsHrms() {
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
+  useLiveRefresh(() => void load());
 
   const submit = async (p: Proposal) => {
     setBusy(p.id);
@@ -160,9 +164,7 @@ export default function SalaryDecisionsHrms() {
     <PageContainer title="Salary Decisions">
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-caption text-muted-foreground">HR collects the quotes, the director approves an amount, and finance confirms it. Confirming fixes the salary in the Employee Master and payroll.</p>
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
             {who.isHr && <Button write size="sm" onClick={() => setAdding(true)}><Plus className="w-3.5 h-3.5" /> New decision</Button>}
           </div>
         </div>
@@ -181,6 +183,7 @@ export default function SalaryDecisionsHrms() {
                     <td className="px-3 py-2"><Badge variant={STATUS[p.status]?.tone ?? "secondary"}>{STATUS[p.status]?.label ?? p.status}</Badge></td>
                     <td className="px-3 py-2">
                       {p.status === "DRAFT" && who.isHr && <Button write size="xs" disabled={busy === p.id} onClick={() => submit(p)}>Send to director</Button>}
+                      {p.status === "DRAFT" && who.isHr && <SalaryDraftActions draft={p} onDone={() => void load()} />}
                       {p.status === "PENDING_DIRECTOR" && who.isDirector && <Button size="xs" onClick={() => setDeciding(p)}>Review</Button>}
                       {p.status === "PENDING_FINANCE" && who.isFinance && <Button size="xs" onClick={() => setDeciding(p)}>Confirm</Button>}
                       {p.status === "FIXED" && p.employeeId && (who.isHr || who.isFinance || who.isDirector) && <Button size="xs" variant="outline" onClick={() => openLetter(p)}><FileText className="w-3 h-3" /> Letter</Button>}

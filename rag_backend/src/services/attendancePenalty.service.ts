@@ -2,6 +2,7 @@ import prisma from "../prisma/client";
 import { graceMapFor } from "./lateStay.service";
 import { PolicyConfigService } from "./policyConfig.service";
 import { customShiftOf } from "../utils/customShift";
+import { wholeMonths } from "../utils/monthRange";
 import {
     classifyOfficeMonth,
     hhmmToMinutes,
@@ -62,7 +63,8 @@ export async function officeRules(): Promise<OfficePenaltyRules & { officeStart:
  * Re-derive penalties for the given employees. Office staff follow the rules in
  * utils/attendancePenaltyRules; everyone else keeps the older red-day ladder.
  * Office days before `attendance.rules.effective_from` are left as they were,
- * so months already paid do not move. `range` limits the work to those dates.
+ * so months already paid do not move. `range` limits the work to the months those dates fall in - never part of one,
+ * because the free lates are counted from the first of the month.
  */
 export async function recomputePenalties(
     employeeIds: string[],
@@ -101,7 +103,7 @@ export async function recomputePenalties(
     let changed = 0;
     for (const employeeId of employeeIds) {
         const recs = await prisma.attendanceRecord.findMany({
-            where: { employeeId, ...(range ? { date: { gte: range.from, lte: range.to } } : {}) },
+            where: { employeeId, ...(range ? { date: { gte: wholeMonths(range).from, lte: wholeMonths(range).to } } : {}) },
             orderBy: { date: "asc" },
             select: { id: true, date: true, punchIn: true, punchOut: true, punchOut2: true, hoursWorked: true, isLate: true, isShortHours: true, isRedDay: true, penalty: true },
         });

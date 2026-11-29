@@ -1,6 +1,7 @@
 import { WriteButton } from "../ui/view-only";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useEffect, useMemo, useState } from "react";
-import { Plus, RefreshCw, Bell, Trash2, Pencil, Users, Award, ExternalLink } from "lucide-react";
+import { Plus, Bell, Trash2, Pencil, Users, Award, ExternalLink } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -130,7 +131,6 @@ function AssignDialog({ training, onClose, onDone }: { training: TrainingRow | n
             </div>
           )}
           {scope === "DEPARTMENT" && <div className="space-y-1"><Label>Department</Label><Combobox value={dept} onChange={setDept} options={DEPARTMENT_NAMES} placeholder="Select" searchPlaceholder="Search..." /></div>}
-          <p className="text-caption text-muted-foreground">Each person is told, and sees the training and its link under My Trainings.</p>
         </div>
         <DialogFooter><Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button><Button onClick={go} disabled={busy || (scope === "PEOPLE" && people.length === 0) || (scope === "DEPARTMENT" && !dept)}>Assign</Button></DialogFooter>
       </DialogContent>
@@ -246,6 +246,7 @@ export default function TrainingHrms() {
   };
   const loadSkills = () => request<{ success: boolean; data: Skill[] }>(`/training/skills`).then((r) => r.success && setSkills(r.data)).catch(() => {});
   useEffect(() => { load(); loadSkills(); }, []);
+  useLiveRefresh(() => { void load(); void loadSkills(); });
   const remind = async () => { try { const r = await request<{ success: boolean; sent: number }>(`/training/remind`, { method: "POST", body: "{}" }); notify.success(`${r.sent} reminder${r.sent === 1 ? "" : "s"} sent.`); } catch { notify.error("Could not send reminders."); } };
   const cost = useMemo(() => rows.reduce((a, r) => a + (r.cost ? r.cost * Math.max(1, r.assigned) : 0), 0), [rows]);
   return (
@@ -254,7 +255,6 @@ export default function TrainingHrms() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-1.5">{(["trainings", "skills"] as const).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{k === "trainings" ? "Training plan" : "Skills and gaps"}</Button>)}</div>
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
             <Button write variant="outline" size="sm" onClick={remind}><Bell className="w-3.5 h-3.5" /> Send reminders</Button>
             <Button write size="sm" onClick={() => setEdit("new")}><Plus className="w-3.5 h-3.5" /> New training</Button>
           </div>

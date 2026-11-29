@@ -141,13 +141,7 @@ export function ThemeGallery() {
   return (
     <div className="space-y-4 pt-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <div className="text-body font-medium text-foreground">Theme</div>
-          <div className="text-caption text-muted-foreground mt-0.5">
-            Pick a palette, hit Apply to see it on the real UI, then Save to keep it.
-            Previewing {resolvedMode} mode.
-          </div>
-        </div>
+        <div className="text-body font-medium text-foreground">Theme</div>
         <button
           type="button"
           onClick={() => setImportOpen(true)}

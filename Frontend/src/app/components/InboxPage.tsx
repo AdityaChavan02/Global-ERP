@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { canChat, getCurrentUser } from "../utils/auth";
+import { chatAbout } from "../utils/chatAbout";
+import { useLiveRefresh } from "../hooks/useLiveRefresh";
 import { useNavigate } from "react-router";
 import {
   Inbox as InboxIcon, AlertTriangle, ExternalLink, MessageSquare, Check, X,
-  MailOpen, Mail, RefreshCw, ChevronLeft, CheckCheck, History, ChevronRight,
+  MailOpen, Mail, ChevronLeft, CheckCheck, History, ChevronRight,
 } from "lucide-react";
 import PageContainer from "./shell/PageContainer";
 import { notify } from "./ui/notify";
@@ -85,6 +88,7 @@ export default function InboxPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
+  useLiveRefresh(() => void load(true));
 
   // Subjects with new activity stay in the inbox as one thread; anything read moves to History.
   const threads = useMemo(() => buildThreads(items, mode), [items, mode]);
@@ -133,11 +137,7 @@ export default function InboxPage() {
     if (href) navigate(href);
   };
 
-  const replyInChat = (n: HrmsNotification) => {
-    const href = notificationHref(n);
-    const link = href ? `${window.location.origin}${href}` : "";
-    navigate(`/channels?text=${encodeURIComponent(`Regarding "${n.title}" ${link}:\n`)}`);
-  };
+  const replyInChat = (n: HrmsNotification) => void chatAbout(n).then(navigate);
 
   const quickDecide = async (n: HrmsNotification, decision: "APPROVED" | "REJECTED") => {
     if (deciding) return;
@@ -165,13 +165,6 @@ export default function InboxPage() {
             {mode === "history" ? "History" : totalUnread > 0 ? `${totalUnread} unread` : "All caught up"}
           </span>
           <span className="flex-1" />
-          <button
-            onClick={() => load(true)}
-            className="w-8 h-8 flex items-center justify-center rounded-field text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
-            aria-label="Refresh"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
-          </button>
           <button
             onClick={() => { setMode(mode === "inbox" ? "history" : "inbox"); setSelectedId(null); }}
             className={`inline-flex items-center gap-1.5 px-2.5 h-8 rounded-field text-caption transition-colors ${mode === "history" ? "bg-primary/10 text-primary font-semibold" : "text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"}`}
@@ -357,12 +350,14 @@ export default function InboxPage() {
                       <ExternalLink className="w-3.5 h-3.5" /> Open
                     </button>
                   )}
+                  {canChat(getCurrentUser()) && (
                   <button
                     onClick={() => replyInChat(selected)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-field border border-border text-label text-foreground hover:bg-muted transition-colors"
                   >
                     <MessageSquare className="w-3.5 h-3.5" /> Reply in chat
                   </button>
+                  )}
                   <span className="flex-1" />
                   <button
                     onClick={() => setRead(selected, !selected.readAt)}

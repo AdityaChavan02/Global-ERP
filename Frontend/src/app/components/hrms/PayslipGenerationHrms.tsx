@@ -1,4 +1,6 @@
 import PayslipMailPanel from "./PayslipMailPanel";
+import { DownloadMenu } from "../ui/download-menu";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { fetchPayslipPdf } from "../../utils/payslipPdfClient";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { formatHM, parseHM } from "../../utils/hoursFormat";
@@ -272,6 +274,7 @@ export default function PayslipGenerationHrms() {
       setPayslipHistoryLoading(false);
     }
   };
+  useLiveRefresh(() => { void loadPayslipHistory(payslipMonth, payslipYear); });
 
   // Month navigation handlers
   const handlePrevMonth = () => {
@@ -619,9 +622,6 @@ export default function PayslipGenerationHrms() {
               <h3 className="text-section font-bold text-foreground">
                 Monthly Pay Slip Generation
               </h3>
-              <p className="text-caption text-muted-foreground mt-0.5">
-                Generate, customize pro-rated days, and export verified payslips based on attendance.
-              </p>
             </div>
             <div className="flex items-center gap-2">
               <Button
@@ -637,22 +637,14 @@ export default function PayslipGenerationHrms() {
               >
                 <Eye className="w-3.5 h-3.5" /> {payslipShowHistory ? "Hide History" : "View History"}
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
+              <DownloadMenu label="Download several months" options={[{ format: "ZIP", run: () => {
                   const now = new Date();
                   const m1 = { month: now.getMonth() + 1, year: now.getFullYear(), label: formatPayMonth(now.getMonth() + 1, now.getFullYear()) };
                   const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
                   const m2 = { month: prevDate.getMonth() + 1, year: prevDate.getFullYear(), label: formatPayMonth(prevDate.getMonth() + 1, prevDate.getFullYear()) };
                   setSelectedZipMonths([m1, m2]);
                   setIsZipModalOpen(true);
-                }}
-                className="h-8 gap-1.5 text-caption font-semibold border-orange-500/40 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/20"
-                title="Export multi-month payslips grouped by employee into a ZIP archive"
-              >
-                <Download className="w-3.5 h-3.5" /> Export Multi-Month (ZIP)
-              </Button>
+                } }]} />
               <Button write
                 size="sm"
                 onClick={handleBulkGeneratePayslips}
@@ -971,14 +963,6 @@ export default function PayslipGenerationHrms() {
               <h4 className="text-body font-bold text-foreground">
                 Generated Payslips - {formatPayMonth(payslipMonth, payslipYear)}
               </h4>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => loadPayslipHistory(payslipMonth, payslipYear)}
-                className="h-7 text-caption gap-1"
-              >
-                <RefreshCw className="h-3 w-3" /> Refresh
-              </Button>
             </div>
 
             {payslipHistoryLoading ? (

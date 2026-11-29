@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Mail, CheckCircle2, AlertTriangle, RefreshCw } from "lucide-react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { Mail, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Badge } from "../ui/badge";
@@ -36,6 +37,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
     }
   }, [month, year]);
   useEffect(() => { load(); }, [load]);
+  useLiveRefresh(() => void load());
 
   async function confirm(undo = false) {
     setBusy(true);
@@ -86,7 +88,6 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
             From {mail?.payslipSender ?? "finance@enggclusterpune.com"}. Departments in scope: {plan?.scope.length ? plan.scope.join(", ") : "all"}.
           </p>
         </div>
-        <Button size="sm" variant="ghost" onClick={load} disabled={loading || busy}><RefreshCw className="h-3.5 w-3.5 mr-1" />Refresh</Button>
       </div>
 
       <div className="p-4 space-y-4">

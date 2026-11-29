@@ -6,6 +6,7 @@ import { HrmsRequest } from "../middleware/rbac";
 import { AuditService } from "../services/audit.service";
 import { MODULES, MODULE_GROUPS, MODULE_KEYS, TEMPLATE_ROLES, DEFAULT_ROLE_TEMPLATES, PACKS, PACK_KEYS, cleanGrantMap, Grants } from "../utils/modules";
 import { resolvePerson, clearAccessCache, effectiveModules, effectiveAreas } from "../utils/areaAccess";
+import { alertRuleChange, isRulesOwner } from "../services/rulesOwner";
 import { getAccessTier } from "../middleware/accessScope";
 
 /**
@@ -22,6 +23,7 @@ export const getMyModules = async (req: HrmsRequest, res: Response) =>
     res.json({
         success: true, tier: getAccessTier(req), areas: await effectiveAreas(req), modules: await effectiveModules(req),
         phonePunch: await phonePunchAllowed(String(req.user?.employee_id ?? req.user?.empno ?? "")),
+        rulesOwner: await isRulesOwner(req.user?.employee_id ?? req.user?.empno),
     });
 
 /** GET /api/access/registry - the modules, the roles a template can be set for, and the departments. */
@@ -57,6 +59,7 @@ export const saveTemplate = async (req: HrmsRequest, res: Response) => {
         update: { grants: clean as object, updatedBy: actor(req) },
     });
     clearAccessCache();
+    void alertRuleChange(req.user?.employee_id, `changed what the ${kind.toLowerCase()} "${key}" may do (Access & Roles)`);
     await AuditService.logAction({ userId: req.user?.id, action: `Changed ${kind.toLowerCase()} access: ${key}`, moduleName: "AccessControl", recordId: `${kind}:${key}`, previousValue: before?.grants as object, newValue: clean as object }).catch(() => undefined);
     return res.json({ success: true });
 };
@@ -65,6 +68,7 @@ export const saveTemplate = async (req: HrmsRequest, res: Response) => {
 export const resetTemplate = async (req: HrmsRequest, res: Response) => {
     const kind = String(req.params.kind).toUpperCase(), key = String(req.params.key);
     await prisma.accessTemplate.deleteMany({ where: { organizationId: DEFAULT_ORG_ID, kind, key } });
+    void alertRuleChange(req.user?.employee_id, `reset the access of the ${kind.toLowerCase()} "${key}" to the default (Access & Roles)`);
     clearAccessCache();
     await AuditService.logAction({ userId: req.user?.id, action: `Reset ${kind.toLowerCase()} access: ${key}`, moduleName: "AccessControl", recordId: `${kind}:${key}` }).catch(() => undefined);
     return res.json({ success: true });
@@ -128,6 +132,8 @@ export const saveUserAccess = async (req: HrmsRequest, res: Response) => {
     if (!Object.keys(data).length) return res.status(400).json({ success: false, message: "Nothing to change." });
     const updated = await prisma.user.update({ where: { id }, data: data as never });
     clearAccessCache();
+    const who = (await prisma.employee.findUnique({ where: { EMPNO: user.employee_id }, select: { name: true } }))?.name?.trim() ?? user.email;
+    void alertRuleChange(req.user?.employee_id, `changed the access of ${who} (Access & Roles)`);
     await AuditService.logAction({ userId: req.user?.id, action: "Changed a person's access", moduleName: "AccessControl", recordId: String(id), targetEmpno: user.employee_id, previousValue: { role: user.role, packs: user.accessPacks, hrDepartment: user.department_id === "dept-hr", grants: user.areaAccess } as object, newValue: { role: updated.role, packs: updated.accessPacks, hrDepartment: updated.department_id === "dept-hr", grants: updated.areaAccess } as object }).catch(() => undefined);
     return res.json({ success: true, message: "Saved. Changes in role or department apply the next time they sign in; module changes apply within seconds." });
 };

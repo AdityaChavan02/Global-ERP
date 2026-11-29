@@ -1,5 +1,6 @@
 import { ChevronsRight, ChevronsLeft } from "lucide-react";
 import { ShellSpace } from "../../config/shellNav";
+import { unreadLabel, useChatUnread } from "../../hooks/useChatUnread";
 
 /**
  * The dark icon rail. Sits below the navbar as a rounded chip with a small
@@ -20,6 +21,7 @@ function RailButton({
   onPick: (space: ShellSpace) => void;
 }) {
   const Icon = space.Icon;
+  const unread = useChatUnread();
   return (
     <button
       onClick={() => onPick(space)}
@@ -27,6 +29,9 @@ function RailButton({
       aria-current={active ? "page" : undefined}
       className="group relative w-full flex flex-col items-center gap-0.5 pt-1.5 pb-1"
     >
+      {space.id === "chat" && unread > 0 && (
+        <span aria-label={`${unread} unread`} className="absolute right-1 top-0.5 z-10 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-crit px-1 text-[11px] font-bold !text-white">{unreadLabel(unread)}</span>
+      )}
       {/* bottom edge rule: grows across on hover, stays for the active item */}
       <span
         className={`pointer-events-none absolute bottom-0 inset-x-2 h-px origin-left rounded-full bg-white transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] ${

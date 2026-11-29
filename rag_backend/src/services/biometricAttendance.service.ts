@@ -1,5 +1,6 @@
 import { NotificationService } from "./notification.service";
 import prisma from "../prisma/client";
+import { attendanceChanged } from "./attendancePulse";
 import { AuditService } from "./audit.service";
 import { startOfDay } from "./attendance.service";
 import { recomputePenalties, monthRangeOf, istDateKey } from "./attendancePenalty.service";
@@ -710,19 +711,29 @@ export async function ingestPunches(params: {
         affected.set(`${employeeId}|${calendarDateKey(yesterday)}`, { employeeId, date: yesterday });
     };
 
+    // What is already stored is looked up once for the whole batch, so a re-sent punch costs nothing further: no
+    // matching of the person, no write, no recalculation.
+    const times = events.map((e) => e.punchAt.getTime());
+    const stored_ = times.length
+        ? await prisma.biometricPunch.findMany({
+            where: { deviceSerial, punchAt: { gte: new Date(Math.min(...times)), lte: new Date(Math.max(...times)) } },
+            select: { id: true, deviceUserId: true, punchAt: true, employeeId: true },
+        })
+        : [];
+    const known = new Map(stored_.map((p) => [`${p.deviceUserId}|${p.punchAt.getTime()}`, p]));
+
     for (const ev of events) {
         // Canonicalise the code here too - not every caller comes through
         // parseAttlogBody (the JSON re-import endpoint, tests).
         const deviceUserId = normalizeCode(ev.deviceUserId);
         if (!deviceUserId) continue;
+        const key = `${deviceUserId}|${ev.punchAt.getTime()}`;
+        const existing = known.get(key);
+        if (existing?.employeeId) { duplicates++; continue; }
+
         const employeeId = await resolveEmployeeId(deviceSerial, deviceUserId);
         if (!employeeId) unmapped++;
 
-        const existing = await prisma.biometricPunch.findUnique({
-            where: {
-                deviceSerial_deviceUserId_punchAt: { deviceSerial, deviceUserId, punchAt: ev.punchAt },
-            },
-        });
         if (existing) {
             duplicates++;
             // A late enrollment can retro-resolve a previously unmapped punch.
@@ -733,6 +744,7 @@ export async function ingestPunches(params: {
             continue;
         }
 
+        known.set(key, { id: "", deviceUserId, punchAt: ev.punchAt, employeeId: employeeId ?? null });
         await prisma.biometricPunch.create({
             data: {
                 deviceSerial,
@@ -949,6 +961,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         data: { processedAt: new Date() },
     });
 
+    attendanceChanged();
     // No audit row here (owner's decision, 2026-11-28): re-reading punches wrote over half a million identical entries.
     // The raw punches are the record; manual corrections, approvals and decisions are audited where they happen.
 }
@@ -958,7 +971,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
  * re-fold every employee-day that has biometric punches in the given range.
  * Used by the "attendance reconcile" HR action and after a new enrollment.
  */
-export async function reconcile(params: { from?: Date; to?: Date } = {}): Promise<{ reResolved: number; foldedDays: number }> {
+export async function reconcile(params: { from?: Date; to?: Date; pendingOnly?: boolean } = {}): Promise<{ reResolved: number; foldedDays: number }> {
     const where: { punchAt?: { gte?: Date; lt?: Date } } = {};
     if (params.from || params.to) {
         where.punchAt = {};
@@ -987,8 +1000,10 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
         }
     }
 
+    // pendingOnly: just the days holding a punch that was never read into attendance (a fold that failed, or a punch
+    // matched to its person only now). Reading everyone's days again changes nothing and took over a minute.
     const rows = await prisma.biometricPunch.findMany({
-        where: { ...where, employeeId: { not: null } },
+        where: { ...where, employeeId: { not: null }, ...(params.pendingOnly ? { processedAt: null } : {}) },
         select: { employeeId: true, punchAt: true },
     });
     const days = new Map<string, { employeeId: string; date: Date }>();

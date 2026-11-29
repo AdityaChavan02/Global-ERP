@@ -1,14 +1,16 @@
 import { APP_NAME } from "../config/brand";
+import { LanguageSwitch } from "../i18n/LanguageSwitch";
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Mail, Lock, ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react';
-import { login, forgotPassword, verifyResetCode, resetPassword, setNewPassword as setNewPasswordApi, mfaSetup, mfaConfirm } from '@/app/services/authApi';
+import { login, forgotPassword, verifyResetCode, resetPassword, setNewPassword as setNewPasswordApi, type LoginResponse } from '@/app/services/authApi';
+import { passkeySetup, passkeySignIn, passkeysWork } from '@/app/services/passkeyApi';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { Button } from '@/app/components/ui/button';
 import { useForceLightTheme } from '@/theme/useForceLightTheme';
 
-type Mode = 'login' | 'forgot' | 'verify' | 'reset' | 'cooldown' | 'first-login' | 'mfa-setup' | 'mfa-codes';
+type Mode = 'login' | 'forgot' | 'verify' | 'reset' | 'cooldown' | 'first-login' | 'mfa-setup' | 'mfa-codes' | 'passkey';
 
 /** A stored session whose password change is still pending lands straight
  *  on the first-login screen instead of flashing the login form first. */
@@ -35,8 +37,7 @@ export default function Login() {
     const [totpCode, setTotpCode] = useState('');
     const [useRecovery, setUseRecovery] = useState(false);
     const [setupToken, setSetupToken] = useState('');
-    const [qr, setQr] = useState('');
-    const [secret, setSecret] = useState('');
+    const [passkeyOptions, setPasskeyOptions] = useState<unknown>(null);
     const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
     const [directorName, setDirectorName] = useState('');
     // Where a first-login password change should land once it's done -
@@ -68,6 +69,26 @@ export default function Login() {
         }
     }, [mode, countdown]);
 
+    /** Signed in by a passkey: keep the person, show recovery codes once, then the app. */
+    const arrive = (data: LoginResponse) => {
+        localStorage.setItem('user', JSON.stringify(data.user));
+        if (data.recoveryCodes?.length) { setRecoveryCodes(data.recoveryCodes); setMode('mfa-codes'); return; }
+        if (data.user.must_change_password) { setPostLoginDestination('/dashboard'); setMode('first-login'); return; }
+        navigate('/dashboard');
+    };
+    const usePasskey = async (ticket: string, options: unknown) => {
+        setError(''); setSigningIn(true);
+        try { arrive(await passkeySignIn(ticket, options)); }
+        catch (err) { setError(err instanceof Error ? err.message : 'The passkey was not accepted.'); setPasskeyOptions(null); }
+        finally { setSigningIn(false); }
+    };
+    const createPasskey = async () => {
+        setError(''); setSigningIn(true);
+        try { arrive(await passkeySetup(setupToken)); }
+        catch (err) { setError(err instanceof Error ? err.message : 'The passkey could not be created.'); }
+        finally { setSigningIn(false); }
+    };
+
     const handleLoginSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
@@ -75,9 +96,12 @@ export default function Login() {
         try {
             const data = await login(email, password, { directorName: directorName.trim() || undefined, ...(useRecovery ? { recoveryCode: totpCode.trim() } : { totpCode: totpCode.trim() }) });
             if (data.code === 'MFA_SETUP_REQUIRED' && data.setupToken) {
-                setSetupToken(data.setupToken);
-                const s = await mfaSetup(data.setupToken);
-                setQr(s.qr); setSecret(s.secret); setTotpCode(''); setMode('mfa-setup');
+                setSetupToken(data.setupToken); setMode('mfa-setup');
+                return;
+            }
+            if (data.code === 'PASSKEY_REQUIRED' && data.ticket) {
+                setSetupToken(data.ticket); setPasskeyOptions(data.options); setMode('passkey');
+                await usePasskey(data.ticket, data.options);
                 return;
             }
             localStorage.setItem('user', JSON.stringify(data.user));
@@ -189,6 +213,7 @@ export default function Login() {
     return (
         <div className="light" style={{ colorScheme: 'light' }}>
             <div className="min-h-screen flex items-center justify-center bg-background px-6 py-12">
+                <LanguageSwitch className="!absolute right-4 top-4" />
                 <div className="w-full max-w-[26rem]">
                     <div className="flex flex-col items-center mb-8">
                         <span
@@ -301,25 +326,25 @@ export default function Login() {
 
                         {mode === 'mfa-setup' && (
                             <>
-                                <div className="mb-5">
-                                    <h1 className="text-page-title text-foreground">Set up your second step</h1>
-                                    <p className="text-caption text-muted-foreground mt-1">Your role can see salary or identity data, so a code from your phone is needed at every sign-in. Open an authenticator app (Google Authenticator, Microsoft Authenticator, or similar), scan this, then type the 6-digit code it shows.</p>
-                                </div>
+                                <h1 className="text-page-title text-foreground mb-5">Create your passkey</h1>
                                 {error && <div className="mb-4 rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
-                                <div className="flex justify-center"><img src={qr} alt="QR code for your authenticator app" className="h-44 w-44" /></div>
-                                <p className="text-caption text-muted-foreground text-center mt-2 break-all">Cannot scan? Enter this key: <span className="font-mono text-foreground">{secret}</span></p>
-                                <form className="space-y-3 mt-4" onSubmit={async (e) => {
-                                    e.preventDefault(); setError(''); setSigningIn(true);
-                                    try {
-                                        const data = await mfaConfirm(setupToken, totpCode.trim());
-                                        localStorage.setItem('user', JSON.stringify(data.user));
-                                        setRecoveryCodes(data.recoveryCodes ?? []);
-                                        setMode('mfa-codes');
-                                    } catch (err) { setError(err instanceof Error ? err.message : 'That code is not right.'); } finally { setSigningIn(false); }
-                                }}>
-                                    <Input value={totpCode} onChange={(e) => setTotpCode(e.target.value)} placeholder="6-digit code" inputMode="numeric" autoComplete="one-time-code" required />
-                                    <Button type="submit" className="w-full" disabled={signingIn}>{signingIn ? 'Checking...' : 'Confirm and sign in'}</Button>
-                                </form>
+                                {passkeysWork() ? (
+                                    <Button className="w-full" disabled={signingIn} onClick={createPasskey}>{signingIn ? 'Waiting...' : 'Use fingerprint, face or PIN'}</Button>
+                                ) : (
+                                    <p className="text-body text-muted-foreground">This browser cannot make a passkey. Open the app in Chrome, Edge or Safari.</p>
+                                )}
+                                <button type="button" className="mt-3 w-full text-center text-caption text-primary hover:underline" onClick={() => { setError(''); setMode('login'); }}>Back to sign in</button>
+                            </>
+                        )}
+
+                        {mode === 'passkey' && (
+                            <>
+                                <h1 className="text-page-title text-foreground mb-5">Confirm it is you</h1>
+                                {error && <div className="mb-4 rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
+                                <Button className="w-full" disabled={signingIn} onClick={() => (passkeyOptions ? usePasskey(setupToken, passkeyOptions) : setMode('login'))}>
+                                    {signingIn ? 'Waiting...' : passkeyOptions ? 'Use fingerprint, face or PIN' : 'Sign in again'}
+                                </Button>
+                                <button type="button" className="mt-3 w-full text-center text-caption text-primary hover:underline" onClick={() => { setError(''); setNeedsCode(true); setUseRecovery(true); setTotpCode(''); setMode('login'); }}>I lost my phone: use a recovery code</button>
                             </>
                         )}
 

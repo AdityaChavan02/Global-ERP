@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Download, DownloadCloud, Eye, FileWarning, Loader2 } from "lucide-react";
+import { DownloadMenu } from "../ui/download-menu";
+import { DownloadCloud, Eye, FileWarning, Loader2 } from "lucide-react";
 
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
@@ -133,16 +134,7 @@ export function EmployeePayslipsDrawer({
                     <TableCell className="text-muted-foreground">{inr(p.totalDeductions)}</TableCell>
                     <TableCell className="font-medium text-foreground">{inr(p.netPayable)}</TableCell>
                     <TableCell className="text-right">
-                      <button
-                        type="button"
-                        aria-label="Download payslip"
-                        title="Download payslip"
-                        disabled={busyId === p.id}
-                        onClick={(e) => { e.stopPropagation(); withBusy(p, downloadPayslip); }}
-                        className="rounded-field p-1 text-muted-foreground transition-fast hover:bg-secondary hover:text-foreground disabled:opacity-50"
-                      >
-                        <Download className={`size-4 ${busyId === p.id ? "animate-pulse" : ""}`} />
-                      </button>
+                      <DownloadMenu label="Download payslip" options={[{ format: "PDF", run: () => withBusy(p, downloadPayslip) }]} busy={busyId === p.id} />
                     </TableCell>
                     <TableCell className="text-right">
                       <button

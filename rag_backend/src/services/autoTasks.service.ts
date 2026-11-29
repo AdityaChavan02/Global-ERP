@@ -75,6 +75,12 @@ export class AutoTasks {
         for (const c of ceos) {
             if (!c.employee_id) continue;
             try {
+                const { NotificationService } = await import("./notification.service");
+                await NotificationService.send({
+                    recipientEmployeeId: c.employee_id, type: "agreement_signature", severity: "warning", requiresAction: true,
+                    title: `Sign the employment agreement for ${agreement.candidateName}`, body: "HR has approved it.",
+                    relatedEntityType: "Agreement", relatedEntityId: agreement.id, dedupeKey: `agreement-sign:${agreement.id}`,
+                }).catch(() => undefined);
                 await ensureTask({
                     owner: c.employee_id,
                     source: `agreement-sign:${agreement.id}:${c.employee_id}`,

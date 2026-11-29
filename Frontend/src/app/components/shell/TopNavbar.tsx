@@ -1,8 +1,8 @@
 import { APP_NAME } from "../../config/brand";
+import { LanguageSwitch } from "../../i18n/LanguageSwitch";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { SparkleIcon } from "./RailIcons";
 import ThemeToggle from "../../../theme/ThemeToggle";
 import GlobalSearch from "./GlobalSearch";
 import NotificationBell from "./NotificationBell";
@@ -35,7 +35,7 @@ function HistoryButtons({ children }: { children: React.ReactNode }) {
  * global search. Right: the shell actions, then the account menu in its
  * own bordered cell.
  */
-export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpen: boolean; onToggleCopilot: () => void }) {
+export default function TopNavbar() {
   const navigate = useNavigate();
   const user = getCurrentUser();
 
@@ -59,19 +59,7 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
       <div className="flex-1 md:hidden" />
 
       <div className="flex items-center gap-1 shrink-0">
-        <button
-          onClick={onToggleCopilot}
-          data-copilot-toggle
-          data-copilot-active={copilotOpen || undefined}
-          className={`flex items-center gap-1.5 px-2.5 h-8 rounded-field text-label transition-colors duration-fast ${
-            copilotOpen
-              ? "text-primary font-semibold bg-black/[0.05] dark:bg-white/[0.07]"
-              : "text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
-          }`}
-        >
-          <SparkleIcon className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Copilot</span>
-        </button>
+        <LanguageSwitch className="mr-1" />
         <ThemeToggle />
         <NotificationBell />
       </div>

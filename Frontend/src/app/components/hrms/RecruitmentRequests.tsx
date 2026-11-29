@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, FileText, Paperclip, Clock, ThumbsUp, ThumbsDown, ExternalLink } from "lucide-react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { FileText, Paperclip, Clock, ThumbsUp, ThumbsDown, ExternalLink } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import HodHiringSection from "./HodHiringSection";
 import { Button } from "../ui/button";
@@ -203,6 +204,7 @@ export default function RecruitmentRequests() {
       .catch(() => {})
       .finally(() => { setLoading(false); setRefreshing(false); });
   };
+  useLiveRefresh(() => load(true));
 
   useEffect(() => {
     let alive = true;
@@ -227,9 +229,6 @@ export default function RecruitmentRequests() {
               ? `${pendingJd.length} JD${pendingJd.length === 1 ? "" : "s"} and ${pendingApps.length} application${pendingApps.length === 1 ? "" : "s"} waiting on you`
               : "Nothing needs your attention right now."}
           </p>
-          <Button variant="ghost" size="sm" onClick={() => load(true)} disabled={loading || refreshing}>
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-          </Button>
         </div>
 
         {loading ? (

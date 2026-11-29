@@ -550,7 +550,8 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
             status = "FUTURE";
         } else if (current.joinedOn && iso < current.joinedOn) {
             status = "FUTURE"; // before joining: nothing to show
-        } else if (rec && rec.punchIn) {
+        } else if (rec && (rec.punchIn || rec.punchOut)) {
+            // A day with only a way-out scan was worked: it is not an absence (the missing way in counts as late).
             // A late that cost nothing is a grace late; a short day forgiven is a short leave.
             if (rec.isLate) status = rec.penalty !== "NONE" ? "LATE" : "GRACE_LATE";
             else if (rec.isShortHours) status = rec.penalty !== "NONE" ? "LATE" : "SHORT_LEAVE";
@@ -577,6 +578,14 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
             penalty: rec?.penalty ?? "NONE",
         });
     }
+
+    // A weekly off or holiday between two absences is not paid (sandwich rule). The monthly register decides which, so
+    // the calendar and the pay always agree.
+    const { buildMonthlyRegister } = await import("./attendanceRegister.service");
+    const cells = (await buildMonthlyRegister({ year: y, month: m, empnos: [employeeId] })).rows[0]?.cells ?? [];
+    cells.forEach((cell, i) => {
+        if (cell.unpaidOff && heatStrip[i] && (heatStrip[i].status === "WEEKEND" || heatStrip[i].status === "HOLIDAY")) heatStrip[i].status = "OFF_UNPAID";
+    });
 
     // Determine number of trend intervals from timeframe
     let trendMonths = 6;

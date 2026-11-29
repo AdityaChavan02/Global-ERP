@@ -72,10 +72,6 @@ export default function CompanySettingsHrms() {
 
   return (
     <PageContainer title="Company Settings">
-      <p className="text-body text-muted-foreground mb-6 max-w-2xl">
-        Tenant-onboarding configuration: departments, employee code format, work-week and shift defaults, shift
-        profiles, the roster, and labor contractors. Changes here apply company-wide immediately.
-      </p>
 
       <Tabs defaultValue="organization" className="w-full">
         <TabsList>
@@ -240,9 +236,6 @@ function OrganizationTab() {
       <Card className="border-border">
         <CardContent className="pt-6 space-y-4">
           <div className="text-section font-bold text-foreground">Work week</div>
-          <p className="text-caption text-muted-foreground">
-            Days off every week for the whole company - the default weekly-off pattern used across attendance and payroll.
-          </p>
           <div className="flex flex-wrap gap-2">
             {WEEKDAYS.map((d) => {
               const active = weekOffDays.includes(d.value);
@@ -268,9 +261,6 @@ function OrganizationTab() {
       <Card className="border-border">
         <CardContent className="pt-6 space-y-4">
           <div className="text-section font-bold text-foreground">Default shift & attendance</div>
-          <p className="text-caption text-muted-foreground">
-            Applied to employees who are not assigned a specific shift profile.
-          </p>
           <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-3">
             <div className="space-y-1">
               <Label className="text-caption">Shift start</Label>
@@ -297,9 +287,6 @@ function OrganizationTab() {
                 value={attendanceDayCutoffHour}
                 onChange={(e) => setAttendanceDayCutoffHour(e.target.value)}
               />
-              <p className="text-caption text-muted-foreground">
-                Punches before this hour count toward the previous calendar day - for shifts that run past midnight.
-              </p>
             </div>
           </div>
         </CardContent>
@@ -572,10 +559,6 @@ function ShiftProfilesTab() {
             <Plus className="w-3.5 h-3.5" /> Add shift profile
           </Button>
         </div>
-        <p className="text-caption text-muted-foreground mb-4">
-          "Crosses midnight" folds a night shift's punch-out (after 00:00) back into the same attendance day as
-          its punch-in, instead of splitting the shift across two calendar days.
-        </p>
         <div className="overflow-x-auto min-w-0">
           <Table>
             <TableHeader>
@@ -752,10 +735,6 @@ function ShiftProfileDialog({
           <div className="flex items-center justify-between gap-3 rounded-field border border-border px-3 py-2">
             <div>
               <div className="text-body font-medium text-foreground">Crosses midnight</div>
-              <p className="text-caption text-muted-foreground">
-                Turn on for a night shift whose end time is after 00:00 - folds the punch-out into the same
-                attendance day as the punch-in.
-              </p>
             </div>
             <Switch checked={crossesMidnight} onCheckedChange={setCrossesMidnight} />
           </div>
@@ -886,10 +865,6 @@ function RosterTab() {
       <Card className="border-border">
         <CardContent className="pt-6 space-y-4">
           <div className="text-section font-bold text-foreground">Assign / reassign a shift</div>
-          <p className="text-caption text-muted-foreground">
-            Assigns one employee's shift for one date - use this for an impromptu roster change (someone covering
-            a night shift, a one-off reassignment) without touching their default shift profile.
-          </p>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[16rem]">
               <Label className="text-caption mb-1 block">Employee</Label>

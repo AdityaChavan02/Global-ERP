@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LanguageSwitch } from "../../../i18n/LanguageSwitch";
 import { useLocation, useNavigate } from "react-router";
 import { ChevronLeft, Bell } from "lucide-react";
 import { hrmsApi } from "../../../services/hrmsApi";
@@ -34,6 +35,7 @@ export default function MobileHeader() {
         </button>
       )}
       <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold text-foreground">{group || titleForPath(tabs, pathname) || APP_NAME}</h1>
+      <LanguageSwitch className="shrink-0" />
       {/* On a phone the bell opens the notifications screen itself, not a pop-up. */}
       <button type="button" aria-label={unread ? `${unread} new notifications` : "Notifications"} onClick={() => navigate("/inbox")} className="relative flex h-11 w-11 items-center justify-center rounded-full text-foreground active:bg-accent">
         <Bell className="h-5 w-5" aria-hidden />

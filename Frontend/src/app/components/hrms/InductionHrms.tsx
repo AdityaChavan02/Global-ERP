@@ -1,6 +1,7 @@
 import { WriteButton } from "../ui/view-only";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useEffect, useState } from "react";
-import { RefreshCw, Plus, Trash2, Check } from "lucide-react";
+import { Plus, Trash2, Check } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -11,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
 import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 
 interface Row { id: string; employeeId: string; name: string; department: string | null; designation: string | null; startDate: string; status: string; total: number; done: number; overdue: number }
 interface Task { id: string; title: string; owner: string; dueDate: string | null; doneAt: string | null; remarks: string | null }
@@ -78,7 +79,6 @@ function TemplateEditor() {
   const del = async (x: Tpl) => { if (!window.confirm(`Remove "${x.title}" from the checklist? Inductions already started keep it.`)) return; try { await request(`/induction/template/${x.id}`, { method: "DELETE" }); load(); } catch { notify.error("Could not remove."); } };
   return (
     <div className="space-y-3 max-w-2xl">
-      <p className="text-caption text-muted-foreground">This list is copied for every new induction. Changing it does not change inductions already started.</p>
       <div className="flex flex-wrap gap-2"><Input className="flex-1 min-w-[14rem]" value={t} onChange={(e) => setT(e.target.value)} placeholder="New checklist item" /><div className="w-44"><Combobox value={o} onChange={setO} options={OWNERS} placeholder="Owner" searchPlaceholder="Search..." /></div><Input className="w-24" inputMode="numeric" value={d} onChange={(e) => setD(e.target.value.replace(/\D/g, ""))} title="Days after joining" /><Button write size="sm" onClick={add} disabled={!t.trim()}><Plus className="w-3.5 h-3.5" /> Add</Button></div>
       <div className="rounded-card border border-border divide-y divide-border">{items.map((x) => <div key={x.id} className="flex items-center justify-between px-3 py-1.5 text-caption"><span className="text-foreground">{x.title}<span className="text-muted-foreground"> · {OWNER_LABEL[x.owner]} · day {x.dueDays}</span></span><WriteButton className="p-1 text-muted-foreground hover:text-crit" onClick={() => del(x)}><Trash2 className="w-3 h-3" /></WriteButton></div>)}</div>
     </div>
@@ -131,7 +131,7 @@ function MyInduction() {
 }
 function InductionManage() {
   const me = getCurrentUser();
-  const hr = isHr(me);
+  const hr = worksFor(me, "induction");
   const [tab, setTab] = useState<"list" | "template">("list");
   const [rows, setRows] = useState<Row[]>([]);
   const [waiting, setWaiting] = useState<{ employeeId: string; name: string; department: string | null; joined: string }[]>([]);
@@ -145,13 +145,14 @@ function InductionManage() {
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
+  useLiveRefresh(() => void load());
   const staff = error === null;
   return (
     <PageContainer title="Induction">
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-1.5">{hr && (["list", "template"] as const).map((k) => <Button write key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{k === "list" ? "Inductions" : "Checklist"}</Button>)}</div>
-          <div className="flex gap-2"><Button variant="ghost" size="sm" onClick={load} disabled={loading}><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>{hr && <Button write size="sm" onClick={() => setStarting(null)}><Plus className="w-3.5 h-3.5" /> Start induction</Button>}</div>
+          <div className="flex gap-2">{hr && <Button write size="sm" onClick={() => setStarting(null)}><Plus className="w-3.5 h-3.5" /> Start induction</Button>}</div>
         </div>
         {!staff ? (
           <div className="space-y-2"><p className="text-caption text-muted-foreground">Your induction checklist.</p><Button size="sm" onClick={() => setOpen(me?.employee_id ?? "")}>Open my induction</Button></div>

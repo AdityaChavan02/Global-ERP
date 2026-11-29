@@ -1,4 +1,6 @@
 import FlaggedPunches from "./FlaggedPunches";
+import { DownloadMenu } from "../ui/download-menu";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import Loader from "../ui/loader";
 import { useIsMobile } from "../ui/use-mobile";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
@@ -51,7 +53,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Label } from "../ui/label";
 import { Checkbox } from "../ui/checkbox";
 import { notify } from "../ui/notify";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, managesArea, worksFor } from "../../utils/auth";
 import {
   exportAttendanceToCsv,
   exportAttendanceToExcel,
@@ -105,19 +107,27 @@ function punchStatus(minutesFromShiftStart: number, shift: { start: string; grac
   return { variant: "critical", label: `${minutesFromShiftStart}m Late` };
 }
 
+// Five colours, one question each: paid in full, half paid, not paid (absent), a day off, or leave.
 const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"], string> = {
   PRESENT: "bg-good text-white",
+  // A free late or a short leave cost nothing, so they are green like any full day; a dot marks them.
+  GRACE_LATE: "bg-good text-white",
+  SHORT_LEAVE: "bg-good text-white",
   LATE: "bg-warn text-white",
-  // A late that cost nothing (one of the free lates of the month): pale yellow, so it is never mistaken for a cut day.
-  GRACE_LATE: "bg-yellow-100 text-yellow-900 ring-1 ring-inset ring-yellow-400",
-  // A short day forgiven as a short leave.
-  SHORT_LEAVE: "bg-teal-100 text-teal-900 ring-1 ring-inset ring-teal-400",
   ABSENT: "bg-red-600 text-white",
   ON_LEAVE: "bg-blue-500 text-white",
-  HOLIDAY: "bg-yellow-300 text-yellow-950",
+  HOLIDAY: "bg-muted text-muted-foreground",
   WEEKEND: "bg-muted text-muted-foreground",
+  // A day off between two absences: not paid, so it is outlined in the colour of an absence.
+  OFF_UNPAID: "bg-muted text-red-700 ring-2 ring-inset ring-red-600",
   FUTURE: "border border-dashed border-border text-muted-foreground",
 };
+
+const HEAT_STATUS_LABEL: Record<ComplianceDetail["heatStrip"][number]["status"], string> = {
+  PRESENT: "Full day", GRACE_LATE: "Full day (free late)", SHORT_LEAVE: "Full day (short leave)", LATE: "Half day",
+  ABSENT: "Absent", ON_LEAVE: "Leave", HOLIDAY: "Holiday", WEEKEND: "Weekly off", OFF_UNPAID: "Day off, not paid (absent before and after)", FUTURE: "Not yet",
+};
+const hasDot = (s: string) => s === "GRACE_LATE" || s === "SHORT_LEAVE";
 
 /** Weekly off: light grey cell with one faint line from top right to bottom left. */
 const WEEKLY_OFF_CROSS_STYLE: React.CSSProperties = {
@@ -170,29 +180,30 @@ function ComplianceHeatStrip({
           return (
             <div
               key={h.date}
-              title={`${h.date}: ${h.status.replace("_", " ")}${h.punchIn ? ` (In: ${fmtTime(h.punchIn)})` : ""}${h.punchOut ? ` (Out: ${fmtTime(h.punchOut)})` : ""}`}
+              title={`${h.date}: ${HEAT_STATUS_LABEL[h.status]}${h.punchIn ? ` (In: ${fmtTime(h.punchIn)})` : ""}${h.punchOut ? ` (Out: ${fmtTime(h.punchOut)})` : ""}`}
               onClick={() => isClickable && onDayClick(h.date)}
               style={h.status === "WEEKEND" ? WEEKLY_OFF_CROSS_STYLE : undefined}
-              className={`aspect-square rounded-sm flex items-center justify-center text-caption font-mono transition-all ${
+              className={`relative aspect-square rounded-sm flex items-center justify-center text-caption font-mono transition-all ${
                 HEAT_STATUS_CLASSES[h.status]
               } ${isClickable ? "cursor-pointer hover:ring-2 hover:ring-primary hover:ring-offset-1" : ""} ${
                 isSelected ? "ring-2 ring-foreground ring-offset-2 scale-105 z-10 font-bold shadow-sm" : ""
               }`}
             >
               {new Date(h.date).getDate()}
+              {hasDot(h.status) && <span className="absolute bottom-1 h-1.5 w-1.5 rounded-full bg-white" />}
+              {h.status === "HOLIDAY" && <span className="absolute bottom-0.5 text-[9px] font-semibold">H</span>}
             </div>
           );
         })}
       </div>
       <div className="flex flex-wrap items-center gap-3 mt-2 text-caption text-muted-foreground">
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-good inline-block" /> Present</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-yellow-100 ring-1 ring-inset ring-yellow-400 inline-block" /> Grace late (free, nothing cut)</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-warn inline-block" /> Late (half day cut)</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-teal-100 ring-1 ring-inset ring-teal-400 inline-block" /> Short leave (full day)</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-good inline-block" /> Full day</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-warn inline-block" /> Half day</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-red-600 inline-block" /> Absent</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-muted inline-block" style={WEEKLY_OFF_CROSS_STYLE} /> Weekly off</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-yellow-300 inline-block" /> Holiday</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block" /> Leave taken</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-muted border border-border inline-block" /> Day off (H: holiday)</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-muted ring-2 ring-inset ring-red-600 inline-block" /> Day off not paid</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block" /> Leave</span>
+        <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-good inline-block" /> Dot: free late or short leave, nothing cut</span>
       </div>
     </div>
   );
@@ -222,7 +233,7 @@ function ComplianceDrawer({
   const [regPunchOut, setRegPunchOut] = useState<string | undefined>();
   const [regNote, setRegNote] = useState("");
   const [regSubmitting, setRegSubmitting] = useState(false);
-  const isHrUser = isHr(getCurrentUser());
+  const isHrUser = managesArea(getCurrentUser(), "attendance");
 
   const loadData = () => {
     let cancelled = false;
@@ -244,6 +255,7 @@ function ComplianceDrawer({
   };
 
   useEffect(() => loadData(), [empNo, month, timeframe]);
+  useLiveRefresh(() => { hrmsApi.getEmployeeComplianceDetail(empNo, month, timeframe).then((res) => { if (res.data) setDetail(res.data); }).catch(() => undefined); }, month === currentMonth());
 
   const handleDayClick = (date: string) => {
     if (selectedDay === date) {
@@ -387,12 +399,7 @@ function ComplianceDrawer({
               {name} <span className="text-caption text-muted-foreground font-mono">({empNo})</span>
             </DialogTitle>
             <div className="flex items-center gap-1.5">
-              <Button size="xs" variant="outline" onClick={handleDownloadRegister} title="Download this month in the attendance register format">
-                <FileSpreadsheet className="h-3.5 w-3.5 mr-1 text-emerald-600" /> Excel
-              </Button>
-              <Button size="xs" variant="outline" onClick={() => handleExportIndividual("pdf")} title="Export PDF">
-                <FileText className="h-3.5 w-3.5 mr-1 text-rose-600" /> PDF
-              </Button>
+              <DownloadMenu label="Download attendance" options={[{ format: "Excel register", run: handleDownloadRegister }, { format: "PDF", run: () => handleExportIndividual("pdf") }, { format: "CSV", run: () => handleExportIndividual("csv") }]} />
             </div>
           </div>
         </DialogHeader>
@@ -530,7 +537,7 @@ function ComplianceDrawer({
                               : "critical"
                           }
                         >
-                          {selectedDayData.status === "GRACE_LATE" ? "Grace late (free)" : selectedDayData.status === "SHORT_LEAVE" ? "Short leave" : selectedDayData.status}
+                          {HEAT_STATUS_LABEL[selectedDayData.status]}
                         </Badge>
                       </div>
                       {!showReconcileForm && (
@@ -714,6 +721,8 @@ export default function AttendanceComplianceHrms() {
   useEffect(() => {
     loadDataForDate(selectedDate);
   }, [selectedDate]);
+  // Today's list updates itself, so a punch shows without reloading the page.
+  useLiveRefresh(() => { hrmsApi.getOrgAttendanceOverview(selectedDate).then((res) => { if (res.data) setOrgOverview(res.data); }).catch(() => undefined); }, selectedDate === getTodayIso());
 
   const changeDateBy = (days: number) => {
     const d = new Date(selectedDate);
@@ -964,7 +973,7 @@ export default function AttendanceComplianceHrms() {
       <div className="space-y-6">
         <FlaggedPunches />
 
-        {isHr(getCurrentUser()) && (
+        {worksFor(getCurrentUser(), "attendance") && (
           <div className="flex justify-end">
             <a href="/hrms/attendance/biometric" className="text-caption text-primary underline underline-offset-2">
               Biometric devices
@@ -1059,15 +1068,7 @@ export default function AttendanceComplianceHrms() {
                   </SelectContent>
                 </Select>
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setExportDialogOpen(true)}
-                  className="h-8 flex items-center gap-1.5 font-medium"
-                >
-                  <Download className="h-3.5 w-3.5 text-primary" />
-                  Export
-                </Button>
+                <DownloadMenu label="Download attendance" options={[{ format: "Excel (.xlsx)", run: () => setExportDialogOpen(true) }]} />
               </div>
 
               {/* Right extreme: Yesterday, Today (white text on blue), and Date picker */}

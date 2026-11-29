@@ -131,6 +131,13 @@ export async function resolvePerson(p: Person): Promise<Resolved> {
     const configurer = (await PolicyConfigService.get<string>("access.configurer_empno")) || "EMP006";
     if (empno === configurer) { base.access_roles = { level: "edit", scope: "ALL" }; sources.access_roles = "access administrator"; }
   }
+  // Only that person changes access and company setup; anyone else who holds these pages may look.
+  const rulesOwner = (await PolicyConfigService.get<string>("access.configurer_empno")) || "EMP006";
+  if (empno !== rulesOwner) {
+    for (const k of ["access_roles", "company_settings"]) {
+      if (base[k]?.level === "edit") { base[k] = { ...base[k], level: "view" }; sources[k] = "view only: one person changes the setup"; }
+    }
+  } else if (base.company_settings) base.company_settings = { level: "edit", scope: "ALL" };
   return { grants: base, sources };
 }
 
@@ -164,7 +171,11 @@ export async function payrollLevelFor(req: HrmsRequest): Promise<Level | null> {
  */
 export async function usersHolding(area: string, level: Level = "edit"): Promise<{ employee_id: string }[]> {
   const users = await prisma.user.findMany({ where: { employee_id: { not: "" } }, select: { id: true, role: true, department_id: true, employee_id: true, is_ceo: true } });
-  const live = new Set((await prisma.employee.findMany({ where: { EMPNO: { in: users.map((u) => u.employee_id) }, deletedAt: null, status: { not: "EXITED" } }, select: { EMPNO: true } })).map((e) => e.EMPNO));
+  const records = await prisma.employee.findMany({ where: { EMPNO: { in: users.map((u) => u.employee_id) } }, select: { EMPNO: true, deletedAt: true, status: true } });
+  const live = new Set(records.filter((e) => !e.deletedAt && e.status !== "EXITED").map((e) => e.EMPNO));
+  // Management logins often have no employee record at all; they are still people who receive notifications.
+  const known = new Set(records.map((e) => e.EMPNO));
+  for (const u of users) if (!known.has(u.employee_id) && ["DIRECTOR", "MANAGEMENT", "SENIOR_MANAGER"].includes(String(u.role))) live.add(u.employee_id);
   const out = new Map<string, { employee_id: string }>();
   for (const u of users) {
     if (!live.has(u.employee_id) || out.has(u.employee_id)) continue;
@@ -229,6 +240,48 @@ export const requireArea = (area: string, opts: { needAll?: boolean } = {}) => a
     // Inside this route's handlers the person is treated as the HR of this one area.
     (req as { moduleElevated?: boolean }).moduleElevated = true;
     next();
+  } catch (e) { next(e); }
+};
+
+/** True when the person's own settings take this module away, whatever their role would give. */
+export async function takenAway(req: HrmsRequest, area: string): Promise<boolean> {
+  return (await loadGrants(req.user?.id))[area] === "none";
+}
+
+/**
+ * A page about one person (their attendance, their leave). Open to that person; to whoever holds the module, for everyone
+ * or for the people below them (a change needs edit); and, with `manager`, to their reporting manager. Access & Roles
+ * decides this, not the role's name, and a module taken away from someone stays taken away.
+ */
+export const selfOrArea = (area: string, param: string, opts: { manager?: boolean; elseIf?: (req: HrmsRequest, target: string) => boolean } = {}) =>
+  async (req: HrmsRequest, res: Response, next: NextFunction) => {
+    if (!req.user?.id) return res.status(401).json({ success: false, message: "Authentication required" });
+    try {
+      const target = String(req.params[param] ?? "");
+      const me = req.user.employee_id ?? req.user.empno ?? "";
+      if (me && target === me) return next();
+      const g = (await grantsFor(req))[area];
+      const read = req.method === "GET" || req.method === "HEAD";
+      if (g && (read || g.level === "edit") && (g.scope === "ALL" || (await subordinatesOf(me)).has(target))) {
+        (req as { moduleElevated?: boolean }).moduleElevated = true;
+        return next();
+      }
+      if (!(await takenAway(req, area))) {
+        if (opts.manager && req.directReportEmpnos?.has(target)) return next();
+        if (opts.elseIf?.(req, target)) return next();
+      }
+      return res.status(403).json({ success: false, message: "You do not have access to this person's records." });
+    } catch (e) { next(e); }
+  };
+
+/** For a screen two modules share: whichever of them the person holds decides. */
+export const requireAnyArea = (...areas: string[]) => async (req: HrmsRequest, res: Response, next: NextFunction) => {
+  if (!req.user?.id) return res.status(401).json({ success: false, message: "Authentication required" });
+  try {
+    const grants = await grantsFor(req);
+    const read = req.method === "GET" || req.method === "HEAD";
+    const area = areas.find((a) => grants[a] && (read || grants[a].level === "edit")) ?? areas.find((a) => grants[a]) ?? areas[0];
+    return requireArea(area)(req, res, next);
   } catch (e) { next(e); }
 };
 

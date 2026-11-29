@@ -5,6 +5,7 @@ import * as bcrypt from "bcrypt";
 import { employmentClosed, hashToken, revokeSessions } from "../auth/session";
 import { DUMMY_HASH, hashPassword, passwordProblem } from "../auth/passwords";
 import crypto from "crypto";
+import { siteOf, signInOptions } from "../services/passkey.service";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuditService } from "../services/audit.service";
@@ -141,7 +142,12 @@ export const loginUser = async (req: Request, res: Response) => {
             return res.status(401).json({ code: "MFA_BAD_CODE", message: "That code is not right. Check the time on your phone and try again." });
         }
         if (gate.action === "setup") {
-            return res.status(200).json({ code: "MFA_SETUP_REQUIRED", message: "Set up your authenticator app to continue.", setupToken: mfa.makeSetupToken(user.id, actorName) });
+            return res.status(200).json({ code: "MFA_SETUP_REQUIRED", message: "Set up a passkey to continue.", setupToken: mfa.makeSetupToken(user.id, actorName) });
+        }
+        if (gate.action === "passkey") {
+            const site = siteOf(req.get("origin"));
+            if (!site) return res.status(400).json({ message: "Open the app at its own address to sign in." });
+            return res.status(200).json({ code: "PASSKEY_REQUIRED", message: "Confirm with your passkey.", ticket: mfa.makeSetupToken(user.id, actorName), options: await signInOptions(user.id, site) });
         }
         return await finishLogin(req, res, user, actorName);
     } catch (error) {

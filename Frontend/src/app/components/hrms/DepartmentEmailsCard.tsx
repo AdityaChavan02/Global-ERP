@@ -49,9 +49,6 @@ export default function DepartmentEmailsCard() {
       <CardContent className="pt-6 space-y-4">
         <div>
           <div className="text-section font-bold text-foreground">Department Emails</div>
-          <p className="text-caption text-muted-foreground mt-0.5 max-w-2xl">
-            Payslips of people with no email of their own, and of all contract workers, are sent to their department mailbox in one email with every payslip attached. People with a personal email get their own.
-          </p>
         </div>
         {loading ? <div className="text-body text-muted-foreground">Loading...</div> : (
           <div className="space-y-2">

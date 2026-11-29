@@ -133,6 +133,17 @@ export const updateProposal = async (req: HrmsRequest, res: Response) => {
     return res.json({ success: true, proposal: shape(row, who) });
 };
 
+/** DELETE /api/salary-proposals/:id - only a draft, which nobody has been asked to decide yet. */
+export const deleteProposal = async (req: HrmsRequest, res: Response) => {
+    const who = await whoAmI(req);
+    if (!who.isHr) return res.status(403).json({ success: false, message: "Only HR can delete a draft." });
+    const p = await prisma.salaryProposal.findUnique({ where: { id: String(req.params.id) } });
+    if (!p || p.status !== "DRAFT") return res.status(400).json({ success: false, message: "Only a draft can be deleted." });
+    await prisma.salaryProposal.delete({ where: { id: p.id } });
+    await AuditService.logAction({ userId: req.user?.id, action: "Salary decision draft deleted", moduleName: "SalaryDecisions", recordId: p.id, targetEmpno: p.employeeId ?? undefined, previousValue: { hodQuote: p.hodQuote, hrQuote: p.hrQuote, kind: p.kind } });
+    return res.json({ success: true });
+};
+
 /** POST /api/salary-proposals/:id/submit - HR sends it to the director (never to finance). */
 export const submitProposal = async (req: HrmsRequest, res: Response) => {
     const who = await whoAmI(req);

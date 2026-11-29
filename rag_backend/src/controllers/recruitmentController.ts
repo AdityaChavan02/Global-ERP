@@ -4,6 +4,7 @@ import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { sendEmail, sendCandidateLinks } from "../services/mailService";
+import { loginMailbox } from "../utils/mailbox";
 import { titleCaseRole, roleTitleKey } from "../utils/titleCase";
 import { fireAndForget } from "../utils/fireAndForget";
 import { normaliseHiring } from "../utils/hiringType";
@@ -72,7 +73,7 @@ async function employeeEmail(empno: string): Promise<string | null> {
     prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: empno } }, select: { email: true } }),
     prisma.employee.findUnique({ where: { EMPNO: empno }, select: { presentEmail: true, permanentEmail: true } }),
   ]);
-  return user?.email || emp?.presentEmail || emp?.permanentEmail || null;
+  return loginMailbox(user?.email) || emp?.presentEmail || emp?.permanentEmail || null;
 }
 
 /** Notify the person HR asked for a JD (in-app + best-effort email). */
