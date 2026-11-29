@@ -10,3 +10,10 @@ logs/
 *.pdf
 tests/
 .git/
+# Data and scratch files the running server never reads
+prisma/master_sheet*
+prisma/*.xls
+models/
+page6*
+temp.txt
+*.md

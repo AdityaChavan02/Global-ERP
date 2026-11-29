@@ -46,3 +46,9 @@ handover.zip
 # Local rehearsal database and files: real data, never committed
 /data-rehearsal/
 /_tmp_extract/
+
+# The office punch agent: settings hold a key; log and position are local
+deploy/punch-agent/agent.env
+deploy/punch-agent/agent.log*
+deploy/punch-agent/agent.state.json
+.firebase/

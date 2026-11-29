@@ -4,18 +4,30 @@ Require-Tool gcloud "Install the Google Cloud CLI, then run: gcloud auth login"
 Need PROJECT_ID, REGION, SERVICE, BUCKET, SITE_URL
 
 $site = $Cfg.SITE_URL.TrimEnd("/")
-$alt = "https://$($Cfg.PROJECT_ID).firebaseapp.com"
 $mfa = if ($Cfg.MFA_REQUIRED) { $Cfg.MFA_REQUIRED } else { "true" }
-# '^;^' lets the origin list contain a comma.
-$vars = "^;^NODE_ENV=production;TZ=Asia/Kolkata;SINGLE_COOKIE=true;DISABLE_DEVICE_POLLER=true;APP_LEVEL_AUTHORIZATION=true;TRUST_PROXY_HOPS=2;MFA_REQUIRED=$mfa;CORS_ORIGINS=$site,$alt;CLIENT_URL=$site;MAIL_FROM=$($Cfg.MAIL_FROM);MAIL_ALLOWED_DOMAIN=$($Cfg.MAIL_ALLOWED_DOMAIN)"
+# Every address the website is reached at; EXTRA_ORIGINS holds custom domains, separated by commas.
+$origins = (@($site, "https://$($Cfg.PROJECT_ID).web.app", "https://$($Cfg.PROJECT_ID).firebaseapp.com") + "$($Cfg.EXTRA_ORIGINS)".Split(",") |
+    ForEach-Object { $_.Trim().TrimEnd("/") } | Where-Object { $_ } | Select-Object -Unique) -join ","
+
+# Ordinary settings (nothing secret) go in a small file, so no shell can mangle them.
+$vars = [ordered]@{
+    NODE_ENV = "production"; TZ = "Asia/Kolkata"; SINGLE_COOKIE = "true"; DISABLE_DEVICE_POLLER = "true"
+    APP_LEVEL_AUTHORIZATION = "true"; TRUST_PROXY_HOPS = "2"; MFA_REQUIRED = $mfa
+    CORS_ORIGINS = $origins; CLIENT_URL = $site
+    MAIL_FROM = "$($Cfg.MAIL_FROM)"; MAIL_ALLOWED_DOMAIN = "$($Cfg.MAIL_ALLOWED_DOMAIN)"
+}
+$varsFile = Join-Path $Root "backups\cloud-vars.yaml"
+New-Item -ItemType Directory -Force (Split-Path $varsFile) | Out-Null
+[IO.File]::WriteAllLines($varsFile, ($vars.GetEnumerator() | ForEach-Object { "$($_.Key): '$($_.Value)'" }))
+
 $secrets = "DATABASE_URL", "DIRECT_URL", "JWT_SECRET", "PHONE_PUNCH_KEY", "FIELD_KEY", "PUSH_KEY", "ESSL_ADMS_KEY", "JOBS_KEY"
 if ($Cfg.RESEND_API_KEY) { $secrets += "RESEND_API_KEY" }
 $secretList = ($secrets | ForEach-Object { "$_=$($_):latest" }) -join ","
 
 Invoke-Checked {
-    gcloud run deploy $Cfg.SERVICE --project $Cfg.PROJECT_ID --region $Cfg.REGION --source (Join-Path $Root "rag_backend") `
-        --allow-unauthenticated --execution-environment gen2 --max-instances 1 --min-instances 0 --cpu 1 --memory 1Gi --timeout 60 `
-        --set-env-vars $vars --set-secrets $secretList `
+    gcloud run deploy $Cfg.SERVICE --project $Cfg.PROJECT_ID --region $Cfg.REGION --source (Join-Path $Root "rag_backend") --quiet `
+        --allow-unauthenticated --execution-environment gen2 --max-instances 1 --min-instances 0 --cpu 1 --memory 1Gi --timeout 300 `
+        --env-vars-file $varsFile --set-secrets $secretList `
         --add-volume "name=files,type=cloud-storage,bucket=$($Cfg.BUCKET),mount-options=uid=1000;gid=1000" `
         --add-volume-mount "volume=files,mount-path=/app/uploads/storage"
 }

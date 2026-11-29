@@ -8,8 +8,9 @@
 import fs from "fs";
 import { ZKTecoTcpClient, type RawZkAttendanceRecord } from "../services/zktecoClient";
 
-const OVERLAP_MS = 24 * 60 * 60 * 1000;
-const BATCH = 500;
+// A short re-send covers a batch that was cut off; anything wider makes the server redo work every minute.
+const OVERLAP_MS = 30 * 60 * 1000;
+const BATCH = 100;
 
 const two = (n: number) => String(n).padStart(2, "0");
 // The terminal's clock and this PC are both on India time, and so is the server.

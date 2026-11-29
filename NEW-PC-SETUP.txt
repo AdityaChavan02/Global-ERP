@@ -1,0 +1,160 @@
+CLUSTERHR - MOVING TO A NEW PC
+==============================
+
+The online app (https://clusterhr-663a3.web.app) does NOT run on any PC. Moving PCs does not stop it.
+Only one thing must run in the office: the PUNCH AGENT, which sends the attendance terminal's punches online.
+
+  Part 1  Copy the folder            (needed)
+  Part 2  Punch agent on the new PC  (needed)
+  Part 3  Switch off the old agent   (needed)
+  Part 4  Tools to publish changes   (only if this PC will be used to update the app)
+  Part 5  Local copy of the app      (only for development or testing)
+
+Commands are for Windows PowerShell. Paste them one line at a time.
+They assume the folder is D:\AI on both PCs. If the new PC uses another place, change the path in the commands.
+
+
+IMPORTANT: THE FOLDER HOLDS SECRETS
+-----------------------------------
+D:\AI contains passwords and keys (.env, .env.cloud, deploy\punch-agent\agent.env), unencrypted database
+backups (globalerp\backups) and payroll files. Copy it with your own drive only. Never email it or upload it.
+Erase it from the copy drive when you are done.
+Keep a separate private copy of the FIELD_KEY line from .env: without it the encrypted data cannot be read.
+
+
+PART 1 - COPY THE FOLDER
+------------------------
+On the OLD PC. Replace E: with your USB drive's letter.
+
+Stop the local app, so its database is copied cleanly (the online app is not affected):
+
+    docker ps -q | ForEach-Object { docker stop $_ }
+
+Copy:
+
+    robocopy D:\AI E:\AI /E /XJ /R:1 /W:1
+
+Start the old PC's local app again (only if you still want it):
+
+    cd D:\AI\globalerp
+    docker compose start
+
+On the NEW PC:
+
+    robocopy E:\AI D:\AI /E /XJ /R:1 /W:1
+
+
+PART 2 - PUNCH AGENT ON THE NEW PC
+----------------------------------
+The new PC must be on the same office network as the attendance terminal, and should stay switched on.
+
+2.1  Open PowerShell with "Run as administrator" (Start, type PowerShell, right-click, Run as administrator).
+
+2.2  Check Node.js:
+
+    node --version
+
+If that prints v20 or higher, go to 2.3. Otherwise install it, then close PowerShell and open it again
+as administrator:
+
+    winget install OpenJS.NodeJS.LTS
+
+If "winget" is not recognised, download the "LTS" Windows installer from https://nodejs.org and run it.
+
+2.3  Check the terminal can be reached. "TcpTestSucceeded : True" is what you want:
+
+    Test-NetConnection 192.168.1.201 -Port 4370
+
+If it says False: check the terminal is on, and find its address on the terminal's own menu (Comm / Network).
+If the address changed, open the settings file and correct the DEVICE_IP line:
+
+    notepad D:\AI\globalerp\deploy\punch-agent\agent.env
+
+2.4  Install the agent (it then starts by itself every time Windows starts):
+
+    powershell -ExecutionPolicy Bypass -File D:\AI\globalerp\deploy\punch-agent\install-agent.ps1
+
+2.5  Wait two minutes, then read its messages:
+
+    Get-Content D:\AI\globalerp\deploy\punch-agent\agent.log -Tail 10
+
+What the messages mean (these are not commands):
+- Good: "punch agent: terminal ... every 60s", with "sent N punches" lines after it.
+  No "sent" lines is also fine if nobody has punched recently, as long as there are no errors.
+- "server did not accept the batch": the key in agent.env is wrong.
+- "ETIMEDOUT" or "ECONNREFUSED": the terminal cannot be reached, see 2.3.
+- "terminal says serial ...": this is a different terminal; correct DEVICE_SERIAL in agent.env.
+
+2.6  Set the PC never to sleep, or punches wait until it wakes:
+
+    powercfg /change standby-timeout-ac 0
+    powercfg /change hibernate-timeout-ac 0
+
+If an antivirus asks about PowerShell or node, allow this folder only. Do not switch the antivirus off.
+
+
+PART 3 - SWITCH OFF THE OLD AGENT
+---------------------------------
+Only after 2.5 looks good. On the OLD PC, in PowerShell run as administrator:
+
+    powershell -ExecutionPolicy Bypass -File D:\AI\globalerp\deploy\punch-agent\install-agent.ps1 -Remove
+
+(Running both for a while does no harm: the server ignores a punch it already has.)
+
+No punches are lost during the move. The terminal keeps its own log, and the new PC's copy of
+agent.state.json remembers where sending stopped.
+
+
+PART 4 - TOOLS TO PUBLISH CHANGES (optional)
+--------------------------------------------
+Needs a D: drive and Docker Desktop (https://www.docker.com/products/docker-desktop).
+
+4.1  Install Node.js, Google Cloud CLI and Firebase CLI into D:\tools (normal PowerShell):
+
+    powershell -ExecutionPolicy Bypass -File D:\AI\globalerp\deploy\cloud\install-tools.ps1
+
+Close PowerShell and open it again.
+
+4.2  Sign in with the company Google account:
+
+    gcloud auth login
+
+    gcloud config set project clusterhr-663a3
+
+    firebase login
+
+4.3  Publish a change to the SERVER (builds in Google Cloud, takes several minutes):
+
+    powershell -ExecutionPolicy Bypass -File D:\AI\globalerp\deploy\cloud\3-server.ps1
+
+4.4  Publish a change to the WEBSITE (screens), with Docker Desktop running:
+
+    cd D:\AI\globalerp
+    docker compose up -d --build --no-deps frontend
+    docker exec globalerp-frontend-1 sh -c "cd /app && npx vite build --outDir /tmp/site --emptyOutDir"
+    docker cp globalerp-frontend-1:/tmp/site/. Frontend/dist
+    firebase deploy --only hosting --project clusterhr-663a3
+
+4.5  Check it is healthy:
+
+    Invoke-RestMethod https://clusterhr-663a3.web.app/api/health
+
+NEVER run deploy\cloud\2-database.sh again. It was for the first load only, and it would replace the
+live online data with the old data on this PC.
+
+
+PART 5 - LOCAL COPY OF THE APP (optional)
+-----------------------------------------
+This copy's data stops at the day you copied it. Do not enter real HR work into it: it does not reach
+the online app. It may also email staff from its own scheduled jobs, so run it only while testing.
+
+Install Docker Desktop, start it, check at least 15 GB is free on C:, then:
+
+    cd D:\AI\globalerp
+    docker compose up -d --build
+
+Open http://localhost:5173
+
+Stop it when finished:
+
+    docker compose stop

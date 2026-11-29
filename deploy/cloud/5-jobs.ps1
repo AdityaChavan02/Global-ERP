@@ -9,7 +9,7 @@ foreach ($job in @(@{ n = "clusterhr-frequent"; s = "*/10 7-21 * * *"; p = "/int
     $verb = if ($exists) { "update" } else { "create" }
     $headerFlag = if ($exists) { "--update-headers" } else { "--headers" }
     Invoke-Checked {
-        gcloud scheduler jobs $verb http $job.n --project $Cfg.PROJECT_ID --location $Cfg.REGION --schedule $job.s --time-zone "Asia/Kolkata" `
+        gcloud scheduler jobs $verb http $job.n --project $Cfg.PROJECT_ID --location $Cfg.REGION --schedule $job.s --time-zone "Asia/Kolkata" --attempt-deadline 300s `
             --uri "$url$($job.p)" --http-method POST $headerFlag "x-jobs-key=$($Cfg.JOBS_KEY)" | Out-Null
     }
     Write-Host "$($job.n): $($job.s)"
