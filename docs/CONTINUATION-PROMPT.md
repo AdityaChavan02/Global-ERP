@@ -60,6 +60,7 @@ project `clusterhr-663a3`, database Supabase). Local: Docker Compose, http://loc
 - Which passwords people start with (`deploy/cloud/set-starting-passwords.ps1`, `-Unique` is the safe way).
 - Pinch zoom stays on (accessibility) unless I say otherwise.
 - Office network: other PCs cannot reach port 5173 (allow it in 360 and Quick Heal, or use the online address).
-- A test copy `hrrehearse` (from `deploy/`) keeps restarting on the office PC: stop it if I agree.
+- A test copy `hrrehearse` (from `deploy/`) on the office PC: its server keeps restarting and its web part no longer starts (port 8091 reserved). Remove it if I agree.
+- Copy to the backup drive: run `deploy/copy-to-drive.ps1` (drive F was not connected on 2026-11-29).
 - `deploy/cloud/4-website.ps1` shows as deleted (probably antivirus): decide whether to restore or commit the removal.
 - Review the Insights page as a director; any further reminders wanted.

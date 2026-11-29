@@ -140,3 +140,11 @@ database **before** the server is published. The statements are written to be sa
 - Publish from one PC at a time, and `git pull` before you start: otherwise one PC overwrites the other's changes.
 - The office PC keeps sending punches to the online app whatever you do on the new PC.
 - Storage rules in Google (two build images kept, uploaded source deleted after 7 days) are already set; see `deploy/cloud/6-storage-rules.sh`.
+
+## Copying to the drive
+
+On the office PC, with the drive plugged in:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File D:\AI\globalerp\deploy\copy-to-drive.ps1
+```
