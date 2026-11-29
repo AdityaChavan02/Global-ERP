@@ -192,6 +192,16 @@ The owner decided that where an employee is enabled for phone punch, face recogn
 
 **This departs from R3** (non-biometric alternative with identical pay, per-employee written release) and from the strictest-common-denominator rule R1. It was raised with the owner before building. **A lawyer must confirm it before use**, in particular under India DPDP; it must not be offered in jurisdictions that require biometric consent or an alternative (GDPR Art 9, Illinois BIPA, Saudi PDPL, Quebec).
 
+## Owner decision, 2026-11-29: pictures and places at phone punch, PIN sign-in
+
+**Further amendment to R3.** A phone punch is now accepted from anywhere (clients, banks), and each punch keeps the position, nearby place names, the person's note and **a small picture taken at that moment**. This replaces the earlier "encrypted templates only, no images" safeguard for punches. Safeguards: both encrypted with AES-256-GCM; visible only to people who work attendance for everyone, or payroll; every picture view is audited; pictures deleted after 90 days; notice version `2026-11-v3-picture-and-place` must be read first; location read only on the punch screen, never in the background. **A lawyer must confirm before use**: the retention period, the lawful basis for pictures and location of employees, and the notice wording.
+
+**New recipients of data.** OpenStreetMap services (Overpass, Nominatim) receive punch coordinates only, to name the place; the OpenStreetMap tile server receives the map area viewed and the site address. Add them to the sub-processor list. Data is ODbL: keep the attribution on maps; ask the lawyer about storing looked-up names.
+
+**PIN sign-in.** Six digits, only on a device set up for it, locked after five wrong tries, second step (passkey) still applies to privileged accounts.
+
+**Risk noted, owner's choice:** a script can give logins one shared starting password (`deploy/cloud/set-starting-passwords.ps1`). Until each person signs in, anyone knowing their email could take the account. The `-Unique` mode avoids this.
+
 ## Note, 2026-11-27: phone notifications (Web Push)
 
 Notifications can be switched on per device by the person (opt-in, switched off again on sign-out). The push sent to the browser maker (Google, Mozilla, Apple, Microsoft) carries no content; the device reads the text from our server. The stored item is the device push address. List those push services as sub-processors.

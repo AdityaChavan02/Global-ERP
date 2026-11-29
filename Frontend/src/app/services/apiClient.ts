@@ -75,7 +75,7 @@ export async function request<T = ApiResponse>(url: string, options: RequestInit
 
   let response = await fetchResilient(`${API_BASE}${url}`, fetchOptions, retry);
 
-  if (response.status === 401 && url !== '/refresh' && url !== '/login') {
+  if (response.status === 401 && url !== '/refresh' && url !== '/login' && !url.startsWith('/pin/sign-in')) {
     const ok = await refreshOnce();
     if (ok) {
       response = await fetchResilient(`${API_BASE}${url}`, fetchOptions, retry);

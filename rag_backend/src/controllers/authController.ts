@@ -122,6 +122,15 @@ export const loginUser = async (req: Request, res: Response) => {
             user.mustChangePassword = true;
         }
 
+        return await afterSecretOk(req, res, user);
+    } catch (error) {
+        console.error("Login error:", error);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+/** Everything that follows a correct password or PIN: the director's name, the second step, then the session. */
+export async function afterSecretOk(req: Request, res: Response, user: NonNullable<Awaited<ReturnType<typeof prisma.user.findUnique>>>) {
         // One shared Director login: whoever signs in says who they are, and that name is recorded on every action.
         let actorName: string | null = null;
         if (user.role === "DIRECTOR") {
@@ -150,11 +159,7 @@ export const loginUser = async (req: Request, res: Response) => {
             return res.status(200).json({ code: "PASSKEY_REQUIRED", message: "Confirm with your passkey.", ticket: mfa.makeSetupToken(user.id, actorName), options: await signInOptions(user.id, site) });
         }
         return await finishLogin(req, res, user, actorName);
-    } catch (error) {
-        console.error("Login error:", error);
-        return res.status(500).json({ message: "Server error" });
-    }
-};
+}
 
 /** Authenticated: the user just proved who they are by logging in with a
  *  temp password (or chose to change it voluntarily) and sets a real one. */

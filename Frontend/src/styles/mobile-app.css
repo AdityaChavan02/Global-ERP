@@ -213,3 +213,10 @@ button[aria-label="Close"], button[aria-label="Close"]:focus, button[aria-label=
 
 /* The bottom bar floats over a panel: leave room so a panel's last button is never hidden under it. */
 @media (max-width: 767px) { [data-slot="dialog-content"][data-drawer] { padding-bottom: 88px; } }
+
+/* Phones: the browser paints its own top and bottom bars from the page's backdrop, so the backdrop matches the page
+   (no grey bands above and below the app). */
+@media (max-width: 767px) {
+  html:not(.dark), html:not(.dark) body, html:not(.dark) body #root { background: #fdfdfd; }
+  html.dark, html.dark body, html.dark body #root { background: var(--card); }
+}

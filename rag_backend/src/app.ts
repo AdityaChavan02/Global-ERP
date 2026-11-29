@@ -80,6 +80,7 @@ import pmgUploadRoutes from "./routes/pmgUpload.routes";
 import iclockRoutes from "./routes/iclock.routes";
 import phonePunchRoutes from "./routes/phonePunch.routes";
 import mfaRoutes from "./routes/mfa.routes";
+import pinRoutes from "./routes/pin.routes";
 
 
 const app = express();
@@ -90,7 +91,7 @@ app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
 app.use(securityHeaders);
 app.use(hideInternalErrors);
 // Pages anyone can reach without signing in accept only small requests.
-app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/refresh", "/api/mfa", "/api/passkey", "/api/public"], express.json({ limit: "1mb" }));
+app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/refresh", "/api/mfa", "/api/passkey", "/api/pin", "/api/public"], express.json({ limit: "1mb" }));
 app.use(
   cors({
     // Only the apps own origins may call the API from a browser (set CORS_ORIGINS for a public address).
@@ -106,6 +107,10 @@ const askedEmail = (req: express.Request) => String(req.body?.email ?? req.body?
 const slowDown = "Too many attempts. Please wait 15 minutes and try again.";
 app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 30, key: askedEmail, message: slowDown }));
 app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 100, message: slowDown }));
+// PIN: five wrong tries lock it; these limits also slow anyone trying many accounts.
+const askedPerson = (req: express.Request) => String(req.body?.identifier ?? "").trim().toLowerCase();
+app.use(["/api/pin/sign-in", "/api/pin/with-code"], rateLimit({ windowMs: 15 * 60_000, max: 15, key: askedPerson, message: slowDown }));
+app.use(["/api/pin/sign-in", "/api/pin/with-code"], rateLimit({ windowMs: 15 * 60_000, max: 60, message: slowDown }));
 // Password reset: the six-digit code is protected by tight limits as well as its own five-guess limit.
 app.use(["/api/forgot-password", "/api/verify-reset-code", "/api/reset-password"], rateLimit({ windowMs: 15 * 60_000, max: 20, message: slowDown }));
 app.use("/api/forgot-password", rateLimit({ windowMs: 60 * 60_000, max: 5, key: askedEmail, message: slowDown }));
@@ -259,6 +264,7 @@ app.use("/api/hr-reports", hrReportsRoutes);
 app.use("/api/hr-dashboard", hrDashboardRoutes);
 app.use("/api/phone-punch", phonePunchRoutes);
 app.use("/api", mfaRoutes);
+app.use("/api", pinRoutes);
 app.use("/api/payroll-calc", payrollCalcRoutes);
 app.use("/api/training", trainingRoutes);
 app.use("/api/induction", inductionRouter);

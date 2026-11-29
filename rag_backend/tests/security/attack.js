@@ -164,6 +164,13 @@ async function main() {
     check("Q2", "and they cannot accept its notice or enrol", (await call("POST", "/api/phone-punch/consent", { ...as(B), body: { accept: true } })).status === 403);
     check("Q3", "and cannot switch themselves on", (await call("PUT", "/api/phone-punch/admin/profile/EMP902", { ...as(B), body: { enabled: true, siteIds: [] } })).status === 403);
 
+    check("Q4", "an employee cannot see where others punched", (await call("GET", "/api/phone-punch/proof", as(B))).status === 403);
+    check("Q5", "or their punch pictures", (await call("GET", "/api/phone-punch/proof/any-id/picture", as(B))).status === 403);
+    check("P1", "a stranger cannot set a PIN", (await call("POST", "/api/pin/set", { body: { pin: "482913", currentPassword: "x" }, headers: fresh() })).status === 401);
+    check("P2", "a PIN cannot be set without the current password", (await call("POST", "/api/pin/set", { ...as(B), body: { pin: "482913", currentPassword: "not-it" } })).status === 400);
+    const noPin = await call("POST", "/api/pin/sign-in", { body: { identifier: "nobody@example.test", pin: "482913", device: ["x".repeat(40)] }, headers: fresh() });
+    check("P3", "PIN sign-in is refused without a PIN and a known device", noPin.status === 401 && noPin.json?.code === "PIN_REFUSED", noPin.status + " " + noPin.text);
+
     // ── Files ────────────────────────────────────────────────────────────────
     const upload = (url, who, name, type, bytes, folder) => {
         const f = new FormData();

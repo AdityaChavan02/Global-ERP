@@ -7,6 +7,10 @@ import { login, forgotPassword, verifyResetCode, resetPassword, setNewPassword a
 import { passkeySetup, passkeySignIn, passkeysWork } from '@/app/services/passkeyApi';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
+import { SecretInput } from '@/app/components/ui/secret-input';
+import PinSignIn from '@/app/components/PinSignIn';
+import InstallHint from '@/app/components/InstallHint';
+import { hasPinHere, rememberDeviceForPin } from '@/app/services/pinApi';
 import { Button } from '@/app/components/ui/button';
 import { useForceLightTheme } from '@/theme/useForceLightTheme';
 
@@ -32,6 +36,7 @@ export default function Login() {
     const navigate = useNavigate();
     const [error, setError] = useState('');
     const [signingIn, setSigningIn] = useState(false);
+    const [usePin, setUsePin] = useState(hasPinHere);
     const [needsDirectorName, setNeedsDirectorName] = useState(false);
     const [needsCode, setNeedsCode] = useState(false);
     const [totpCode, setTotpCode] = useState('');
@@ -72,6 +77,7 @@ export default function Login() {
     /** Signed in by a passkey: keep the person, show recovery codes once, then the app. */
     const arrive = (data: LoginResponse) => {
         localStorage.setItem('user', JSON.stringify(data.user));
+        void rememberDeviceForPin();
         if (data.recoveryCodes?.length) { setRecoveryCodes(data.recoveryCodes); setMode('mfa-codes'); return; }
         if (data.user.must_change_password) { setPostLoginDestination('/dashboard'); setMode('first-login'); return; }
         navigate('/dashboard');
@@ -89,29 +95,34 @@ export default function Login() {
         finally { setSigningIn(false); }
     };
 
+    /** What follows a correct password or PIN. */
+    const proceed = async (data: LoginResponse) => {
+        if (data.code === 'MFA_SETUP_REQUIRED' && data.setupToken) {
+            setSetupToken(data.setupToken); setMode('mfa-setup');
+            return;
+        }
+        if (data.code === 'PASSKEY_REQUIRED' && data.ticket) {
+            setSetupToken(data.ticket); setPasskeyOptions(data.options); setMode('passkey');
+            await usePasskey(data.ticket, data.options);
+            return;
+        }
+        localStorage.setItem('user', JSON.stringify(data.user));
+        void rememberDeviceForPin();
+        if (data.user.must_change_password) {
+            setPostLoginDestination('/dashboard');
+            setMode('first-login');
+            return;
+        }
+        navigate('/dashboard');
+    };
+
     const handleLoginSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
         setSigningIn(true);
         try {
             const data = await login(email, password, { directorName: directorName.trim() || undefined, ...(useRecovery ? { recoveryCode: totpCode.trim() } : { totpCode: totpCode.trim() }) });
-            if (data.code === 'MFA_SETUP_REQUIRED' && data.setupToken) {
-                setSetupToken(data.setupToken); setMode('mfa-setup');
-                return;
-            }
-            if (data.code === 'PASSKEY_REQUIRED' && data.ticket) {
-                setSetupToken(data.ticket); setPasskeyOptions(data.options); setMode('passkey');
-                await usePasskey(data.ticket, data.options);
-                return;
-            }
-            localStorage.setItem('user', JSON.stringify(data.user));
-            const destination = '/dashboard';
-            if (data.user.must_change_password) {
-                setPostLoginDestination(destination);
-                setMode('first-login');
-                return;
-            }
-            navigate(destination);
+            await proceed(data);
         } catch (err) {
             if (err instanceof Error && err.message.includes('Director login')) setNeedsDirectorName(true);
             if (err instanceof Error && /authenticator|recovery code|code is not right/i.test(err.message)) setNeedsCode(true);
@@ -237,7 +248,16 @@ export default function Login() {
                                     <p className="text-caption text-muted-foreground mt-1">Welcome back. Enter your details to continue.</p>
                                 </div>
 
-                                <form onSubmit={handleLoginSubmit} className="space-y-6">
+                                <div role="tablist" aria-label="How to sign in" className="mb-5 grid grid-cols-2 gap-1 rounded-field bg-muted p-1">
+                                    {[false, true].map((pin) => (
+                                        <button key={String(pin)} type="button" role="tab" aria-selected={usePin === pin} onClick={() => { setError(''); setUsePin(pin); }}
+                                            className={`min-h-10 rounded-field text-caption font-semibold ${usePin === pin ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}>
+                                            {pin ? 'PIN' : 'Password'}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {usePin ? <PinSignIn onSignedIn={proceed} /> : <form onSubmit={handleLoginSubmit} className="space-y-6">
                                     {error && (
                                         <div className="bg-crit-soft border border-crit/20 text-crit px-3 py-2.5 rounded-field text-caption">
                                             {error}
@@ -273,9 +293,8 @@ export default function Login() {
                                         </div>
                                         <div className="relative">
                                             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                                            <Input
+                                            <SecretInput
                                                 id="password"
-                                                type="password"
                                                 value={password}
                                                 onChange={(e) => setPassword(e.target.value)}
                                                 placeholder="Enter your password"
@@ -320,7 +339,8 @@ export default function Login() {
                                     <Button type="submit" className="w-full" disabled={signingIn}>
                                         {signingIn ? 'Signing in...' : 'Sign in'}
                                     </Button>
-                                </form>
+                                </form>}
+                                <InstallHint />
                             </>
                         )}
 

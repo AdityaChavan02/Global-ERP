@@ -4,24 +4,28 @@ import { PolicyConfigService } from "./policyConfig.service";
 import { NotificationService } from "./notification.service";
 import { foldEmployeeDay } from "./biometricAttendance.service";
 import { usersHolding } from "../utils/areaAccess";
+import { placeAt } from "./placeName.service";
 
 /**
  * Punching in and out from a phone.
  *  - off for the company until an administrator confirms the legal checklist, and off per person until HR enables them;
  *  - face and location are both required, with no consent choice and no location-only option (owner's decision,
  *    compliance register R3, to be confirmed by the owner's lawyer). Each person reads a notice before first use;
- *  - the server stores only an encrypted, irreversible face template, never a photo (the phone sends numbers, not a picture);
- *  - the time is the server's time, the place must be inside one of the person's work sites, and the face must match;
- *  - anything that fails is not recorded: it goes to the department head and HR to decide.
- * Location and face matching can be fooled. They deter casual cheating; they are not proof.
+ *  - a punch is accepted from anywhere (people go straight to clients and banks). Where it was and a small picture
+ *    taken at that moment are kept, encrypted, for HR and finance (owner's decision, 2026-11-29);
+ *  - the time is the server's time and the face must match; anything doubtful is not counted until HR decides.
+ * Location and face matching can be fooled. The picture, the place and the warning signs let HR catch it.
  */
 
-export const CONSENT_VERSION = "2026-11-v2-mandatory";
+export const CONSENT_VERSION = "2026-11-v3-picture-and-place";
+export const SELFIE_DAYS = 90;
 export const CONSENT_TEXT = [
     "Punching in and out from your phone uses face recognition and your location. Both are required.",
-    "What is used: your phone's location at the moment you punch, and a live camera image that your phone turns into a set of numbers (a face template). The picture itself is never sent or stored.",
-    "Why: only to record your attendance. It is not used for anything else, is not shared, and is deleted when you leave the company or when phone punch is switched off for you.",
-    "Questions or a complaint about this: speak to HR.",
+    "Each time you punch, these are saved: where you were (map position, and the names of places next to it), what you wrote about the visit, and a small picture of you taken at that moment.",
+    `Who can see it: HR and finance, to check attendance. It is used for nothing else. The picture is deleted after ${SELFIE_DAYS} days.`,
+    "The names of nearby places come from OpenStreetMap: it is sent the map position only, not who you are.",
+    "Your face is also kept as a set of numbers so it can be matched. That is deleted when you leave or when phone punch is switched off for you.",
+    "Your location is read only while you punch, never in the background. Questions or a complaint: speak to HR.",
 ];
 
 const MAX_AGE_MS = 2 * 60_000;
@@ -44,6 +48,43 @@ export function decryptTemplate(b64: string): number[] {
     return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString("utf8"));
 }
 
+/** Encrypts any small piece of proof (where, or the picture) with the phone-punch key. */
+export function sealText(text: string): string {
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv("aes-256-gcm", key(), iv);
+    const enc = Buffer.concat([c.update(text, "utf8"), c.final()]);
+    return Buffer.concat([iv, c.getAuthTag(), enc]).toString("base64");
+}
+export function openText(b64: string): string {
+    const raw = Buffer.from(b64, "base64");
+    const d = crypto.createDecipheriv("aes-256-gcm", key(), raw.subarray(0, 12));
+    d.setAuthTag(raw.subarray(12, 28));
+    return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString("utf8");
+}
+
+export interface Proof { lat: number; lng: number; accuracy: number; note: string; warnings: string[]; place: string | null; address: string | null; nearby: { name: string; kind: string; meters: number }[] }
+
+/** A small JPEG, as base64 without any prefix. */
+const isSelfie = (v: unknown): v is string => typeof v === "string" && v.length > 2000 && v.length < 160_000 && v.startsWith("/9j/") && /^[A-Za-z0-9+/=]+$/.test(v);
+
+/** Signs of a faked location or an impossible journey. Any one of them holds the punch for HR. */
+async function warningsFor(empno: string, at: Date, lat: number, lng: number, acc: number): Promise<string[]> {
+    const rows = await prisma.$queryRaw<{ at: Date; proof_enc: string }[]>`select at, proof_enc from hr_phone_punch_log where employee_id = ${empno} and proof_enc is not null and result in ('RECORDED','APPROVED','FLAGGED') order by at desc limit 20`;
+    const out: string[] = [];
+    if (acc < 3) out.push("The phone reported an unrealistically exact position (a sign of a fake-location app)");
+    for (let i = 0; i < rows.length; i++) {
+        let p: Proof;
+        try { p = JSON.parse(openText(rows[i].proof_enc)); } catch { continue; }
+        const metres = metersBetween(lat, lng, p.lat, p.lng);
+        if (i === 0) {
+            const hours = Math.max((at.getTime() - new Date(rows[i].at).getTime()) / 3_600_000, 1 / 60);
+            if (metres > 2000 && metres / 1000 / hours > 150) out.push(`Impossible journey: ${Math.round(metres / 1000)} km since the punch ${Math.max(1, Math.round(hours * 60))} minutes earlier`);
+        }
+        if (p.lat === lat && p.lng === lng && p.accuracy === acc) { out.push("Exactly the same position as an earlier punch, to the last digit (real GPS always drifts a little)"); break; }
+    }
+    return out;
+}
+
 export const isDescriptor = (v: unknown): v is number[] => Array.isArray(v) && v.length === 128 && v.every((n) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) < 10);
 export const euclid = (a: number[], b: number[]) => Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) ** 2, 0));
 export function metersBetween(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -58,12 +99,15 @@ const used = new Map<string, number>();
 setInterval(() => { const now = Date.now(); for (const [k, t] of used) if (t < now) used.delete(k); }, 60_000).unref();
 const sign = (s: string) => crypto.createHmac("sha256", key()).update(s).digest("hex").slice(0, 32);
 export function newChallenge(empno: string) {
-    const actions = ["blink", "turn_left", "turn_right"] as const;
-    const action = actions[crypto.randomInt(actions.length)];
+    // Two different movements in a random order, so a prepared video is unlikely to match.
+    const all = ["blink", "turn_left", "turn_right"];
+    const first = all.splice(crypto.randomInt(all.length), 1)[0];
+    const actions = [first, all[crypto.randomInt(all.length)]];
+    const action = actions.join("+");
     const exp = Date.now() + MAX_AGE_MS;
     const nonce = crypto.randomBytes(12).toString("hex");
     const body = `${empno}|${action}|${exp}|${nonce}`;
-    return { action, exp, nonce, token: `${body}|${sign(body)}` };
+    return { action, actions, exp, nonce, token: `${body}|${sign(body)}` };
 }
 export function checkChallenge(empno: string, token: unknown): { ok: boolean; action?: string } {
     if (typeof token !== "string") return { ok: false };
@@ -110,10 +154,30 @@ export async function sitesFor(ids: string[]): Promise<Site[]> {
 
 }
 
-async function log(empno: string, result: string, f: { reason?: string; siteId?: string | null; distance?: number | null; accuracy?: number | null; face?: number | null; method?: string; ip?: string }) {
+async function log(empno: string, result: string, f: { reason?: string; siteId?: string | null; distance?: number | null; accuracy?: number | null; face?: number | null; method?: string; ip?: string; at?: Date; proof?: Proof; selfie?: string }) {
     const id = crypto.randomUUID();
-    await prisma.$executeRaw`insert into hr_phone_punch_log (id, employee_id, result, reason, site_id, distance_m, accuracy_m, face_distance, method, ip) values (${id}, ${empno}, ${result}, ${f.reason ?? null}, ${f.siteId ?? null}, ${f.distance ?? null}, ${f.accuracy ?? null}, ${f.face ?? null}, ${f.method ?? null}, ${f.ip ?? null})`;
+    const proof = f.proof ? sealText(JSON.stringify(f.proof)) : null;
+    const selfie = f.selfie ? sealText(f.selfie) : null;
+    await prisma.$executeRaw`insert into hr_phone_punch_log (id, employee_id, at, result, reason, site_id, distance_m, accuracy_m, face_distance, method, ip, proof_enc, selfie_enc) values (${id}, ${empno}, ${f.at ?? new Date()}, ${result}, ${f.reason ?? null}, ${f.siteId ?? null}, ${f.distance ?? null}, ${f.accuracy ?? null}, ${f.face ?? null}, ${f.method ?? null}, ${f.ip ?? null}, ${proof}, ${selfie})`;
     return id;
+}
+
+/** Looks up the place names after the answer has gone, so nobody waits on the map service. */
+export async function addPlaceName(id: string): Promise<void> {
+    const rows = await prisma.$queryRaw<{ proof_enc: string | null }[]>`select proof_enc from hr_phone_punch_log where id = ${id}`;
+    if (!rows[0]?.proof_enc) return;
+    const proof: Proof = JSON.parse(openText(rows[0].proof_enc));
+    const found = await placeAt(proof.lat, proof.lng);
+    if (!found.address && !found.nearby.length) return;
+    await prisma.$executeRaw`update hr_phone_punch_log set proof_enc = ${sealText(JSON.stringify({ ...proof, place: found.name, address: found.address, nearby: found.nearby }))} where id = ${id}`;
+}
+
+/** Takes a counted phone punch out of attendance again (HR found it was not genuine). */
+export async function removePunch(empno: string, at: Date) {
+    await prisma.biometricPunch.deleteMany({ where: { deviceSerial: "PHONE", deviceUserId: empno, punchAt: at } });
+    const day = new Date(at); day.setHours(0, 0, 0, 0);
+    const prev = new Date(day); prev.setDate(prev.getDate() - 1);
+    for (const d of [day, prev]) { try { await foldEmployeeDay(empno, d); } catch (e) { console.error("[phone-punch] fold failed:", e); } }
 }
 
 /** Writes the punch into the same place the office device writes, so pay, lateness and the register treat it the same. */
@@ -127,14 +191,8 @@ export async function recordPunch(empno: string, at: Date, how: string, note: st
 async function flag(empno: string, id: string, reason: string) {
     try {
         const emp = await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { name: true, reportingManagerId: true, department: true } });
+        // Only HR is told: the picture and the place are for HR (and finance) alone.
         const to = new Set<string>();
-        if (emp?.reportingManagerId) to.add(emp.reportingManagerId);
-        if (emp?.department) {
-            // The department heads: managers whose department is this person's department.
-            const heads = await prisma.user.findMany({ where: { role: { in: ["TEAM_LEADER", "SENIOR_MANAGER"] } }, select: { employee_id: true } });
-            const same = await prisma.employee.findMany({ where: { EMPNO: { in: heads.map((h) => h.employee_id) }, status: { not: "EXITED" } }, select: { EMPNO: true, department: true } });
-            for (const h of same) if (h.department && h.department.toLowerCase() === emp.department.toLowerCase()) to.add(h.EMPNO);
-        }
         for (const u of await usersHolding("attendance", "edit")) to.add(u.employee_id);
         to.delete(empno);
         for (const r of to) {
@@ -143,8 +201,8 @@ async function flag(empno: string, id: string, reason: string) {
     } catch (e) { console.error("[phone-punch] could not notify:", e); }
 }
 
-export interface PunchInput { descriptor?: unknown; lat: unknown; lng: unknown; accuracy: unknown; challenge: unknown; liveness: unknown; ip?: string }
-export interface PunchOutcome { ok: boolean; status: number; result: "RECORDED" | "FLAGGED" | "REJECTED"; message: string; site?: string; at?: Date }
+export interface PunchInput { descriptor?: unknown; lat: unknown; lng: unknown; accuracy: unknown; challenge: unknown; liveness: unknown; selfie?: unknown; note?: unknown; ip?: string }
+export interface PunchOutcome { ok: boolean; status: number; result: "RECORDED" | "FLAGGED" | "REJECTED"; message: string; site?: string; at?: Date; id?: string }
 
 export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcome> {
     const s = await settings();
@@ -160,35 +218,41 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     const ch = checkChallenge(empno, inp.challenge);
     if (!ch.ok) return reject("That attempt expired. Please try again.");
 
-    const sites = await sitesFor(p.site_ids);
-    if (!sites.length) return reject("No work site is set for you. Ask HR.", 403);
+    if (!p.template_enc) return reject("Your face is not set up yet. Set it up first.", 403);
+    if (!isDescriptor(inp.descriptor) || !isSelfie(inp.selfie)) return reject("The camera check did not work. Try again in better light.");
+    // The work sites no longer decide anything; they only name the place when the punch is inside one.
+    const sites = await sitesFor([]);
     let best: { id: string; name: string; d: number; r: number } | null = null;
     for (const st of sites) {
         const d = metersBetween(lat, lng, st.latitude, st.longitude);
         if (!best || d < best.d) best = { id: st.id, name: st.name, d, r: st.radius_m };
     }
-    const b = best!;
-    if (!p.template_enc) return reject("Your face is not set up yet. Open the enrolment first.", 403);
-    if (inp.liveness !== true) {
-        const id = await log(empno, "FLAGGED", { reason: "The live check (blink or turn) was not completed", siteId: b.id, distance: b.d, accuracy: acc, method, ip: inp.ip });
-        await flag(empno, id, "The live check was not completed.");
-        return { ok: false, status: 202, result: "FLAGGED", message: "Sent to your department head and HR to confirm." };
-    }
-    if (!isDescriptor(inp.descriptor)) return reject("The camera check did not work. Try again in better light.");
+    const inside = best && best.d <= best.r ? best : null;
+    const note = typeof inp.note === "string" ? inp.note.trim().slice(0, 200) : "";
+    if (!inside && note.length < 3) return reject("You are away from the office. Write where you are and why.");
+
     const face = euclid(decryptTemplate(p.template_enc), inp.descriptor);
-    const faceOk = face <= s.threshold;
-    const near = b.d <= b.r;
-    const accurate = acc <= s.maxAccuracy;
-    if (near && accurate && faceOk) {
-        const at = new Date();
-        await recordPunch(empno, at, "PHONE_FACE", `phone:${b.id}`);
-        await log(empno, "RECORDED", { siteId: b.id, distance: b.d, accuracy: acc, face, method, ip: inp.ip });
-        return { ok: true, status: 200, result: "RECORDED", message: `Recorded at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}`, site: b.name, at };
+    const at = new Date();
+    const warnings = await warningsFor(empno, at, lat, lng, acc);
+    if (inp.liveness !== true) warnings.push("The live check (blink and turn) was not completed");
+    if (face > s.threshold) warnings.push("The face did not match");
+    if (acc > s.maxAccuracy) warnings.push(`The location was imprecise (within ${Math.round(acc)} m)`);
+
+    const proof: Proof = { lat, lng, accuracy: acc, note, warnings, place: inside?.name ?? null, address: null, nearby: [] };
+    const common = { at, siteId: inside?.id ?? null, distance: best?.d ?? null, accuracy: acc, face, method, ip: inp.ip, proof, selfie: inp.selfie };
+    if (!warnings.length) {
+        await recordPunch(empno, at, "PHONE_FACE", inside ? `phone:${inside.id}` : "phone:away");
+        const id = await log(empno, "RECORDED", common);
+        return { ok: true, status: 200, result: "RECORDED", id, message: `Recorded at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}`, site: inside?.name, at };
     }
-    const reason = !near ? `Outside the work site (${Math.round(b.d)} m from ${b.name}; allowed ${b.r} m)` : !accurate ? `Location too imprecise (${Math.round(acc)} m)` : "Face did not match";
-    const id = await log(empno, "FLAGGED", { reason, siteId: b.id, distance: b.d, accuracy: acc, face, method, ip: inp.ip });
-    await flag(empno, id, reason);
-    return { ok: false, status: 202, result: "FLAGGED", message: "This could not be confirmed, so it was sent to your department head and HR to decide. Nothing is lost." };
+    const id = await log(empno, "FLAGGED", { ...common, reason: warnings.join("; ") });
+    await flag(empno, id, warnings.join("; "));
+    return { ok: false, status: 202, result: "FLAGGED", id, message: "This could not be confirmed, so it was sent to HR to decide. Nothing is lost." };
+}
+
+/** The pictures are kept only for the retention period. */
+export async function deleteOldSelfies(): Promise<number> {
+    return prisma.$executeRaw`update hr_phone_punch_log set selfie_enc = null where selfie_enc is not null and at < now() - make_interval(days => ${SELFIE_DAYS}::int)`;
 }
 
 /** Deletes face templates of people who have left. Run daily. */

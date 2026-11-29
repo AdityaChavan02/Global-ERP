@@ -65,7 +65,7 @@ import {
   RiCheckboxCircleFill,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove, isSenior, hasArea } from "../utils/auth";
+import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove, isSenior, hasArea, managesArea, worksFor } from "../utils/auth";
 import { departmentLabel } from "./departments";
 
 /** A nav glyph. Solid (filled) icons from Remix Icon - one distinct glyph
@@ -136,6 +136,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "insights") },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => hasArea(u, "employees") },
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => hasArea(u, "attendance") },
+      { id: "hr-punch-places", label: "Punch Places", path: "/hrms/punch-places", icon: RiFingerprintFill, visible: (u) => managesArea(u, "attendance") || worksFor(u, "payroll") },
       { id: "hr-reviews", label: "Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
 
       { id: "hr-late-stay", label: "Waiver Requests", path: "/hrms/late-stay", icon: RiTimeFill, visible: (u) => hasArea(u, "late_stay") },

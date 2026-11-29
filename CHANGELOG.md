@@ -2,6 +2,14 @@
 
 Newest first. Each entry names what changes for the people using the product. Details are in the git history.
 
+## 2026-11-29 (later)
+
+- Face set-up checks distance, light and position, asks for left, right and blink, and captures by itself. Everyone reads the new notice and sets up their face again.
+- Phone punch works from anywhere: live map while punching; position, nearby place names, a note and a small picture are kept for HR and finance on the new Punch Places page. Doubtful punches wait for HR.
+- Sign in with a password, or with email or mobile number and a 6-digit PIN. Eye button on password and PIN boxes.
+- Phones: no grey bands above and below the app; hint for adding it to the home screen.
+- Larger Marathi and Hindi text and many more translations.
+
 ## 2026-11-29
 
 - Phone: pop-ups and side panels now take the width of the screen, so no zooming out is needed.

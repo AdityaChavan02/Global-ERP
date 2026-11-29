@@ -82,6 +82,7 @@ const InboxPage = lazy(() => import("./components/InboxPage"));
 const DecisionsPage = lazy(() => import("./components/DecisionsPage"));
 const PhonePunchHrms = lazy(() => import("./components/hrms/PhonePunchHrms"));
 const PhonePunchAdminHrms = lazy(() => import("./components/hrms/PhonePunchAdminHrms"));
+const PunchPlacesHrms = lazy(() => import("./components/hrms/PunchPlacesHrms"));
 const AuditPage = lazy(() => import("./components/AuditPage"));
 const ReimbursementHrms = lazy(() => import("./components/hrms/ReimbursementHrms"));
 
@@ -198,6 +199,7 @@ export const router = createBrowserRouter([
       { path: "/inbox", Component: InboxPage },
       { path: "/decisions", Component: DecisionsPage },
       { path: "/hrms/my-punch", Component: PhonePunchHrms },
+      { path: "/hrms/punch-places", Component: PunchPlacesHrms },
       // Punch review lives on the Attendance screen now.
       { path: "/hrms/phone-punch", element: <Navigate to="/hrms/attendance/compliance" replace /> },
 

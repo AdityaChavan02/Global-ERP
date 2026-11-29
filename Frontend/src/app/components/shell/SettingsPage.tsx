@@ -9,6 +9,7 @@ import { Button } from "../ui/button";
 import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
 import { passkeyAddDevice, passkeysWork } from "../../services/passkeyApi";
+import PinSettings from "./PinSettings";
 import { useIsMobile } from "../ui/use-mobile";
 
 /**
@@ -119,6 +120,9 @@ function ProfileSection() {
           <span className="text-body text-foreground tabular">{f.value}</span>
         </Row>
       ))}
+      <Row title="Sign-in PIN">
+        <PinSettings />
+      </Row>
       <Row title="Passkey on this device">
         <Button
           variant="outline"

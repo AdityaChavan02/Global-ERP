@@ -1,3 +1,4 @@
+import { clearPin } from "./pin.service";
 import crypto from "crypto";
 import * as bcrypt from "bcrypt";
 import prisma from "../prisma/client";
@@ -226,6 +227,16 @@ export async function verifyResetCode(email: string, code: string): Promise<bool
   return !!(await findOpenResetEvent(email, code));
 }
 
+/** Uses up a one-time code without changing the password (for setting a PIN). Ends other sessions. */
+export async function consumeResetCode(email: string, code: string) {
+  const match = await findOpenResetEvent(email, code);
+  if (!match) return null;
+  const used = await prisma.accountAccessEvent.updateMany({ where: { id: match.event.id, completedAt: null }, data: { completedAt: new Date() } });
+  if (!used.count) return null;
+  await revokeSessions(match.user.id);
+  return match.user;
+}
+
 export async function completePasswordReset(params: { email: string; code: string; newPassword: string }): Promise<void> {
   const wanted = (params.newPassword ?? "").trim();
   const match = await findOpenResetEvent(params.email, params.code);
@@ -239,6 +250,7 @@ export async function completePasswordReset(params: { email: string; code: strin
     prisma.accountAccessEvent.update({ where: { id: match.event.id }, data: { completedAt: new Date() } }),
   ]);
   await revokeSessions(match.user.id);
+  await clearPin(match.user.id); // a forgotten or stolen password also ends the PIN; set it again
 
   await AuditService.logAction({
     action: "Completed a self-service password reset",

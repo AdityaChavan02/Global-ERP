@@ -23,7 +23,11 @@ router.post("/admin/sites", ...auth, requireArea("attendance", { needAll: true }
 router.put("/admin/sites/:id", ...auth, requireArea("attendance", { needAll: true }), c.adminUpdateSite);
 router.delete("/admin/sites/:id", ...auth, requireArea("attendance", { needAll: true }), c.adminDeleteSite);
 router.put("/admin/profile/:empNo", ...auth, requireArea("attendance", { needAll: true }), c.adminSaveProfile);
-// HR, or the person's department head, decides a punch that could not be confirmed.
+// Where punches were, and the pictures: HR and finance only (checked inside).
+router.get("/proof", ...auth, c.listProof);
+router.get("/proof/:id/picture", ...auth, c.getPicture);
+router.post("/proof/:id/place", ...auth, perPerson(60_000, 20), c.lookUpPlace);
+// HR decides a held punch, or takes back one that was not genuine.
 router.post("/admin/log/:id/decide", ...auth, c.decideFlagged);
 
 export default router;

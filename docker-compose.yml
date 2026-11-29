@@ -87,6 +87,8 @@ services:
       TZ: Asia/Kolkata
       PORT: "5000"
       NODE_ENV: development
+      # A development PC sets DISABLE_DEVICE_POLLER=true in .env so it never reads the attendance devices.
+      DISABLE_DEVICE_POLLER: ${DISABLE_DEVICE_POLLER:-false}
       # Email (Resend). Put the key in a file named .env next to this docker-compose.yml:  RESEND_API_KEY=re_xxxxxxxx
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM_PAYSLIP: finance@notify.enggclusterpune.com

@@ -8,3 +8,9 @@
 @import './mobile-surfaces.css';
 @import './mobile-app.css';
 
+
+/* Devanagari is harder to read at the same size, so Marathi and Hindi are shown larger with a little more line space. */
+html:lang(mr), html:lang(hi) { --font-size: 18px; font-size: 18px; }
+html:lang(mr) body, html:lang(hi) body { line-height: 1.6; }
+html:lang(mr) [class*="text-[10px]"], html:lang(hi) [class*="text-[10px]"], html:lang(mr) [class*="text-[11px]"], html:lang(hi) [class*="text-[11px]"] { font-size: 13px; }
+html:lang(mr) [class*="text-[12px]"], html:lang(hi) [class*="text-[12px]"] { font-size: 14px; }
