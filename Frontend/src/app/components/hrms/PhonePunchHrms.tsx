@@ -9,7 +9,7 @@ import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
 import {
   loadFaceApi, startCamera, stopCamera, getPlace, watchPlace, metersBetween, readFace, guide, isFrontal, average, distance, snapshot,
-  LivenessTracker, CHALLENGE_TEXT, type Challenge, type Place, type Reading, type Tone,
+  LivenessTracker, CHALLENGE_TEXT, DIM, type Challenge, type Place, type Reading, type Tone,
 } from "../../utils/faceCapture";
 
 /**
@@ -39,6 +39,8 @@ export default function PhonePunchHrms() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState(false);
+  // Once the room is seen to be dim, the whole screen turns white as a lamp until the camera closes.
+  const [lamp, setLamp] = useState(false);
   const [step, setStep] = useState("");
   const [progress, setProgress] = useState(0);
   const [hint, setHint] = useState<{ tone: Tone; text: string }>({ tone: "bad", text: "Opening the camera…" });
@@ -64,7 +66,7 @@ export default function PhonePunchHrms() {
     return watchPlace((p) => { placeRef.current = { place: p, at: Date.now() }; setPlace(p); setPlaceError(""); }, setPlaceError);
   }, [ready]);
 
-  const stop = () => { stopCamera(streamRef.current); streamRef.current = null; setBusy(false); setLive(false); setStep(""); setProgress(0); };
+  const stop = () => { stopCamera(streamRef.current); streamRef.current = null; setBusy(false); setLive(false); setStep(""); setProgress(0); setLamp(false); };
   const cancel = () => { runId.current++; stop(); };
 
   const acknowledge = async () => {
@@ -90,6 +92,7 @@ export default function PhonePunchHrms() {
       if (runId.current !== me) throw new Error("");
       const r = await readFace(faceapi, videoRef.current!, withTemplate);
       const g = guide(r);
+      if (r && r.faces === 1 && r.light < DIM) setLamp(true);
       // While a movement is asked for, a turned head is expected, so only distance and "no face" are called out.
       setHint(say && r && r.faces === 1 && r.width >= 0.34 ? { tone: "good", text: say } : g);
       if (r && (say ? r.faces === 1 && r.width >= 0.34 : g.tone === "good") && take(r)) return;
@@ -229,8 +232,8 @@ export default function PhonePunchHrms() {
           </Panel>
         )}
 
-        <div className={busy ? "rounded-card border border-border bg-card p-3 space-y-3" : "hidden"}>
-          <p className="text-center text-section text-foreground">{step}</p>
+        <div className={!busy ? "hidden" : lamp ? "fixed inset-0 z-[300] flex flex-col justify-center gap-3 bg-white p-4 text-black" : "rounded-card border border-border bg-card p-3 space-y-3"}>
+          <p className={`text-center text-section ${lamp ? "text-black" : "text-foreground"}`}>{step}</p>
           <div className={`relative mx-auto w-full max-w-xs aspect-[3/4] overflow-hidden rounded-card border-[6px] bg-black ${FRAME[hint.tone]}`}>
             <video ref={videoRef} className="h-full w-full object-cover -scale-x-100" playsInline muted />
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-[68%] w-[68%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-dashed border-white/70" />

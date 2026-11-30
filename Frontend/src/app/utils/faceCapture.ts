@@ -17,6 +17,8 @@ export function loadFaceApi(): Promise<FaceApi> {
       await Promise.all([
         faceapi.nets.tinyFaceDetector.loadFromUri("/models"),
         faceapi.nets.faceLandmark68TinyNet.loadFromUri("/models"),
+        // The full landmark model (MIT, ships with the library) sees eyelids and lips far better; used for movements only.
+        faceapi.nets.faceLandmark68Net.loadFromUri("/models"),
         faceapi.nets.faceRecognitionNet.loadFromUri("/models"),
       ]);
       return faceapi;
@@ -100,11 +102,32 @@ const shown = (video: HTMLVideoElement) => {
   return { x: (video.videoWidth - w) / 2, y: (video.videoHeight - h) / 2, w, h };
 };
 
+/** Below this (0 to 255) the room counts as dim: the picture is brightened and the screen is used as a lamp. */
+export const DIM = 90;
+let bright: HTMLCanvasElement | null = null;
+const LIFT = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (i / 255) ** 0.55);
+
+/** The camera picture as it is, or brightened when the room is dim. */
+function lifted(video: HTMLVideoElement): HTMLVideoElement | HTMLCanvasElement {
+  if (brightness(video, 0, 0, video.videoWidth, video.videoHeight) >= DIM) return video;
+  bright ??= document.createElement("canvas");
+  bright.width = video.videoWidth;
+  bright.height = video.videoHeight;
+  const ctx = bright.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return video;
+  ctx.drawImage(video, 0, 0);
+  const img = ctx.getImageData(0, 0, bright.width, bright.height);
+  for (let i = 0; i < img.data.length; i += 4) { img.data[i] = LIFT[img.data[i]]; img.data[i + 1] = LIFT[img.data[i + 1]]; img.data[i + 2] = LIFT[img.data[i + 2]]; }
+  ctx.putImageData(img, 0, 0);
+  return bright;
+}
+
 /** `withTemplate` also works out the face template, which is slower; leave it off while watching for movements. */
 export async function readFace(faceapi: FaceApi, video: HTMLVideoElement, withTemplate: boolean): Promise<Reading | null> {
   if (!video.videoWidth) return null;
+  const input = lifted(video);
   // While watching for movements a smaller input is used: more looks per second, so a quick movement is not missed.
-  const base = faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: withTemplate ? 320 : 224, scoreThreshold: 0.5 })).withFaceLandmarks(true);
+  const base = faceapi.detectAllFaces(input, new faceapi.TinyFaceDetectorOptions({ inputSize: withTemplate ? 320 : 224, scoreThreshold: input === video ? 0.5 : 0.35 })).withFaceLandmarks(withTemplate);
   const all = (await (withTemplate ? base.withFaceDescriptors() : base)) as unknown as { detection: { box: { x: number; y: number; width: number; height: number } }; landmarks: { positions: Pt[] }; descriptor?: Float32Array }[];
   const empty = { faces: all.length, width: 0, offX: 0, offY: 0, light: 128, earValue: 0, mouthValue: 0, yawValue: 0.5, descriptor: null };
   if (all.length !== 1) return empty;
@@ -135,7 +158,7 @@ export function guide(r: Reading | null): Guide {
   if (r.width < 0.46) return { tone: "adjust", text: "Come a little closer" };
   if (r.width > 0.82) return { tone: "adjust", text: "Too close: move back a little" };
   if (Math.abs(r.offX) > 0.16 || Math.abs(r.offY) > 0.2) return { tone: "adjust", text: "Move your face to the middle" };
-  if (r.light < 55) return { tone: "adjust", text: "Too dark: face a light" };
+  if (r.light < 28) return { tone: "adjust", text: "Too dark: face a light" };
   return { tone: "good", text: "Perfect, hold still" };
 }
 export const isFrontal = (r: Reading) => Math.abs(r.yawValue - 0.5) < 0.1 && r.earValue > 0.2;
@@ -145,6 +168,7 @@ export class LivenessTracker {
   private closed = false;
   private baseYaw: number | null = null;
   private open = 0;
+  private first: number[] = [];
   done = false;
   private action: Challenge;
   constructor(action: Challenge) { this.action = action; }
@@ -152,9 +176,10 @@ export class LivenessTracker {
     if (this.done || r.faces !== 1) return;
     if (this.action === "blink") {
       // Judged against this person's own open eyes, so small or spectacled eyes work too.
-      this.open = Math.max(this.open, r.earValue);
-      if (r.earValue < this.open * 0.83) this.closed = true;
-      else if (this.closed && r.earValue > this.open * 0.9) this.done = true;
+      // The middle of the first three looks: one odd reading cannot set the mark and pass as a blink.
+      if (this.first.length < 3) { this.first.push(r.earValue); this.open = [...this.first].sort((a, b) => a - b)[Math.floor(this.first.length / 2)]; return; }
+      if (r.earValue < this.open * 0.82) this.closed = true;
+      else if (this.closed && r.earValue > this.open * 0.92) this.done = true;
     } else if (this.action === "mouth") {
       if (r.mouthValue > 0.35) this.closed = true;
       else if (this.closed && r.mouthValue < 0.2) this.done = true;
@@ -179,6 +204,6 @@ export function average(vs: Float32Array[]): number[] {
 export function snapshot(video: HTMLVideoElement): string {
   const view = shown(video);
   const c = Object.assign(document.createElement("canvas"), { width: 320, height: 427 });
-  c.getContext("2d")!.drawImage(video, view.x, view.y, view.w, view.h, 0, 0, 320, 427);
+  c.getContext("2d")!.drawImage(lifted(video), view.x, view.y, view.w, view.h, 0, 0, 320, 427);
   return c.toDataURL("image/jpeg", 0.65).split(",")[1] ?? "";
 }

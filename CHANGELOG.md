@@ -6,6 +6,7 @@ Newest first. Each entry names what changes for the people using the product. De
 
 - Sign in with mobile number and 6-digit PIN only. With the starting PIN you choose your own, then sign in.
 - Access and Roles: the administrator sets each person's sign-in number and resets PINs.
+- Face set-up and punch work in dim light (the screen lights up as a lamp), with a better model for blinks.
 - The passkey can be skipped. Marathi button reads "मर". Home-screen app: no flash of the last screen and no "reload" page when coming back.
 
 ## 2026-11-29 (later)
