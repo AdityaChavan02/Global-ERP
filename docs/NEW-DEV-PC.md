@@ -18,7 +18,8 @@ The secret values the online server uses (`FIELD_KEY`, `JWT_SECRET`, `PHONE_PUNC
 **This folder holds real salary and identity data and every key.** Keep the drive with you, turn on BitLocker for it, and
 never upload the folder anywhere.
 
-Not carried (sign in again on the new PC): Google Cloud, Firebase and GitHub sign-ins.
+Not carried (sign in again on the new PC): Google Cloud, Firebase and GitHub sign-ins. The list of accounts is in `handover/ACCOUNTS.md`.
+To move the attendance poller to a third PC later: `deploy/punch-agent/MOVE-TO-ANOTHER-PC.md`.
 
 ## 1. Install on the new PC
 
