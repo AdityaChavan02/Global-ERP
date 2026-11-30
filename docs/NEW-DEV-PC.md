@@ -9,8 +9,8 @@ The attendance collection (punch agent) **stays on the office PC**. The new PC i
 | Code, history, documents | everything else | yes |
 | Local settings and keys | `.env`, `.env.cloud`, `.env.prod`, `rag_backend/.env`, `Frontend/.env` | no |
 | Local database (live files) | `data/postgres`, uploaded files in `data/storage` | no |
-| Database copies of this date | `handover/2026-11-29/local-database.dump` and `online-database.dump` | no |
-| Names of the cloud server's settings | `handover/2026-11-29/cloud-run-service.json` | no |
+| Database copies (newest date folder) | `handover/2026-11-30/local-database.dump` and `online-database.dump` | no |
+| Names of the cloud server's settings | `handover/2026-11-30/cloud-run-service.json` | no |
 
 The secret values the online server uses (`FIELD_KEY`, `JWT_SECRET`, `PHONE_PUNCH_KEY`, ...) are in `.env.cloud`.
 **Without `FIELD_KEY` the identity numbers and files cannot be read.** Keep one offline copy.
@@ -72,7 +72,7 @@ docker compose up -d postgres
 Wait a minute, then:
 
 ```powershell
-docker cp handover\2026-11-29\local-database.dump globalerp-postgres-1:/tmp/db.dump
+docker cp handover\2026-11-30\local-database.dump globalerp-postgres-1:/tmp/db.dump
 ```
 
 ```powershell
