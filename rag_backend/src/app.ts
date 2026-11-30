@@ -107,10 +107,15 @@ const askedEmail = (req: express.Request) => String(req.body?.email ?? req.body?
 const slowDown = "Too many attempts. Please wait 15 minutes and try again.";
 app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 30, key: askedEmail, message: slowDown }));
 app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 100, message: slowDown }));
-// PIN: five wrong tries lock it; these limits also slow anyone trying many accounts.
-const askedPerson = (req: express.Request) => String(req.body?.identifier ?? "").trim().toLowerCase();
-app.use(["/api/pin/sign-in", "/api/pin/with-code"], rateLimit({ windowMs: 15 * 60_000, max: 15, key: askedPerson, message: slowDown }));
-app.use(["/api/pin/sign-in", "/api/pin/with-code"], rateLimit({ windowMs: 15 * 60_000, max: 60, message: slowDown }));
+// PIN: wrong tries pause and then stop an account; these limits also slow anyone trying many numbers. The whole office
+// shares one internet address, so the per-address limit is generous.
+const askedPerson = (req: express.Request) => String(req.body?.mobile ?? "").replace(/[^0-9]/g, "").slice(-10);
+app.use("/api/pin/sign-in", rateLimit({ windowMs: 15 * 60_000, max: 15, key: askedPerson, message: slowDown }));
+app.use(["/api/pin/sign-in", "/api/pin/new"], rateLimit({ windowMs: 15 * 60_000, max: 200, message: slowDown }));
+// Online, mobile number and PIN are the only way in (owner's decision, 2026-11-30). Unset PIN_ONLY to bring passwords back.
+if (process.env.PIN_ONLY === "true") {
+  app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/set-new-password"], (_req, res) => { res.status(403).json({ message: "Sign in with your mobile number and PIN." }); });
+}
 // Password reset: the six-digit code is protected by tight limits as well as its own five-guess limit.
 app.use(["/api/forgot-password", "/api/verify-reset-code", "/api/reset-password"], rateLimit({ windowMs: 15 * 60_000, max: 20, message: slowDown }));
 app.use("/api/forgot-password", rateLimit({ windowMs: 60 * 60_000, max: 5, key: askedEmail, message: slowDown }));

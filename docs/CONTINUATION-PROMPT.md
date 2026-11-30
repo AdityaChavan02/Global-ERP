@@ -24,7 +24,9 @@ project `clusterhr-663a3`, database Supabase). Local: Docker Compose, http://loc
 - Phone punch accepts any location; selfie + place are kept encrypted; only HR and finance see them; pictures go after 90 days.
 - Once a face is set up, only HR can clear it (switch the person off and on).
 - Only the finance rules owner (policy `access.configurer_empno`, Dipali) changes company rules and access.
-- PIN works only on a set-up device, locks after 5 wrong tries; passkey still applies to finance, HR, admin, management.
+- Online sign-in is mobile number + 6-digit PIN only (`PIN_ONLY=true` on Cloud Run). Staff start with 112026; sensitive
+  logins get their own starting PIN (`deploy/cloud/starting-pins.ps1` or Reset PIN on Access and Roles). 5 wrong tries
+  pause 15 minutes, 15 stop until reset. Passkey still applies to finance, HR, admin, management.
 - Penalties are worked out for whole months. Only 3 free lates.
 - Chat is for managers and senior management only, encrypted. There is no AI chat. Do not bring it back.
 - The punch agent runs on the office PC only. Do not start it on a development PC.

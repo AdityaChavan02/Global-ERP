@@ -166,10 +166,12 @@ async function main() {
 
     check("Q4", "an employee cannot see where others punched", (await call("GET", "/api/phone-punch/proof", as(B))).status === 403);
     check("Q5", "or their punch pictures", (await call("GET", "/api/phone-punch/proof/any-id/picture", as(B))).status === 403);
-    check("P1", "a stranger cannot set a PIN", (await call("POST", "/api/pin/set", { body: { pin: "482913", currentPassword: "x" }, headers: fresh() })).status === 401);
-    check("P2", "a PIN cannot be set without the current password", (await call("POST", "/api/pin/set", { ...as(B), body: { pin: "482913", currentPassword: "not-it" } })).status === 400);
-    const noPin = await call("POST", "/api/pin/sign-in", { body: { identifier: "nobody@example.test", pin: "482913", device: ["x".repeat(40)] }, headers: fresh() });
-    check("P3", "PIN sign-in is refused without a PIN and a known device", noPin.status === 401 && noPin.json?.code === "PIN_REFUSED", noPin.status + " " + noPin.text);
+    check("P1", "a stranger cannot change a PIN", (await call("POST", "/api/pin/change", { body: { currentPin: "482913", pin: "519204" }, headers: fresh() })).status === 401);
+    check("P2", "a forged ticket cannot choose a PIN", (await call("POST", "/api/pin/new", { body: { ticket: `1|${Date.now() + 60000}|` + "0".repeat(64), pin: "482913" }, headers: fresh() })).status === 400);
+    const noPin = await call("POST", "/api/pin/sign-in", { body: { mobile: "9000000001", pin: "112026" }, headers: fresh() });
+    check("P3", "an unknown number gets nothing, even with the starting PIN", noPin.status === 401 && noPin.json?.code === "PIN_REFUSED", noPin.status + " " + noPin.text);
+    check("P4", "an employee cannot see or change sign-in numbers", (await call("GET", "/api/pin/numbers", as(B))).status === 403 && (await call("PUT", "/api/pin/numbers/1", { ...as(B), body: { mobile: "9000000002" } })).status === 403);
+    check("P5", "or reset someone's PIN", (await call("POST", "/api/pin/reset/1", as(B))).status === 403);
 
     // ── Files ────────────────────────────────────────────────────────────────
     const upload = (url, who, name, type, bytes, folder) => {

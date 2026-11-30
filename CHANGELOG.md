@@ -2,6 +2,11 @@
 
 Newest first. Each entry names what changes for the people using the product. Details are in the git history.
 
+## 2026-11-30
+
+- Sign in with mobile number and 6-digit PIN only. With the starting PIN you choose your own, then sign in.
+- Access and Roles: the administrator sets each person's sign-in number and resets PINs.
+
 ## 2026-11-29 (later)
 
 - Face set-up checks distance, light and position, asks for left, right and blink, and captures by itself. Everyone reads the new notice and sets up their face again.

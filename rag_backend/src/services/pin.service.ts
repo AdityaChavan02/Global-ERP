@@ -1,83 +1,94 @@
 /**
- * Sign-in with email or mobile number and a 6-digit PIN, no password.
- * Six digits alone are easy to guess, so the PIN works only on a device that was set up for it (a long random token
- * kept by that browser), is stored with a server-side secret mixed in, and stops working after five wrong tries.
+ * Sign-in with mobile number and a 6-digit PIN (owner's decision, 2026-11-30: no email or password online).
+ *
+ * A login that has no PIN yet takes the company's starting PIN, which only lets the person choose their own. Logins
+ * that can see other people's money or identity (and administrators) do NOT take it: each gets its own starting PIN.
+ * Five wrong tries pause the account for 15 minutes; fifteen in a row stop it until an administrator resets it.
  */
 import crypto from "crypto";
 import * as bcrypt from "bcrypt";
 import prisma from "../prisma/client";
-import { DEFAULT_ORG_ID } from "../config/defaultOrg";
-import { DUMMY_HASH } from "../auth/passwords";
+import { needsMfa } from "./mfa.service";
 
-export const PIN_TRIES = 5;
-const peppered = (pin: string) => crypto.createHmac("sha256", process.env.PIN_PEPPER || process.env.JWT_SECRET || "").update(`pin|${pin}`).digest("base64");
-const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
+const START = () => process.env.PIN_START || "112026";
+const HARD_LIMIT = 15;
+const secret = () => process.env.PIN_PEPPER || process.env.JWT_SECRET || "";
+const peppered = (pin: string) => crypto.createHmac("sha256", secret()).update(`pin|${pin}`).digest("base64");
+const sign = (s: string) => crypto.createHmac("sha256", secret()).update(`pin-new|${s}`).digest("hex");
+
+export const tenDigits = (v: unknown) => (typeof v === "string" ? v.replace(/[^0-9]/g, "").slice(-10) : "");
+
+type U = NonNullable<Awaited<ReturnType<typeof prisma.user.findUnique>>>;
+export const sensitive = (u: U) => needsMfa(u as never) || u.role === "DIRECTOR" || Object.keys((u.areaAccess as object | null) ?? {}).length > 0;
 
 export function pinProblem(pin: unknown): string | null {
     if (typeof pin !== "string" || !/^[0-9]{6}$/.test(pin)) return "The PIN must be 6 digits.";
+    if (pin === START()) return "Choose a PIN of your own, not the starting one.";
     const repeats = new Set(pin).size === 1 || pin === pin.slice(0, 2).repeat(3) || pin === pin.slice(0, 3).repeat(2);
     if (repeats || "01234567890".includes(pin) || "09876543210".includes(pin)) return "That PIN is too easy to guess. Choose another.";
     return null;
 }
 
-/** The one login behind an email address or a mobile number. A number shared by two logins matches neither. */
-export async function loginFor(identifier: unknown) {
-    const given = typeof identifier === "string" ? identifier.trim().toLowerCase() : "";
-    if (given.includes("@")) return prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: given } } });
-    const onlyDigits = (v: string | null) => (v ?? "").replace(/[^0-9]/g, "").slice(-10);
-    const digits = onlyDigits(given);
+export async function userByMobile(mobile: unknown): Promise<U | null> {
+    const digits = tenDigits(mobile);
     if (digits.length !== 10) return null;
-    const end = digits.slice(-4);
-    const near = await prisma.employee.findMany({ where: { OR: [{ presentMobile: { contains: end } }, { permanentMobile: { contains: end } }] }, select: { EMPNO: true, presentMobile: true, permanentMobile: true } });
-    const empnos = near.filter((e) => onlyDigits(e.presentMobile) === digits || onlyDigits(e.permanentMobile) === digits).map((e) => e.EMPNO);
-    if (!empnos.length) return null;
-    const users = await prisma.user.findMany({ where: { employee_id: { in: empnos } }, take: 2 });
-    return users.length === 1 ? users[0] : null;
+    const rows = await prisma.$queryRaw<{ user_id: number }[]>`select user_id from login_mobiles where mobile = ${digits}`;
+    return rows[0] ? prisma.user.findUnique({ where: { id: rows[0].user_id } }) : null;
 }
 
-export async function hasPin(userId: number): Promise<boolean> {
-    const rows = await prisma.$queryRaw<{ failed: number }[]>`select failed from user_pins where user_id = ${userId}`;
-    return !!rows[0] && rows[0].failed < PIN_TRIES;
+type Row = { pin_hash: string; failed: number; must_change: boolean; locked_until: Date | null };
+const rowOf = async (userId: number) => (await prisma.$queryRaw<Row[]>`select pin_hash, failed, must_change, locked_until from user_pins where user_id = ${userId}`)[0];
+
+export type PinCheck = "ok" | "new" | "wrong" | "locked";
+export async function checkPin(user: U, pin: unknown): Promise<PinCheck> {
+    const given = typeof pin === "string" ? pin : "";
+    const row = await rowOf(user.id);
+    if (!row) return !sensitive(user) && given === START() ? "new" : "wrong";
+    // The try is counted before the comparison, so parallel guesses cannot slip past the limit.
+    const counted = await prisma.$executeRaw`update user_pins set failed = failed + 1 where user_id = ${user.id} and failed < ${HARD_LIMIT} and (locked_until is null or locked_until < (now() at time zone 'utc'))`;
+    if (!counted) return "locked";
+    if (!(await bcrypt.compare(peppered(given), row.pin_hash))) {
+        await prisma.$executeRaw`update user_pins set locked_until = (now() at time zone 'utc') + interval '15 minutes' where user_id = ${user.id} and failed % 5 = 0`;
+        return "wrong";
+    }
+    await prisma.$executeRaw`update user_pins set failed = 0, locked_until = null where user_id = ${user.id}`;
+    return row.must_change ? "new" : "ok";
 }
 
-async function trustDevice(userId: number): Promise<string> {
-    const token = crypto.randomBytes(32).toString("base64url");
-    await prisma.$executeRaw`insert into user_pin_devices (token_hash, user_id) values (${sha(token)}, ${userId})`;
-    // At most five devices; the longest unused one goes first.
-    await prisma.$executeRaw`delete from user_pin_devices where user_id = ${userId} and token_hash not in (select token_hash from user_pin_devices where user_id = ${userId} order by coalesce(last_used_at, created_at) desc limit 5)`;
-    return token;
+/** True while the person still has to choose a PIN of their own. */
+export async function needsNewPin(userId: number): Promise<boolean> {
+    const row = await rowOf(userId);
+    return !row || row.must_change;
 }
 
-/** Saves the PIN and makes this browser one it works on. Returns the token the browser keeps. */
-export async function setPin(userId: number, pin: string): Promise<string> {
+async function save(userId: number, pin: string, mustChange: boolean): Promise<void> {
     const hash = await bcrypt.hash(peppered(pin), 12);
-    await prisma.$executeRaw`insert into user_pins (user_id, pin_hash, failed, set_at) values (${userId}, ${hash}, 0, now()) on conflict (user_id) do update set pin_hash = ${hash}, failed = 0, set_at = now()`;
-    return trustDevice(userId);
+    await prisma.$executeRaw`insert into user_pins (user_id, pin_hash, failed, set_at, must_change, locked_until) values (${userId}, ${hash}, 0, now(), ${mustChange}, null)
+        on conflict (user_id) do update set pin_hash = ${hash}, failed = 0, set_at = now(), must_change = ${mustChange}, locked_until = null`;
 }
+export const setPin = (userId: number, pin: string) => save(userId, pin, false);
 
-/** After a full sign-in on a new device: let the existing PIN work here too. */
-export async function addDevice(userId: number): Promise<string | null> {
-    return (await hasPin(userId)) ? trustDevice(userId) : null;
+/** A starting PIN for one sensitive login. Returned once, to be handed to that person. */
+export async function giveStartingPin(userId: number): Promise<string> {
+    let pin = "";
+    do { pin = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0"); } while (pinProblem(pin));
+    await save(userId, pin, true);
+    return pin;
 }
 
 export async function clearPin(userId: number): Promise<void> {
     await prisma.$executeRaw`delete from user_pins where user_id = ${userId}`;
-    await prisma.$executeRaw`delete from user_pin_devices where user_id = ${userId}`;
 }
 
-export type PinCheck = "ok" | "wrong" | "locked" | "new_device";
-export async function checkPin(userId: number | null, pin: unknown, device: unknown): Promise<PinCheck> {
-    // A shared computer may hold tokens for several people; any one of this person's will do.
-    const tokens = (Array.isArray(device) ? device : [device]).filter((t): t is string => typeof t === "string" && t.length > 20 && t.length < 200).slice(0, 5).map(sha);
-    const known = userId && tokens.length
-        ? await prisma.$queryRaw<{ pin_hash: string; token_hash: string }[]>`select p.pin_hash, d.token_hash from user_pins p join user_pin_devices d on d.user_id = p.user_id where p.user_id = ${userId} and d.token_hash = any(${tokens})`
-        : [];
-    if (!known[0]) { await bcrypt.compare(peppered(String(pin)), DUMMY_HASH); return "new_device"; }
-    // The try is counted before the comparison, so parallel guesses cannot slip past the limit.
-    const counted = await prisma.$executeRaw`update user_pins set failed = failed + 1 where user_id = ${userId} and failed < ${PIN_TRIES}`;
-    if (!counted) return "locked";
-    if (typeof pin !== "string" || !(await bcrypt.compare(peppered(pin), known[0].pin_hash))) return "wrong";
-    await prisma.$executeRaw`update user_pins set failed = 0 where user_id = ${userId}`;
-    await prisma.$executeRaw`update user_pin_devices set last_used_at = now() where token_hash = ${known[0].token_hash}`;
-    return "ok";
+/** Proof that the starting PIN was just entered. Good for ten minutes and only for choosing the new PIN. */
+export function newPinTicket(userId: number): string {
+    const body = `${userId}|${Date.now() + 10 * 60_000}`;
+    return `${body}|${sign(body)}`;
+}
+export function readNewPinTicket(t: unknown): number | null {
+    const p = typeof t === "string" ? t.split("|") : [];
+    if (p.length !== 3) return null;
+    const expected = sign(`${p[0]}|${p[1]}`);
+    if (p[2].length !== expected.length || !crypto.timingSafeEqual(Buffer.from(p[2]), Buffer.from(expected))) return null;
+    return Number(p[1]) > Date.now() ? Number(p[0]) : null;
 }

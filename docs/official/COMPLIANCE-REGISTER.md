@@ -202,6 +202,12 @@ The owner decided that where an employee is enabled for phone punch, face recogn
 
 **Risk noted, owner's choice:** a script can give logins one shared starting password (`deploy/cloud/set-starting-passwords.ps1`). Until each person signs in, anyone knowing their email could take the account. The `-Unique` mode avoids this.
 
+## Owner decision, 2026-11-30: sign-in by mobile number and PIN only
+
+Online, email and password sign-in are switched off (`PIN_ONLY=true`; removing it brings them back). Staff first use a common starting PIN that only lets them choose their own; finance, HR, directors, senior management and administrators get an individual starting PIN. Five wrong tries pause the account 15 minutes, fifteen stop it until reset. Passkey as second step is unchanged for privileged accounts. Only an administrator or the rules owner may change a sign-in number or reset a PIN; each is audited.
+
+**Risk accepted by the owner:** a six-digit PIN from any device is weaker than a password; until a staff member first signs in, someone who knows their mobile number and the common PIN could take their account. **To confirm with the lawyer** (reasonable security safeguards, DPDP Rule 6).
+
 ## Note, 2026-11-27: phone notifications (Web Push)
 
 Notifications can be switched on per device by the person (opt-in, switched off again on sign-out). The push sent to the browser maker (Google, Mozilla, Apple, Microsoft) carries no content; the device reads the text from our server. The stored item is the device push address. List those push services as sub-processors.

@@ -10,7 +10,6 @@ import { Label } from '@/app/components/ui/label';
 import { SecretInput } from '@/app/components/ui/secret-input';
 import PinSignIn from '@/app/components/PinSignIn';
 import InstallHint from '@/app/components/InstallHint';
-import { hasPinHere, rememberDeviceForPin } from '@/app/services/pinApi';
 import { Button } from '@/app/components/ui/button';
 import { useForceLightTheme } from '@/theme/useForceLightTheme';
 
@@ -36,7 +35,6 @@ export default function Login() {
     const navigate = useNavigate();
     const [error, setError] = useState('');
     const [signingIn, setSigningIn] = useState(false);
-    const [usePin, setUsePin] = useState(hasPinHere);
     const [needsDirectorName, setNeedsDirectorName] = useState(false);
     const [needsCode, setNeedsCode] = useState(false);
     const [totpCode, setTotpCode] = useState('');
@@ -77,7 +75,7 @@ export default function Login() {
     /** Signed in by a passkey: keep the person, show recovery codes once, then the app. */
     const arrive = (data: LoginResponse) => {
         localStorage.setItem('user', JSON.stringify(data.user));
-        void rememberDeviceForPin();
+        
         if (data.recoveryCodes?.length) { setRecoveryCodes(data.recoveryCodes); setMode('mfa-codes'); return; }
         if (data.user.must_change_password) { setPostLoginDestination('/dashboard'); setMode('first-login'); return; }
         navigate('/dashboard');
@@ -107,7 +105,7 @@ export default function Login() {
             return;
         }
         localStorage.setItem('user', JSON.stringify(data.user));
-        void rememberDeviceForPin();
+        
         if (data.user.must_change_password) {
             setPostLoginDestination('/dashboard');
             setMode('first-login');
@@ -243,103 +241,9 @@ export default function Login() {
                     <div className="bg-card rounded-card border border-border shadow-raised px-8 py-10">
                         {mode === 'login' && (
                             <>
-                                <div className="mb-6">
-                                    <h1 className="text-page-title text-foreground">Sign in</h1>
-                                    <p className="text-caption text-muted-foreground mt-1">Welcome back. Enter your details to continue.</p>
-                                </div>
-
-                                <div role="tablist" aria-label="How to sign in" className="mb-5 grid grid-cols-2 gap-1 rounded-field bg-muted p-1">
-                                    {[false, true].map((pin) => (
-                                        <button key={String(pin)} type="button" role="tab" aria-selected={usePin === pin} onClick={() => { setError(''); setUsePin(pin); }}
-                                            className={`min-h-10 rounded-field text-caption font-semibold ${usePin === pin ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}>
-                                            {pin ? 'PIN' : 'Password'}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                {usePin ? <PinSignIn onSignedIn={proceed} /> : <form onSubmit={handleLoginSubmit} className="space-y-6">
-                                    {error && (
-                                        <div className="bg-crit-soft border border-crit/20 text-crit px-3 py-2.5 rounded-field text-caption">
-                                            {error}
-                                        </div>
-                                    )}
-
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="email">Email</Label>
-                                        <div className="relative">
-                                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                                            <Input
-                                                id="email"
-                                                type="email"
-                                                value={email}
-                                                onChange={(e) => { setEmail(e.target.value); setResetEmail(e.target.value); }}
-                                                placeholder="you@company.com"
-                                                className="pl-9"
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <div className="flex justify-between items-center">
-                                            <Label htmlFor="password">Password</Label>
-                                            <button 
-                                                type="button" 
-                                                onClick={() => { setError(''); setMode('forgot'); }}
-                                                className="text-caption text-primary hover:underline"
-                                            >
-                                                Forgot password?
-                                            </button>
-                                        </div>
-                                        <div className="relative">
-                                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                                            <SecretInput
-                                                id="password"
-                                                value={password}
-                                                onChange={(e) => setPassword(e.target.value)}
-                                                placeholder="Enter your password"
-                                                className="pl-9"
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {needsDirectorName && (
-                                        <div className="space-y-1.5">
-                                            <Label htmlFor="directorName">Your name</Label>
-                                            <Input
-                                                id="directorName"
-                                                value={directorName}
-                                                onChange={(e) => setDirectorName(e.target.value)}
-                                                placeholder="Which director is signing in?"
-                                                required
-                                            />
-                                            <p className="text-caption text-muted-foreground">This login is shared. Your name is recorded on everything you do.</p>
-                                        </div>
-                                    )}
-
-                                    {needsCode && (
-                                        <div className="space-y-1.5">
-                                            <Label htmlFor="totp">{useRecovery ? 'Recovery code' : 'Code from your authenticator app'}</Label>
-                                            <Input
-                                                id="totp"
-                                                value={totpCode}
-                                                onChange={(e) => setTotpCode(e.target.value)}
-                                                placeholder={useRecovery ? 'xxxxx-xxxxx' : '6-digit code'}
-                                                inputMode={useRecovery ? 'text' : 'numeric'}
-                                                autoComplete="one-time-code"
-                                                required
-                                            />
-                                            <button type="button" className="text-caption text-primary hover:underline" onClick={() => { setUseRecovery((v) => !v); setTotpCode(''); }}>
-                                                {useRecovery ? 'Use my authenticator app instead' : 'I lost my phone: use a recovery code'}
-                                            </button>
-                                        </div>
-                                    )}
-
-                                    <Button type="submit" className="w-full" disabled={signingIn}>
-                                        {signingIn ? 'Signing in...' : 'Sign in'}
-                                    </Button>
-                                </form>}
+                                <h1 className="text-page-title text-foreground mb-6">Sign in</h1>
+                                {error && <div className="mb-4 rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
+                                <PinSignIn onSignedIn={proceed} />
                                 <InstallHint />
                             </>
                         )}
@@ -364,7 +268,7 @@ export default function Login() {
                                 <Button className="w-full" disabled={signingIn} onClick={() => (passkeyOptions ? usePasskey(setupToken, passkeyOptions) : setMode('login'))}>
                                     {signingIn ? 'Waiting...' : passkeyOptions ? 'Use fingerprint, face or PIN' : 'Sign in again'}
                                 </Button>
-                                <button type="button" className="mt-3 w-full text-center text-caption text-primary hover:underline" onClick={() => { setError(''); setNeedsCode(true); setUseRecovery(true); setTotpCode(''); setMode('login'); }}>I lost my phone: use a recovery code</button>
+                                <p className="mt-3 text-center text-caption text-muted-foreground">Lost your phone? Ask the administrator to reset your passkey.</p>
                             </>
                         )}
 

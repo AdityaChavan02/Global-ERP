@@ -1,3 +1,4 @@
+import SignInNumbers from "./SignInNumbers";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import SeniorLogins from "./SeniorLogins";
 import PageContainer from "../shell/PageContainer";
@@ -360,6 +361,7 @@ export default function AccessRolesHrms() {
           You can look at these settings but not change them. Only the person who manages access can.
         </div>
       )}
+      <div className="mb-4 empty:hidden"><SignInNumbers /></div>
       {!registry || !templates ? (
         <div className="py-10 text-center text-muted-foreground">Loading...</div>
       ) : (

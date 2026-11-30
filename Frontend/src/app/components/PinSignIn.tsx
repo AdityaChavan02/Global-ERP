@@ -1,32 +1,41 @@
 import { useState } from "react";
-import { Lock, Smartphone, KeyRound } from "lucide-react";
+import { Lock, Smartphone } from "lucide-react";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Button } from "./ui/button";
 import { SecretInput } from "./ui/secret-input";
-import { pinSignIn, pinWithCode } from "../services/pinApi";
+import { pinNew, pinSignIn } from "../services/pinApi";
 import type { LoginResponse } from "../services/authApi";
 
 const six = (v: string) => v.replace(/[^0-9]/g, "").slice(0, 6);
+const ten = (v: string) => v.replace(/[^0-9]/g, "").slice(-10);
+const ICON = "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none";
 
-/** Sign in with email or mobile number and a 6-digit PIN; or make a PIN on a new device with the code HR gives. */
+/** Mobile number and PIN. With the starting PIN: choose your own (typed twice), then sign in with it. */
 export default function PinSignIn({ onSignedIn }: { onSignedIn: (data: LoginResponse) => Promise<void> | void }) {
-  const [setup, setSetup] = useState(false);
-  const [who, setWho] = useState("");
+  const [mobile, setMobile] = useState("");
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
-  const [code, setCode] = useState("");
+  const [ticket, setTicket] = useState("");
   const [error, setError] = useState("");
+  const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    if (setup && pin !== again) return setError("The two PINs do not match");
+    setError(""); setDone("");
+    if (ticket && pin !== again) return setError("The two PINs do not match");
     setBusy(true);
     try {
-      if (setup) await pinWithCode(who.trim(), code, pin);
-      await onSignedIn(await pinSignIn(who.trim(), pin));
+      if (ticket) {
+        await pinNew(ticket, pin);
+        setTicket(""); setPin(""); setAgain("");
+        setDone("PIN saved. Sign in with your new PIN.");
+        return;
+      }
+      const data = await pinSignIn(mobile, pin);
+      if (data.code === "NEW_PIN_REQUIRED" && data.ticket) { setTicket(data.ticket); setPin(""); return; }
+      await onSignedIn(data);
     } catch (err) { setError(err instanceof Error ? err.message : "That did not work."); }
     finally { setBusy(false); }
   };
@@ -37,23 +46,28 @@ export default function PinSignIn({ onSignedIn }: { onSignedIn: (data: LoginResp
       <div className="relative">{icon}{input}</div>
     </div>
   );
-  const iconClass = "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none";
+  const pinBox = (id: string, label: string, value: string, set: (v: string) => void, auto: string) =>
+    field(id, label, <Lock className={ICON} />,
+      <SecretInput id={id} key={id} value={value} onChange={(e) => set(six(e.target.value))} inputMode="numeric" pattern="[0-9]{6}" autoComplete={auto} className="pl-9 tracking-widest" required />);
 
   return (
     <form onSubmit={submit} className="space-y-5">
       {error && <div className="bg-crit-soft border border-crit/20 text-crit px-3 py-2.5 rounded-field text-caption">{error}</div>}
-      {field("pinwho", "Email or mobile number", <Smartphone className={iconClass} />,
-        <Input id="pinwho" value={who} onChange={(e) => setWho(e.target.value)} autoComplete="username" className="pl-9" required />)}
-      {setup && field("pincode", "Code from HR", <KeyRound className={iconClass} />,
-        <Input id="pincode" value={code} onChange={(e) => setCode(six(e.target.value))} inputMode="numeric" autoComplete="one-time-code" className="pl-9 tracking-widest" required />)}
-      {field("pin", setup ? "New 6-digit PIN" : "6-digit PIN", <Lock className={iconClass} />,
-        <SecretInput id="pin" value={pin} onChange={(e) => setPin(six(e.target.value))} inputMode="numeric" pattern="[0-9]{6}" autoComplete={setup ? "new-password" : "current-password"} className="pl-9 tracking-widest" required />)}
-      {setup && field("pin2", "Type the PIN again", <Lock className={iconClass} />,
-        <SecretInput id="pin2" value={again} onChange={(e) => setAgain(six(e.target.value))} inputMode="numeric" pattern="[0-9]{6}" autoComplete="new-password" className="pl-9 tracking-widest" required />)}
-      <Button type="submit" className="w-full" disabled={busy}>{busy ? "Signing in..." : setup ? "Save PIN and sign in" : "Sign in"}</Button>
-      <button type="button" className="w-full text-center text-caption text-primary hover:underline" onClick={() => { setSetup((v) => !v); setError(""); setPin(""); setAgain(""); }}>
-        {setup ? "I already have a PIN" : "First time on this device? Set a PIN"}
-      </button>
+      {done && <div className="bg-ok-soft border border-ok/30 text-foreground px-3 py-2.5 rounded-field text-caption">{done}</div>}
+      {ticket ? (
+        <>
+          <h2 className="text-section text-foreground">Set your new PIN</h2>
+          {pinBox("newpin", "New 6-digit PIN", pin, setPin, "new-password")}
+          {pinBox("newpin2", "Type the PIN again", again, setAgain, "new-password")}
+        </>
+      ) : (
+        <>
+          {field("mobile", "Mobile number", <Smartphone className={ICON} />,
+            <Input id="mobile" type="tel" inputMode="numeric" value={mobile} onChange={(e) => setMobile(ten(e.target.value))} autoComplete="username" className="pl-9" required />)}
+          {pinBox("pin", "6-digit PIN", pin, setPin, "current-password")}
+        </>
+      )}
+      <Button type="submit" className="w-full" disabled={busy || pin.length !== 6}>{busy ? "Please wait..." : ticket ? "Save PIN" : "Sign in"}</Button>
     </form>
   );
 }
