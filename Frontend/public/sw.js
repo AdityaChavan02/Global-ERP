@@ -1,6 +1,6 @@
 /* Service worker: makes the site installable and keeps the app files quick. It never stores anything from /api or /storage
    (salary, identity and attendance data are never kept on the phone by this worker). */
-const CACHE = "clusterhr-static-v1";
+const CACHE = "clusterhr-static-v2";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -17,7 +17,8 @@ self.addEventListener("fetch", (e) => {
       const hit = await c.match(req);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok) c.put(req, res.clone());
+      // A file removed by a newer version is answered with the start page: never keep that in place of the file.
+      if (res.ok && !(res.headers.get("content-type") || "").includes("text/html")) c.put(req, res.clone());
       return res;
     }));
   }

@@ -8,7 +8,7 @@ import { DICTIONARY, PATTERNS } from "./dictionary";
 export type Lang = "en" | "mr" | "hi";
 export const LANGUAGES: { id: Lang; short: string; name: string }[] = [
   { id: "en", short: "EN", name: "English" },
-  { id: "mr", short: "मरा", name: "मराठी" },
+  { id: "mr", short: "मर", name: "मराठी" },
   { id: "hi", short: "हिं", name: "हिन्दी" },
 ];
 

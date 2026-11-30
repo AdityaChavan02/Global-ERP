@@ -26,10 +26,22 @@ export default function IdleTimeoutProvider() {
   const expire = useCallback(() => {
     if (leaving.current) return;
     leaving.current = true;
-    serverLogout().catch(() => {});
+    document.documentElement.classList.add("app-away"); // nothing signed-in is shown while leaving
     // The phone keeps its notifications: this is a timeout, not the person handing the device on.
-    clientLogout(navigate, { keepPush: true });
+    // A full load of the sign-in page, so a version published in the meantime is picked up without a "reload" screen.
+    serverLogout().catch(() => {}).finally(() => { clientLogout(navigate, { keepPush: true }); window.location.replace("/"); });
   }, [navigate]);
+
+  // Put away (another app, the home screen): cover the page, so neither the phone's snapshot nor the first moment of
+  // coming back shows salary or attendance data.
+  useEffect(() => {
+    const cover = () => {
+      if (document.visibilityState === "hidden") document.documentElement.classList.add("app-away");
+      else if (!leaving.current && Date.now() - lastUse.current < IDLE_MS) document.documentElement.classList.remove("app-away");
+    };
+    document.addEventListener("visibilitychange", cover);
+    return () => { document.removeEventListener("visibilitychange", cover); document.documentElement.classList.remove("app-away"); };
+  }, []);
 
   useEffect(() => {
     const used = () => {

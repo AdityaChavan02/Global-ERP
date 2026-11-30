@@ -26,7 +26,7 @@ project `clusterhr-663a3`, database Supabase). Local: Docker Compose, http://loc
 - Only the finance rules owner (policy `access.configurer_empno`, Dipali) changes company rules and access.
 - Online sign-in is mobile number + 6-digit PIN only (`PIN_ONLY=true` on Cloud Run). Staff start with 112026; sensitive
   logins get their own starting PIN (`deploy/cloud/starting-pins.ps1` or Reset PIN on Access and Roles). 5 wrong tries
-  pause 15 minutes, 15 stop until reset. Passkey still applies to finance, HR, admin, management.
+  pause 15 minutes, 15 stop until reset. The passkey is offered to finance, HR, admin, management and can be skipped.
 - Penalties are worked out for whole months. Only 3 free lates.
 - Chat is for managers and senior management only, encrypted. There is no AI chat. Do not bring it back.
 - The punch agent runs on the office PC only. Do not start it on a development PC.

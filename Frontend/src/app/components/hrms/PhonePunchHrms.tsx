@@ -93,14 +93,23 @@ export default function PhonePunchHrms() {
       // While a movement is asked for, a turned head is expected, so only distance and "no face" are called out.
       setHint(say && r && r.faces === 1 && r.width >= 0.34 ? { tone: "good", text: say } : g);
       if (r && (say ? r.faces === 1 && r.width >= 0.34 : g.tone === "good") && take(r)) return;
-      await sleep(80);
+      await sleep(withTemplate ? 80 : 10);
     }
     throw new Error("That took too long. Try again in good light, with the phone at eye level.");
   };
 
-  const move = async (me: number, faceapi: Awaited<ReturnType<typeof loadFaceApi>>, action: Challenge, seen?: (r: Reading) => void) => {
-    const tracker = new LivenessTracker(action);
-    await watch(me, faceapi, false, 20, (r) => { tracker.feed(r); if (tracker.done) seen?.(r); return tracker.done; }, CHALLENGE_TEXT[action]);
+  const move = async (me: number, faceapi: Awaited<ReturnType<typeof loadFaceApi>>, action: Challenge) => {
+    const ask = (a: Challenge, seconds: number) => {
+      const tracker = new LivenessTracker(a);
+      return watch(me, faceapi, false, seconds, (r) => { tracker.feed(r); return tracker.done; }, CHALLENGE_TEXT[a]);
+    };
+    if (action !== "blink") return ask(action, 20);
+    // Some phones and spectacles hide the eyelids from the camera: after a while, ask for the mouth instead.
+    try { await ask("blink", 9); }
+    catch (e) {
+      if (runId.current !== me) throw e;
+      await ask("mouth", 20);
+    }
   };
 
   /** Several separate frames of a steady face, a little apart in time. */
@@ -122,7 +131,7 @@ export default function PhonePunchHrms() {
       const first = await gather(me, faceapi, 5, (n) => setProgress(5 + n * 7));
       setStep("Step 2 of 5: turn left"); await move(me, faceapi, "turn_left"); setProgress(55);
       setStep("Step 3 of 5: turn right"); await sleep(600); await move(me, faceapi, "turn_right"); setProgress(70);
-      setStep("Step 4 of 5: blink"); await sleep(600); await move(me, faceapi, "blink"); setProgress(80);
+      setStep("Step 4 of 5: eyes"); await sleep(600); await move(me, faceapi, "blink"); setProgress(80);
       setStep("Step 5 of 5: look straight again");
       const second = await gather(me, faceapi, 4, (n) => setProgress(80 + n * 5));
       const all = [...first, ...second];
@@ -195,7 +204,7 @@ export default function PhonePunchHrms() {
 
         {mine && mine.companyEnabled && mine.enabled && mine.consented && !mine.enrolled && !busy && (
           <Panel icon={<Camera className="w-5 h-5 text-primary" />} title="Set up your face (once)">
-            <p className="text-body text-muted-foreground">Takes about half a minute: look straight, turn left, turn right, blink, and look straight again. Good light, phone at eye level, no mask or cap.</p>
+            <p className="text-body text-muted-foreground">Takes about half a minute: look straight, turn left, turn right, close your eyes once, and look straight again. Good light, phone at eye level, no mask or cap.</p>
             <Button className="w-full h-12" onClick={enrol}>Start</Button>
           </Panel>
         )}

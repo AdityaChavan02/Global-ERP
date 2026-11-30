@@ -6,6 +6,7 @@ import * as mfa from "../services/mfa.service";
 import * as passkey from "../services/passkey.service";
 import { finishLogin } from "../controllers/authController";
 import { AuditService } from "../services/audit.service";
+import { employmentClosed } from "../auth/session";
 
 /** The passkey half of signing in. The first three carry the short-lived proof that the password was right. */
 const router = Router();
@@ -34,6 +35,18 @@ router.post("/passkey/setup", async (req, res) => {
     const recoveryCodes = await mfa.newRecoveryCodes(s.user.id);
     await AuditService.logAction({ userId: s.user.id, action: "Passkey set up", moduleName: "Authentication", recordId: s.user.email, ipAddress: req.ip });
     return finishLogin(req, res, s.user, s.t.actor, { recoveryCodes });
+});
+
+// The passkey is optional (owner's decision, 2026-11-30): the person may skip and is signed in. Only the offer to set one
+// up can be skipped; an account that already has a passkey still asks for it.
+router.post("/passkey/skip", async (req, res) => {
+    const t = mfa.readSetupToken(req.body?.setupToken);
+    const user = t ? await prisma.user.findUnique({ where: { id: t.userId } }) : null;
+    if (!t || !user) return res.status(401).json({ message: "That took too long. Sign in again." });
+    if ((await passkey.hasPasskey(user.id)) || (await mfa.isEnabled(user.id))) return res.status(409).json({ message: "A second step is already set up." });
+    if (await employmentClosed(user.employee_id)) return res.status(403).json({ message: "This login is closed. Please contact HR." });
+    await AuditService.logAction({ userId: user.id, action: "Skipped passkey set-up", moduleName: "Authentication", recordId: user.email, ipAddress: req.ip, userAgent: req.headers["user-agent"] });
+    return finishLogin(req, res, user, t.actor);
 });
 
 router.post("/passkey/sign-in", async (req, res) => {

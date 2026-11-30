@@ -22,6 +22,9 @@ export async function passkeySignIn(ticket: string, options: unknown): Promise<L
   }
 }
 
+/** Not now: sign in without setting up a passkey. */
+export const passkeySkip = (setupToken: string) => post<LoginResponse>("/passkey/skip", { setupToken });
+
 export async function passkeySetup(ticket: string): Promise<LoginResponse> {
   try {
     const { options } = await post<{ options: never }>("/passkey/setup-options", { ticket });

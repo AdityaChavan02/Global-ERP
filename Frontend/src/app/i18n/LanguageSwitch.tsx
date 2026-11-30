@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getLang, LANGUAGES, onLang, savedLang, setLang, translate, type Lang } from "./engine";
 
-/** EN | मरा | हिं. Choosing changes the whole app at once, then asks whether to keep it. */
+/** EN | मर | हिं. Choosing changes the whole app at once, then asks whether to keep it. */
 export function LanguageSwitch({ className = "" }: { className?: string }) {
   const [lang, show] = useState<Lang>(getLang());
   const [asking, setAsking] = useState(false);

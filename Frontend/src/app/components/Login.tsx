@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Mail, Lock, ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react';
 import { login, forgotPassword, verifyResetCode, resetPassword, setNewPassword as setNewPasswordApi, type LoginResponse } from '@/app/services/authApi';
-import { passkeySetup, passkeySignIn, passkeysWork } from '@/app/services/passkeyApi';
+import { passkeySetup, passkeySignIn, passkeySkip, passkeysWork } from '@/app/services/passkeyApi';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { SecretInput } from '@/app/components/ui/secret-input';
@@ -84,6 +84,12 @@ export default function Login() {
         setError(''); setSigningIn(true);
         try { arrive(await passkeySignIn(ticket, options)); }
         catch (err) { setError(err instanceof Error ? err.message : 'The passkey was not accepted.'); setPasskeyOptions(null); }
+        finally { setSigningIn(false); }
+    };
+    const skipPasskey = async () => {
+        setError(''); setSigningIn(true);
+        try { arrive(await passkeySkip(setupToken)); }
+        catch (err) { setError(err instanceof Error ? err.message : 'Sign in again.'); setMode('login'); }
         finally { setSigningIn(false); }
     };
     const createPasskey = async () => {
@@ -257,7 +263,7 @@ export default function Login() {
                                 ) : (
                                     <p className="text-body text-muted-foreground">This browser cannot make a passkey. Open the app in Chrome, Edge or Safari.</p>
                                 )}
-                                <button type="button" className="mt-3 w-full text-center text-caption text-primary hover:underline" onClick={() => { setError(''); setMode('login'); }}>Back to sign in</button>
+                                <Button variant="outline" className="mt-3 w-full" disabled={signingIn} onClick={skipPasskey}>Skip</Button>
                             </>
                         )}
 

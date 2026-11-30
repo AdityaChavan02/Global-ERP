@@ -25,9 +25,10 @@ export function loadFaceApi(): Promise<FaceApi> {
   return apiPromise;
 }
 
-export type Challenge = "blink" | "turn_left" | "turn_right";
+export type Challenge = "blink" | "turn_left" | "turn_right" | "mouth";
 export const CHALLENGE_TEXT: Record<Challenge, string> = {
-  blink: "Blink your eyes",
+  blink: "Close your eyes for a second, then open",
+  mouth: "Open your mouth wide, then close it",
   turn_left: "Slowly turn your head to your left",
   turn_right: "Slowly turn your head to your right",
 };
@@ -78,7 +79,7 @@ const ear = (e: Pt[]) => (dist(e[1], e[5]) + dist(e[2], e[4])) / (2 * dist(e[0],
 const yaw = (pts: Pt[]) => (pts[30].x - pts[0].x) / (pts[16].x - pts[0].x);
 
 /** What one look at the camera found. Sizes and positions are fractions of the part of the picture shown on screen. */
-export interface Reading { faces: number; width: number; offX: number; offY: number; light: number; earValue: number; yawValue: number; descriptor: Float32Array | null }
+export interface Reading { faces: number; width: number; offX: number; offY: number; light: number; earValue: number; mouthValue: number; yawValue: number; descriptor: Float32Array | null }
 
 let probe: HTMLCanvasElement | null = null;
 function brightness(video: HTMLVideoElement, x: number, y: number, w: number, h: number): number {
@@ -102,9 +103,10 @@ const shown = (video: HTMLVideoElement) => {
 /** `withTemplate` also works out the face template, which is slower; leave it off while watching for movements. */
 export async function readFace(faceapi: FaceApi, video: HTMLVideoElement, withTemplate: boolean): Promise<Reading | null> {
   if (!video.videoWidth) return null;
-  const base = faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks(true);
+  // While watching for movements a smaller input is used: more looks per second, so a quick movement is not missed.
+  const base = faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: withTemplate ? 320 : 224, scoreThreshold: 0.5 })).withFaceLandmarks(true);
   const all = (await (withTemplate ? base.withFaceDescriptors() : base)) as unknown as { detection: { box: { x: number; y: number; width: number; height: number } }; landmarks: { positions: Pt[] }; descriptor?: Float32Array }[];
-  const empty = { faces: all.length, width: 0, offX: 0, offY: 0, light: 128, earValue: 0, yawValue: 0.5, descriptor: null };
+  const empty = { faces: all.length, width: 0, offX: 0, offY: 0, light: 128, earValue: 0, mouthValue: 0, yawValue: 0.5, descriptor: null };
   if (all.length !== 1) return empty;
   const { detection: { box }, landmarks, descriptor } = all[0];
   const view = shown(video);
@@ -116,6 +118,8 @@ export async function readFace(faceapi: FaceApi, video: HTMLVideoElement, withTe
     offY: (box.y + box.height / 2 - (view.y + view.h / 2)) / view.h,
     light: brightness(video, box.x, box.y, box.width, box.height),
     earValue: (ear(pts.slice(36, 42)) + ear(pts.slice(42, 48))) / 2,
+    // Gap between the inner lips compared with the width of the mouth.
+    mouthValue: dist(pts[62], pts[66]) / Math.max(dist(pts[60], pts[64]), 1),
     yawValue: yaw(pts),
     descriptor: descriptor ?? null,
   };
@@ -149,8 +153,11 @@ export class LivenessTracker {
     if (this.action === "blink") {
       // Judged against this person's own open eyes, so small or spectacled eyes work too.
       this.open = Math.max(this.open, r.earValue);
-      if (r.earValue < this.open * 0.75) this.closed = true;
-      else if (this.closed && r.earValue > this.open * 0.88) this.done = true;
+      if (r.earValue < this.open * 0.83) this.closed = true;
+      else if (this.closed && r.earValue > this.open * 0.9) this.done = true;
+    } else if (this.action === "mouth") {
+      if (r.mouthValue > 0.35) this.closed = true;
+      else if (this.closed && r.mouthValue < 0.2) this.done = true;
     } else {
       if (this.baseYaw === null) { if (Math.abs(r.yawValue - 0.5) < 0.12) this.baseYaw = r.yawValue; return; }
       const shift = r.yawValue - this.baseYaw;

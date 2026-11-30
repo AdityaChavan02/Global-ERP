@@ -173,6 +173,8 @@ async function main() {
     check("P4", "an employee cannot see or change sign-in numbers", (await call("GET", "/api/pin/numbers", as(B))).status === 403 && (await call("PUT", "/api/pin/numbers/1", { ...as(B), body: { mobile: "9000000002" } })).status === 403);
     check("P5", "or reset someone's PIN", (await call("POST", "/api/pin/reset/1", as(B))).status === 403);
 
+    check("P6", "the passkey cannot be skipped without having just signed in", (await call("POST", "/api/passkey/skip", { body: { setupToken: `1|${Date.now() + 60000}||` + "0".repeat(64) }, headers: fresh() })).status === 401);
+
     // ── Files ────────────────────────────────────────────────────────────────
     const upload = (url, who, name, type, bytes, folder) => {
         const f = new FormData();

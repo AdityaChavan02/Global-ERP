@@ -208,6 +208,10 @@ Online, email and password sign-in are switched off (`PIN_ONLY=true`; removing i
 
 **Risk accepted by the owner:** a six-digit PIN from any device is weaker than a password; until a staff member first signs in, someone who knows their mobile number and the common PIN could take their account. **To confirm with the lawyer** (reasonable security safeguards, DPDP Rule 6).
 
+## Owner decision, 2026-11-30: passkey is optional
+
+Anyone offered a passkey may skip it, including finance, HR, administrators and directors. **Risk accepted by the owner (confirmed when asked):** an account that skips is protected by the mobile number and six-digit PIN alone, including salary, Aadhaar and bank access. Each skip is recorded in the audit log. To raise with the lawyer.
+
 ## Note, 2026-11-27: phone notifications (Web Push)
 
 Notifications can be switched on per device by the person (opt-in, switched off again on sign-out). The push sent to the browser maker (Google, Mozilla, Apple, Microsoft) carries no content; the device reads the text from our server. The stored item is the device push address. List those push services as sub-processors.
