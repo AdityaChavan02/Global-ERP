@@ -29,7 +29,8 @@ import {
   AssetHealthStatus,
   ASSET_HEALTH_STATUS_LABELS,
 } from "../../services/assetApi";
-import { getCurrentUser, isHr, isAdmin } from "../../utils/auth";
+import { Combobox } from "../ui/combobox";
+import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import { useEmployeePrefill } from "../../hooks/useEmployeePrefill";
 
@@ -115,44 +116,36 @@ function MyAssetsSection() {
     <Card className="border-border">
       <CardContent className="pt-6">
         <div className="text-overline text-muted-foreground mb-3">My Assets</div>
-        <div className="overflow-x-auto min-w-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Asset</TableHead>
-                <TableHead>Model</TableHead>
-                <TableHead>Serial No.</TableHead>
-                <TableHead>Issued</TableHead>
-                <TableHead>Health</TableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>}
-              {!loading && assets.length === 0 && (
-                <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No assets issued to you yet.</TableCell></TableRow>
-              )}
-              {!loading && assets.map((a) => (
-                <TableRow key={a.id} className="hover:bg-muted">
-                  <TableCell className="font-medium text-foreground">
-                    <span className="inline-flex items-center gap-1.5"><Laptop className="w-3.5 h-3.5 text-muted-foreground" />{a.assetName}</span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{a.modelName}</TableCell>
-                  <TableCell className="text-muted-foreground">{a.serialNumber ?? "-"}</TableCell>
-                  <TableCell className="text-muted-foreground">{fmt(a.dateAssigned)}</TableCell>
-                  <TableCell><Badge variant={HEALTH_VARIANTS[a.healthStatus]}>{ASSET_HEALTH_STATUS_LABELS[a.healthStatus]}</Badge></TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <label className="text-caption text-primary hover:underline cursor-pointer">
-                      Photo
-                      <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handlePhoto(a.id, e.target.files[0], "photoUrl")} />
-                    </label>
-                    <Button size="sm" variant="outline" onClick={() => openReport(a)}>Report an Issue</Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        {loading && <div className="py-8 text-center text-muted-foreground">Loading...</div>}
+        {!loading && assets.length === 0 && <div className="py-8 text-center text-muted-foreground">No assets issued to you yet.</div>}
+        <ul className="grid gap-3 @3xl:grid-cols-2">
+          {!loading && assets.map((a) => (
+            <li key={a.id} className="space-y-2 rounded-card border border-border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex min-w-0 items-center gap-2 text-body font-semibold text-foreground"><Laptop className="h-4 w-4 shrink-0 text-primary" /><span className="truncate">{a.assetName}</span></span>
+                <Badge variant={HEALTH_VARIANTS[a.healthStatus]}>{ASSET_HEALTH_STATUS_LABELS[a.healthStatus]}</Badge>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+                {([["Model", a.modelName], ["Serial no.", a.serialNumber], ["Asset tag", a.assetId], ["Issued on", fmt(a.dateAssigned)], ["Warranty till", a.warrantyDate ? fmt(a.warrantyDate) : ""], ["Details", a.description]] as const)
+                  .filter(([, v]) => !!v)
+                  .map(([k, v]) => (
+                    <div key={k} className="min-w-0">
+                      <dt className="text-caption text-muted-foreground">{k}</dt>
+                      <dd className="break-words text-body text-foreground">{v}</dd>
+                    </div>
+                  ))}
+              </dl>
+              <div className="flex items-center justify-between gap-2">
+                <label className="cursor-pointer text-caption font-medium text-primary hover:underline">
+                  Add photo
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handlePhoto(a.id, e.target.files[0], "photoUrl")} />
+                </label>
+                <Button size="sm" variant="outline" onClick={() => openReport(a)}>Report an issue</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {error && !reportingFor && <div className="mt-2 text-body text-destructive">{error}</div>}
       </CardContent>
 
       <Dialog open={!!reportingFor} onOpenChange={(open) => !open && setReportingFor(null)}>
@@ -194,8 +187,9 @@ function MyAssetsSection() {
 /** HR: type an employee -> prefill their details -> issue one or more IT
  * assets. Only available once the employee's joining date is confirmed -
  * this is the onboarding-flow step (F8 spec), not a freestanding form. */
-function IssueAssetsSection() {
+function IssueAssetsSection({ onIssued }: { onIssued: () => void }) {
   const [empNo, setEmpNo] = useState("");
+  const [people, setPeople] = useState<DirectoryEmployee[]>([]);
   const { prefill, loading: loadingEmp, notFound, lookup } = useEmployeePrefill();
   const [assetName, setAssetName] = useState("");
   const [modelName, setModelName] = useState("");
@@ -208,14 +202,11 @@ function IssueAssetsSection() {
   const [success, setSuccess] = useState<string | null>(null);
   const [lastIssued, setLastIssued] = useState<Record<string, unknown> | null>(null);
 
-  function handleLookup(e: FormEvent) {
-    e.preventDefault();
-    lookup(empNo);
-  }
+  useEffect(() => {
+    tasksApi.directory().then((r) => r.success && setPeople(r.employees)).catch(() => setError("Could not load the list of people."));
+  }, []);
 
   const dateOfJoining = prefill?.dateOfJoining || null;
-  const joiningConfirmed = !!dateOfJoining && new Date(dateOfJoining) <= new Date();
-
   async function handleIssue(e: FormEvent) {
     e.preventDefault();
     if (!prefill || !assetName.trim() || !assetTag.trim()) {
@@ -231,6 +222,7 @@ function IssueAssetsSection() {
         employeeName: prefill.employeeName,
         employeeEmail: "N/A",
         status: "Active",
+        add: true,
         assets: [{
           assetId: assetTag.trim(),
           assetName: assetName.trim(),
@@ -259,6 +251,7 @@ function IssueAssetsSection() {
       });
       setSuccess("Asset issued successfully.");
       setAssetName(""); setModelName(""); setSerialNumber(""); setAssetTag(""); setDateAssigned(""); setDescription("");
+      onIssued();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to issue asset.");
     } finally {
@@ -269,41 +262,19 @@ function IssueAssetsSection() {
   return (
     <Card className="border-border max-w-2xl">
       <CardContent className="pt-6">
-        <div className="text-overline text-muted-foreground mb-4">Issue an IT Asset</div>
-        <form onSubmit={handleLookup} className="flex items-end gap-2 mb-4">
-          <div className="flex-1">
-            <Label className="mb-1.5">Employee Number</Label>
-            <Input value={empNo} onChange={(e) => setEmpNo(e.target.value)} placeholder="e.g. EMP_MECH_01" />
-          </div>
-          <Button type="submit" variant="secondary" disabled={loadingEmp}>
-            <Search className="w-3.5 h-3.5 mr-1.5" /> {loadingEmp ? "Looking up..." : "Look Up"}
-          </Button>
-        </form>
-
-        {notFound && (
-          <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">
-            No employee found for that number.
-          </div>
-        )}
+        <div className="text-overline text-muted-foreground mb-4">Give an asset</div>
+        <div className="mb-4">
+          <Label className="mb-1.5">Person</Label>
+          <Combobox value={empNo} onChange={(v) => { setEmpNo(v); setSuccess(null); setError(null); lookup(v); }} placeholder="Choose a person" searchPlaceholder="Search people..."
+            options={people.map((p) => ({ value: p.EMPNO, label: p.name, hint: p.department ?? undefined }))} />
+        </div>
+        {loadingEmp && <div className="mb-3 text-caption text-muted-foreground">Loading...</div>}
+        {notFound && <div className="mb-3 text-body text-destructive">That person's record could not be read.</div>}
 
         {prefill && (
           <>
-            <div className="grid grid-cols-2 gap-3 text-body mb-4 rounded-field border border-border p-4">
-              <div><span className="text-caption text-muted-foreground">Name: </span>{prefill.employeeName || "-"}</div>
-              <div><span className="text-caption text-muted-foreground">Department: </span>{prefill.department || "-"}</div>
-              <div><span className="text-caption text-muted-foreground">Designation: </span>{prefill.designation || "-"}</div>
-              <div><span className="text-caption text-muted-foreground">Date of Joining: </span>{fmt(dateOfJoining)}</div>
-              <div><span className="text-caption text-muted-foreground">Reporting Manager: </span>{prefill.reportingManager || "-"}</div>
-              <div><span className="text-caption text-muted-foreground">Contact: </span>{prefill.contactNumber || "-"}</div>
-            </div>
-
-            {!joiningConfirmed ? (
-              <div className="text-body text-muted-foreground py-6 text-center border border-dashed border-border rounded-field">
-                Available once this employee's joining date is confirmed.
-              </div>
-            ) : (
               <form onSubmit={handleIssue} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 @md:grid-cols-2">
                   <div><Label className="mb-1.5">Asset Name</Label><Input value={assetName} onChange={(e) => setAssetName(e.target.value)} placeholder="e.g. Laptop" /></div>
                   <div><Label className="mb-1.5">Model</Label><Input value={modelName} onChange={(e) => setModelName(e.target.value)} /></div>
                   <div><Label className="mb-1.5">Serial Number</Label><Input value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} /></div>
@@ -325,9 +296,8 @@ function IssueAssetsSection() {
                     )}
                   </div>
                 )}
-                <Button type="submit" disabled={submitting}>{submitting ? "Issuing..." : "Issue Asset"}</Button>
+                <Button type="submit" disabled={submitting}>{submitting ? "Saving..." : "Give asset"}</Button>
               </form>
-            )}
           </>
         )}
       </CardContent>

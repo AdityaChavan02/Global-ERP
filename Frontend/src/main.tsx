@@ -6,7 +6,7 @@ import { ThemeProvider } from "./theme/theme-provider.tsx";
 import { applySavedTheme } from "./theme/themes.ts";
 import { installChunkReload } from "./app/lib/chunkReload.ts";
 import "./styles/index.css";
-import { endSessionIfWebsiteWasClosed } from "./app/utils/sessionPresence";
+import { confirmSession, endSessionIfWebsiteWasClosed } from "./app/utils/sessionPresence";
 
 applySavedTheme();
 installChunkReload();
@@ -77,7 +77,7 @@ if (mainHost && /\.(web\.app|firebaseapp\.com)$/.test(window.location.hostname) 
 }
 
 // Settle first whether the website had been closed, so nothing signed-in is shown if it had.
-void endSessionIfWebsiteWasClosed().finally(() => {
+void endSessionIfWebsiteWasClosed().then(confirmSession).finally(() => {
   startLanguage();
   createRoot(document.getElementById("root")!).render(
     <RootErrorBoundary>

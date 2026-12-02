@@ -11,7 +11,7 @@ const monthKey = (d: Date) => ymd(d).slice(0, 7);
 
 /** Documents every employee on company payroll should have on file. */
 export const REQUIRED_DOCUMENTS = ["AADHAAR_CARD", "PAN_CARD", "BANK_DOCUMENT", "OFFER_LETTER"] as const;
-const DOC_LABEL: Record<string, string> = {
+export const DOC_LABEL: Record<string, string> = {
     AADHAAR_CARD: "Aadhaar", PAN_CARD: "PAN", BANK_DOCUMENT: "Bank proof", OFFER_LETTER: "Offer letter",
 };
 

@@ -1,24 +1,28 @@
-import { WriteButton } from "../ui/view-only";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { Combobox } from "../ui/combobox";
-import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
-import { Search, Plus, Trash2, Check } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { Check, Plus, Trash2 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
+import ExitTabs from "./exit/ExitTabs";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Badge } from "../ui/badge";
 import { DatePicker } from "../ui/date-picker";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { notify } from "../ui/notify";
 import { exitApi, ExitCase, ExitSlice } from "../../services/exitApi";
 import { getEmployeeByEmpNo } from "../../services/adminApi";
+import { request } from "../../services/apiClient";
 import { toEmployeePrefill } from "../../hooks/useEmployeePrefill";
 import ReminderButton from "../reminders/ReminderButton";
 import DownloadPdfButton from "../ui/download-pdf-button";
 import {
   buildExitChecklistDoc, buildHandoverDoc, buildNoDuesDoc, buildSettlementDoc, buildExitInterviewDoc,
 } from "../../utils/exitFormDocs";
+import { ExitCases } from "./ExitOverviewPage";
+import { useExitSteps } from "./exit/useExitSteps";
+import InterviewQuestions from "./exit/InterviewQuestions";
+import { AREA, asList, asObj, Card, Choices, day, Fold, progress, STEPS, Tick, type Obj } from "./exit/ExitUi";
 
 const DOC_BUILDER: Record<ExitSlice, (c: Record<string, unknown>) => string> = {
   checklist: buildExitChecklistDoc,
@@ -48,15 +52,6 @@ const NODUES_FINANCE = [
   "Salary payable", "Leave encashment", "Notice period recovery / payment", "Advance recovery",
   "Loan recovery", "Other recoveries", "Final settlement amount",
 ];
-const EXIT_REASONS = [
-  "Better career opportunity", "Higher education", "Higher compensation", "Relocation",
-  "Personal reasons", "Work environment", "Career growth", "Health reasons", "Other",
-];
-const EXIT_FEEDBACK_ROWS = [
-  "Job role and responsibilities", "Reporting manager", "Work environment", "Team cooperation",
-  "Learning and development", "Career growth opportunities", "Compensation and benefits", "HR support",
-];
-const EXIT_RATINGS = ["Excellent", "Good", "Average", "Poor"];
 const SETTLEMENT_EARNINGS = ["Salary payable (days)", "Leave encashment", "Reimbursement", "Bonus / incentive", "Other earnings"];
 const SETTLEMENT_DEDUCTIONS = ["Notice period recovery", "Advance / loan recovery", "Other deductions"];
 const NODUES_OFFICE_USE = [
@@ -99,157 +94,131 @@ const SLICE_TITLE: Record<ExitSlice, string> = {
 };
 
 
-const SLICE_PATH: Record<ExitSlice, string> = {
-  checklist: "/hrms/exit/checklist",
-  exitInterview: "/hrms/exit/interview",
-  handover: "/hrms/exit/handover",
-  noDues: "/hrms/exit/no-dues",
-  settlement: "/hrms/exit/settlement",
-};
-
-/** Everyone in the company, so the person can be found by name instead of an employee number. */
-function useDirectory(): DirectoryEmployee[] {
-  const [d, setD] = useState<DirectoryEmployee[]>([]);
-  useEffect(() => { tasksApi.directory().then((r) => r.success && setD(r.employees)).catch(() => undefined); }, []);
-  return d;
-}
 type Row = Record<string, string | boolean>;
-const asRows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
-const asObj = (v: unknown): Record<string, unknown> =>
-  v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
-
 type ApproverField = "name" | "designation" | "date";
 type ApproverRow = { role: string; fields: ApproverField[] };
 const APPROVER_FIELD_LABEL: Record<ApproverField, string> = { name: "Name", designation: "Designation", date: "Date" };
+const ASSET_ITEM: Record<string, string> = { COMPUTER: "Laptop / desktop", PHONE: "Mobile phone" };
 
-/** Shared sign-off block used by every exit form. Stores value[role][field]. */
-function ApprovalRows({ title, rows, value, onChange }: {
-  title: string;
-  rows: ApproverRow[];
-  value: unknown;
-  onChange: (v: unknown) => void;
-}) {
+/** The names written on the printed form. Closed until someone needs it. */
+function ApprovalRows({ title, rows, value, onChange }: { title: string; rows: ApproverRow[]; value: unknown; onChange: (v: unknown) => void }) {
   const data = asObj(value);
-  const set = (role: string, field: ApproverField, v: string) =>
-    onChange({ ...data, [role]: { ...asObj(data[role]), [field]: v } });
+  const set = (role: string, field: ApproverField, v: string) => onChange({ ...data, [role]: { ...asObj(data[role]), [field]: v } });
+  const filled = rows.filter((r) => Object.values(asObj(data[r.role])).some(Boolean)).length;
   return (
-    <div className="space-y-2 border-t border-border pt-4">
-      <h3 className="text-label text-foreground">{title}</h3>
-      <div className="space-y-2">
-        {rows.map((r) => {
-          const rd = asObj(data[r.role]);
-          return (
-            <div key={r.role} className="flex flex-wrap items-center gap-2">
-              <span className="text-caption text-muted-foreground w-44">{r.role}</span>
-              {r.fields.map((f) =>
-                f === "date" ? (
-                  <DatePicker
-                    key={f}
-                    value={(rd[f] as string) || null}
-                    onChange={(v) => set(r.role, f, v ?? "")}
-                    size="sm"
-                    className="w-40"
-                  />
-                ) : (
-                  <Input
-                    key={f}
-                    value={String(rd[f] ?? "")}
-                    onChange={(e) => set(r.role, f, e.target.value)}
-                    placeholder={APPROVER_FIELD_LABEL[f]}
-                    className="h-7 text-caption w-44"
-                  />
-                ),
-              )}
+    <Fold title={title} note={`For the printed form. ${filled} of ${rows.length} filled.`}>
+      {rows.map((r) => {
+        const rd = asObj(data[r.role]);
+        return (
+          <div key={r.role} className="space-y-1.5">
+            <div className="text-caption font-medium text-foreground">{r.role}</div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {r.fields.map((f) => f === "date"
+                ? <DatePicker key={f} value={(rd[f] as string) || null} onChange={(v) => set(r.role, f, v ?? "")} size="sm" className="w-full" />
+                : <Input key={f} aria-label={`${r.role} ${APPROVER_FIELD_LABEL[f]}`} value={String(rd[f] ?? "")} onChange={(e) => set(r.role, f, e.target.value)} placeholder={APPROVER_FIELD_LABEL[f]} />)}
             </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
+    </Fold>
+  );
+}
+
+/** Company assets this person still has, from the asset register. Nothing to show if the viewer may not look. */
+interface Held { id: string; code: string; name: string; category: string; assignedTo: string | null }
+function useHeldAssets(empNo: string): Held[] {
+  const [held, setHeld] = useState<Held[]>([]);
+  useEffect(() => {
+    let alive = true;
+    setHeld([]);
+    request<{ success: boolean; data: Held[] }>("/asset-register/items")
+      .then((r) => alive && setHeld((r.data ?? []).filter((a) => a.assignedTo === empNo)))
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [empNo]);
+  return held;
+}
+
+function HeldAssets({ held }: { held: Held[] }) {
+  if (!held.length) return null;
+  return (
+    <div className="rounded-field border border-warn/40 bg-warn-soft px-3 py-2">
+      <div className="text-caption font-semibold text-foreground">Still with them in the asset register</div>
+      {held.map((a) => (
+        <Link key={a.id} to={`/hrms/asset-register?open=${a.id}`} className="flex min-h-10 items-center justify-between gap-3 text-caption text-primary">
+          <span className="truncate">{a.name}</span><span className="shrink-0">{a.code} · Take back</span>
+        </Link>
+      ))}
     </div>
   );
 }
 
 export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
-  const [empNo, setEmpNo] = useState("");
-  const [loaded, setLoaded] = useState<{ empNo: string } | null>(null);
-  const [xcase, setXcase] = useState<ExitCase | null>(null);
-  const [header, setHeader] = useState({
-    employeeName: "", designation: "", department: "", dateOfJoining: "", lastWorkingDay: "", reason: "",
-  });
-  const [sliceData, setSliceData] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const [notFound, setNotFound] = useState(false);
-  const directory = useDirectory();
-  const [searchParams] = useSearchParams();
-  const [person, setPerson] = useState<{ name: string; designation: string; department: string; joined: string; tenure: string; manager: string; status: string } | null>(null);
+  const [params] = useSearchParams();
+  const empNo = params.get("emp") ?? "";
+  return (
+    <PageContainer title={SLICE_TITLE[slice]}>
+      {(slice === "checklist" || slice === "exitInterview" || slice === "handover") && <ExitTabs />}
+      {empNo ? <ExitStep key={`${slice}:${empNo}`} slice={slice} empNo={empNo} /> : <ExitCases step={slice} />}
+    </PageContainer>
+  );
+}
 
-  const load = useCallback(async (id: string) => {
-    setBusy(true);
-    setNotFound(false);
+type Head = { employeeName: string; designation: string; department: string; dateOfJoining: string; lastWorkingDay: string; reason: string };
+
+function ExitStep({ slice, empNo }: { slice: ExitSlice; empNo: string }) {
+  const navigate = useNavigate();
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
+  const [xcase, setXcase] = useState<ExitCase | null>(null);
+  const [header, setHeader] = useState<Head>({ employeeName: "", designation: "", department: "", dateOfJoining: "", lastWorkingDay: "", reason: "" });
+  const [sliceData, setSliceData] = useState<unknown>(null);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const bar = useRef<HTMLElement>(null);
+  const held = useHeldAssets(empNo);
+  const steps = useExitSteps();
+
+  const load = useCallback(async () => {
     try {
       const [caseRes, empRes] = await Promise.all([
         // A person with no exit case yet answers "not found": that is the normal start, not an error.
-        exitApi.get(id).catch((e: unknown) => {
+        exitApi.get(empNo).catch((e: unknown) => {
           if (/no exit case/i.test(String((e as { message?: string })?.message ?? ""))) return { success: false as const, data: null };
           throw e;
         }),
-        getEmployeeByEmpNo(id).catch(() => null),
+        getEmployeeByEmpNo(empNo).catch(() => null),
       ]);
       const emp = toEmployeePrefill(empRes as Record<string, unknown> | null);
-      if (caseRes.success && caseRes.data) {
-        const c = caseRes.data;
-        setXcase(c);
-        setHeader({
-          employeeName: c.employeeName || emp?.employeeName || "",
-          designation: c.designation || emp?.designation || "",
-          department: c.department || emp?.department || "",
-          dateOfJoining: c.dateOfJoining || emp?.dateOfJoining || "",
-          lastWorkingDay: c.lastWorkingDay || "",
-          reason: c.reason || "",
-        });
-        setSliceData(c[slice]);
-      } else {
-        // no case yet: prefill the header from the employee record
-        if (!emp) { setNotFound(true); setBusy(false); return; }
-        setXcase(null);
-        setHeader({
-          employeeName: emp.employeeName,
-          designation: emp.designation,
-          department: emp.department,
-          dateOfJoining: emp.dateOfJoining,
-          lastWorkingDay: "",
-          reason: "",
-        });
-        setSliceData(null);
-      }
-      const raw = ((empRes as { data?: Record<string, unknown> } | null)?.data ?? empRes ?? {}) as Record<string, any>;
-      const doj = raw.dateOfJoining ? new Date(String(raw.dateOfJoining)) : null;
-      setPerson({
-        name: String(raw.name ?? header.employeeName ?? id).trim(),
-        designation: String(raw.designation ?? ""),
-        department: String(raw.department ?? ""),
-        joined: doj ? doj.toLocaleDateString("en-GB") : "",
-        tenure: doj ? String(Math.round(((Date.now() - doj.getTime()) / (365.25 * 86400000)) * 10) / 10) : "-",
-        manager: String(raw.reportingManager ?? ""),
-        status: String(raw.status ?? ""),
+      const c = caseRes.success ? caseRes.data : null;
+      if (!c && !emp) { setState("missing"); return; }
+      setXcase(c);
+      setHeader({
+        employeeName: c?.employeeName || emp?.employeeName || "",
+        designation: c?.designation || emp?.designation || "",
+        department: c?.department || emp?.department || "",
+        dateOfJoining: c?.dateOfJoining || emp?.dateOfJoining || "",
+        lastWorkingDay: c?.lastWorkingDay || "",
+        reason: c?.reason || "",
       });
-      setLoaded({ empNo: id });
+      setSliceData(c ? c[slice] : null);
+      setState("ready");
     } catch {
-      notify.error("Could not load the exit case.");
-    } finally {
-      setBusy(false);
+      setState("failed");
     }
-  }, [slice]);
-  // A link from the dashboard or from another exit form opens straight on the person.
-  const wanted = searchParams.get("emp");
-  useEffect(() => {
-    if (wanted) { setEmpNo(wanted); void load(wanted); }
-  }, [wanted, load]);
+  }, [empNo, slice]);
+  useEffect(() => { void load(); }, [load]);
+  // The current step is in view even when it is the last one on a narrow screen.
+  useEffect(() => { bar.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest", inline: "center" }); }, [state]);
+
+  const change = (v: unknown) => { setSliceData(v); setDirty(true); };
+  const changeHead = (patch: Partial<Head>) => { setHeader((h) => ({ ...h, ...patch })); setDirty(true); };
+  const leave = (to: string) => { if (!dirty || window.confirm("Leave without saving your changes?")) navigate(to); };
 
   const save = async () => {
-    if (!loaded) return;
     setBusy(true);
     try {
-      const res = await exitApi.save(loaded.empNo, {
+      const res = await exitApi.save(empNo, {
         employeeName: header.employeeName,
         designation: header.designation || null,
         department: header.department || null,
@@ -260,388 +229,302 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
       });
       if (res.success) {
         setXcase(res.data);
+        setSliceData(res.data[slice]);
+        setDirty(false);
         notify.success(`${SLICE_TITLE[slice]} saved.`);
-      } else {
-        notify.error(res.message || "Save was rejected.");
-      }
-    } catch {
-      notify.error("Could not reach the server.");
+      } else notify.error(res.message || "Save was rejected.");
+    } catch (e) {
+      notify.error((e as { message?: string })?.message || "Could not reach the server.");
     } finally {
       setBusy(false);
     }
   };
 
-  return (
-    <PageContainer title={SLICE_TITLE[slice]}>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1 w-72">
-            <Label className="text-caption">Employee</Label>
-            <Combobox
-              value={empNo}
-              onChange={(v) => { setEmpNo(v); if (v) load(v); }}
-              options={directory.map((d) => ({ value: d.EMPNO, label: d.name, hint: [d.department, d.EMPNO].filter(Boolean).join(" · ") }))}
-              placeholder="Search by name"
-              searchPlaceholder="Type a name or department..."
-            />
-          </div>
-          {busy && <span className="text-caption text-muted-foreground">Loading.</span>}
-          {loaded && xcase && <Badge variant="secondary">{xcase.status}</Badge>}
-          {loaded && !notFound && (
-            <ReminderButton entityType="ExitCase" entityId={loaded.empNo} title={`${SLICE_TITLE[slice]}: ${header.employeeName || loaded.empNo}`} />
-          )}
-        </div>
-
-        {notFound && (
-          <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">
-            No employee found.
-          </div>
-        )}
-
-        {loaded && !notFound && person && (
-          <div className="bg-card border border-border rounded-card p-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="min-w-0">
-                <div className="text-section text-foreground truncate">{person.name}</div>
-                <div className="text-caption text-muted-foreground">{person.designation || "-"} · {person.department || "-"} · {loaded.empNo}</div>
-              </div>
-              <div className="flex flex-wrap gap-4 text-caption text-muted-foreground ml-auto">
-                <span>Joined <strong className="text-foreground">{person.joined || "-"}</strong></span>
-                <span>Years with us <strong className="text-foreground">{person.tenure}</strong></span>
-                <span>Reports to <strong className="text-foreground">{person.manager || "-"}</strong></span>
-                <span>Status <strong className="text-foreground">{person.status || "-"}</strong></span>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-              {(Object.keys(SLICE_TITLE) as ExitSlice[]).map((s) => {
-                const done = xcase && xcase[s] != null && !(Array.isArray(xcase[s]) && (xcase[s] as unknown[]).length === 0);
-                return (
-                  <Link key={s} to={`${SLICE_PATH[s]}?emp=${loaded.empNo}`} className={`inline-flex items-center gap-1.5 rounded-field border px-2.5 py-1 text-caption ${s === slice ? "border-primary bg-primary/5 text-primary" : "border-border text-foreground hover:bg-muted"}`}>
-                    {done ? <Check className="w-3 h-3 text-good" /> : <span className="w-3 h-3 rounded-full border border-border" />} {SLICE_TITLE[s]}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {loaded && !notFound && (
-          <>
-            <div className="bg-card border border-border rounded-card p-4 grid gap-3 @md:grid-cols-3">
-              <HdrField label="Employee name" value={header.employeeName} onChange={(v) => setHeader((h) => ({ ...h, employeeName: v }))} />
-              <HdrField label="Designation" value={header.designation} onChange={(v) => setHeader((h) => ({ ...h, designation: v }))} />
-              <HdrField label="Department" value={header.department} onChange={(v) => setHeader((h) => ({ ...h, department: v }))} />
-              <div className="space-y-1">
-                <Label className="text-caption">Date of joining</Label>
-                <DatePicker value={header.dateOfJoining || null} onChange={(v) => setHeader((h) => ({ ...h, dateOfJoining: v ?? "" }))} size="sm" className="w-full" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-caption">Last working day</Label>
-                <DatePicker value={header.lastWorkingDay || null} onChange={(v) => setHeader((h) => ({ ...h, lastWorkingDay: v ?? "" }))} size="sm" className="w-full" />
-              </div>
-              <HdrField label="Reason for separation" value={header.reason} onChange={(v) => setHeader((h) => ({ ...h, reason: v }))} />
-            </div>
-
-            <div className="bg-card border border-border rounded-card p-4">
-              {slice === "checklist" && <ChecklistForm value={sliceData} onChange={setSliceData} />}
-              {slice === "handover" && <HandoverForm value={sliceData} onChange={setSliceData} />}
-              {slice === "noDues" && <NoDuesForm value={sliceData} onChange={setSliceData} />}
-              {slice === "settlement" && <SettlementForm value={sliceData} onChange={setSliceData} empNo={loaded.empNo} />}
-              {slice === "exitInterview" && <ExitInterviewForm value={sliceData} onChange={setSliceData} />}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button write onClick={save} disabled={busy}>{busy ? "Saving." : `Save ${SLICE_TITLE[slice]}`}</Button>
-              {slice === "exitInterview" && (
-                <Button write
-                  variant="secondary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={async () => {
-                    const email = window.prompt("Email address to send the exit interview link to (leave blank to just copy the link):", "") ?? "";
-                    setBusy(true);
-                    try {
-                      const r = await exitApi.sendInterviewToken(loaded.empNo, email.trim() || undefined);
-                      if (r.success) {
-                        await navigator.clipboard?.writeText(r.url).catch(() => {});
-                        notify.success(r.emailed ? "Sent to the employee. Link also copied." : "Link copied to clipboard.");
-                      } else notify.error(r.message || "Could not create the link.");
-                    } catch { notify.error("Could not reach the server."); }
-                    finally { setBusy(false); }
-                  }}
-                >
-                  Send to employee
-                </Button>
-              )}
-              <DownloadPdfButton
-                filename={`${slice}-${loaded.empNo}`}
-                label={`${SLICE_TITLE[slice]} PDF`}
-                html={() => DOC_BUILDER[slice]({
-                  employeeId: loaded.empNo,
-                  employeeName: header.employeeName,
-                  designation: header.designation,
-                  department: header.department,
-                  dateOfJoining: header.dateOfJoining,
-                  lastWorkingDay: header.lastWorkingDay,
-                  reason: header.reason,
-                  [slice]: sliceData,
-                })}
-              />
-              {xcase && <span className="text-caption text-muted-foreground">Last saved {new Date(xcase.updatedAt).toLocaleString()}</span>}
-            </div>
-          </>
-        )}
+  if (state === "loading") return <p className="py-10 text-center text-muted-foreground">Loading...</p>;
+  if (state !== "ready") {
+    return (
+      <div className="space-y-3 py-8 text-center">
+        <p className="text-body text-foreground">{state === "missing" ? "No employee found." : "Could not load the exit case."}</p>
+        <Button variant="outline" onClick={() => navigate(STEPS.find((s) => s.slice === slice)!.path)}>Back to the list</Button>
       </div>
-    </PageContainer>
-  );
-}
+    );
+  }
 
-function HdrField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  // The tabs show what is on screen now, not only what was last saved.
+  const live = { ...(xcase ?? {}), [slice]: sliceData } as Partial<ExitCase>;
+  const at = steps.findIndex((s) => s.slice === slice);
+  const next = at >= 0 ? steps[at + 1] : undefined;
+
   return (
-    <div className="space-y-1">
-      <Label className="text-caption">{label}</Label>
-      <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={label} className="h-8 text-caption" />
+    <div className="mx-auto max-w-3xl space-y-4 pb-4">
+      <Card>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-section text-foreground">{header.employeeName || empNo}</div>
+            <div className="text-caption text-muted-foreground">{[header.designation, header.department, empNo].filter(Boolean).join(" · ")}</div>
+            <div className="text-caption text-muted-foreground">{header.lastWorkingDay ? `Last working day ${day(header.lastWorkingDay)}` : "Last working day not set"}</div>
+          </div>
+          {xcase && <Badge variant="secondary">{xcase.status}</Badge>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => leave(STEPS.find((s) => s.slice === slice)!.path)}>All exits</Button>
+          {xcase && <ReminderButton entityType="ExitCase" entityId={empNo} title={`${SLICE_TITLE[slice]}: ${header.employeeName || empNo}`} />}
+        </div>
+      </Card>
+
+      <nav ref={bar} aria-label="Exit steps" className="flex gap-2 overflow-x-auto pb-1">
+        {steps.map((s) => {
+          const p = progress(live, s.slice);
+          const here = s.slice === slice;
+          return (
+            <button key={s.slice} type="button" aria-current={here ? "step" : undefined} onClick={() => !here && leave(`${s.path}?emp=${encodeURIComponent(empNo)}`)}
+              className={`shrink-0 rounded-card border px-3 py-2 text-left sm:flex-1 ${here ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
+              <span className="flex items-center gap-1.5 text-label font-semibold text-foreground">{p.done && <Check className="h-3.5 w-3.5 text-good" />}{s.label}</span>
+              <span className="block whitespace-nowrap text-caption text-muted-foreground">{p.text}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <Fold title="Exit details" note={[header.dateOfJoining && `Joined ${day(header.dateOfJoining)}`, header.reason].filter(Boolean).join(" · ") || "Dates and reason"}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Last working day"><DatePicker value={header.lastWorkingDay || null} onChange={(v) => changeHead({ lastWorkingDay: v ?? "" })} size="sm" className="w-full" /></Field>
+          <Field label="Reason for leaving"><Input value={header.reason} onChange={(e) => changeHead({ reason: e.target.value })} /></Field>
+          <Field label="Date of joining"><DatePicker value={header.dateOfJoining || null} onChange={(v) => changeHead({ dateOfJoining: v ?? "" })} size="sm" className="w-full" /></Field>
+          <Field label="Designation"><Input value={header.designation} onChange={(e) => changeHead({ designation: e.target.value })} /></Field>
+          <Field label="Department"><Input value={header.department} onChange={(e) => changeHead({ department: e.target.value })} /></Field>
+          <Field label="Name on the forms"><Input value={header.employeeName} onChange={(e) => changeHead({ employeeName: e.target.value })} /></Field>
+        </div>
+      </Fold>
+      {!header.lastWorkingDay && slice === "checklist" && (
+        <Field label="Set the last working day"><DatePicker value={null} onChange={(v) => changeHead({ lastWorkingDay: v ?? "" })} size="sm" className="w-full" /></Field>
+      )}
+
+      {slice === "checklist" && <ChecklistForm value={sliceData} onChange={change} live={live} held={held} />}
+      {slice === "handover" && <HandoverForm value={sliceData} onChange={change} />}
+      {slice === "noDues" && <NoDuesForm value={sliceData} onChange={change} held={held} />}
+      {slice === "settlement" && <SettlementForm value={sliceData} onChange={change} empNo={empNo} />}
+      {slice === "exitInterview" && <InterviewForm value={sliceData} onChange={change} onSend={xcase ? () => setSending(true) : undefined} />}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <DownloadPdfButton
+          filename={`${slice}-${empNo}`}
+          label={`${SLICE_TITLE[slice]} PDF`}
+          html={() => DOC_BUILDER[slice]({ employeeId: empNo, ...header, [slice]: sliceData })}
+        />
+        {xcase && <span className="text-caption text-muted-foreground">Last saved {new Date(xcase.updatedAt).toLocaleString("en-GB")}</span>}
+      </div>
+
+      <div className="sticky bottom-0 z-10 flex items-center gap-3 rounded-card border border-border bg-card p-3 shadow-raised">
+        <span className="min-w-0 flex-1 text-caption text-muted-foreground">{dirty ? "Not saved yet" : xcase ? "Saved" : "Save to open the exit"}</span>
+        <Button write onClick={save} disabled={busy || (!!xcase && !dirty)}>{busy ? "Saving..." : "Save"}</Button>
+        {next && xcase && !dirty && <Button variant="outline" onClick={() => leave(`${next.path}?emp=${encodeURIComponent(empNo)}`)}>Next: {next.label}</Button>}
+      </div>
+
+      {sending && <SendInterview empNo={empNo} onClose={() => setSending(false)} />}
     </div>
   );
 }
 
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="space-y-1"><Label className="text-caption">{label}</Label>{children}</div>;
+}
+
+function SendInterview({ empNo, onClose }: { empNo: string; onClose: () => void }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState("");
+  const send = async (to?: string) => {
+    setBusy(true);
+    try {
+      const r = await exitApi.sendInterviewToken(empNo, to);
+      if (!r.success) { notify.error(r.message || "Could not create the link."); return; }
+      setLink(r.url);
+      const copied = await navigator.clipboard?.writeText(r.url).then(() => true).catch(() => false);
+      notify.success(r.emailed ? "Sent to the employee." : to ? "The email did not go. Share the link below." : copied ? "Link copied." : "Link made.");
+    } catch { notify.error("Could not reach the server."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-md" centered>
+        <DialogHeader><DialogTitle>Let the employee answer</DialogTitle></DialogHeader>
+        <Field label="Their personal email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></Field>
+        {link && <Field label="Link (works for 30 days)"><Input readOnly value={link} onFocus={(e) => e.target.select()} /></Field>}
+        <DialogFooter>
+          <Button write variant="outline" disabled={busy} onClick={() => send()}>Copy link</Button>
+          <Button write disabled={busy || !/.+@.+\..+/.test(email.trim())} onClick={() => send(email.trim())}>{busy ? "Sending..." : "Email it"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /* ── checklist ────────────────────────────────────────────────────────────── */
-// Slice shape: { items: Row[], approvals: {...} }. A bare array is the legacy
-// shape (activities only) and is read transparently.
-function ChecklistForm({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
-  const obj = Array.isArray(value) ? { items: value } : asObj(value);
+// Slice shape: { items: Row[], approvals: {...} }. A bare array is the legacy shape (activities only).
+function ChecklistForm({ value, onChange, live, held }: { value: unknown; onChange: (v: unknown) => void; live: Partial<ExitCase>; held: Held[] }) {
+  const obj: Obj = Array.isArray(value) ? { items: value } : asObj(value);
   const rows = useMemo(() => {
-    const saved = asRows(obj.items);
+    const saved = asList<Row>(obj.items);
     return CHECKLIST_ACTIVITIES.map((a) => {
       const hit = saved.find((r) => r.activity === a.activity);
       return { activity: a.activity, owner: a.owner, done: !!hit?.done, remarks: String(hit?.remarks ?? "") };
     });
   }, [obj.items]);
-  const set = (i: number, patch: Partial<Row>) =>
-    onChange({ ...obj, items: rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+  const [noting, setNoting] = useState<string | null>(null);
+  const set = (i: number, patch: Partial<Row>) => onChange({ ...obj, items: rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+  // What the other steps already show, so nothing has to be remembered.
+  const known: Record<string, string> = {
+    "Exit interview completed": progress(live, "exitInterview").done ? "The interview is recorded" : "",
+    "No dues clearance completed": progress(live, "noDues").text !== "Not started" ? `No Dues: ${progress(live, "noDues").text}` : "",
+    "Company assets returned": held.length ? `${held.length} still with them` : "",
+    "Full and final settlement processed (wages due within 2 working days of exit)": progress(live, "settlement").done ? "The amount is recorded" : "",
+  };
   return (
-    <div className="space-y-5">
-      <div className="overflow-x-auto">
-        <table className="w-full text-caption">
-          <thead><tr className="text-overline text-muted-foreground">
-            <th className="text-left font-medium py-1.5">Activity</th>
-            <th className="text-left font-medium py-1.5 w-28">Owner</th>
-            <th className="text-center font-medium py-1.5 w-16">Done</th>
-            <th className="text-left font-medium py-1.5">Remarks</th>
-          </tr></thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.activity} className="border-t border-border">
-                <td className="py-1.5 text-foreground">{r.activity}</td>
-                <td className="py-1.5 text-muted-foreground">{r.owner}</td>
-                <td className="py-1.5 text-center">
-                  <input type="checkbox" checked={r.done} onChange={(e) => set(i, { done: e.target.checked })} />
-                </td>
-                <td className="py-1.5">
-                  <Input value={r.remarks} onChange={(e) => set(i, { remarks: e.target.value })} placeholder="Optional" className="h-7 text-caption" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <>
+      <Card title="To do before they leave" aside={<span className="text-caption text-muted-foreground">{rows.filter((r) => r.done).length} of {rows.length} done</span>}>
+        <ul className="divide-y divide-border">
+          {rows.map((r, i) => (
+            <li key={r.activity} className="py-2">
+              <Tick label={r.activity} on={r.done} onToggle={() => set(i, { done: !r.done })} hint={[r.owner, known[r.activity]].filter(Boolean).join(" · ")} />
+              {r.remarks || noting === r.activity
+                ? <Input aria-label={`Note on ${r.activity}`} autoFocus={noting === r.activity} value={r.remarks} onChange={(e) => set(i, { remarks: e.target.value })} onBlur={() => setNoting(null)} placeholder="Note" className="ml-9 mt-1 w-[calc(100%-2.25rem)]" />
+                : <button type="button" onClick={() => setNoting(r.activity)} className="ml-9 min-h-8 text-caption text-primary">Add note</button>}
+            </li>
+          ))}
+        </ul>
+        <HeldAssets held={held} />
+      </Card>
       <ApprovalRows title="Approvals" rows={CHECKLIST_APPROVERS} value={obj.approvals} onChange={(v) => onChange({ ...obj, approvals: v })} />
-    </div>
+    </>
   );
 }
 
 /* ── handover ─────────────────────────────────────────────────────────────── */
 const HANDOVER_SECTIONS = [
-  { key: "projects", label: "Project handover", cols: ["Project", "Location", "Status", "Pending work", "Handed over to", "Remarks"] },
-  { key: "tasks", label: "Task / responsibility handover", cols: ["Task", "Status", "Handed over to", "Remarks"] },
-  { key: "documents", label: "Documents handed over", cols: ["Document", "Submitted to", "Remarks"] },
-  { key: "access", label: "System / access handover", cols: ["System", "User ID", "Transferred to", "Remarks"] },
+  { key: "projects", label: "Projects", one: "project", cols: ["Project", "Location", "Status", "Pending work", "Handed over to", "Remarks"] },
+  { key: "tasks", label: "Tasks and responsibilities", one: "task", cols: ["Task", "Status", "Handed over to", "Remarks"] },
+  { key: "documents", label: "Documents", one: "document", cols: ["Document", "Submitted to", "Remarks"] },
+  { key: "access", label: "Systems and access", one: "system", cols: ["System", "User ID", "Transferred to", "Remarks"] },
 ];
 function HandoverForm({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
   const data = asObj(value);
-  const rowsFor = (k: string) => (Array.isArray(data[k]) ? (data[k] as Row[]) : []);
   const setSection = (k: string, rows: Row[]) => onChange({ ...data, [k]: rows });
   return (
-    <div className="space-y-5">
+    <>
       {HANDOVER_SECTIONS.map((s) => {
-        const rows = rowsFor(s.key);
+        const rows = asList<Row>(data[s.key]);
         return (
-          <div key={s.key} className="space-y-2">
-            <div className="flex items-center justify-between">
-              <h3 className="text-label text-foreground">{s.label}</h3>
-              <Button write
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setSection(s.key, [...rows, Object.fromEntries(s.cols.map((_, i) => [`c${i}`, ""]))])}
-              >
-                <Plus className="w-3.5 h-3.5" /> Add row
-              </Button>
-            </div>
-            {rows.length === 0 ? (
-              <p className="text-caption text-muted-foreground">Nothing added.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-caption">
-                  <thead><tr className="text-overline text-muted-foreground">
-                    {s.cols.map((c, i) => <th key={i} className="text-left font-medium py-1.5">{c}</th>)}
-                    <th className="w-8" />
-                  </tr></thead>
-                  <tbody>
-                    {rows.map((r, i) => (
-                      <tr key={i} className="border-t border-border">
-                        {s.cols.map((c, ci) => (
-                          <td key={ci} className="py-1 pr-2">
-                            <Input
-                              value={String(r[`c${ci}`] ?? "")}
-                              onChange={(e) => {
-                                const next = rows.map((rr, j) => (j === i ? { ...rr, [`c${ci}`]: e.target.value } : rr));
-                                setSection(s.key, next);
-                              }}
-                              className="h-7 text-caption"
-                              placeholder={c || "-"}
-                            />
-                          </td>
-                        ))}
-                        <td className="py-1 text-center">
-                          <WriteButton type="button" onClick={() => setSection(s.key, rows.filter((_, j) => j !== i))} className="text-muted-foreground/60 hover:text-crit">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </WriteButton>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          <Card key={s.key} title={s.label} aside={rows.length ? <span className="text-caption text-muted-foreground">{rows.length}</span> : undefined}>
+            {rows.map((r, i) => (
+              <div key={i} className="space-y-2 rounded-field border border-border p-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {s.cols.map((c, ci) => (
+                    <Input key={ci} aria-label={`${s.label} ${i + 1}: ${c}`} placeholder={c} value={String(r[`c${ci}`] ?? "")}
+                      onChange={(e) => setSection(s.key, rows.map((rr, j) => (j === i ? { ...rr, [`c${ci}`]: e.target.value } : rr)))} />
+                  ))}
+                </div>
+                <Button write type="button" variant="ghost" size="sm" className="text-crit" onClick={() => setSection(s.key, rows.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /> Remove</Button>
               </div>
-            )}
-          </div>
+            ))}
+            <Button write type="button" variant="outline" size="sm" className="w-full" onClick={() => setSection(s.key, [...rows, Object.fromEntries(s.cols.map((_, i) => [`c${i}`, ""]))])}>
+              <Plus className="h-4 w-4" /> Add {s.one}
+            </Button>
+          </Card>
         );
       })}
-
-      <div className="space-y-1">
-        <Label className="text-caption">Pending issues / important notes</Label>
-        <textarea
-          value={String(data.notes ?? "")}
-          onChange={(e) => onChange({ ...data, notes: e.target.value })}
-          rows={3}
-          className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption"
-        />
-      </div>
-
+      <Card title="Pending issues and notes">
+        <textarea aria-label="Pending issues and notes" value={String(data.notes ?? "")} onChange={(e) => onChange({ ...data, notes: e.target.value })} rows={3} className={AREA} />
+      </Card>
       <ApprovalRows title="Declaration and approval" rows={HANDOVER_APPROVERS} value={data.approvals} onChange={(v) => onChange({ ...data, approvals: v })} />
-    </div>
+    </>
   );
 }
 
 /* ── no dues ──────────────────────────────────────────────────────────────── */
-function NoDuesForm({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
+function NoDuesForm({ value, onChange, held }: { value: unknown; onChange: (v: unknown) => void; held: Held[] }) {
   const data = asObj(value);
-  const dept = (data.departments ?? {}) as Record<string, Row>;
-  const assets = (data.assets ?? {}) as Record<string, Row>;
-  const finance = (data.finance ?? {}) as Record<string, Row>;
+  const dept = asObj(data.departments) as Record<string, Row>;
+  const assets = asObj(data.assets) as Record<string, Row>;
+  const finance = asObj(data.finance) as Record<string, Row>;
   const patch = (section: string, key: string, p: Partial<Row>) => {
-    const cur = (data[section] ?? {}) as Record<string, Row>;
+    const cur = asObj(data[section]) as Record<string, Row>;
     onChange({ ...data, [section]: { ...cur, [key]: { ...(cur[key] ?? {}), ...p } } });
   };
   const officeUse = asObj(data.officeUse) as Record<string, boolean>;
+  const returned = NODUES_ASSETS.filter((a) => assets[a]?.returned || assets[a]?.na).length;
   return (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <h3 className="text-label text-foreground">Departmental clearance</h3>
+    <>
+      <Card title="Department clearance">
         {NODUES_DEPTS.map((d) => (
-          <div key={d} className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-caption w-52">
-              <input type="checkbox" checked={!!dept[d]?.cleared} onChange={(e) => patch("departments", d, { cleared: e.target.checked })} />
-              {d}
-            </label>
-            <Input value={String(dept[d]?.remarks ?? "")} onChange={(e) => patch("departments", d, { remarks: e.target.value })} placeholder="Remarks" className="h-7 text-caption flex-1 min-w-[140px]" />
-            <Input value={String(dept[d]?.signatory ?? "")} onChange={(e) => patch("departments", d, { signatory: e.target.value })} placeholder="Authorised signatory" className="h-7 text-caption w-44" />
+          <div key={d} className="space-y-2 border-b border-border pb-3 last:border-0 last:pb-0">
+            <Tick label={d} on={!!dept[d]?.cleared} onToggle={() => patch("departments", d, { cleared: !dept[d]?.cleared })} />
+            <div className="grid gap-2 pl-9 sm:grid-cols-2">
+              <Input aria-label={`${d} signed by`} value={String(dept[d]?.signatory ?? "")} onChange={(e) => patch("departments", d, { signatory: e.target.value })} placeholder="Signed by" />
+              <Input aria-label={`${d} remarks`} value={String(dept[d]?.remarks ?? "")} onChange={(e) => patch("departments", d, { remarks: e.target.value })} placeholder="Remarks" />
+            </div>
           </div>
         ))}
-      </div>
-      <div className="space-y-2">
-        <h3 className="text-label text-foreground">Company assets returned</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-caption">
-            <thead><tr className="text-overline text-muted-foreground">
-              <th className="text-left font-medium py-1.5">Item</th>
-              <th className="text-center font-medium py-1.5 w-20">Returned</th>
-              <th className="text-center font-medium py-1.5 w-16">N/A</th>
-              <th className="text-left font-medium py-1.5">Remarks</th>
-            </tr></thead>
-            <tbody>
-              {NODUES_ASSETS.map((a) => (
-                <tr key={a} className="border-t border-border">
-                  <td className="py-1.5 text-foreground">{a}</td>
-                  <td className="py-1.5 text-center">
-                    <input type="checkbox" checked={!!assets[a]?.returned} onChange={(e) => patch("assets", a, { returned: e.target.checked, na: e.target.checked ? false : assets[a]?.na })} />
-                  </td>
-                  <td className="py-1.5 text-center">
-                    <input type="checkbox" checked={!!assets[a]?.na} onChange={(e) => patch("assets", a, { na: e.target.checked, returned: e.target.checked ? false : assets[a]?.returned })} />
-                  </td>
-                  <td className="py-1.5">
-                    <Input value={String(assets[a]?.remarks ?? "")} onChange={(e) => patch("assets", a, { remarks: e.target.value })} placeholder="Optional" className="h-7 text-caption" />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="space-y-2">
-        <h3 className="text-label text-foreground">Finance clearance</h3>
-        {NODUES_FINANCE.map((f) => (
-          <div key={f} className="flex flex-wrap items-center gap-3">
-            <span className="text-caption w-56">{f}</span>
-            <Input value={String(finance[f]?.status ?? "")} onChange={(e) => patch("finance", f, { status: e.target.value })} placeholder="Amount / status" className="h-7 text-caption flex-1 min-w-[160px]" />
-          </div>
-        ))}
-      </div>
-      <div className="space-y-2 border-t border-border pt-4">
-        <h3 className="text-label text-foreground">For office use only</h3>
-        <div className="grid gap-1.5 @md:grid-cols-2">
-          {NODUES_OFFICE_USE.map((o) => (
-            <label key={o} className="flex items-center gap-2 text-caption">
-              <input
-                type="checkbox"
-                checked={!!officeUse[o]}
-                onChange={(e) => onChange({ ...data, officeUse: { ...officeUse, [o]: e.target.checked } })}
-              />
-              {o}
-            </label>
+      </Card>
+      <Card title="Items returned" aside={<span className="text-caption text-muted-foreground">{returned} of {NODUES_ASSETS.length}</span>}>
+        <HeldAssets held={held} />
+        <ul className="divide-y divide-border">
+          {NODUES_ASSETS.map((a) => {
+            const state = assets[a]?.returned ? "Returned" : assets[a]?.na ? "Not issued" : "";
+            const withThem = held.some((h) => ASSET_ITEM[h.category] === a);
+            return (
+              <li key={a} className="space-y-1.5 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-body text-foreground">{a}{withThem && <span className="ml-2 text-caption text-warn">in register</span>}</span>
+                  <div className="w-52">
+                    <Choices columns={2} label={a} options={["Returned", "Not issued"]} picked={state ? [state] : []}
+                      onPick={(v) => patch("assets", a, { returned: v === "Returned" && state !== v, na: v === "Not issued" && state !== v })} />
+                  </div>
+                </div>
+                {(state === "Returned" || assets[a]?.remarks) && <Input aria-label={`${a} remarks`} value={String(assets[a]?.remarks ?? "")} onChange={(e) => patch("assets", a, { remarks: e.target.value })} placeholder="Remarks (condition, number)" />}
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+      <Card title="Finance clearance">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {NODUES_FINANCE.map((f) => (
+            <Field key={f} label={f}><Input aria-label={f} value={String(finance[f]?.status ?? "")} onChange={(e) => patch("finance", f, { status: e.target.value })} placeholder="Amount or status" /></Field>
           ))}
         </div>
-      </div>
+      </Card>
+      <Card title="Office use">
+        {NODUES_OFFICE_USE.map((o) => (
+          <Tick key={o} label={o} on={!!officeUse[o]} onToggle={() => onChange({ ...data, officeUse: { ...officeUse, [o]: !officeUse[o] } })} />
+        ))}
+      </Card>
       <ApprovalRows title="Declaration and approval" rows={NODUES_APPROVERS} value={data.approvals} onChange={(v) => onChange({ ...data, approvals: v })} />
-    </div>
+    </>
   );
 }
 
 /* ── settlement ───────────────────────────────────────────────────────────── */
 function SettlementForm({ value, onChange, empNo }: { value: unknown; onChange: (v: unknown) => void; empNo: string }) {
   const data = asObj(value);
-  const lines = (data.lines ?? {}) as Record<string, Row>;
-  const clearance = (data.deptClearance ?? {}) as Record<string, Row>;
+  const lines = asObj(data.lines) as Record<string, Row>;
+  const clearance = asObj(data.deptClearance) as Record<string, Row>;
   const [suggesting, setSuggesting] = useState(false);
   const setLine = (k: string, amount: string) => onChange({ ...data, lines: { ...lines, [k]: { amount } } });
   const setField = (k: string, v: string) => onChange({ ...data, [k]: v });
-  const setClearance = (d: string, p: Partial<Row>) =>
-    onChange({ ...data, deptClearance: { ...clearance, [d]: { ...(clearance[d] ?? {}), ...p } } });
+  const setClearance = (d: string, p: Partial<Row>) => onChange({ ...data, deptClearance: { ...clearance, [d]: { ...(clearance[d] ?? {}), ...p } } });
 
   const autoFill = async () => {
     setSuggesting(true);
     try {
       const r = await exitApi.settlementSuggestion(empNo);
-      if (!r.success || !r.data) {
-        notify.error(r.message || "Could not compute the figures.");
-        return;
-      }
+      if (!r.success || !r.data) { notify.error(r.message || "Could not compute the figures."); return; }
       const merged = { ...lines };
       for (const [k, v] of Object.entries(r.data.lines)) merged[k] = { amount: String(v) };
       onChange({ ...data, lines: merged, suggestionBasis: r.data.basis });
-      notify.success("Filled from salary, attendance and leave records. Review before saving.");
-    } catch {
-      notify.error("Could not reach the server.");
+      notify.success("Filled from salary, attendance and leave records. Check before saving.");
+    } catch (e) {
+      notify.error((e as { message?: string })?.message || "Could not reach the server.");
     } finally {
       setSuggesting(false);
     }
@@ -650,221 +533,82 @@ function SettlementForm({ value, onChange, empNo }: { value: unknown; onChange: 
   const totalA = SETTLEMENT_EARNINGS.reduce((n, l) => n + toNum(lines[l]?.amount), 0);
   const totalB = SETTLEMENT_DEDUCTIONS.reduce((n, l) => n + toNum(lines[l]?.amount), 0);
   const net = totalA - totalB;
+  const basis = asList<string>(data.suggestionBasis);
 
-  const lineInput = (l: string) => (
-    <div key={l} className="flex items-center gap-3">
-      <span className="text-caption w-56">{l}</span>
-      <Input
-        value={String(lines[l]?.amount ?? "")}
-        onChange={(e) => setLine(l, e.target.value)}
-        inputMode="numeric"
-        placeholder="INR"
-        className="h-7 text-caption w-40 text-right tabular"
-      />
-    </div>
+  const money = (title: string, keys: string[], total: number) => (
+    <Card title={title} aside={<span className="text-body font-semibold tabular text-foreground">₹{inr(total)}</span>}>
+      {keys.map((l) => (
+        <label key={l} className="flex items-center gap-3">
+          <span className="flex-1 text-body text-foreground">{l}</span>
+          <Input value={String(lines[l]?.amount ?? "")} onChange={(e) => setLine(l, e.target.value)} inputMode="decimal" placeholder="0" className="w-32 text-right tabular" />
+        </label>
+      ))}
+    </Card>
   );
 
-  const basis = Array.isArray(data.suggestionBasis) ? (data.suggestionBasis as string[]) : [];
-
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button write type="button" size="sm" variant="secondary" onClick={autoFill} disabled={suggesting}>
-          {suggesting ? "Computing." : "Auto-fill from records"}
-        </Button>
-      </div>
-      {basis.length > 0 && (
-        <ul className="text-caption text-muted-foreground list-disc pl-5 space-y-0.5">
-          {basis.map((b, i) => <li key={i}>{b}</li>)}
-        </ul>
-      )}
-
-      <div className="grid gap-3 @md:grid-cols-2">
-        <div className="space-y-1">
-          <Label className="text-caption">Date of resignation</Label>
-          <DatePicker value={(data.resignationDate as string) || null} onChange={(v) => setField("resignationDate", v ?? "")} size="sm" className="w-full" />
+    <>
+      <Card>
+        <Button write type="button" variant="outline" className="w-full" onClick={autoFill} disabled={suggesting}>{suggesting ? "Working out..." : "Fill from records"}</Button>
+        {basis.length > 0 && <ul className="list-disc space-y-0.5 pl-5 text-caption text-muted-foreground">{basis.map((b, i) => <li key={i}>{b}</li>)}</ul>}
+        <Field label="Date of resignation"><DatePicker value={(data.resignationDate as string) || null} onChange={(v) => setField("resignationDate", v ?? "")} size="sm" className="w-full" /></Field>
+      </Card>
+      {money("Earnings", SETTLEMENT_EARNINGS, totalA)}
+      {money("Deductions", SETTLEMENT_DEDUCTIONS, totalB)}
+      <Card title="To pay">
+        <div className="text-center">
+          <div className={`text-metric ${net < 0 ? "text-crit" : ""}`}>₹{inr(net)}</div>
+          <div className="text-caption text-muted-foreground">Earnings less deductions</div>
         </div>
-      </div>
-
-      <div className="space-y-2">
-        <h3 className="text-label text-foreground">Earnings</h3>
-        {SETTLEMENT_EARNINGS.map(lineInput)}
-        <div className="flex items-center gap-3 border-t border-border pt-2">
-          <span className="text-caption w-56 font-medium text-foreground">Total earnings (A)</span>
-          <span className="text-caption w-40 text-right tabular font-medium text-foreground">{inr(totalA)}</span>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <h3 className="text-label text-foreground">Deductions</h3>
-        {SETTLEMENT_DEDUCTIONS.map(lineInput)}
-        <div className="flex items-center gap-3 border-t border-border pt-2">
-          <span className="text-caption w-56 font-medium text-foreground">Total deductions (B)</span>
-          <span className="text-caption w-40 text-right tabular font-medium text-foreground">{inr(totalB)}</span>
-        </div>
-      </div>
-
-      <div className="grid gap-3 @md:grid-cols-2 border-t border-border pt-3">
-        <div className="space-y-1">
-          <Label className="text-caption">Net amount payable (A - B)</Label>
-          <div className="flex items-center gap-2">
-            <Input value={String(data.netPayable ?? "")} onChange={(e) => setField("netPayable", e.target.value)} placeholder={inr(net)} className="h-8 text-caption text-right tabular" />
-            <Button write type="button" size="sm" variant="ghost" onClick={() => setField("netPayable", String(net))}>Use A - B</Button>
+        <Field label="Net amount agreed">
+          <div className="flex gap-2">
+            <Input aria-label="Net amount agreed" value={String(data.netPayable ?? "")} onChange={(e) => setField("netPayable", e.target.value)} inputMode="decimal" className="text-right tabular" />
+            <Button write type="button" variant="secondary" onClick={() => setField("netPayable", String(net))}>Use this</Button>
           </div>
-        </div>
-        <div className="space-y-1">
-          <Label className="text-caption">Mode of payment</Label>
-          <Input value={String(data.modeOfPayment ?? "")} onChange={(e) => setField("modeOfPayment", e.target.value)} placeholder="Bank transfer / cheque" className="h-8 text-caption" />
-        </div>
-      </div>
-
-      <div className="space-y-2 border-t border-border pt-4">
-        <h3 className="text-label text-foreground">Department clearance</h3>
+        </Field>
+        <Field label="Mode of payment">
+          <Choices label="Mode of payment" options={["Bank transfer", "Cheque", "Cash"]} picked={data.modeOfPayment ? [String(data.modeOfPayment)] : []} onPick={(v) => setField("modeOfPayment", v)} />
+        </Field>
+      </Card>
+      <Fold title="Department clearance" note="For the printed form">
         {NODUES_DEPTS.map((d) => (
-          <div key={d} className="flex flex-wrap items-center gap-3">
-            <span className="text-caption w-52">{d}</span>
-            <Input value={String(clearance[d]?.status ?? "")} onChange={(e) => setClearance(d, { status: e.target.value })} placeholder="Status" className="h-7 text-caption w-32" />
-            <Input value={String(clearance[d]?.signature ?? "")} onChange={(e) => setClearance(d, { signature: e.target.value })} placeholder="Signed by" className="h-7 text-caption w-44" />
+          <div key={d} className="space-y-1.5">
+            <div className="text-caption font-medium text-foreground">{d}</div>
+            <div className="grid grid-cols-2 gap-2">
+              <Input aria-label={`${d} status`} value={String(clearance[d]?.status ?? "")} onChange={(e) => setClearance(d, { status: e.target.value })} placeholder="Status" />
+              <Input aria-label={`${d} signed by`} value={String(clearance[d]?.signature ?? "")} onChange={(e) => setClearance(d, { signature: e.target.value })} placeholder="Signed by" />
+            </div>
           </div>
         ))}
-      </div>
-
+      </Fold>
       <ApprovalRows title="Declaration and approval" rows={SETTLEMENT_APPROVERS} value={data.approvals} onChange={(v) => onChange({ ...data, approvals: v })} />
-
-      <p className="text-caption text-good inline-flex items-center gap-1">
-        <Check className="w-3.5 h-3.5" /> Recorded against the exit case; the employee acknowledges receipt on the printed form.
-      </p>
-    </div>
+    </>
   );
 }
 
 /* ── exit interview ───────────────────────────────────────────────────────── */
-function ExitInterviewForm({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
+function InterviewForm({ value, onChange, onSend }: { value: unknown; onChange: (v: unknown) => void; onSend?: () => void }) {
   const data = asObj(value);
-  const reasons = Array.isArray(data.reasons) ? (data.reasons as string[]) : [];
-  const ratings = asObj(data.ratings) as Record<string, string>;
-  const setField = (k: string, v: string) => onChange({ ...data, [k]: v });
-  const toggleReason = (r: string) =>
-    onChange({ ...data, reasons: reasons.includes(r) ? reasons.filter((x) => x !== r) : [...reasons, r] });
-  const setRating = (row: string, v: string) => onChange({ ...data, ratings: { ...ratings, [row]: v } });
-
-  const text = (k: string, label: string, rows = 2) => (
-    <div className="space-y-1">
-      <Label className="text-caption">{label}</Label>
-      <textarea
-        value={String(data[k] ?? "")}
-        onChange={(e) => setField(k, e.target.value)}
-        rows={rows}
-        className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption"
-      />
-    </div>
-  );
-
+  const set = (k: string, v: string) => onChange({ ...data, [k]: v });
   return (
-    <div className="space-y-6">
-      <div className="grid gap-3 @md:grid-cols-3">
-        <div className="space-y-1">
-          <Label className="text-caption">Reporting manager</Label>
-          <Input value={String(data.reportingManager ?? "")} onChange={(e) => setField("reportingManager", e.target.value)} placeholder="Manager name" className="h-8 text-caption" />
+    <>
+      <Card>
+        {data.submittedBy === "employee"
+          ? <p className="text-body text-good">Answered by the employee on {day(String(data.submittedAt ?? ""))}.</p>
+          : <p className="text-caption text-muted-foreground">The employee can answer on their own phone, or you can record it here.</p>}
+        {onSend
+          ? <Button write variant="outline" className="w-full" onClick={onSend}>Send to employee</Button>
+          : <p className="text-caption text-muted-foreground">Save once to send them the link.</p>}
+      </Card>
+      <InterviewQuestions value={data} onChange={onChange} />
+      <Card title="For HR">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Interview date"><DatePicker value={(data.interviewDate as string) || null} onChange={(v) => set("interviewDate", v ?? "")} size="sm" className="w-full" /></Field>
+          <Field label="Conducted by"><Input value={String(data.conductedBy ?? "")} onChange={(e) => set("conductedBy", e.target.value)} /></Field>
+          <Field label="Reporting manager"><Input value={String(data.reportingManager ?? "")} onChange={(e) => set("reportingManager", e.target.value)} /></Field>
         </div>
-        <div className="space-y-1">
-          <Label className="text-caption">Interview date</Label>
-          <DatePicker value={(data.interviewDate as string) || null} onChange={(v) => setField("interviewDate", v ?? "")} size="sm" className="w-full" />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-caption">Interview conducted by</Label>
-          <Input value={String(data.conductedBy ?? "")} onChange={(e) => setField("conductedBy", e.target.value)} placeholder="HR representative" className="h-8 text-caption" />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <h3 className="text-label text-foreground">Reason for leaving</h3>
-        <div className="grid gap-1.5 @md:grid-cols-3">
-          {EXIT_REASONS.map((r) => (
-            <label key={r} className="flex items-center gap-2 text-caption">
-              <input type="checkbox" checked={reasons.includes(r)} onChange={() => toggleReason(r)} />
-              {r}
-            </label>
-          ))}
-        </div>
-        {reasons.includes("Other") && (
-          <Input
-            value={String(data.reasonOther ?? "")}
-            onChange={(e) => setField("reasonOther", e.target.value)}
-            placeholder="Please specify"
-            className="h-8 text-caption max-w-sm"
-          />
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <h3 className="text-label text-foreground">Employee feedback</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-caption">
-            <thead>
-              <tr className="text-overline text-muted-foreground">
-                <th className="text-left font-medium py-1.5">Particular</th>
-                {EXIT_RATINGS.map((r) => <th key={r} className="font-medium px-2 py-1.5 text-center">{r}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {EXIT_FEEDBACK_ROWS.map((row) => (
-                <tr key={row} className="border-t border-border">
-                  <td className="py-1.5 text-foreground">{row}</td>
-                  {EXIT_RATINGS.map((r) => (
-                    <td key={r} className="text-center px-2 py-1.5">
-                      <input type="radio" name={`eir-${row}`} checked={ratings[row] === r} onChange={() => setRating(row, r)} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <h3 className="text-label text-foreground">Feedback and suggestions</h3>
-        {text("enjoyedMost", "What did you enjoy most about working at Engineering Cluster Pune?")}
-        {text("factorsInfluencing", "What factors influenced your decision to leave?")}
-        {text("improvements", "What improvements would you recommend?")}
-        <div className="grid gap-3 @md:grid-cols-2">
-          <div className="space-y-1">
-            <Label className="text-caption">Would you consider rejoining Engineering Cluster Pune?</Label>
-            <div className="flex gap-4 text-caption pt-1">
-              {["Yes", "No", "Maybe"].map((o) => (
-                <label key={o} className="flex items-center gap-1.5">
-                  <input type="radio" name="eir-rejoin" checked={data.wouldRejoin === o} onChange={() => setField("wouldRejoin", o)} />
-                  {o}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1">
-            <Label className="text-caption">Would you recommend Engineering Cluster Pune as a workplace?</Label>
-            <div className="flex gap-4 text-caption pt-1">
-              {["Yes", "No"].map((o) => (
-                <label key={o} className="flex items-center gap-1.5">
-                  <input type="radio" name="eir-recommend" checked={data.wouldRecommend === o} onChange={() => setField("wouldRecommend", o)} />
-                  {o}
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
-        {text("additionalComments", "Additional comments")}
-      </div>
-
-      <div className="space-y-1 border-t border-border pt-4">
-        <Label className="text-caption">HR remarks</Label>
-        <textarea
-          value={String(data.hrRemarks ?? "")}
-          onChange={(e) => setField("hrRemarks", e.target.value)}
-          rows={2}
-          placeholder="For HR use"
-          className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption"
-        />
-      </div>
-    </div>
+        <Field label="HR remarks"><textarea aria-label="HR remarks" value={String(data.hrRemarks ?? "")} onChange={(e) => set("hrRemarks", e.target.value)} rows={2} className={AREA} /></Field>
+      </Card>
+    </>
   );
 }

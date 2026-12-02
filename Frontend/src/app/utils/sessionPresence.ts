@@ -33,3 +33,21 @@ export async function endSessionIfWebsiteWasClosed(): Promise<void> {
     /* storage blocked: the idle timeout and the server's own limit still apply */
   }
 }
+
+/**
+ * A device remembers who signed in, but the server ends a session after a few minutes. Ask before drawing anything, so
+ * a person whose session has ended goes straight to sign-in and never sees the inside first.
+ */
+export async function confirmSession(): Promise<void> {
+  try {
+    if (!localStorage.getItem("user")) return;
+    const res = await fetch("/api/access/me", { credentials: "same-origin", cache: "no-store" });
+    if (res.status !== 401) return;
+    const renewed = await fetch("/api/refresh", { method: "POST", credentials: "same-origin" });
+    if (renewed.ok) return;
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+  } catch {
+    /* no network: the app opens and says it cannot reach the server */
+  }
+}

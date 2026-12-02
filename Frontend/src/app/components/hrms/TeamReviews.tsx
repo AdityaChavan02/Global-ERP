@@ -1,18 +1,13 @@
 import Loader from "../ui/loader";
-import { RowActions } from "../ui/row-actions";
-import { useIsMobile } from "../ui/use-mobile";
-import { PencilLine } from "lucide-react";
+import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
-import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
-import { Label } from "../ui/label";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
 import { hrmsApi, TeamReviewRow, ScoreFormulaPart } from "../../services/hrmsApi";
+import { request } from "../../services/apiClient";
+import { getCurrentUser, isSenior } from "../../utils/auth";
 import { ScoreBadge, ScoreBreakdown, FormulaNote } from "./ScoreParts";
 
 const CRITERIA: { key: "quality" | "ownership" | "teamwork" | "initiative"; label: string; hint: string }[] = [
@@ -22,37 +17,70 @@ const CRITERIA: { key: "quality" | "ownership" | "teamwork" | "initiative"; labe
   { key: "initiative", label: "Initiative", hint: "Improves things without being asked" },
 ];
 
-/** A department head's monthly review of their team. Four ratings and a note, written by a person. */
-export default function TeamReviews() {
-  const [rows, setRows] = useState<TeamReviewRow[] | null>(null);
-  const [period, setPeriod] = useState("");
-  const [editing, setEditing] = useState<TeamReviewRow | null>(null);
-  const [vals, setVals] = useState<Record<string, number>>({});
-  const [comment, setComment] = useState("");
+export interface WrittenReview {
+  id: string; period: string; quality: number; ownership: number; teamwork: number; initiative: number; comment: string | null; writtenOn: string; reviewer: string;
+}
+export const average = (r: { quality: number; ownership: number; teamwork: number; initiative: number }) => (r.quality + r.ownership + r.teamwork + r.initiative) / 4;
+export const monthName = (period: string) => new Date(`${period}-01T12:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+const written = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** One earlier review, closed to a line: the date it was written on the left, its score on the right. */
+export function ReviewLine({ r, who }: { r: WrittenReview; who?: boolean }) {
+  return (
+    <details className="group rounded-field border border-border bg-card">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block text-body font-semibold text-foreground">{written(r.writtenOn)}</span>
+          <span className="block truncate text-caption text-muted-foreground">{who ? `${r.reviewer} · ` : ""}{monthName(r.period)}</span>
+        </span>
+        <span className="shrink-0 text-body font-semibold tabular-nums text-foreground">{average(r).toFixed(1)} <span className="text-caption font-normal text-muted-foreground">/ 5</span></span>
+      </summary>
+      <div className="space-y-1.5 border-t border-border px-3 py-3">
+        {CRITERIA.map((c) => (
+          <div key={c.key} className="flex items-center justify-between text-body"><span className="text-foreground">{c.label}</span><span className="font-semibold tabular-nums">{r[c.key]}</span></div>
+        ))}
+        {r.comment && <p className="whitespace-pre-wrap pt-1 text-caption text-muted-foreground">{r.comment}</p>}
+        {!who && <p className="pt-1 text-caption text-muted-foreground">Written by {r.reviewer}</p>}
+      </div>
+    </details>
+  );
+}
+
+/** Five small numbered buttons for one rating. */
+function Rating({ label, value, onPick }: { label: string; value?: number; onPick: (n: number) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex shrink-0 gap-1.5">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button key={n} type="button" role="radio" aria-checked={value === n} onClick={() => onPick(n)}
+          className={`flex h-9 w-9 items-center justify-center rounded-full border text-body font-semibold tabular-nums transition-colors ${value === n ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground active:bg-muted"}`}>
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamReviewRow; period: string; formula: ScoreFormulaPart[]; onClose: () => void; onSaved: () => void }) {
+  const [vals, setVals] = useState<Record<string, number>>(row.review ? { quality: row.review.quality, ownership: row.review.ownership, teamwork: row.review.teamwork, initiative: row.review.initiative } : {});
+  const [comment, setComment] = useState(row.review?.comment ?? "");
   const [saving, setSaving] = useState(false);
-  const [formula, setFormula] = useState<ScoreFormulaPart[]>([]);
-  const phone = useIsMobile();
+  const [history, setHistory] = useState<WrittenReview[] | null>(null);
+  const senior = isSenior(getCurrentUser());
+  const thisOne = (row.review as unknown as { id?: string } | null)?.id;
 
+  useEffect(() => {
+    request<{ data: WrittenReview[] }>(`/performance/history/${encodeURIComponent(row.EMPNO)}${senior ? "/senior" : ""}`)
+      .then((r) => setHistory((r.data ?? []).filter((h) => h.id !== thisOne))).catch(() => setHistory([]));
+  }, [row.EMPNO, senior, thisOne]);
 
-  const load = useCallback(() => {
-    hrmsApi.listTeamReviews().then((r) => { setRows(r.data ?? []); setPeriod(r.period); setFormula(r.formula ?? []); }).catch(() => setRows([]));
-  }, []);
-  useEffect(() => load(), [load]);
-
-  function open(r: TeamReviewRow) {
-    setEditing(r);
-    setVals(r.review ? { quality: r.review.quality, ownership: r.review.ownership, teamwork: r.review.teamwork, initiative: r.review.initiative } : {});
-    setComment(r.review?.comment ?? "");
-  }
   async function save() {
-    if (!editing) return;
     if (CRITERIA.some((c) => !vals[c.key])) return notify.error("Give each of the four ratings.");
     setSaving(true);
     try {
-      await hrmsApi.saveReview({ employeeId: editing.EMPNO, period, quality: vals.quality, ownership: vals.ownership, teamwork: vals.teamwork, initiative: vals.initiative, comment });
+      await hrmsApi.saveReview({ employeeId: row.EMPNO, period, quality: vals.quality, ownership: vals.ownership, teamwork: vals.teamwork, initiative: vals.initiative, comment });
       notify.success("Review saved.");
-      setEditing(null);
-      load();
+      onSaved();
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not save the review.");
     } finally {
@@ -61,89 +89,105 @@ export default function TeamReviews() {
   }
 
   return (
+    <div className="mx-auto max-w-xl space-y-4 pb-6">
+      <div className="flex justify-end">
+        <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
+      </div>
+      <header className="-mt-2">
+        <p className="text-overline text-muted-foreground">Review for {monthName(period)}</p>
+        <h2 className="text-xl font-semibold text-foreground">{row.name}</h2>
+        <p className="text-caption text-muted-foreground">{[row.designation, row.department].filter(Boolean).join(" · ")}</p>
+      </header>
+
+      <section className="rounded-card border border-border bg-card px-4">
+        {CRITERIA.map((c, i) => (
+          <div key={c.key} className={`flex items-center justify-between gap-3 py-3.5 ${i ? "border-t border-border" : ""}`}>
+            <div className="min-w-0">
+              <div className="whitespace-nowrap text-[16px] font-semibold leading-tight text-foreground">{c.label}</div>
+              <div className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{c.hint}</div>
+            </div>
+            <Rating label={c.label} value={vals[c.key]} onPick={(n) => setVals((p) => ({ ...p, [c.key]: n }))} />
+          </div>
+        ))}
+        <p className="flex justify-between border-t border-border py-2 text-[11px] text-muted-foreground"><span>1 low</span><span>5 high</span></p>
+      </section>
+
+      <label className="block space-y-1">
+        <span className="text-caption text-muted-foreground">Note (optional)</span>
+        <textarea className="min-h-24 w-full rounded-field border border-border bg-input-background p-3 text-body" value={comment} onChange={(e) => setComment(e.target.value)} />
+      </label>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button write disabled={saving} onClick={save}>{saving ? "Saving..." : "Save review"}</Button>
+      </div>
+
+      {row.computed && row.computed.score !== null && (
+        <details className="group rounded-card border border-border bg-card">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
+            <span className="text-label font-semibold text-foreground">Score from the numbers</span>
+            <span className="flex items-center gap-2"><ScoreBadge row={row.computed} /><ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" /></span>
+          </summary>
+          <div className="border-t border-border p-4"><ScoreBreakdown row={row.computed} formula={formula} /></div>
+        </details>
+      )}
+
+      <section className="space-y-2">
+        <h3 className="text-label font-semibold text-foreground">Earlier reviews{history ? ` (${history.length})` : ""}</h3>
+        {history === null && <p className="text-caption text-muted-foreground">Loading...</p>}
+        {history?.length === 0 && <p className="rounded-field border border-dashed border-border p-4 text-center text-caption text-muted-foreground">No earlier review.</p>}
+        {history?.map((h) => <ReviewLine key={h.id} r={h} />)}
+      </section>
+    </div>
+  );
+}
+
+/** A department head's monthly review of their team. Four ratings and a note, written by a person. */
+export default function TeamReviews() {
+  const [rows, setRows] = useState<TeamReviewRow[] | null>(null);
+  const [period, setPeriod] = useState("");
+  const [editing, setEditing] = useState<TeamReviewRow | null>(null);
+  const [formula, setFormula] = useState<ScoreFormulaPart[]>([]);
+
+  const load = useCallback(() => {
+    hrmsApi.listTeamReviews().then((r) => { setRows(r.data ?? []); setPeriod(r.period); setFormula(r.formula ?? []); }).catch(() => setRows([]));
+  }, []);
+  useEffect(() => load(), [load]);
+
+  // Reviewing one person is a page of its own: nobody else's name is on it.
+  if (editing) {
+    return (
+      <PageContainer title="Review">
+        <ReviewPanel key={editing.EMPNO} row={editing} period={period} formula={formula} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
+      </PageContainer>
+    );
+  }
+
+  return (
     <PageContainer title="Team Reviews">
-      {phone && (
-        <ul className="space-y-2">
-          {rows === null && <li><Loader /></li>}
-          {rows?.length === 0 && <li className="py-6 text-center text-muted-foreground">No one on your team to review.</li>}
+      <div className="mx-auto max-w-3xl space-y-3">
+        {period && <p className="text-label font-semibold text-foreground">{monthName(period)}</p>}
+        {rows === null && <Loader />}
+        {rows?.length === 0 && <p className="py-6 text-center text-muted-foreground">No one on your team to review.</p>}
+        <ul className="grid gap-2 md:grid-cols-2">
           {rows?.map((r) => (
-            <li key={r.EMPNO} className="m-card flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[14px] font-semibold">{r.name}</div>
-                <div className="truncate text-[12px] text-muted-foreground">{r.designation ?? "-"} · {r.review ? "Reviewed" : "Not reviewed"}</div>
-              </div>
-              <ScoreBadge row={r.computed} />
-              <RowActions moreActions={[{ kind: "custom", write: true, icon: PencilLine, label: r.review ? "Edit review" : "Review", onClick: () => open(r) }]} />
+            <li key={r.EMPNO}>
+              <button type="button" onClick={() => setEditing(r)} className="flex min-h-16 w-full items-center gap-3 rounded-card border border-border bg-card px-4 py-3 text-left hover:bg-muted/50">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body font-semibold text-foreground">{r.name}</span>
+                  <span className="block truncate text-caption text-muted-foreground">{[r.designation, r.department].filter(Boolean).join(" · ") || "-"}</span>
+                </span>
+                {r.review
+                  ? <Badge variant="success">{average(r.review).toFixed(1)} / 5</Badge>
+                  : <Badge variant="secondary">Not reviewed</Badge>}
+                <ScoreBadge row={r.computed} />
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              </button>
             </li>
           ))}
         </ul>
-      )}
-      <div className={phone ? "hidden" : ""}>
-      {formula.length > 0 && <div className="mb-6"><FormulaNote formula={formula} /></div>}
-      <Card className="border-border">
-        <CardContent className="pt-6">
-          <Table>
-            <TableHeader>
-              <TableRow><TableHead>Name</TableHead><TableHead>Designation</TableHead><TableHead>Review</TableHead><TableHead>Score from the numbers</TableHead><TableHead /></TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows === null && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">Loading...</TableCell></TableRow>}
-              {rows?.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">No one on your team to review.</TableCell></TableRow>}
-              {rows?.map((r) => (
-                <TableRow key={r.EMPNO}>
-                  <TableCell className="font-medium text-foreground">{r.name}<div className="text-caption text-muted-foreground">{r.department}</div></TableCell>
-                  <TableCell className="text-muted-foreground">{r.designation ?? "-"}</TableCell>
-                  <TableCell>
-                    {r.review ? <Badge variant="success">Reviewed, {((r.review.quality + r.review.ownership + r.review.teamwork + r.review.initiative) / 4).toFixed(1)} / 5</Badge> : <Badge variant="secondary">Not reviewed</Badge>}
-                  </TableCell>
-                  <TableCell><ScoreBadge row={r.computed} /></TableCell>
-
-                  <TableCell className="text-right"><Button write size="xs" variant="outline" onClick={() => open(r)}>{r.review ? "Edit" : "Review"}</Button></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
+        {formula.length > 0 && <details className="rounded-card border border-border bg-card"><summary className="min-h-12 cursor-pointer px-4 py-3 text-label font-semibold text-foreground">How the score from the numbers is worked out</summary><div className="p-3"><FormulaNote formula={formula} /></div></details>}
       </div>
-
-      <Dialog open={!!editing}
- onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Review {editing?.name}, {period}</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            {editing?.computed && editing.computed.score !== null && (
-              <div className="rounded-field border border-border p-3">
-                <div className="flex items-center justify-between mb-2"><span className="text-overline text-muted-foreground">Score from the numbers</span><ScoreBadge row={editing.computed} /></div>
-                <ScoreBreakdown row={editing.computed} formula={formula} />
-              </div>
-            )}
-            {CRITERIA.map((c) => (
-              <div key={c.key} className="flex items-center justify-between gap-4">
-                <div>
-                  <Label className="text-body">{c.label}</Label>
-                  <div className="text-caption text-muted-foreground">{c.hint}</div>
-                </div>
-                <Select value={vals[c.key] ? String(vals[c.key]) : undefined} onValueChange={(v) => setVals((p) => ({ ...p, [c.key]: Number(v) }))}>
-                  <SelectTrigger className="w-28"><SelectValue placeholder="Rate" /></SelectTrigger>
-                  <SelectContent>
-                    {[1, 2, 3, 4, 5].map((n) => <SelectItem key={n} value={String(n)}>{n}{n === 1 ? " (low)" : n === 5 ? " (high)" : ""}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            ))}
-            <div>
-              <Label className="text-caption mb-1 block">Note (optional)</Label>
-              <textarea className="w-full min-h-20 rounded-field border border-border bg-input-background p-2 text-body" value={comment} onChange={(e) => setComment(e.target.value)} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button write disabled={saving} onClick={save} className="text-white">Save review</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </PageContainer>
   );
 }

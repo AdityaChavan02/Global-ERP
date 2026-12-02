@@ -137,11 +137,11 @@
   --crit-soft: oklch(0.9418 0.0186 13.4);
 
   --chart-1: oklch(0.32 0.155 266); /* brand navy - tracks --primary */
-  --chart-2: oklch(0.5823 0.21 264.9);
-  --chart-3: oklch(0.7038 0.123 182.5);
-  --chart-4: oklch(0.7686 0.1647 70.1);
-  --chart-5: oklch(0.6268 0.2325 303.9);
-  --chart-6: oklch(0.6559 0.2118 354.3);
+  --chart-2: #0ea5e9;
+  --chart-3: #14b8a6;
+  --chart-4: #f59e0b;
+  --chart-5: #8b5cf6;
+  --chart-6: #f43f5e;
   /* sequential (intensity / heatmap) */
   --chart-seq-1: oklch(0.958 0.0202 279.9);
   --chart-seq-2: oklch(0.8604 0.0697 279.5);
@@ -205,11 +205,11 @@
   --shadow-drawer-left: -14px 0 36px -22px rgb(0 0 10 / 0.6), -1px 0 0 0 var(--border);
 
   --chart-1: oklch(0.6809 0.169 275);
-  --chart-2: oklch(0.6603 0.1798 265);
-  --chart-3: oklch(0.7845 0.1325 181.9);
-  --chart-4: oklch(0.8369 0.1644 84.4);
-  --chart-5: oklch(0.7217 0.1767 305.5);
-  --chart-6: oklch(0.7253 0.1752 349.8);
+  --chart-2: #38bdf8;
+  --chart-3: #2dd4bf;
+  --chart-4: #fbbf24;
+  --chart-5: #a78bfa;
+  --chart-6: #fb7185;
   --chart-seq-1: oklch(0.2353 0.0456 282.3);
   --chart-seq-2: oklch(0.4018 0.198 271.6);
   --chart-seq-3: oklch(0.5683 0.193 272.9);
@@ -237,15 +237,15 @@ html:not(.dark) .text-page-title {
 /* Card / section titles: the body text shifted a touch toward the theme's
    primary (navy-shifted near-black on Global-ERP), so the accent carries into the
    headings without a second loud colour. Derived so it tracks any theme. */
-html:not(.dark) .text-section {
+@layer base { html:not(.dark) .text-section {
   color: color-mix(in oklch, var(--foreground) 86%, var(--primary));
-}
+} }
 
 /* Overline labels: the muted text pulled toward the primary, tying the accent
    through the small type instead of a flat grey. */
-html:not(.dark) .text-overline {
+@layer base { html:not(.dark) .text-overline {
   color: color-mix(in oklch, var(--muted-foreground) 78%, var(--primary));
-}
+} }
 
 /* A whisper of the accent under the top bar, matching the dark accent line
    at a fraction of the strength. */
@@ -272,13 +272,13 @@ html:not(.dark) [data-shell-navbar]::after {
 .dark .text-page-title {
   color: var(--foreground);
 }
-.dark .text-section {
+@layer base { .dark .text-section {
   color: var(--foreground);
-}
+} }
 
-.dark .text-overline {
+@layer base { .dark .text-overline {
   color: var(--muted-foreground);
-}
+} }
 
 /* Metric values: plain bright text, no glow behind the number. */
 .dark .text-metric {
@@ -680,4 +680,29 @@ html:not(.dark) [data-shell-navbar]::after {
   .ob-card, .ob-ring, .ob-node, .ob-line::after, [data-slot="badge"], [data-slot="table-body"] > tr { animation: none !important; transition: none !important; }
   [data-slot="button"] { transition: none !important; }
   [data-slot="button"]:active { transform: none !important; }
+}
+
+/* ── Onboarding on a phone: each candidate is a card; the actions in a step are pills ── */
+@media (max-width: 767px) {
+  .ob-card { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 14px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
+  .ob-card:hover { background: var(--card); }
+  .ob-step .flex > a, .ob-step .flex > button, .ob-step .flex > [data-slot="write-button"] { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 10%, transparent); font-size: 13px; font-weight: 600; }
+  .ob-step .flex > a svg, .ob-step .flex > button svg { width: 14px; height: 14px; }
+  .ob-step .text-label { font-size: 15px; }
+  .ob-step { padding-bottom: 6px; }
+}
+
+/* ── Charts: they arrive, they draw themselves, urgent things breathe once ── */
+.viz-in { animation: viz-rise 480ms cubic-bezier(.2,.7,.2,1) both; }
+.viz-fill { transform-origin: left; animation: viz-grow 900ms cubic-bezier(.2,.7,.2,1) both; }
+.viz-ring { animation: viz-ring 1100ms cubic-bezier(.2,.7,.2,1) both; }
+.viz-pulse { animation: viz-rise 480ms cubic-bezier(.2,.7,.2,1) both, viz-breathe 2.4s ease-in-out 700ms 3; }
+.viz-shimmer { background: linear-gradient(100deg, var(--muted) 30%, color-mix(in srgb, var(--muted) 50%, var(--card)) 50%, var(--muted) 70%); background-size: 220% 100%; animation: viz-shimmer 1.4s linear infinite; }
+@keyframes viz-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes viz-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes viz-ring { from { stroke-dashoffset: var(--circ); } }
+@keyframes viz-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgb(244 63 94 / 0); } 50% { box-shadow: 0 0 0 6px rgb(244 63 94 / 0.14); } }
+@keyframes viz-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .viz-in, .viz-fill, .viz-ring, .viz-pulse, .viz-shimmer { animation: none !important; }
 }

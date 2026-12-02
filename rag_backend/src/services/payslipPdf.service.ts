@@ -280,10 +280,6 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
     y -= 44;
 
     // ── Footer ──────────────────────────────────────────────────
-    const sigY = Math.min(y - 20, 150);
-    rule(sigY, W - M - 150, W - M, MUTED, 0.7);
-    textRight("Authorised signatory", W - M, sigY - 12, 8, reg, MUTED);
-    textRight("For Engineering Cluster Pune", W - M, sigY + 8, 8, bold, INK);
     textCenter("This is a computer-generated payslip and does not require a physical signature.", W / 2, 46, 7.2, reg, MUTED);
     textCenter(`Generated ${new Date().toLocaleDateString("en-GB")} | ${safe(d.employeeName)} | ${safe(d.empNo)}`, W / 2, 35, 6.8, reg, MUTED);
 

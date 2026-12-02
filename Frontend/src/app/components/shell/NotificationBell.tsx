@@ -14,7 +14,7 @@ import ReminderDialog from "../reminders/ReminderDialog";
 import { notify } from "../ui/notify";
 import { hrmsApi, HrmsNotification, NotificationCategory } from "../../services/hrmsApi";
 import { notificationHref } from "../../utils/notificationLink";
-import { buildThreads, NotificationThread } from "../../utils/notificationThreads";
+import { buildThreads, dayGroup, NotificationThread } from "../../utils/notificationThreads";
 import { CATEGORIES, ICON_FOR, CATEGORY_ACCENT, EMPTY_COUNTS } from "../../utils/notificationCategoryMeta";
 
 function relTime(iso: string): string {
@@ -120,11 +120,10 @@ export default function NotificationBell() {
     () => (filter === "all" ? threads : threads.filter((t) => t.head.category === filter)),
     [threads, filter],
   );
-  const grouped = useMemo(() => {
-    const by: Record<string, NotificationThread[]> = {};
-    for (const t of shown) (by[t.head.category] ??= []).push(t);
-    return CATEGORIES.filter((c) => by[c.key]?.length).map((c) => ({ ...c, rows: by[c.key] }));
-  }, [shown]);
+  const grouped = useMemo(
+    () => (["Today", "Yesterday", "Earlier"] as const).map((day) => ({ key: day, rows: shown.filter((t) => dayGroup(t.latest) === day) })).filter((g) => g.rows.length),
+    [shown],
+  );
   const toggleThread = (key: string) => setExpanded((s) => { const next = new Set(s); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   // Opening the original of a subject reads everything on it; opening a later update reads just that one.
   const openThread = (t: NotificationThread) => {
@@ -202,11 +201,9 @@ export default function NotificationBell() {
             {!loading && grouped.map((g) => (
               <div key={g.key}>
                 <div className="flex items-center justify-between px-4 pt-3 pb-1">
-                  <span className="text-overline text-muted-foreground inline-flex items-center gap-1.5">
-                    <g.icon className="w-3.5 h-3.5" /> {g.label}
-                  </span>
-                  {mode === "inbox" && (
-                    <button onClick={() => markAll(g.key)} className="text-caption text-primary hover:underline">Mark read</button>
+                  <span className="text-label font-semibold text-foreground">{g.key}</span>
+                  {mode === "inbox" && g.key === grouped[0].key && (
+                    <button onClick={() => markAll()} className="text-caption text-primary hover:underline">Mark all read</button>
                   )}
                 </div>
                 {g.rows.map((t) => {

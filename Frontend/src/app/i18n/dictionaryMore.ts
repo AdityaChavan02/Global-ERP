@@ -791,6 +791,17 @@ Annual Breakup|वार्षिक विभागणी|वार्षिक
 Employer ESI|नियोक्त्याचा ईएसआय हिस्सा|नियोक्ता ईएसआई अंश
 Net Annual (take-home basis)|वार्षिक निव्वळ (हातात)|वार्षिक शुद्ध (हाथ में)
 Effective from|कधीपासून लागू|कब से लागू
+Take off your spectacles.|चष्मा काढा.|चश्मा उतारें।
+Take off your spectacles first.|आधी चष्मा काढा.|पहले चश्मा उतारें।
+Remove mask and cap.|मास्क आणि टोपी काढा.|मास्क और टोपी हटाएँ।
+Stand in good light, phone at eye level.|चांगल्या उजेडात उभे रहा, फोन डोळ्यांच्या पातळीवर धरा.|अच्छी रोशनी में खड़े हों, फ़ोन आँखों के बराबर रखें।
+You will turn left, turn right and blink.|तुम्हाला डावीकडे, उजवीकडे वळायचे आणि डोळे मिचकवायचे आहेत.|आपको बाएँ, दाएँ घूमना और पलक झपकानी है।
+Watch, then do the same|पहा, मग तसेच करा|देखें, फिर वैसा ही करें
+Look straight|सरळ पहा|सीधे देखें
+Choose In or Out|इन किंवा आउट निवडा|इन या आउट चुनें
+Punch In|पंच इन करा|पंच इन करें
+Punch Out|पंच आउट करा|पंच आउट करें
+Unpaid Leave|बिनपगारी रजा|बिना वेतन छुट्टी
 `;
 
 export const MORE_ENTRIES = LINES.trim().split("\n").map((line) => line.split("|") as [string, string, string]);

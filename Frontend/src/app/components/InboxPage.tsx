@@ -11,7 +11,7 @@ import PageContainer from "./shell/PageContainer";
 import { notify } from "./ui/notify";
 import { hrmsApi, HrmsNotification, NotificationCategory } from "../services/hrmsApi";
 import { notificationHref } from "../utils/notificationLink";
-import { buildThreads } from "../utils/notificationThreads";
+import { buildThreads, dayGroup } from "../utils/notificationThreads";
 import { ICON_FOR, CATEGORY_ACCENT } from "../utils/notificationCategoryMeta";
 
 type InboxCategory = NotificationCategory | "issues";
@@ -222,7 +222,9 @@ export default function InboxPage() {
                   <p className="text-caption">Nothing in {tab === "all" ? "your inbox" : `${tab}`}.</p>
                 </div>
               )}
-              {!loading && shown.map((t) => {
+              {!loading && shown.map((t, index) => {
+                const day = dayGroup(t.latest);
+                const newDay = index === 0 || dayGroup(shown[index - 1].latest) !== day;
                 const open = expanded.has(t.key);
                 const rowFor = (n: HrmsNotification, isHead: boolean) => {
                 const cat = inboxCategoryOf(n);
@@ -257,6 +259,7 @@ export default function InboxPage() {
                 };
                 return (
                   <div key={t.key}>
+                    {newDay && <div className="sticky top-0 z-10 border-b border-border bg-muted px-3 py-1.5 text-label font-semibold text-foreground">{day}</div>}
                     {rowFor(t.head, true)}
                     {t.updates.length > 0 && (
                       <button

@@ -1,3 +1,4 @@
+import { reportAttempt, flushAttempts, describeFault } from "../../utils/punchFaults";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, MapPin, ShieldCheck, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -5,11 +6,12 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import SpotMap from "../ui/spot-map";
+import FaceDemo, { type FaceAction } from "./FaceDemo";
 import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
 import {
   loadFaceApi, startCamera, stopCamera, getPlace, watchPlace, metersBetween, readFace, guide, isFrontal, average, distance, snapshot,
-  LivenessTracker, CHALLENGE_TEXT, DIM, type Challenge, type Place, type Reading, type Tone,
+  LivenessTracker, CHALLENGE_TEXT, DIM, frameLight, type Challenge, type Place, type Reading, type Tone,
 } from "../../utils/faceCapture";
 
 /**
@@ -18,7 +20,8 @@ import {
  */
 interface Mine {
   success: boolean; companyEnabled: boolean; enabled: boolean; consented: boolean; enrolled: boolean;
-  consentText: string[]; sites: { id: string; name: string; latitude: number; longitude: number; radius: number }[]; maxAccuracy: number;
+  consentText: string[]; sites: { id: string; name: string; latitude: number; longitude: number; radius: number }[]; maxAccuracy: number; mapsKey?: string | null;
+  today?: { in: string | null; out: string | null };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -48,6 +51,10 @@ export default function PhonePunchHrms() {
   const [place, setPlace] = useState<Place | null>(null);
   const [placeError, setPlaceError] = useState("");
   const [note, setNote] = useState("");
+  const [direction, setDirection] = useState<"IN" | "OUT" | "">("");
+  // The movement being shown, and whether it is still only being demonstrated (nothing is read meanwhile).
+  const [action, setAction] = useState<FaceAction>("straight");
+  const [showing, setShowing] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const placeRef = useRef<{ place: Place; at: number } | null>(null);
@@ -57,16 +64,20 @@ export default function PhonePunchHrms() {
     try { setMine(await request<Mine>("/phone-punch/me")); setError(""); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load."); }
   }, []);
+  useEffect(() => { void flushAttempts(); }, []);
   useEffect(() => { void load(); return () => { runId.current++; stopCamera(streamRef.current); }; }, [load]);
 
   // The live position is followed only while this page is open and the person can punch.
   const ready = !!mine && mine.companyEnabled && mine.enabled && mine.consented && mine.enrolled;
+  // The face models are fetched as soon as the person can punch, so the camera is not kept waiting for them later.
+  const canUseFace = !!mine && mine.companyEnabled && mine.enabled && mine.consented;
+  useEffect(() => { if (canUseFace) void loadFaceApi().catch(() => undefined); }, [canUseFace]);
   useEffect(() => {
     if (!ready) return;
     return watchPlace((p) => { placeRef.current = { place: p, at: Date.now() }; setPlace(p); setPlaceError(""); }, setPlaceError);
   }, [ready]);
 
-  const stop = () => { stopCamera(streamRef.current); streamRef.current = null; setBusy(false); setLive(false); setStep(""); setProgress(0); setLamp(false); };
+  const stop = () => { stopCamera(streamRef.current); streamRef.current = null; setBusy(false); setLive(false); setStep(""); setProgress(0); setLamp(false); setShowing(false); };
   const cancel = () => { runId.current++; stop(); };
 
   const acknowledge = async () => {
@@ -76,9 +87,9 @@ export default function PhonePunchHrms() {
 
   const openCamera = async () => {
     setBusy(true); setResult(null); setHint({ tone: "bad", text: "Opening the camera…" });
-    const faceapi = await loadFaceApi();
-    streamRef.current = await startCamera(videoRef.current!);
-    setLive(true);
+    // The camera opens at once; the models load beside it (usually they are already loaded).
+    const [faceapi, stream] = await Promise.all([loadFaceApi(), startCamera(videoRef.current!).then((s) => { streamRef.current = s; setLive(true); return s; })]);
+    void stream;
     return faceapi;
   };
 
@@ -92,27 +103,28 @@ export default function PhonePunchHrms() {
       if (runId.current !== me) throw new Error("");
       const r = await readFace(faceapi, videoRef.current!, withTemplate);
       const g = guide(r);
-      if (r && r.faces === 1 && r.light < DIM) setLamp(true);
+      // The lamp comes on from the picture as a whole: waiting for a face first would never light a dark room.
+      if (frameLight(videoRef.current!) < DIM) setLamp(true);
       // While a movement is asked for, a turned head is expected, so only distance and "no face" are called out.
-      setHint(say && r && r.faces === 1 && r.width >= 0.34 ? { tone: "good", text: say } : g);
-      if (r && (say ? r.faces === 1 && r.width >= 0.34 : g.tone === "good") && take(r)) return;
+      setHint(say && r && r.faces === 1 && r.width >= 0.24 ? { tone: "good", text: say } : g);
+      if (r && (say ? r.faces === 1 && r.width >= 0.24 : g.tone === "good") && take(r)) return;
       await sleep(withTemplate ? 80 : 10);
     }
     throw new Error("That took too long. Try again in good light, with the phone at eye level.");
   };
 
+  /** Shows the movement first, so the person knows what to do before the camera starts judging. */
+  const demo = async (me: number, next: FaceAction) => {
+    setAction(next); setShowing(true);
+    await sleep(2200);
+    if (runId.current !== me) throw new Error("");
+    setShowing(false);
+  };
+
   const move = async (me: number, faceapi: Awaited<ReturnType<typeof loadFaceApi>>, action: Challenge) => {
-    const ask = (a: Challenge, seconds: number) => {
-      const tracker = new LivenessTracker(a);
-      return watch(me, faceapi, false, seconds, (r) => { tracker.feed(r); return tracker.done; }, CHALLENGE_TEXT[a]);
-    };
-    if (action !== "blink") return ask(action, 20);
-    // Some phones and spectacles hide the eyelids from the camera: after a while, ask for the mouth instead.
-    try { await ask("blink", 9); }
-    catch (e) {
-      if (runId.current !== me) throw e;
-      await ask("mouth", 20);
-    }
+    await demo(me, action);
+    const tracker = new LivenessTracker(action);
+    await watch(me, faceapi, false, 20, (r) => { tracker.feed(r); return tracker.done; }, CHALLENGE_TEXT[action]);
   };
 
   /** Several separate frames of a steady face, a little apart in time. */
@@ -131,11 +143,13 @@ export default function PhonePunchHrms() {
     try {
       const faceapi = await openCamera();
       setStep("Step 1 of 5: look straight"); setProgress(5);
+      await demo(me, "straight");
       const first = await gather(me, faceapi, 5, (n) => setProgress(5 + n * 7));
       setStep("Step 2 of 5: turn left"); await move(me, faceapi, "turn_left"); setProgress(55);
       setStep("Step 3 of 5: turn right"); await sleep(600); await move(me, faceapi, "turn_right"); setProgress(70);
-      setStep("Step 4 of 5: eyes"); await sleep(600); await move(me, faceapi, "blink"); setProgress(80);
+      setStep("Step 4 of 5: blink"); await sleep(600); await move(me, faceapi, "blink"); setProgress(80);
       setStep("Step 5 of 5: look straight again");
+      await demo(me, "straight");
       const second = await gather(me, faceapi, 4, (n) => setProgress(80 + n * 5));
       const all = [...first, ...second];
       const mean = average(all);
@@ -148,38 +162,70 @@ export default function PhonePunchHrms() {
     finally { stop(); }
   };
 
+  /** The face is already set up, so punching asks for nothing: it takes the picture as soon as it sees the person. */
   const punch = async () => {
     const me = ++runId.current;
+    let where = "camera";
+    void reportAttempt("START");
     try {
       const faceapi = await openCamera();
-      const ch = await request<{ actions: Challenge[]; token: string }>("/phone-punch/challenge");
-      setStep("Look at the camera"); setProgress(10);
-      await gather(me, faceapi, 1);
-      for (let i = 0; i < ch.actions.length; i++) {
-        setStep(`Check ${i + 1} of ${ch.actions.length}`); setProgress(30 + i * 20);
-        await move(me, faceapi, ch.actions[i]);
-        await sleep(500);
-      }
-      setStep("Now look straight"); setProgress(75);
+      const ch = await request<{ token: string }>("/phone-punch/challenge");
+      where = "face";
+      setAction("straight");
+      setStep("Look at the camera"); setProgress(20);
+      // Three looks, averaged: one grainy picture in poor light does not decide the match.
+      const shots: Float32Array[] = [];
       let selfie = "";
-      let descriptor: number[] = [];
-      await watch(me, faceapi, true, 20, (r) => {
+      await watch(me, faceapi, true, 30, (r) => {
         if (!r.descriptor || !isFrontal(r)) return false;
-        selfie = snapshot(videoRef.current!); descriptor = Array.from(r.descriptor); return true;
+        shots.push(r.descriptor); selfie = snapshot(videoRef.current!); setProgress(20 + shots.length * 18);
+        return shots.length >= 3;
       });
+      const descriptor = average(shots);
       stopCamera(streamRef.current); streamRef.current = null;
       setStep("Sending…"); setProgress(90);
+      where = "location";
       const recent = placeRef.current && Date.now() - placeRef.current.at < 15_000 ? placeRef.current.place : await getPlace();
+      where = "send";
       const res = await fetch("/api/phone-punch/punch", {
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ descriptor, selfie, note: note.trim(), lat: recent.lat, lng: recent.lng, accuracy: recent.accuracy, challenge: ch.token, liveness: true }),
+        body: JSON.stringify({ descriptor, selfie, note: note.trim(), lat: recent.lat, lng: recent.lng, accuracy: recent.accuracy, challenge: ch.token, direction }),
       });
       const body = await res.json().catch(() => ({}));
       setResult({ ok: res.status === 200, text: `${body.message ?? "Done."}${body.site ? ` (${body.site})` : ""}` });
-      if (res.status === 200 || res.status === 202) setNote("");
-    } catch (e) { const m = e instanceof Error ? e.message : "Could not punch."; if (m) setResult({ ok: false, text: m }); }
+      if (res.status === 200 || res.status === 202) {
+        // In away from the office: the location stays on until they move about 50 m from here, or punch Out.
+        if (direction === "IN" && !body.site && res.status === 200) setAnchor({ lat: recent.lat, lng: recent.lng });
+        if (direction === "OUT") setAnchor(null);
+        setNote(""); setDirection(""); void load();
+      }
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "Could not punch.";
+      // Cancelled by the person: nothing went wrong. Anything else is written down for HR, with the step it failed at.
+      if (m) { setResult({ ok: false, text: m }); void reportAttempt("FAIL", where, describeFault(e)); }
+    }
     finally { stop(); }
   };
+
+  // Away-from-office In: follow the position (page open) until they are about 50 m away, then tell the server once.
+  const [anchor, setAnchor] = useState<{ lat: number; lng: number } | null>(null);
+  useEffect(() => {
+    if (!anchor) return;
+    let done = false;
+    const finish = (kind: "LEFT" | "LOST", distance?: number, accuracy?: number) => {
+      if (done) return; done = true; setAnchor(null);
+      void request("/phone-punch/presence", { method: "POST", body: JSON.stringify({ kind, distance, accuracy }) }).catch(() => undefined);
+    };
+    let lock: { release: () => Promise<void> } | null = null;
+    (navigator as unknown as { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen").then((l) => { lock = l; }).catch(() => undefined);
+    const stopWatching = watchPlace((p) => { const d = metersBetween(anchor.lat, anchor.lng, p.lat, p.lng); if (d > 50 && p.accuracy <= 100) finish("LEFT", d, p.accuracy); }, () => finish("LOST"));
+    return () => { done = true; stopWatching(); void lock?.release().catch(() => undefined); };
+  }, [anchor]);
+
+  // In already and not out yet: Out is the likely next step, so it is picked ready.
+  const inAt = mine?.today?.in, outAt = mine?.today?.out;
+  useEffect(() => { if (inAt && !outAt) setDirection("OUT"); }, [inAt, outAt]);
+  const clock = (d?: string | null) => (d ? new Date(d).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "—");
 
   const here = place && mine ? mine.sites.find((s) => metersBetween(place.lat, place.lng, s.latitude, s.longitude) <= s.radius) : undefined;
   const needsNote = !!place && !here;
@@ -187,6 +233,7 @@ export default function PhonePunchHrms() {
   return (
     <PageContainer title="Phone Punch">
       <div className="max-w-xl mx-auto space-y-4">
+        {anchor && <div role="status" className="rounded-field border border-primary/30 bg-primary/5 px-3 py-2 text-caption text-foreground">Keep location on and this page open. Your time here is counted until you move about 50 m away or punch Out.</div>}
         {error && <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
         {!mine && !error && <div className="py-12 text-center text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline" /></div>}
 
@@ -207,14 +254,19 @@ export default function PhonePunchHrms() {
 
         {mine && mine.companyEnabled && mine.enabled && mine.consented && !mine.enrolled && !busy && (
           <Panel icon={<Camera className="w-5 h-5 text-primary" />} title="Set up your face (once)">
-            <p className="text-body text-muted-foreground">Takes about half a minute: look straight, turn left, turn right, close your eyes once, and look straight again. Good light, phone at eye level, no mask or cap.</p>
+            <ul className="space-y-1 text-lg text-foreground">
+              <li className="font-semibold">Take off your spectacles.</li>
+              <li>Remove mask and cap.</li>
+              <li>Stand in good light, phone at eye level.</li>
+              <li>You will turn left, turn right and blink.</li>
+            </ul>
             <Button className="w-full h-12" onClick={enrol}>Start</Button>
           </Panel>
         )}
 
         {ready && !busy && (
           <Panel icon={<MapPin className="w-5 h-5 text-primary" />} title="Punch in or out">
-            {place ? <SpotMap lat={place.lat} lng={place.lng} accuracy={place.accuracy} className="h-52" />
+            {place ? <SpotMap lat={Number(place.lat.toFixed(4))} lng={Number(place.lng.toFixed(4))} mapKey={mine?.mapsKey} className="h-52" />
               : <div className="flex h-52 items-center justify-center rounded-field border border-border text-caption text-muted-foreground">{placeError || "Finding your location…"}</div>}
             {place && (
               <p className="text-caption text-muted-foreground">
@@ -228,17 +280,43 @@ export default function PhonePunchHrms() {
                 <Input id="punch-note" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Client or bank name, and the work" />
               </div>
             )}
-            <Button size="lg" className="w-full h-14 text-lg" onClick={punch} disabled={!place || (needsNote && note.trim().length < 3)}>Punch now</Button>
+            {(inAt || outAt) && (
+              <div className="grid grid-cols-2 gap-2 text-center">
+                <div className="rounded-field bg-muted p-2"><div className="text-caption text-muted-foreground">Today in</div><div className="text-lg font-semibold tabular text-foreground">{clock(inAt)}</div></div>
+                <div className="rounded-field bg-muted p-2"><div className="text-caption text-muted-foreground">Today out</div><div className="text-lg font-semibold tabular text-foreground">{clock(outAt)}</div></div>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="In or out">
+              {(["IN", "OUT"] as const).map((d) => (
+                <button key={d} type="button" role="radio" aria-checked={direction === d} onClick={() => setDirection(d)}
+                  className={`h-14 rounded-field border-2 text-lg font-semibold ${direction === d ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"}`}>
+                  {d === "IN" ? "In" : "Out"}
+                </button>
+              ))}
+            </div>
+            <Button size="lg" className="w-full h-14 text-lg" onClick={punch} disabled={!place || !direction || (needsNote && note.trim().length < 3)}>
+              {direction === "IN" ? "Punch In" : direction === "OUT" ? "Punch Out" : "Choose In or Out"}
+            </Button>
           </Panel>
         )}
 
         <div className={!busy ? "hidden" : lamp ? "fixed inset-0 z-[300] flex flex-col justify-center gap-3 bg-white p-4 text-black" : "rounded-card border border-border bg-card p-3 space-y-3"}>
-          <p className={`text-center text-section ${lamp ? "text-black" : "text-foreground"}`}>{step}</p>
-          <div className={`relative mx-auto w-full max-w-xs aspect-[3/4] overflow-hidden rounded-card border-[6px] bg-black ${FRAME[hint.tone]}`}>
+          <p className={`text-center text-lg font-medium ${lamp ? "text-black" : "text-foreground"}`}>{step}</p>
+          <div className="flex min-h-24 items-center justify-center gap-3" aria-live="polite">
+            <p className={`rounded-field px-3 py-2 text-center text-xl font-semibold ${showing ? "bg-primary text-primary-foreground" : PILL[hint.tone]}`}>
+              {showing ? "Watch, then do the same" : hint.text}
+            </p>
+          </div>
+          <div className={`relative mx-auto w-full ${lamp ? "max-w-[13rem]" : "max-w-xs"} aspect-[3/4] overflow-hidden rounded-card border-[6px] bg-black ${FRAME[hint.tone]}`}>
             <video ref={videoRef} className="h-full w-full object-cover -scale-x-100" playsInline muted />
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[68%] w-[68%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-dashed border-white/70" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[80%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-dashed border-white/70" />
             {!live && <div className="absolute inset-0 flex items-center justify-center bg-black/50"><Loader2 className="w-8 h-8 text-white animate-spin" /></div>}
-            <p className={`absolute inset-x-2 bottom-2 rounded-field px-2 py-1.5 text-center text-body font-semibold ${PILL[hint.tone]}`} aria-live="polite">{hint.text}</p>
+            {showing && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white">
+                <FaceDemo action={action} className="h-44 w-44" />
+                <p className="px-3 text-center text-xl font-semibold text-black">{action === "straight" ? "Look straight" : CHALLENGE_TEXT[action]}</p>
+              </div>
+            )}
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
           <div className="text-center"><Button variant="ghost" size="sm" onClick={cancel}>Cancel</Button></div>

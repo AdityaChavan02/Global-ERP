@@ -115,6 +115,7 @@ enum LeaveType {
   PROBATION
   BIRTHDAY_BONUS
   ANNIVERSARY_BONUS
+  UNPAID
 }
 
 enum LeaveApplicationStatus {
@@ -1788,8 +1789,9 @@ model Reimbursement {
   description      String
   amount           Float
   status           ReimbursementStatus          @default(PENDING_APPROVAL)
-  approverEmpno    String                       @map("approver_empno")
-  approver         Employee                     @relation("ReimbursementApprover", fields: [approverEmpno], references: [EMPNO])
+  /// Empty: senior management as a group (a manager's own claim).
+  approverEmpno    String?                      @map("approver_empno")
+  approver         Employee?                    @relation("ReimbursementApprover", fields: [approverEmpno], references: [EMPNO])
   employeeSignedAt DateTime?                    @map("employee_signed_at")
   approverSignedAt DateTime?                    @map("approver_signed_at")
   rejectReason     String?                      @map("reject_reason")
@@ -4181,4 +4183,97 @@ model AccessTemplate {
 
   @@unique([organizationId, kind, key])
   @@map("hr_access_templates")
+}
+
+/// The company's assets: shared ones (a machine, a printer) and those held by a person. One row for the asset's life.
+model Asset {
+  id                String    @id @default(uuid())
+  code              String    @unique
+  barcode           String?   @unique
+  name              String
+  category          String    @default("OTHER")
+  department        String?
+  assignedTo        String?   @map("assigned_to")
+  status            String    @default("HEALTHY") // HEALTHY | NOT_HEALTHY | MAINTENANCE_REQUIRED
+  purchaseDate      String?   @map("purchase_date")
+  issueDate         String?   @map("issue_date")
+  returnDate        String?   @map("return_date")
+  details           Json      @default("{}")
+  sourceType        String    @default("VENDOR") @map("source_type") // VENDOR | ONLINE | OTHER
+  vendorName        String?   @map("vendor_name")
+  vendorContact     String?   @map("vendor_contact")
+  orderRef          String?   @map("order_ref")
+  purchaseCost      Float?    @map("purchase_cost")
+  warrantyUntil     String?   @map("warranty_until")
+  serviceContact    String?   @map("service_contact")
+  servicePhone      String?   @map("service_phone")
+  maintenanceDays   Int?      @map("maintenance_days")
+  lastMaintenanceOn String?   @map("last_maintenance_on")
+  nextMaintenanceOn String?   @map("next_maintenance_on")
+  maintenanceCost   Float?    @map("maintenance_cost")
+  lifeYears         Float?    @map("life_years")
+  replacementCost   Float?    @map("replacement_cost")
+  legacyId          String?   @unique @map("legacy_id")
+  createdBy         String?   @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+  events            AssetEvent[]
+
+  @@index([department])
+  @@index([assignedTo])
+  @@map("hr_assets")
+}
+
+/// Everything that ever happened to an asset. Rows are only added.
+model AssetEvent {
+  id          String   @id @default(uuid())
+  assetId     String   @map("asset_id")
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  type        String
+  doneOn      String?  @map("done_on")
+  cost        Float?
+  performedBy String?  @map("performed_by")
+  fromEmpno   String?  @map("from_empno")
+  toEmpno     String?  @map("to_empno")
+  note        String?
+  byEmpno     String?  @map("by_empno")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([assetId])
+  @@map("hr_asset_events")
+}
+
+/// Things that are used up (housekeeping and the like): tracked by quantity, not one by one.
+model Consumable {
+  id           String   @id @default(uuid())
+  name         String
+  unit         String   @default("pieces")
+  department   String?
+  reorderLevel Float    @default(0) @map("reorder_level")
+  stock        Float    @default(0)
+  unitCost     Float?   @map("unit_cost")
+  supplier     String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  deletedAt    DateTime? @map("deleted_at")
+  moves        ConsumableMove[]
+
+  @@map("hr_consumables")
+}
+
+model ConsumableMove {
+  id           String     @id @default(uuid())
+  consumableId String     @map("consumable_id")
+  consumable   Consumable @relation(fields: [consumableId], references: [id], onDelete: Cascade)
+  type         String // IN | OUT | COUNT
+  quantity     Float
+  stockAfter   Float      @map("stock_after")
+  department   String?
+  note         String?
+  cost         Float?
+  byEmpno      String?    @map("by_empno")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@index([consumableId])
+  @@map("hr_consumable_moves")
 }

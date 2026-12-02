@@ -58,14 +58,14 @@ export default function RecruitmentLogs() {
   return (
     <PageContainer title="Recruitment Forms & Logs">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-4 border-b border-border">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div className="flex w-full max-w-full items-center gap-4 overflow-x-auto border-b border-border md:w-auto">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`-mb-px px-1 py-2.5 text-label border-b-2 transition-colors ${
+                className={`-mb-px shrink-0 whitespace-nowrap px-1 py-2.5 text-label border-b-2 transition-colors max-md:min-h-11 ${
                   tab === t.id
                     ? "border-foreground text-foreground"
                     : "border-transparent font-medium text-muted-foreground hover:text-foreground hover:border-border"
@@ -75,7 +75,7 @@ export default function RecruitmentLogs() {
               </button>
             ))}
           </div>
-          <div className="relative w-full max-w-xs">
+          <div className="relative w-full md:max-w-xs">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
@@ -158,7 +158,31 @@ function FormsTable({ search, filter }: { search: string; filter: string }) {
         <span className="text-caption text-muted-foreground">{shown.length} of {rows.length}</span>
       </div>
 
-      <div className="overflow-x-auto">
+      <ul className="space-y-3 md:hidden">
+        {loading && <li className="py-8 text-center text-muted-foreground">Loading...</li>}
+        {!loading && shown.length === 0 && <li className="rounded-card border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">No forms match.</li>}
+        {!loading && shown.map((r) => (
+          <li key={r.id}>
+            <button type="button" onClick={() => setOpenId(r.id)} className="w-full rounded-card border border-border bg-card p-4 text-left shadow-sm active:bg-muted/40">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate text-body font-semibold text-foreground">{r.candidateName}</div>
+                  <div className="truncate text-caption text-muted-foreground">{r.positionTitle}</div>
+                </div>
+                <Badge variant={formStatusVariant(r.status)} className="shrink-0">{r.status}</Badge>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-border pt-3 text-caption">
+                <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Form</dt><dd className="text-foreground">{formLabel(r.formType)}{r.roundNumber ? ` · Round ${r.roundNumber}` : ""}</dd></div>
+                <div className="min-w-0"><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Sent to</dt><dd className="truncate text-foreground">{r.recipientName || r.recipientEmail}</dd></div>
+                <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Sent</dt><dd className="text-foreground">{fmtDate(r.sentAt)}</dd></div>
+                <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Submitted</dt><dd className="text-foreground">{fmtDate(r.submittedAt)}</dd></div>
+              </dl>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-caption">
           <thead>
             <tr className="bg-muted/60 text-overline text-muted-foreground">

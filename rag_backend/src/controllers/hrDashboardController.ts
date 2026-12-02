@@ -1,3 +1,4 @@
+import { leaveLabel } from "../utils/leaveLabel";
 import { Response } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
@@ -134,11 +135,11 @@ export const detail = async (req: HrmsRequest, res: Response) => {
         case "notpunched": out = { title: "Not punched in yet", note: "Not on approved leave and no punch so far today.", rows: peopleRows(d.notPunched), moduleLink: { label: "Open attendance", path: "/hrms/attendance/compliance" } }; break;
         case "onleave": out = {
             title: "On leave today", moduleLink: { label: "Open leave", path: "/hrms/leave" },
-            rows: s.onLeaveApps.map((a) => ({ id: a.employeeId, title: nm(a.employeeId), sub: sub(a.employeeId), tag: `${String(a.leaveType)}${a.halfDay ? " (half day)" : ""} · ${fmtDay(a.startDate)} to ${fmtDay(a.endDate)}`, link: empLink(a.employeeId) })),
+            rows: s.onLeaveApps.map((a) => ({ id: a.employeeId, title: nm(a.employeeId), sub: sub(a.employeeId), tag: `${leaveLabel(a.leaveType)}${a.halfDay ? " (half day)" : ""} · ${fmtDay(a.startDate)} to ${fmtDay(a.endDate)}`, link: empLink(a.employeeId) })),
         }; break;
         case "leave": out = {
             title: "Leave waiting for approval", moduleLink: { label: "Open leave", path: "/hrms/leave" },
-            rows: s.pendingLeave.map((a) => ({ id: a.id, title: nm(a.employeeId), sub: `${String(a.leaveType)}${a.halfDay ? " (half day)" : ""} · ${fmtDay(a.startDate)} to ${fmtDay(a.endDate)}`, tag: `applied ${fmtDay(a.appliedAt)}`, link: "/hrms/leave" })),
+            rows: s.pendingLeave.map((a) => ({ id: a.id, title: nm(a.employeeId), sub: `${leaveLabel(a.leaveType)}${a.halfDay ? " (half day)" : ""} · ${fmtDay(a.startDate)} to ${fmtDay(a.endDate)}`, tag: `applied ${fmtDay(a.appliedAt)}`, link: "/hrms/leave" })),
         }; break;
         case "regularisation": out = {
             title: "Attendance corrections waiting", moduleLink: { label: "Open leave", path: "/hrms/leave" },

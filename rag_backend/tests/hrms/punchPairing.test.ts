@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { dayShiftPunches } from "../../src/services/biometricAttendance.service";
+import { shiftPunches } from "../../src/utils/punchPairing";
 import { customShiftOf } from "../../src/utils/customShift";
 
 // India time to an instant
@@ -57,5 +58,32 @@ describe("custom shift class", () => {
     it("is ignored for other classes and bad times", () => {
         expect(customShiftOf({ employeeClass: "OFFICE_STAFF", customShiftStart: "08:30", customShiftEnd: "20:30" })).toBeNull();
         expect(customShiftOf({ employeeClass: "CUSTOM", customShiftStart: "8am", customShiftEnd: "20:30" })).toBeNull();
+    });
+});
+
+describe("a chosen In or Out is respected", () => {
+    const p = (time: string, dir?: "IN" | "OUT") => ({ punchAt: new Date(`2026-11-30T${time}:00+05:30`), dir });
+    const pair = (list: ReturnType<typeof p>[], mode: "DAY" | "AUTO" = "DAY") => shiftPunches(list, "2026-11-30", mode).pairs[0];
+
+    it("a lone afternoon In is a way in, not a way out", () => {
+        expect(pair([p("13:10", "IN")])).toMatchObject({ inAt: { dir: "IN" }, outAt: null });
+        expect(pair([p("13:10", "IN")], "AUTO")).toMatchObject({ inAt: { dir: "IN" }, outAt: null });
+    });
+    it("an afternoon In and an Out the same evening stay one day, for night-capable staff too", () => {
+        const r = pair([p("15:30", "IN"), p("17:00", "OUT")], "AUTO");
+        expect(r.inAt?.dir).toBe("IN");
+        expect(r.outAt?.dir).toBe("OUT");
+    });
+    it("a lone morning Out is a way out", () => {
+        expect(pair([p("09:05", "OUT")])).toMatchObject({ inAt: null, outAt: { dir: "OUT" } });
+    });
+    it("In then Out a minute apart are both kept", () => {
+        const r = pair([p("09:00", "IN"), p("09:01", "OUT")]);
+        expect(r.inAt && r.outAt).toBeTruthy();
+    });
+    it("a terminal scan in the morning and a phone Out in the evening make one day", () => {
+        const r = pair([p("09:00"), p("18:05", "OUT")]);
+        expect(r.inAt?.dir).toBeUndefined();
+        expect(r.outAt?.dir).toBe("OUT");
     });
 });

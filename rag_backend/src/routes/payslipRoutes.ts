@@ -1,3 +1,4 @@
+import { listOvertime, setOvertime } from "../controllers/overtimeController";
 import { Router } from "express";
 import {
   generatePayslip,
@@ -12,7 +13,7 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, loadEmployeeContext } from "../middleware/rbac";
 import { requireArea, ownerOrPayroll } from "../utils/areaAccess";
 import { getDiwaliBonus } from "../controllers/bonusController";
-import { getAdvanceDeductions, saveAdvanceDeductions } from "../controllers/advanceController";
+import { getAdvanceDeductions, saveAdvanceDeductions, getAdvanceAccount, getMyAdvanceAccount, addAdvanceRepayment } from "../controllers/advanceController";
 
 import {
   getMailPlanController, sendMailController, confirmPayrollController, unconfirmPayrollController, getMailLogController,
@@ -45,8 +46,14 @@ router.put("/payslips/department-emails", ...globalMiddlewares, requireArea("pay
 router.get("/payslips/pdf/:empNo/:month/:year", ...globalMiddlewares, ownerOrPayroll("empNo"), getPayslipPdfController);
 
 // Salary advances recovered per month. HR only.
+router.get("/payroll/overtime", ...globalMiddlewares, requireArea("payroll"), listOvertime);
+router.put("/payroll/overtime/:empNo", ...globalMiddlewares, requireArea("payroll"), setOvertime);
+
 router.get("/payroll/advances", ...globalMiddlewares, requireArea("payroll"), getAdvanceDeductions);
 router.put("/payroll/advances", ...globalMiddlewares, requireArea("payroll"), saveAdvanceDeductions);
+router.get("/my-advance", ...globalMiddlewares, getMyAdvanceAccount);
+router.get("/payroll/advances/account/:empNo", ...globalMiddlewares, requireArea("payroll"), getAdvanceAccount);
+router.post("/payroll/advances/account/:empNo", ...globalMiddlewares, requireArea("payroll"), addAdvanceRepayment);
 
 // Diwali bonus sheet (not on payslips). Finance and senior management only.
 router.get("/payroll/diwali-bonus", ...globalMiddlewares, requireArea("payroll"), getDiwaliBonus);

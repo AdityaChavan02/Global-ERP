@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { BarChart, Bar, CartesianGrid, XAxis, YAxis, LineChart, Line } from "recharts";
+import { Bars, Trend } from "../charts/kit";
 import PageContainer from "../shell/PageContainer";
 import MyScoreCard from "./MyScoreCard";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -96,16 +96,7 @@ export default function MyDashboardHrms() {
             {hoursByDay.length === 0 ? (
               <div className="h-[260px] flex items-center justify-center text-caption text-muted-foreground">No attendance recorded yet this month.</div>
             ) : (
-              <ChartContainer className="h-[260px] w-full" config={{ hours: { label: "Hours", color: "var(--chart-2)" } }}>
-                <BarChart data={hoursByDay} margin={{ left: 0, right: 4, top: 4, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={12} />
-                  <YAxis width={24} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="hours" fill="var(--color-hours)" name="Hours worked" maxBarSize={32} />
-                </BarChart>
-              </ChartContainer>
+              <Bars data={hoursByDay.map((h) => ({ ...h }))} xKey="day" series={[{ key: "hours", name: "Hours worked", tone: "indigo" }]} height={260} yWidth={30} colorBy={(r) => (Number(r.hours) >= 8 ? "green" : Number(r.hours) >= 6 ? "indigo" : "amber")} />
             )}
           </CardContent>
         </Card>
@@ -120,18 +111,7 @@ export default function MyDashboardHrms() {
             ) : (
               <>
                 {latest && <div className="text-caption text-muted-foreground mb-2">Latest ({latest.month}): net {inr(latest.net)}</div>}
-                <ChartContainer className="h-[230px] w-full" config={{ gross: { label: "Gross", color: "var(--chart-3)" }, net: { label: "Net", color: "var(--chart-5)" } }}>
-                  <LineChart data={payTrend} margin={{ left: 0, right: 8, top: 6, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} padding={{ left: 8, right: 8 }} />
-                    <YAxis width={34} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
-
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <ChartLegend content={<ChartLegendContent />} />
-                    <Line type="monotone" dataKey="gross" stroke="var(--color-gross)" name="Gross" />
-                    <Line type="monotone" dataKey="net" stroke="var(--color-net)" name="Net" />
-                  </LineChart>
-                </ChartContainer>
+                <Trend data={payTrend.map((p) => ({ ...p }))} xKey="month" series={[{ key: "gross", name: "Gross", tone: "indigo" }, { key: "net", name: "Take-home", tone: "teal" }]} format={(v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} height={230} />
               </>
             )}
           </CardContent>

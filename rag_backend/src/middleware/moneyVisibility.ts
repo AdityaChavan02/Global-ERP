@@ -42,7 +42,8 @@ export const hideMoneyFromNonPayroll = async (req: HrmsRequest, res: Response, n
         if (hideMoney || hideBank) {
             const keys = new Set<string>([...(hideMoney ? MONEY_KEYS : []), ...(hideBank ? BANK_KEYS : [])]);
             const original = res.json.bind(res);
-            res.json = ((body: unknown) => original(stripKeys(body, keys))) as typeof res.json;
+            // A handler that decided a department head may see their own person's bank details says so; salary is still removed.
+            res.json = ((body: unknown) => original(stripKeys(body, res.locals.showBank ? new Set([...keys].filter((k) => !BANK_KEYS.has(k))) : keys))) as typeof res.json;
         }
         next();
     } catch (e) { next(e); }

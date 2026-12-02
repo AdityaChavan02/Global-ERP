@@ -98,6 +98,8 @@ const OfferAcceptPage = lazy(() => import("./components/hiring/OfferAcceptPage")
 const AgreementSignPage = lazy(() => import("./components/hiring/AgreementSignPage"));
 const ExitInterviewPublicPage = lazy(() => import("./components/hiring/ExitInterviewPublicPage"));
 const ITAssetsHrms = lazy(() => import("./components/hrms/ITAssetsHrms"));
+const AssetManagement = lazy(() => import("./components/hrms/assets/AssetsPage"));
+const MyAssets = lazy(() => import("./components/hrms/assets/AssetsPage").then((m) => ({ default: m.MyAssets })));
 import { getCurrentUser, isHr, managesArea } from "./utils/auth";
 
 function RouteFallback() {
@@ -248,7 +250,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/performance", element: <PerformanceHrms mode="manage" /> },
       { path: "/hrms/my-performance", element: <PerformanceHrms mode="mine" /> },
       { path: "/hrms/my-documents", Component: DocumentsHrms },
-      { path: "/hrms/my-it-assets", Component: ITAssetsHrms },
+      { path: "/hrms/my-it-assets", Component: MyAssets },
       { path: "/hrms/my-grievance", Component: GrievanceHrms },
       { path: "/hrms/recruitment-requests", Component: RecruitmentRequests },
       { path: "/hrms/my-company-policies", Component: CompanyPoliciesHrms },
@@ -259,6 +261,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/exit/settlement", element: <ExitProcessPage slice="settlement" /> },
       { path: "/hrms/exit/interview", element: <ExitProcessPage slice="exitInterview" /> },
       { path: "/hrms/it-assets", Component: ITAssetsHrms },
+      { path: "/hrms/asset-register", Component: AssetManagement },
       { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
       { path: "/hrms/leave", Component: LeaveHrms },
       { path: "/hrms/policy", Component: PolicyConfigHrms },

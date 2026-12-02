@@ -1,4 +1,4 @@
 [
-  { "name": "keep-the-two-newest", "action": { "type": "Keep" }, "mostRecentVersions": { "keepCount": 2 } },
+  { "name": "keep-the-newest", "action": { "type": "Keep" }, "mostRecentVersions": { "keepCount": 1 } },
   { "name": "delete-the-rest-after-a-day", "action": { "type": "Delete" }, "condition": { "tagState": "any", "olderThan": "86400s" } }
 ]

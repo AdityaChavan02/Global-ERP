@@ -80,7 +80,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
 
   return (
     <div className="bg-card rounded-card border border-border overflow-hidden mt-6">
-      <div className="px-4 py-3 border-b border-border flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
         <Mail className="h-4 w-4 text-primary" />
         <div className="flex-1 min-w-48">
           <h4 className="text-body font-bold text-foreground">Email payslips for {MONTHS[month - 1]} {year}</h4>
@@ -97,7 +97,10 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
           </div>
         )}
 
-        {conf && conf.required && (
+        {conf && conf.required && !conf.confirmed && (
+          <Button write className="w-full md:w-auto" disabled={busy || loading} onClick={() => confirm(false)}>Confirm payroll</Button>
+        )}
+        {conf && conf.required && conf.confirmed && (
           <div className="flex flex-wrap items-center gap-3 rounded-field border border-border px-3 py-2">
             {conf.confirmed ? (
               <>
@@ -106,11 +109,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
                 <Button write size="sm" variant="outline" disabled={busy} onClick={() => confirm(true)}>Withdraw</Button>
               </>
             ) : (
-              <>
-                <AlertTriangle className="h-4 w-4 text-amber-600" />
-                <span className="text-body flex-1">Payroll is not confirmed yet. Payslips cannot be emailed until Finance and Compliance confirms it.</span>
-                <Button write size="sm" disabled={busy || loading} onClick={() => confirm(false)}>Confirm payroll</Button>
-              </>
+              <></>
             )}
           </div>
         )}
@@ -125,7 +124,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
             <div className="text-overline text-muted-foreground mb-1">Each on their own email ({plan.individual.length})</div>
             <div className="divide-y divide-border border border-border rounded-field">
               {plan.individual.map((i) => (
-                <div key={i.empNo} className="flex items-center gap-3 px-3 py-2 text-body">
+                <div key={i.empNo} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-body">
                   <span className="font-medium flex-1 min-w-0 truncate">{i.name} <span className="text-caption text-muted-foreground">({i.empNo})</span></span>
                   <span className="text-caption text-muted-foreground truncate">{i.recipient}</span>
                   {i.alreadySent && <Badge variant="success">Sent</Badge>}

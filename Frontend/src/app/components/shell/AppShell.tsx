@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { ACCESS_CHANGED, refreshAccess } from "../../utils/auth";
-import { Outlet, useLocation, useSearchParams } from "react-router";
+import { ACCESS_CHANGED, getCurrentUser, refreshAccess } from "../../utils/auth";
+import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import TopNavbar from "./TopNavbar";
 import AreaGate from "./AreaGate";
 import Loader from "../ui/loader";
@@ -21,6 +21,8 @@ import { EmployeeProfileDrawer } from "../hr/EmployeeProfileDrawer";
 const PANEL_KEY = "global-erp.shell.panelOpen";
 
 export default function AppShell() {
+  // Nothing inside is drawn for someone who is not signed in.
+  if (!getCurrentUser()) return <Navigate to="/" replace />;
   return (
     <RightPanelProvider>
       <AppShellInner />

@@ -57,6 +57,9 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
       return "/hrms/my-trainings";
     case "SalaryProposal":
       return "/hrms/salary-decisions";
+    case "Asset":
+      // The person it was given to sees it under their own assets; everyone else lands on the asset itself.
+      return n.type === "asset_assigned" ? "/hrms/my-it-assets" : n.type === "asset_stock_low" ? "/hrms/asset-register" : `/hrms/asset-register?open=${id}`;
     case "ManpowerRequisition":
       return "/hrms/manpower";
     case "LateStayGrace":

@@ -12,8 +12,8 @@ import * as React from "react";
  * a transition, so the route container reflows to the narrower width and the
  * drawer sits beside it.
  *
- * Reservation is a no-op below `RIGHT_PANEL_PUSH_MIN_VW`: on a narrow viewport
- * a full-height drawer is close to full width, so it stays an overlay there.
+ * Reservation is a no-op when pushing would leave the page too narrow: there
+ * the drawer simply lies over the page.
  */
 
 export type RightPanelCtx = {
@@ -24,8 +24,11 @@ export type RightPanelCtx = {
 
 export const RightPanelContext = React.createContext<RightPanelCtx | null>(null);
 
-/** px below which drawers overlay instead of pushing content. */
-export const RIGHT_PANEL_PUSH_MIN_VW = 1024;
+/** A panel pushes the page aside only while the page still has this much room; otherwise it lies over it. */
+const PAGE_MIN_PX = 1000;
+/** The left navigation and the gaps around the page. */
+const NAV_PX = 280;
+const canPush = (panel: number) => typeof window !== "undefined" && window.innerWidth - NAV_PX - panel >= PAGE_MIN_PX;
 
 export function useRightPanelReservation() {
   return React.useContext(RightPanelContext);
@@ -43,8 +46,7 @@ export function useReserveRightPanel(active: boolean, width: number) {
 
   React.useEffect(() => {
     if (!ctx) return undefined;
-    const wide = typeof window !== "undefined" && window.innerWidth >= RIGHT_PANEL_PUSH_MIN_VW;
-    if (active && wide) {
+    if (active && canPush(width)) {
       ctx.reserve(id, width);
     } else {
       ctx.release(id);
@@ -55,7 +57,7 @@ export function useReserveRightPanel(active: boolean, width: number) {
   React.useEffect(() => {
     if (!ctx || !active) return undefined;
     const onResize = () => {
-      if (window.innerWidth >= RIGHT_PANEL_PUSH_MIN_VW) ctx.reserve(id, width);
+      if (canPush(width)) ctx.reserve(id, width);
       else ctx.release(id);
     };
     window.addEventListener("resize", onResize);

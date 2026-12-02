@@ -5,7 +5,8 @@ import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
-import { Download } from "lucide-react";
+import { Download, SlidersHorizontal } from "lucide-react";
+import { useIsMobile } from "./ui/use-mobile";
 import { request, API_BASE } from "../services/apiClient";
 
 const formatVal = (val: any) => {
@@ -100,6 +101,10 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
   const [loading, setLoading] = useState(true);
   const [selectedLog, setSelectedLog] = useState<AuditLogRow | null>(null);
 
+  // On a phone only the search shows until the rest are asked for.
+  const phone = useIsMobile();
+  const [moreFilters, setMoreFilters] = useState(false);
+
   // Filters
   const [q, setQ] = useState("");
   const [actor, setActor] = useState("");
@@ -180,7 +185,9 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Input type="text" placeholder="Search..." className="w-48" value={q} onChange={(e) => setFilter(setQ)(e.target.value)} />
+          <Input type="text" placeholder="Search..." className="w-full md:w-48" value={q} onChange={(e) => setFilter(setQ)(e.target.value)} />
+          {phone && <Button variant="outline" onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters}><SlidersHorizontal className="h-4 w-4" /> {moreFilters ? "Hide filters" : "More filters"}</Button>}
+          <div className={phone ? (moreFilters ? "grid w-full grid-cols-2 gap-2 [&>*]:!w-full" : "hidden") : "contents"}>
           <Input type="text" placeholder="Actor..." className="w-40" value={actor} onChange={(e) => setFilter(setActor)(e.target.value)} />
           <Input type="text" placeholder="Employee EMPNO..." className="w-40" value={targetEmpno} onChange={(e) => setFilter(setTargetEmpno)(e.target.value)} />
           <Select value={department || "All"} onValueChange={(v) => setFilter(setDepartment)(v === "All" ? "" : v)} disabled={!!fixedDepartment}>
@@ -201,8 +208,9 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
           <Input type="text" placeholder="Entity type..." className="w-36" value={entityType} onChange={(e) => setFilter(setEntityType)(e.target.value)} />
           <Input type="text" placeholder="Field..." className="w-32" value={field} onChange={(e) => setFilter(setField)(e.target.value)} />
           <Input type="text" placeholder="Action..." className="w-36" value={action} onChange={(e) => setFilter(setAction)(e.target.value)} />
-          <Input type="date" className="w-40" value={startDate} onChange={(e) => setFilter(setStartDate)(e.target.value)} />
-          <Input type="date" className="w-40" value={endDate} onChange={(e) => setFilter(setEndDate)(e.target.value)} />
+          <Input type="date" aria-label="From date" className="w-40" value={startDate} onChange={(e) => setFilter(setStartDate)(e.target.value)} />
+          <Input type="date" aria-label="To date" className="w-40" value={endDate} onChange={(e) => setFilter(setEndDate)(e.target.value)} />
+          </div>
         </div>
       </div>
 

@@ -1,3 +1,5 @@
+import { inform, isManagerApplicant } from "./seniorOnly.service";
+import { resolveApproverCandidates } from "./approvalWorkflow.service";
 import { ApprovalEntityType, ApprovalStage, CompOffCreditStatus } from "@prisma/client";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
@@ -46,6 +48,8 @@ export async function requestCompOffWork(employeeId: string, workDate: Date, rea
         throw new CompOffValidationError("A comp-off request already exists for this date.");
     }
 
+    const manager = await isManagerApplicant(employeeId);
+    const stage = manager ? ApprovalStage.DIRECTOR : ApprovalStage.MANAGER;
     const result = await prisma.$transaction(async (tx) => {
         const credit = await tx.compOffCredit.create({
             data: { employeeId, earnedDate: workDate, status: CompOffCreditStatus.PENDING_WORK_APPROVAL },
@@ -54,7 +58,7 @@ export async function requestCompOffWork(employeeId: string, workDate: Date, rea
             entityType: ApprovalEntityType.COMP_OFF_WORK_REQUEST,
             entityId: credit.id,
             applicantId: employeeId,
-            stages: [ApprovalStage.MANAGER],
+            stages: [stage],
         });
         await tx.compOffCredit.update({ where: { id: credit.id }, data: { workApprovalRequestId: approvalRequest.id } });
         return { credit, approvalRequest };
@@ -70,9 +74,10 @@ export async function requestCompOffWork(employeeId: string, workDate: Date, rea
         newValue: { employeeId, workDate, reason },
     });
 
-    if (employee.reportingManagerId) {
+    if (manager) await inform("attendance", { title: `${employee.name} asked to work on an off day`, body: `${workDate.toISOString().slice(0, 10)}. Senior management decides.`, entityType: "CompOffCredit", entityId: result.credit.id, key: `comp-off-hr-fyi:${result.credit.id}` }, [employeeId]);
+    for (const head of (await resolveApproverCandidates(employeeId, stage)).filter((h) => h !== employeeId)) {
         await NotificationService.send({
-            recipientEmployeeId: employee.reportingManagerId,
+            recipientEmployeeId: head,
             type: "comp_off_work_pending",
             title: `Comp-off work request from ${employee.name}`,
             body: `${employee.name} is requesting permission to work on ${workDate.toISOString().slice(0, 10)} in exchange for a comp-off day.`,
@@ -80,7 +85,7 @@ export async function requestCompOffWork(employeeId: string, workDate: Date, rea
             relatedEntityId: result.credit.id,
             severity: "info",
             requiresAction: true,
-            dedupeKey: `comp-off-work-pending:${result.credit.id}`,
+            dedupeKey: `comp-off-work-pending:${result.credit.id}:${head}`,
         });
     }
 

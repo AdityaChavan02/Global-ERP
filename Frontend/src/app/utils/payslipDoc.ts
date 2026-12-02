@@ -521,10 +521,6 @@ export function buildPayslipHtml(p: Payslip | any): string {
         Note: This is a computer-generated payslip and does not require a physical signature.<br/>
         Generated via GlobalERP HRMS on ${new Date().toLocaleDateString("en-GB")}.
       </div>
-      <div class="sign-right">
-        <div class="sign-company">For SUKHKARTA GEN. ENGG CLUSTER PVT. LTD.</div>
-        <div class="sign-line">Authorized Signatory</div>
-      </div>
       <div class="clear"></div>
     </div>
   </div>

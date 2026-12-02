@@ -1,3 +1,4 @@
+import { PdfView } from "../ui/pdf-view";
 import { WriteButton } from "../ui/view-only";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useEffect, useRef, useState } from "react";
@@ -420,11 +421,7 @@ export default function CompanyPoliciesHrms() {
           </DialogHeader>
           <div className="space-y-3">
             {signDoc && (
-              <iframe
-                src={signDoc.downloadURL}
-                title={signDoc.title}
-                className="h-[46vh] w-full rounded-field border border-border bg-muted"
-              />
+              <PdfView url={signDoc.downloadURL} title={signDoc.title} className="h-[46vh] rounded-field border border-border bg-muted" />
             )}
             <p className="text-caption text-muted-foreground">
               Confirm that you have read version {signDoc?.version} of this policy. Type your full name below to sign it. Your name, the exact document content, the time and your IP address are recorded permanently.

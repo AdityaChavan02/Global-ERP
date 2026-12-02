@@ -83,7 +83,7 @@ export function getMailStatus() {
         hrSender: getSenderFor("recruitment"),
         message: configured
             ? "Email is set up (Resend)."
-            : "Email is not set up: RESEND_API_KEY is missing from the server settings, so no email can be sent until it is added.",
+            : "Email is not set up yet, so no email can be sent.",
     };
 }
 

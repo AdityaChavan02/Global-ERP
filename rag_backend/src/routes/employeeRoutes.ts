@@ -32,6 +32,7 @@ import { createRateLimiter } from "../middleware/rateLimit";
 import { requireArea, ownerOrPayroll, selfOrArea, areaLevelFor, takenAway } from "../utils/areaAccess";
 import { canAccessEmployeeResource, isAdminDepartmentUser } from "../middleware/rbac";
 import { hideMoneyFromNonPayroll } from "../middleware/moneyVisibility";
+import { isHeadOf } from "../utils/headScope";
 
 import { seesPrivateDetails } from "../utils/profileVisibility";
 import { isHrDepartmentUser } from "../middleware/rbac";
@@ -77,10 +78,11 @@ const ownerOrHr = async (req: any, res: any, next: any) => {
   try {
     if (req.user?.employee_id === req.params.empNo || (await areaLevelFor(req, "employees")) === "edit") return next();
     if (!(await takenAway(req, "employees")) && isHrDepartmentUser(req)) return next();
-    return res.status(403).json({ success: false, message: "Only the person and HR can see this." });
+    if (req.method === "GET" && isHeadOf(req, req.params.empNo)) return next();
+    return res.status(403).json({ success: false, message: "Only the person, their department head and HR can see this." });
   } catch (e) { next(e); }
 };
-router.get("/employee/:empNo/medical", authMiddleware, requireAuth, ownerOrHr, async (req: any, res: any) => {
+router.get("/employee/:empNo/medical", authMiddleware, requireAuth, loadEmployeeContext, ownerOrHr, async (req: any, res: any) => {
   const rows = await prisma.$queryRaw<any[]>`select policy_number, insurer, valid_till from hr_medical_policies where employee_id = ${String(req.params.empNo)}`;
   res.json({ success: true, data: rows[0] ?? null });
 });

@@ -1,3 +1,4 @@
+import { askSeniors, isDirectorEmpno, isManagerApplicant, SeniorOnlyError } from "./seniorOnly.service";
 import { ReimbursementBillTo, ReimbursementExpenseCategory, ReimbursementStatus, Role } from "@prisma/client";
 import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
@@ -60,8 +61,10 @@ export async function financeEmpno(): Promise<string> {
 }
 
 /** Who decides first: the person's department head; if there is none, Finance; if that is the claimant, senior management. */
-async function firstApprover(employeeId: string): Promise<string> {
+async function firstApprover(employeeId: string): Promise<string | null> {
     const finance = await financeEmpno();
+    // A manager's own claim is decided by senior management as a group (no single approver); Finance is told and pays it.
+    if (await isManagerApplicant(employeeId)) return null;
     const heads = (await resolveApproverCandidates(employeeId, ApprovalStage.MANAGER)).filter((e) => e !== employeeId);
     if (heads.length) return heads[0];
     if (finance !== employeeId) return finance;
@@ -124,7 +127,7 @@ export async function submitReimbursement(params: SubmitReimbursementParams) {
             recipientEmployeeId: finance,
             type: "reimbursement_progress",
             title: `${employee?.name ?? params.employeeId} submitted a reimbursement`,
-            body: `Rs. ${params.amount.toLocaleString("en-IN")}. It comes to you after the department head approves it.`,
+            body: `Rs. ${params.amount.toLocaleString("en-IN")}. ${(await isManagerApplicant(params.employeeId)) ? "Senior management decides it." : "It comes to you after the department head approves it."}`,
             relatedEntityType: "Reimbursement",
             relatedEntityId: reimbursement.id,
             severity: "info",
@@ -133,7 +136,9 @@ export async function submitReimbursement(params: SubmitReimbursementParams) {
         }).catch(() => undefined);
     }
 
-    await NotificationService.send({
+    if (approverEmpno === null) {
+        await askSeniors({ type: "reimbursement_pending", title: `${employee?.name ?? params.employeeId} submitted a reimbursement for your approval`, body: `Amount: Rs. ${params.amount.toLocaleString("en-IN")} - ${params.description.trim().slice(0, 140)}`, entityType: "Reimbursement", entityId: reimbursement.id, key: `reimbursement-pending:${reimbursement.id}` }, params.employeeId);
+    } else await NotificationService.send({
         recipientEmployeeId: approverEmpno,
 
         type: "reimbursement_pending",
@@ -164,8 +169,9 @@ export async function decideReimbursement(params: DecideReimbursementParams) {
     if (reimbursement.status !== ReimbursementStatus.PENDING_APPROVAL) {
         throw new ReimbursementValidationError("This reimbursement has already been decided.");
     }
-    if (reimbursement.approverEmpno !== params.decidingEmpno) {
-        throw new ReimbursementValidationError("Only the chosen approver may decide this reimbursement.");
+    const senior = reimbursement.approverEmpno === null;
+    if (senior ? !(await isDirectorEmpno(params.decidingEmpno)) : reimbursement.approverEmpno !== params.decidingEmpno) {
+        throw new ReimbursementValidationError(senior ? new SeniorOnlyError().message : "Only the chosen approver may decide this reimbursement.");
     }
     if (params.decision === "REJECTED" && !params.rejectReason?.trim()) {
         throw new ReimbursementValidationError("A remark is required to reject.");
@@ -173,7 +179,7 @@ export async function decideReimbursement(params: DecideReimbursementParams) {
 
     // A department head's approval passes the claim on to Finance; only Finance (or whoever stands last) completes it.
     const finance = await financeEmpno();
-    if (params.decision === "APPROVED" && params.decidingEmpno !== finance && reimbursement.employeeId !== finance) {
+    if (params.decision === "APPROVED" && !senior && params.decidingEmpno !== finance && reimbursement.employeeId !== finance) {
         // Only while it is still waiting for this person, so two quick clicks cannot both act.
         const passed = await prisma.reimbursement.update({ where: { id: reimbursement.id, status: ReimbursementStatus.PENDING_APPROVAL, approverEmpno: params.decidingEmpno }, data: { approverEmpno: finance } });
         await AuditService.logAction({
@@ -199,7 +205,7 @@ export async function decideReimbursement(params: DecideReimbursementParams) {
     }
 
     const updated = await prisma.reimbursement.update({
-        where: { id: params.reimbursementId, status: ReimbursementStatus.PENDING_APPROVAL, approverEmpno: params.decidingEmpno },
+        where: { id: params.reimbursementId, status: ReimbursementStatus.PENDING_APPROVAL, approverEmpno: reimbursement.approverEmpno },
         data: {
             status: params.decision === "APPROVED"
  ? ReimbursementStatus.APPROVED : ReimbursementStatus.REJECTED,
@@ -234,6 +240,13 @@ export async function decideReimbursement(params: DecideReimbursementParams) {
         requiresAction: false,
         dedupeKey: `reimbursement-decided:${reimbursement.id}`,
     });
+    if (senior && finance !== reimbursement.employeeId) {
+        await NotificationService.send({
+            recipientEmployeeId: finance, type: "approval_update", title: `Senior management ${params.decision.toLowerCase()} a manager's claim`,
+            body: `Rs. ${reimbursement.amount.toLocaleString("en-IN")}.`, relatedEntityType: "Reimbursement", relatedEntityId: reimbursement.id, severity: "info", requiresAction: false,
+            dedupeKey: `reimbursement-finance-done:${reimbursement.id}`,
+        }).catch(() => undefined);
+    }
 
     return updated;
 }
@@ -245,7 +258,7 @@ export async function setReimbursementPdfUrl(reimbursementId: string, pdfUrl: st
 export async function listMyReimbursements(employeeId: string) {
     return prisma.reimbursement.findMany({
         where: { employeeId },
-        include: { files: true },
+        include: { files: true, employee: { select: { name: true, department: true } }, approver: { select: { name: true, designation: true } } },
         orderBy: { createdAt: "desc" },
     });
 }
@@ -253,7 +266,7 @@ export async function listMyReimbursements(employeeId: string) {
 export async function listReimbursementsPendingForApprover(approverEmpno: string) {
     return prisma.reimbursement.findMany({
         where: { approverEmpno, status: ReimbursementStatus.PENDING_APPROVAL },
-        include: { files: true, employee: { select: { name: true, department: true } } },
+        include: { files: true, employee: { select: { name: true, department: true } }, approver: { select: { name: true, designation: true } } },
         orderBy: { createdAt: "asc" },
     });
 }
@@ -262,7 +275,7 @@ export async function listReimbursementsPendingForApprover(approverEmpno: string
 export async function listAllReimbursements(status?: ReimbursementStatus) {
     return prisma.reimbursement.findMany({
         where: status ? { status } : undefined,
-        include: { files: true, employee: { select: { name: true, department: true } } },
+        include: { files: true, employee: { select: { name: true, department: true } }, approver: { select: { name: true, designation: true } } },
         orderBy: { createdAt: "desc" },
     });
 }

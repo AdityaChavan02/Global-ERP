@@ -1,7 +1,9 @@
+import OvertimeWho from "./OvertimeWho";
 import PayslipMailPanel from "./PayslipMailPanel";
 import { DownloadMenu } from "../ui/download-menu";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { fetchPayslipPdf } from "../../utils/payslipPdfClient";
+import { PdfView } from "../ui/pdf-view";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { formatHM, parseHM } from "../../utils/hoursFormat";
 import {
@@ -111,7 +113,6 @@ export default function PayslipGenerationHrms() {
   // Preview Modal state
   const [previewPayslipData, setPreviewPayslipData] = useState<any | null>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
-  const previewIframeRef = useRef<HTMLIFrameElement>(null);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [previewPdfError, setPreviewPdfError] = useState<string | null>(null);
   const [previewSending, setPreviewSending] = useState(false);
@@ -450,12 +451,9 @@ export default function PayslipGenerationHrms() {
     setPreviewHtml(html);
   };
 
-  // Print iframe content
+  // The PDF opens on its own page, where the device offers printing.
   const handlePrintPreview = () => {
-    if (previewIframeRef.current?.contentWindow) {
-      previewIframeRef.current.contentWindow.focus();
-      previewIframeRef.current.contentWindow.print();
-    }
+    if (previewPdfUrl) window.open(previewPdfUrl, "_blank", "noopener");
   };
 
   // Download PDF from preview
@@ -614,7 +612,7 @@ export default function PayslipGenerationHrms() {
 
   return (
     <PageContainer title="Salary & Payroll">
-      <div className="bg-card rounded-card p-6 space-y-6">
+      <div className="space-y-5 rounded-card bg-card p-3 md:space-y-6 md:p-6">
         {/* Header & Controls Bar */}
         <div className="flex flex-col gap-4">
           <div className="flex flex-col @md:flex-row @md:items-center justify-between gap-4">
@@ -623,7 +621,7 @@ export default function PayslipGenerationHrms() {
                 Monthly Pay Slip Generation
               </h3>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-md:[&>*]:flex-1 max-md:[&>button:last-child]:order-first max-md:[&>button:last-child]:basis-full">
               <Button
                 variant={payslipShowHistory ? "default" : "outline"}
                 size="sm"
@@ -661,10 +659,10 @@ export default function PayslipGenerationHrms() {
           </div>
 
           {/* Month Selector Bar with Arrows, Month Picker, and Quick Filters */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-muted/40 rounded-field border border-border">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-3 rounded-field border border-border bg-muted/40 p-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
+            <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
               {/* Previous / Next Month Switcher */}
-              <div className="flex items-center bg-card rounded-md border border-border px-1 py-0.5 shadow-sm">
+              <div className="flex items-center justify-between rounded-md border border-border bg-card px-1 py-0.5 shadow-sm md:justify-start">
                 <Button
                   size="icon"
                   variant="ghost"
@@ -689,7 +687,7 @@ export default function PayslipGenerationHrms() {
               </div>
 
               {/* Month & Year Input */}
-              <div className="flex items-center gap-1.5 bg-card rounded-md border border-border px-2 py-1">
+              <div className="hidden items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 md:flex">
                 <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
                 <input
                   type="month"
@@ -700,30 +698,19 @@ export default function PayslipGenerationHrms() {
               </div>
 
               {/* Quick Jump Buttons */}
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={handleJumpToPrevious}
-                className="h-8 text-caption font-medium"
-              >
-                Last Month
-              </Button>
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={handleJumpToCurrent}
-                className="h-8 text-caption font-medium"
-              >
-                Current Month
-              </Button>
+              <div className="grid grid-cols-2 gap-2 md:flex">
+                <Button size="xs" variant="outline" onClick={handleJumpToPrevious} className="h-9 text-caption font-medium">Last month</Button>
+                <Button size="xs" variant="outline" onClick={handleJumpToCurrent} className="h-9 text-caption font-medium">This month</Button>
+              </div>
             </div>
 
             {/* Total Days & Search Bar */}
-            <div className="flex items-center gap-3">
-              <Badge variant="outline" className="text-caption px-2.5 py-1 font-mono">
+            <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+              <p className="text-caption text-muted-foreground md:hidden">{payslipTotalDays} calendar days in the month</p>
+              <Badge variant="outline" className="hidden px-2.5 py-1 font-mono text-caption md:inline-flex">
                 {payslipTotalDays} Calendar Days
               </Badge>
-              <div className="relative w-56">
+              <div className="relative w-full md:w-56">
                 <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
                   placeholder="Search name, EMPNO..."
@@ -891,13 +878,17 @@ export default function PayslipGenerationHrms() {
 
         <PayslipMailPanel month={payslipMonth} year={payslipYear} />
 
-        {/* Overtime: only for staff flagged for it in Employee Master, shown apart from the payroll table */}
+        {/* Overtime: only for the people finance has switched on, shown apart from the payroll table */}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <OvertimeWho onChanged={() => loadPeriod(payslipMonth, payslipYear)} />
+          <span className="text-caption text-muted-foreground">{payslipEligibleEmployees.filter((r) => otEligibleMap[r.id]).length} get overtime</span>
+        </div>
         {payslipEligibleEmployees.some((r) => otEligibleMap[r.id]) && (
           <div className="bg-card rounded-card border border-border overflow-hidden mt-6">
             <div className="px-4 py-3 border-b border-border">
               <h4 className="text-body font-bold text-foreground">Overtime</h4>
               <p className="text-caption text-muted-foreground">
-                Paid only to staff flagged for overtime. Type hours as H.MM: 1.30 is 1 hour 30 minutes.
+                Type hours as H.MM: 1.30 is 1 hour 30 minutes.
               </p>
             </div>
             <div className="overflow-x-auto">
@@ -1055,12 +1046,7 @@ export default function PayslipGenerationHrms() {
 
           <div className="flex-1 overflow-auto p-4 bg-muted/20 flex justify-center">
             {previewPdfUrl ? (
-              <iframe
-                ref={previewIframeRef}
-                src={previewPdfUrl}
-                title="Payslip Preview"
-                className="w-full h-[78vh] max-w-[820px] border border-border shadow-md rounded bg-white"
-              />
+              <PdfView url={previewPdfUrl} title="Payslip preview" className="w-full max-w-[860px]" />
             ) : (
               <div className="text-body text-muted-foreground py-24">{previewPdfError ?? "Drawing the payslip..."}</div>
             )}

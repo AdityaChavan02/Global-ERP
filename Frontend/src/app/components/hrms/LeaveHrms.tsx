@@ -56,8 +56,8 @@ const LEAVE_STATUS_VARIANTS: Record<string, StatusVariant> = {
 };
 
 
-// There is one kind of leave: earned leave, 1 day a month.
-const UNIVERSAL_LEAVE_TYPES: LeaveType[] = ["CL"];
+// One paid kind of leave, earned leave (stored as "CL"), 1 day a month; and unpaid leave.
+const UNIVERSAL_LEAVE_TYPES: LeaveType[] = ["CL", "UNPAID"];
 const FEMALE_ONLY_LEAVE_TYPES: LeaveType[] = [];
 const MALE_ONLY_LEAVE_TYPES: LeaveType[] = [];
 
@@ -78,7 +78,9 @@ export default function LeaveHrms() {
   const inMyHrPortal = useMyHrPortal();
   const phone = useIsMobile();
 
-  const hrOrAdmin = worksFor(user, "leave") && !inMyHrPortal;
+  // Leave Management is for HR (everyone) and department heads (their own people); My Leave stays personal.
+  const hrOrAdmin = hasArea(user, "leave") && !inMyHrPortal;
+  const wholeCompany = worksFor(user, "leave");
 
   const [gender, setGender] = useState<string | null>(null);
 
@@ -555,11 +557,11 @@ export default function LeaveHrms() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="mb-1.5">From</Label>
-                  <DatePicker value={startDate || null} onChange={(v) => setStartDate(v ?? "")} size="sm" className="w-full text-caption font-normal" />
+                  <DatePicker value={startDate || null} onChange={(v) => setStartDate(v ?? "")} size="sm" clearable={false} className="w-full text-caption font-normal" />
                 </div>
                 <div>
                   <Label className="mb-1.5">To</Label>
-                  <DatePicker value={endDate || null} onChange={(v) => setEndDate(v ?? "")} size="sm" className="w-full text-caption font-normal" />
+                  <DatePicker value={endDate || null} onChange={(v) => setEndDate(v ?? "")} size="sm" clearable={false} className="w-full text-caption font-normal" />
                 </div>
               </div>
 
@@ -661,7 +663,7 @@ export default function LeaveHrms() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">{fmt(a.appliedAt)}</TableCell>
                       <TableCell className="text-right">
-                        <div className="flex flex-col items-end gap-1.5">
+                        <div className="flex flex-row flex-wrap items-center justify-end gap-1.5">
                           {a.status === "PENDING" && (
                             <SentActions kind="leave" id={a.id} what="leave request" onDone={loadMyLeave}
                               fields={[{ name: "reason", label: "Reason (to change dates, delete this and apply again)", value: a.reason, type: "long" }]} />
@@ -695,9 +697,9 @@ export default function LeaveHrms() {
                                 aria-label="Remind approver"
                                 disabled={remindingId === a.id}
                                 onClick={() => setRemindMessageFor(a.id)}
-                                className="rounded-field p-1.5 text-muted-foreground transition-fast hover:bg-muted hover:text-primary disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-field border border-border px-2 py-1.5 text-caption text-foreground transition-fast hover:bg-muted hover:text-primary disabled:opacity-50"
                               >
-                                <BellRing className="h-4 w-4" />
+                                <BellRing className="h-4 w-4" /> Remind approver
                               </button>
                             )}
                             {remindNotice?.id === a.id && (
@@ -780,7 +782,7 @@ export default function LeaveHrms() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">{item.stage}</TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="m-actions flex items-center justify-end gap-1">
                           <ReminderButton
                             entityType={item.entityType === "LEAVE_APPLICATION" ? "LeaveApplication" : "CompOffCredit"}
                             entityId={item.entityType === "LEAVE_APPLICATION" ? item.leaveApplication.id : item.compOffCredit.id}
@@ -842,7 +844,7 @@ export default function LeaveHrms() {
                           </TableCell>
                           <TableCell className="text-muted-foreground max-w-xs truncate" title={reg.note}>{reg.note}{reg.hodReason && reg.hodReason !== reg.note ? ` - Head: ${reg.hodReason}` : ""}</TableCell>
                           <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="m-actions flex items-center justify-end gap-2">
                               <Button size="icon" variant="outline" title={managesArea(user, "attendance") ? "Approve" : "Send to HR"} aria-label={managesArea(user, "attendance") ? "Approve" : "Send to HR"} className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => decideReg(reg.id, "APPROVED")}>
                                 <Check className="h-4 w-4" />
                               </Button>
@@ -1010,7 +1012,7 @@ export default function LeaveHrms() {
                     <TableCell>
                       <Badge variant={LEAVE_STATUS_VARIANTS[a.status]}>{a.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{a.stage ?? "-"}</TableCell>
+                    <TableCell className="text-muted-foreground">{a.stage ? ({ MANAGER: "Department head", HR: "HR", DIRECTOR: "Director", MANAGEMENT_OVERRIDE: "Management" } as Record<string, string>)[a.stage] ?? a.stage : "-"}</TableCell>
                     <TableCell className="text-muted-foreground">{fmt(a.appliedAt)}</TableCell>
                     <TableCell className="text-right">
                       <ReminderButton
@@ -1042,12 +1044,16 @@ export default function LeaveHrms() {
           )}
           <TabsList>
             <TabsTrigger value="approvals">Approvals{queue.length + pendingRegs.length > 0 ? ` (${queue.length + pendingRegs.length})` : ""}</TabsTrigger>
+            <TabsTrigger value="applications">Applications</TabsTrigger>
             <TabsTrigger value="sheet">Leave Sheet</TabsTrigger>
-            <TabsTrigger value="arrears">Arrears</TabsTrigger>
+            {wholeCompany && <TabsTrigger value="arrears">Arrears</TabsTrigger>}
             <TabsTrigger value="org">Quick View</TabsTrigger>
           </TabsList>
           <TabsContent value="approvals" className="mt-4">
             {approvalsCard}
+          </TabsContent>
+          <TabsContent value="applications" className="mt-4">
+            {orgApplicationsContent}
           </TabsContent>
           <TabsContent value="sheet" className="mt-4">
             <LeaveSheetHrms />

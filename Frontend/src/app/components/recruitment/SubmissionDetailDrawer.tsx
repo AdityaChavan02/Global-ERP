@@ -85,9 +85,9 @@ function HrReviewBlock({ submission }: { submission: SubmissionDetail }) {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid grid-cols-[10rem_1fr] gap-3 px-3 py-2 border-b border-border/50 last:border-0 odd:bg-muted/30">
-      <span className="text-caption text-muted-foreground">{label}</span>
-      <span className="text-caption text-foreground whitespace-pre-wrap">{value}</span>
+    <div className="grid grid-cols-1 gap-0.5 border-b border-border/60 px-3 py-2.5 last:border-0 sm:grid-cols-[10rem_1fr] sm:gap-3">
+      <span className="text-[12px] text-muted-foreground sm:text-caption">{label}</span>
+      <span className="text-body text-foreground whitespace-pre-wrap break-words sm:text-caption">{value}</span>
     </div>
   );
 }
@@ -149,7 +149,7 @@ export default function SubmissionDetailDrawer({
 
         {current && (
           <div className="space-y-4">
-            <div className="rounded-card border border-border bg-primary/5 px-4 py-3" style={{ borderLeft: "4px solid var(--primary)" }}>
+            <div className="rounded-card border border-border bg-card px-4 py-3" style={{ borderLeft: "4px solid var(--primary)" }}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-section text-foreground">{current.candidate.name}</div>
@@ -170,7 +170,7 @@ export default function SubmissionDetailDrawer({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               {current.status === "Submitted" && (
                 <DownloadPdfButton
                   filename={`${current.formType}-${current.candidate.name.replace(/\s+/g, "-")}`}
@@ -179,8 +179,8 @@ export default function SubmissionDetailDrawer({
                 />
               )}
               {cvUrl && (
-                <a href={cvUrl} target="_blank" rel="noreferrer">
-                  <Button variant="outline" size="sm" type="button">Download CV{cvFileName ? ` (${cvFileName})` : ""}</Button>
+                <a href={cvUrl} target="_blank" rel="noreferrer" title={cvFileName ?? undefined} className="contents">
+                  <Button variant="outline" size="sm" type="button">Download CV</Button>
                 </a>
               )}
             </div>
@@ -218,7 +218,7 @@ export default function SubmissionDetailDrawer({
                           <thead><tr className="bg-primary text-primary-foreground">{cols.map((c) => <th key={c} className="px-2.5 py-1.5 text-left font-medium">{titleCase(c)}</th>)}</tr></thead>
                           <tbody>
                             {list.map((row, i) => (
-                              <tr key={i} className="border-t border-border/60 odd:bg-muted/30">
+                              <tr key={i} className="border-t border-border/60">
                                 {cols.map((c) => <td key={c} className="px-2.5 py-1.5 align-top text-foreground">{row[c] == null ? "" : String(row[c])}</td>)}
                               </tr>
                             ))}

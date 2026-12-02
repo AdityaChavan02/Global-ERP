@@ -13,9 +13,11 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Combobox } from "../ui/combobox";
+import { notify } from "../ui/notify";
+import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { ResizableDrawer } from "../ui/resizable-drawer";
-import { FileText, Trash2, Search, X, Plus, Upload } from "lucide-react";
+import { FileText, Trash2, Search, Plus, Upload } from "lucide-react";
 import {
   hrmsApi,
   EmployeeDocument,
@@ -23,8 +25,6 @@ import {
   DOCUMENT_TYPE_LABELS,
   DocumentClassification,
   HrDocument,
-  HrDocumentDetail,
-  HrmsEmployee,
 } from "../../services/hrmsApi";
 import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
@@ -280,9 +280,9 @@ function MyDocumentsSection() {
             >
               <Upload className="h-5 w-5 text-muted-foreground" />
               <span className="text-body text-foreground">{uploading ? "Uploading..." : "Drop a file here or click to browse"}</span>
-              <span className="text-caption text-muted-foreground">PDF, image or document</span>
+              <span className="text-caption text-muted-foreground">PDF or photo</span>
             </WriteButton>
-            <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
+            <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
           </div>
           {uploadError && <div className="text-body text-destructive">{uploadError}</div>}
         </div>
@@ -291,250 +291,141 @@ function MyDocumentsSection() {
   );
 }
 
-/** HR Document Center: upload + assign, small cards, click -> preview drawer. */
-function DocumentCenterSection() {
-  const [hrDocs, setHrDocs] = useState<HrDocument[]>([]);
-  const [loading, setLoading] = useState(true);
+/** HR Document Center, one page: say whose it is, choose the file, save. The list below follows the choice. */
+const EVERYONE = "__everyone__";
+const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp";
 
+function DocumentCenterSection() {
+  const [people, setPeople] = useState<DirectoryEmployee[]>([]);
+  const [who, setWho] = useState("");
   const [docType, setDocType] = useState<EmployeeDocumentType>("OTHER");
-  const [assignMode, setAssignMode] = useState<"ALL" | "SPECIFIC">("ALL");
-  const [pickerQuery, setPickerQuery] = useState("");
-  const [pickerResults, setPickerResults] = useState<HrmsEmployee[]>([]);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [selected, setSelected] = useState<{ empNo: string; name: string }[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hrDocs, setHrDocs] = useState<HrDocument[]>([]);
+  const [theirs, setTheirs] = useState<EmployeeDocument[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [viewAt, setViewAt] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [selectedDoc, setSelectedDoc] = useState<HrDocumentDetail | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const person = who && who !== EVERYONE ? people.find((p) => p.EMPNO === who) : undefined;
 
-  async function load() {
-    setLoading(true);
+  async function load(silent = false) {
+    if (!silent) setLoading(true);
     try {
-      const res = await hrmsApi.listHrDocuments();
-      setHrDocs(res.data ?? []);
-    } catch {
-      setHrDocs([]);
+      if (who && who !== EVERYONE) setTheirs((await hrmsApi.listDocumentsForEmployee(who)).data ?? []);
+      else setHrDocs((await hrmsApi.listHrDocuments()).data ?? []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load the documents.");
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    load();
+    tasksApi.directory().then((r) => r.success && setPeople(r.employees)).catch(() => setError("Could not load the list of people."));
   }, []);
-  useLiveRefresh(() => {
+  useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [who]);
+  useLiveRefresh(() => {
+    load(true);
   });
 
-  useEffect(() => {
-    const q = pickerQuery.trim();
-    if (q.length < 2) {
-      setPickerResults([]);
-      return;
-    }
-    const timeout = setTimeout(async () => {
-      try {
-        const res = await hrmsApi.listEmployees({ search: q, limit: 8 });
-        setPickerResults(res.data ?? []);
-      } catch {
-        setPickerResults([]);
-      }
-    }, 250);
-    return () => clearTimeout(timeout);
-  }, [pickerQuery]);
-
-  function addSelected(emp: HrmsEmployee) {
-    if (!selected.some((s) => s.empNo === emp.EMPNO)) {
-      setSelected((prev) => [...prev, { empNo: emp.EMPNO, name: emp.name }]);
-    }
-    setPickerQuery("");
-    setPickerOpen(false);
-  }
-
-  async function handleUpload(file: File) {
-    if (assignMode === "SPECIFIC" && selected.length === 0) {
-      setUploadError("Add at least one employee, or assign to everyone.");
-      return;
-    }
-    setUploading(true);
-    setUploadError(null);
+  async function save() {
+    if (!who || !file) return;
+    setSaving(true);
+    setError(null);
     try {
-      await hrmsApi.uploadHrDocument({
-        file,
-        documentType: docType,
-        assignedToAll: assignMode === "ALL",
-        assignedTo: selected.map((s) => s.empNo),
-      });
-      setSelected([]);
-      await load();
-    } catch (e) {
-      setUploadError(e instanceof Error ? e.message : "Failed to upload document.");
-    } finally {
-      setUploading(false);
+      await hrmsApi.uploadHrDocument({ file, documentType: docType, assignedToAll: who === EVERYONE, assignedTo: who === EVERYONE ? [] : [who] });
+      setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
+      notify.success("Document saved.");
+      await load(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to upload document.");
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function openDoc(id: string) {
-    setLoadingDetail(true);
-    try {
-      const res = await hrmsApi.getHrDocumentDetail(id);
-      setSelectedDoc(res.data ?? null);
-    } catch {
-      setSelectedDoc(null);
-    } finally {
-      setLoadingDetail(false);
-    }
-  }
+  const rows = person
+    ? theirs.map((d) => ({ id: d.id, name: d.filename, type: d.documentType, at: d.createdAt, url: d.downloadURL, note: d.sourceHrDocumentId ? "Added by HR" : "Added by them or at joining" }))
+    : hrDocs.map((d) => ({ id: d.id, name: d.filename, type: d.documentType, at: d.createdAt, url: d.downloadURL, note: d.assignedToAll ? "Everyone" : `${d.assignedTo.length} ${d.assignedTo.length === 1 ? "person" : "people"}` }));
 
-  async function handleDeleteDoc() {
-    if (!selectedDoc) return;
-    setDeleting(true);
+  async function remove(id: string, name: string) {
+    if (!window.confirm(person ? `Delete ${name}?` : `Delete ${name} for everyone it was given to?`)) return;
     try {
-      await hrmsApi.deleteHrDocument(selectedDoc.id);
-      setSelectedDoc(null);
-      await load();
-    } finally {
-      setDeleting(false);
+      if (person) await hrmsApi.deleteDocument(id);
+      else await hrmsApi.deleteHrDocument(id);
+      await load(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete.");
     }
   }
 
   return (
-    <div className="space-y-6">
-      <Card className="border-border max-w-2xl">
-        <CardContent className="pt-6">
-          <div className="text-overline text-muted-foreground mb-4">Upload & Assign a Document</div>
-          <div className="space-y-4">
-            <div>
-              <Label className="mb-1.5">Document Type</Label>
-              <Select value={docType} onValueChange={(v) => setDocType(v as EmployeeDocumentType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {DOCUMENT_TYPE_OPTIONS.map((t) => <SelectItem key={t} value={t}>{DOCUMENT_TYPE_LABELS[t]}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label className="mb-1.5">Assign To</Label>
-              <Select value={assignMode} onValueChange={(v) => setAssignMode(v as typeof assignMode)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Everyone</SelectItem>
-                  <SelectItem value="SPECIFIC">Specific People</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {assignMode === "SPECIFIC" && (
-              <div>
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Search name or EMPNO..."
-                    value={pickerQuery}
-                    onChange={(e) => { setPickerQuery(e.target.value); setPickerOpen(true); }}
-                    onFocus={() => setPickerOpen(true)}
-                    onBlur={() => setTimeout(() => setPickerOpen(false), 150)}
-                    className="pl-8"
-                  />
-                  {pickerOpen && pickerResults.length > 0 && (
-                    <div className="absolute z-20 mt-1 w-full bg-popover border border-border rounded-field shadow-md max-h-64 overflow-y-auto">
-                      {pickerResults.map((emp) => (
-                        <button key={emp.EMPNO} onMouseDown={() => addSelected(emp)} className="w-full text-left px-3 py-2 text-body hover:bg-muted transition-colors flex items-center justify-between gap-2">
-                          <span className="text-foreground truncate">{emp.name}</span>
-                          <span className="text-caption text-muted-foreground font-mono shrink-0">{emp.EMPNO}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {selected.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {selected.map((s) => (
-                      <Badge key={s.empNo} variant="secondary" className="gap-1">
-                        {s.name}
-                        <button onClick={() => setSelected((prev) => prev.filter((x) => x.empNo !== s.empNo))}><X className="w-3 h-3" /></button>
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="flex items-center gap-3">
-              <Button write disabled={uploading} onClick={() => fileInputRef.current?.click()}>
-                {uploading ? "Uploading..." : "Choose File & Upload"}
-              </Button>
-              <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
-            </div>
-            {uploadError && <div className="text-body text-destructive">{uploadError}</div>}
+    <div className="max-w-2xl space-y-4">
+      <Card className="border-border">
+        <CardContent className="space-y-4 pt-6">
+          <div>
+            <Label className="mb-1.5">Whose document</Label>
+            <Combobox value={who} onChange={(v) => { setWho(v); setError(null); }} placeholder="Choose a person" searchPlaceholder="Search people..."
+              options={[{ value: EVERYONE, label: "Everyone" }, ...people.map((p) => ({ value: p.EMPNO, label: p.name, hint: p.department ?? undefined }))]} />
           </div>
+          <div>
+            <Label className="mb-1.5">Document type</Label>
+            <Select value={docType} onValueChange={(v) => setDocType(v as EmployeeDocumentType)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {DOCUMENT_TYPE_OPTIONS.map((t) => <SelectItem key={t} value={t}>{DOCUMENT_TYPE_LABELS[t]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="mb-1.5">File (PDF or photo)</Label>
+            <Input ref={fileInputRef} type="file" accept={ACCEPT} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(null); }} />
+          </div>
+          {error && <div className="text-body text-destructive">{error}</div>}
+          <Button write className="w-full" disabled={saving || !who || !file} onClick={save}>{saving ? "Saving..." : "Save document"}</Button>
         </CardContent>
       </Card>
 
-      <div>
-        <div className="text-overline text-muted-foreground mb-3">Every File HR Has Uploaded</div>
-        {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
-        {!loading && hrDocs.length === 0 && (
-          <div className="text-body text-muted-foreground py-8 text-center border border-dashed border-border rounded-field">No documents uploaded yet.</div>
-        )}
-        {!loading && hrDocs.length > 0 && (
-          <div className="grid grid-cols-2 @md:grid-cols-3 @3xl:grid-cols-4 gap-4">
-            {hrDocs.map((d) => (
-              <Card key={d.id} className="border-border cursor-pointer hover:border-primary transition-colors" onClick={() => openDoc(d.id)}>
-                <CardContent className="pt-6">
-                  <FileText className="w-5 h-5 text-muted-foreground mb-2" />
-                  <div className="font-medium text-foreground text-body truncate" title={d.filename}>{d.filename}</div>
-                  <div className="text-caption text-muted-foreground mt-1">{DOCUMENT_TYPE_LABELS[d.documentType]}</div>
-                  <div className="text-caption text-muted-foreground">{d.assignedToAll ? "Everyone" : `${d.assignedTo.length} people`}</div>
-                  <div className="text-caption text-muted-foreground">{fmtDate(d.createdAt)}</div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <Dialog open={!!selectedDoc || loadingDetail} onOpenChange={(open) => !open && setSelectedDoc(null)}>
-        <DialogContent resizable resizeKey="global-erp.hrdocument.width" defaultWidth={420} minWidth={360}>
-          <DialogHeader><DialogTitle>Document Preview</DialogTitle></DialogHeader>
-          {loadingDetail && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
-          {!loadingDetail && selectedDoc && (
-            <div className="space-y-4">
-              <div>
-                <div className="text-caption text-muted-foreground">Filename</div>
-                <div className="text-body font-medium text-foreground">{selectedDoc.filename}</div>
-              </div>
-              <div>
-                <div className="text-caption text-muted-foreground">Type</div>
-                <div className="text-body text-foreground">{DOCUMENT_TYPE_LABELS[selectedDoc.documentType]}</div>
-              </div>
-              <div>
-                <div className="text-caption text-muted-foreground">Assigned To</div>
-                <div className="text-body text-foreground">
-                  {selectedDoc.assignedEmployees === null
-                    ? `Everyone (${selectedDoc.assignedCount} active employees)`
-                    : selectedDoc.assignedEmployees.map((e) => e.name).join(", ") || "No one"}
-                </div>
-              </div>
-              <div>
-                <div className="text-caption text-muted-foreground">Uploaded</div>
-                <div className="text-body text-foreground">{fmtDate(selectedDoc.createdAt)}</div>
-              </div>
-              <DownloadMenu label="Download" options={[{ format: "Original file", run: () => window.open(selectedDoc.downloadURL, "_blank", "noopener") }]} />
-              <div className="pt-4 border-t border-border">
-                <Button write variant="outline" className="text-destructive" disabled={deleting} onClick={handleDeleteDoc}>
-                  <Trash2 className="w-3.5 h-3.5 mr-1.5" /> {deleting ? "Deleting..." : "Delete for Everyone"}
-                </Button>
-              </div>
-            </div>
+      <Card className="border-border">
+        <CardContent className="pt-6">
+          <div className="text-overline text-muted-foreground mb-2">{person ? `Documents of ${person.name}` : "Files added by HR"}</div>
+          {loading && <div className="py-8 text-center text-body text-muted-foreground">Loading...</div>}
+          {!loading && rows.length === 0 && <div className="py-8 text-center text-body text-muted-foreground">No documents yet.</div>}
+          {!loading && (
+            <ul className="divide-y divide-border">
+              {rows.map((d, i) => (
+                <li key={d.id} className="flex items-center gap-2">
+                  <button type="button" onClick={() => setViewAt(i)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left">
+                    <FileText className="h-5 w-5 shrink-0 text-primary" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-body font-medium text-foreground">{d.name}</span>
+                      <span className="block truncate text-caption text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.type]} · {d.note} · {fmtDate(d.at)}</span>
+                    </span>
+                  </button>
+                  <WriteButton type="button" aria-label={`Delete ${d.name}`} onClick={() => remove(d.id, d.name)} className="shrink-0 rounded-field p-2 text-destructive hover:bg-destructive/10">
+                    <Trash2 className="h-4 w-4" />
+                  </WriteButton>
+                </li>
+              ))}
+            </ul>
           )}
-        </DialogContent>
-      </Dialog>
+        </CardContent>
+      </Card>
+
+      <EmployeeDocumentPreviewDrawer
+        key={viewAt ?? "closed"}
+        open={viewAt !== null}
+        onClose={() => setViewAt(null)}
+        title={person ? person.name : "Documents"}
+        startAt={viewAt ?? 0}
+        docs={rows.map((d) => ({ label: d.name, url: d.url }))}
+      />
     </div>
   );
 }

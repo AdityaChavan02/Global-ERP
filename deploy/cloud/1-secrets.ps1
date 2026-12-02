@@ -24,7 +24,10 @@ Invoke-Checked { gcloud services enable run.googleapis.com cloudbuild.googleapis
 $number = gcloud projects describe $Cfg.PROJECT_ID --format "value(projectNumber)"
 $runner = "$number-compute@developer.gserviceaccount.com"
 
-$names = "DATABASE_URL", "DIRECT_URL", "JWT_SECRET", "PHONE_PUNCH_KEY", "FIELD_KEY", "PUSH_KEY", "ESSL_ADMS_KEY", "JOBS_KEY"
+# Six entries at most, which Google keeps free: three minor keys share one, and the server needs no separate direct
+# database address (3-server.ps1 gives it the ordinary one).
+$Cfg.SERVICE_KEYS = @{ PUSH_KEY = $Cfg.PUSH_KEY; ESSL_ADMS_KEY = $Cfg.ESSL_ADMS_KEY; JOBS_KEY = $Cfg.JOBS_KEY; MAPS_SERVER_KEY = $Cfg.MAPS_SERVER_KEY } | ConvertTo-Json -Compress
+$names = "DATABASE_URL", "JWT_SECRET", "PHONE_PUNCH_KEY", "FIELD_KEY", "SERVICE_KEYS"
 if ($Cfg.RESEND_API_KEY) { $names += "RESEND_API_KEY" }
 $temp = Join-Path $Root "backups\scratch-secret.tmp"
 New-Item -ItemType Directory -Force (Split-Path $temp) | Out-Null

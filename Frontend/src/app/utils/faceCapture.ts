@@ -27,10 +27,9 @@ export function loadFaceApi(): Promise<FaceApi> {
   return apiPromise;
 }
 
-export type Challenge = "blink" | "turn_left" | "turn_right" | "mouth";
+export type Challenge = "blink" | "turn_left" | "turn_right";
 export const CHALLENGE_TEXT: Record<Challenge, string> = {
   blink: "Close your eyes for a second, then open",
-  mouth: "Open your mouth wide, then close it",
   turn_left: "Slowly turn your head to your left",
   turn_right: "Slowly turn your head to your right",
 };
@@ -81,7 +80,7 @@ const ear = (e: Pt[]) => (dist(e[1], e[5]) + dist(e[2], e[4])) / (2 * dist(e[0],
 const yaw = (pts: Pt[]) => (pts[30].x - pts[0].x) / (pts[16].x - pts[0].x);
 
 /** What one look at the camera found. Sizes and positions are fractions of the part of the picture shown on screen. */
-export interface Reading { faces: number; width: number; offX: number; offY: number; light: number; earValue: number; mouthValue: number; yawValue: number; descriptor: Float32Array | null }
+export interface Reading { faces: number; width: number; offX: number; offY: number; light: number; earValue: number; yawValue: number; descriptor: Float32Array | null }
 
 let probe: HTMLCanvasElement | null = null;
 function brightness(video: HTMLVideoElement, x: number, y: number, w: number, h: number): number {
@@ -103,13 +102,18 @@ const shown = (video: HTMLVideoElement) => {
 };
 
 /** Below this (0 to 255) the room counts as dim: the picture is brightened and the screen is used as a lamp. */
-export const DIM = 90;
+export const DIM = 105;
 let bright: HTMLCanvasElement | null = null;
-const LIFT = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (i / 255) ** 0.55);
 
-/** The camera picture as it is, or brightened when the room is dim. */
+/** How light the whole camera picture is. Needs no face, so the lamp can come on before one is found. */
+export const frameLight = (video: HTMLVideoElement) => (video.videoWidth ? brightness(video, 0, 0, video.videoWidth, video.videoHeight) : 255);
+
+/** The camera picture as it is, or brightened when the room is dim: the darker it is, the stronger the lift. */
 function lifted(video: HTMLVideoElement): HTMLVideoElement | HTMLCanvasElement {
-  if (brightness(video, 0, 0, video.videoWidth, video.videoHeight) >= DIM) return video;
+  const level = frameLight(video);
+  if (level >= DIM) return video;
+  const gamma = Math.min(0.65, Math.max(0.28, Math.log(120 / 255) / Math.log(Math.max(level, 6) / 255)));
+  const LIFT = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (i / 255) ** gamma);
   bright ??= document.createElement("canvas");
   bright.width = video.videoWidth;
   bright.height = video.videoHeight;
@@ -127,9 +131,9 @@ export async function readFace(faceapi: FaceApi, video: HTMLVideoElement, withTe
   if (!video.videoWidth) return null;
   const input = lifted(video);
   // While watching for movements a smaller input is used: more looks per second, so a quick movement is not missed.
-  const base = faceapi.detectAllFaces(input, new faceapi.TinyFaceDetectorOptions({ inputSize: withTemplate ? 320 : 224, scoreThreshold: input === video ? 0.5 : 0.35 })).withFaceLandmarks(withTemplate);
+  const base = faceapi.detectAllFaces(input, new faceapi.TinyFaceDetectorOptions({ inputSize: withTemplate ? (input === video ? 320 : 416) : input === video ? 224 : 320, scoreThreshold: input === video ? 0.45 : 0.2 })).withFaceLandmarks(withTemplate);
   const all = (await (withTemplate ? base.withFaceDescriptors() : base)) as unknown as { detection: { box: { x: number; y: number; width: number; height: number } }; landmarks: { positions: Pt[] }; descriptor?: Float32Array }[];
-  const empty = { faces: all.length, width: 0, offX: 0, offY: 0, light: 128, earValue: 0, mouthValue: 0, yawValue: 0.5, descriptor: null };
+  const empty = { faces: all.length, width: 0, offX: 0, offY: 0, light: 128, earValue: 0, yawValue: 0.5, descriptor: null };
   if (all.length !== 1) return empty;
   const { detection: { box }, landmarks, descriptor } = all[0];
   const view = shown(video);
@@ -141,8 +145,6 @@ export async function readFace(faceapi: FaceApi, video: HTMLVideoElement, withTe
     offY: (box.y + box.height / 2 - (view.y + view.h / 2)) / view.h,
     light: brightness(video, box.x, box.y, box.width, box.height),
     earValue: (ear(pts.slice(36, 42)) + ear(pts.slice(42, 48))) / 2,
-    // Gap between the inner lips compared with the width of the mouth.
-    mouthValue: dist(pts[62], pts[66]) / Math.max(dist(pts[60], pts[64]), 1),
     yawValue: yaw(pts),
     descriptor: descriptor ?? null,
   };
@@ -154,14 +156,14 @@ export interface Guide { tone: Tone; text: string }
 export function guide(r: Reading | null): Guide {
   if (!r || r.faces === 0) return { tone: "bad", text: "Put your face inside the frame" };
   if (r.faces > 1) return { tone: "bad", text: "Only you in the picture" };
-  if (r.width < 0.34) return { tone: "bad", text: "Too far: come much closer" };
-  if (r.width < 0.46) return { tone: "adjust", text: "Come a little closer" };
-  if (r.width > 0.82) return { tone: "adjust", text: "Too close: move back a little" };
-  if (Math.abs(r.offX) > 0.16 || Math.abs(r.offY) > 0.2) return { tone: "adjust", text: "Move your face to the middle" };
-  if (r.light < 28) return { tone: "adjust", text: "Too dark: face a light" };
+  if (r.width < 0.24) return { tone: "bad", text: "Too far: come much closer" };
+  if (r.width < 0.32) return { tone: "adjust", text: "Come a little closer" };
+  if (r.width > 0.92) return { tone: "adjust", text: "Too close: move back a little" };
+  if (Math.abs(r.offX) > 0.26 || Math.abs(r.offY) > 0.3) return { tone: "adjust", text: "Move your face to the middle" };
+  if (r.light < 8) return { tone: "adjust", text: "Too dark: face a light" };
   return { tone: "good", text: "Perfect, hold still" };
 }
-export const isFrontal = (r: Reading) => Math.abs(r.yawValue - 0.5) < 0.1 && r.earValue > 0.2;
+export const isFrontal = (r: Reading) => Math.abs(r.yawValue - 0.5) < 0.13 && r.earValue > 0.14;
 
 /** Tracks one movement across readings. */
 export class LivenessTracker {
@@ -180,9 +182,6 @@ export class LivenessTracker {
       if (this.first.length < 3) { this.first.push(r.earValue); this.open = [...this.first].sort((a, b) => a - b)[Math.floor(this.first.length / 2)]; return; }
       if (r.earValue < this.open * 0.82) this.closed = true;
       else if (this.closed && r.earValue > this.open * 0.92) this.done = true;
-    } else if (this.action === "mouth") {
-      if (r.mouthValue > 0.35) this.closed = true;
-      else if (this.closed && r.mouthValue < 0.2) this.done = true;
     } else {
       if (this.baseYaw === null) { if (Math.abs(r.yawValue - 0.5) < 0.12) this.baseYaw = r.yawValue; return; }
       const shift = r.yawValue - this.baseYaw;

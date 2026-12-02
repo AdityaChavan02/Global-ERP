@@ -1,3 +1,4 @@
+import { PdfView } from "../ui/pdf-view";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useState } from "react";
 import { FileText, Loader2 } from "lucide-react";
@@ -385,7 +386,7 @@ export function EmployeeEditDrawer({
       </div>
     </ResizableDrawer>
     <ResizableDrawer open={!!payslipUrl} onClose={closePayslip} title="Sample payslip" subtitle="A full month with no loss of pay" size="wide">
-      {payslipUrl && <iframe title="Sample payslip" src={payslipUrl} className="h-[calc(100vh-7rem)] w-full border-0" />}
+      {payslipUrl && <PdfView url={payslipUrl} title="Sample payslip" />}
     </ResizableDrawer>
     </>
   );

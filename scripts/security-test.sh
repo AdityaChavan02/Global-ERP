@@ -8,8 +8,11 @@ cd "$(dirname "$0")/.."
 
 DB=global_erp_sectest
 NAME=clusterhr-sectest
-PG=globalerp-postgres-1
-IMAGE=${IMAGE:-globalerp-rag-backend:latest}
+# Test this folder's own containers: another copy on the same PC may run under a different Compose project name.
+PROJECT=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env | tr -d '\r"')
+PROJECT=${PROJECT:-globalerp}
+PG=${PG:-$PROJECT-postgres-1}
+IMAGE=${IMAGE:-$PROJECT-rag-backend:latest}
 NET=$(docker inspect $PG --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}')
 PGPASS=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2- | tr -d '\r"')
 
@@ -26,7 +29,7 @@ docker exec $PG sh -c "pg_dump -U postgres -d global_erp --schema-only --schema=
 docker exec -i $PG psql -U postgres -d $DB -q < scripts/postgres/init/01-extensions.sql >/dev/null 2>&1 || true
 
 # Newer database changes the live structure may not have yet. Each is safe to repeat.
-for m in 20261206000000_mfa 20261210000000_rls_everywhere 20261211000000_session_safety 20261212000000_statement_timeout 20261213000000_access_expiry 20261214000000_pin_and_punch_proof 20261215000000_mobile_pin_signin; do
+for m in 20261206000000_mfa 20261210000000_rls_everywhere 20261211000000_session_safety 20261212000000_statement_timeout 20261213000000_access_expiry 20261214000000_pin_and_punch_proof 20261215000000_mobile_pin_signin 20261216000000_unpaid_leave 20261216000100_advance_repayments 20261217000000_assets 20261218000000_claim_senior_approver 20261219000000_phone_presence 20261220000000_phone_attempts; do
   docker exec -i $PG psql -U postgres -d $DB -q -v ON_ERROR_STOP=1 < rag_backend/prisma/migrations/$m/migration.sql 2>&1 | grep -v NOTICE || true
 done
 

@@ -7,6 +7,7 @@ import { Badge } from "../ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { notify } from "../ui/notify";
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
+import { TrainingCalendar, RequestTraining } from "./TrainingExtras";
 
 interface Mine {
   id: string; status: string; completedAt: string | null; score: number | null; certificateNo: string | null; feedbackRating: number | null; feedbackComment: string | null;
@@ -80,6 +81,8 @@ export default function MyTrainingsHrms() {
             ))}
           </div>
         )}
+        <RequestTraining />
+        <TrainingCalendar />
       </div>
 
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpenId(null)}>

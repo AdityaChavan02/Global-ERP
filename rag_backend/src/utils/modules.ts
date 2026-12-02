@@ -76,6 +76,8 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
     TEAM_LEADER: {
         employees: { level: "view", scope: "ALL" },
         attendance: { level: "view", scope: "BELOW" },
+        // A head sees their own people's leave; approving is their stage in the approval chain.
+        leave: { level: "view", scope: "BELOW" },
         induction: { level: "edit", scope: "BELOW" },
         records: { level: "edit", scope: "BELOW" },
         performance: { level: "edit", scope: "BELOW" },

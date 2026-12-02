@@ -36,6 +36,8 @@ export interface DayFacts {
      * after the second-half cut-off (13:30). They are paid only for the approved half.
      */
     lateOnHalfLeave?: boolean;
+    /** The approved leave is unpaid leave: those days are loss of pay. */
+    leaveUnpaid?: boolean;
 }
 
 export interface DayCell {
@@ -52,6 +54,8 @@ export interface DayCell {
     arrearCredit?: number;
     /** WO/PH cell that is not paid: absent on the working days either side (sandwich rule). */
     unpaidOff?: boolean;
+    /** Days of this cell taken as unpaid leave (1 or 0.5). Never made good from arrears or earned leave. */
+    unpaidLeave?: number;
 }
 
 /** Second-half start is 13:00; arriving after this is late and the working half is cut. */
@@ -65,6 +69,8 @@ export function classifyDay(f: DayFacts): DayCell {
     if (f.isWeeklyOff && !f.hasPunch) return { code: "WO" };
     if (f.holidayName) return { code: "PH" };
     if (f.isFuture) return { code: "" };
+    if (f.leaveUnpaid && f.onFullLeave) return { code: "A", unpaidLeave: 1 };
+    if (f.leaveUnpaid && f.onHalfLeave) return { code: f.hasPunch || f.presumedPresent ? "HA" : "A", unpaidLeave: 0.5 };
     if (f.onFullLeave) return { code: "LV" };
     if (f.onHalfLeave) return { code: "HA", halfLeave: true, lateCut: !!f.lateOnHalfLeave };
     if (!f.hasPunch) return f.presumedPresent ? { code: "P" } : { code: "A" };
@@ -86,6 +92,8 @@ export interface RegisterTotals {
     offLoss: number;
     /** Weekly-off days worked this month (1 per full day, 0.5 per half day): the month's arrears earned. */
     arrearsEarned: number;
+    /** Unpaid leave days (already inside ab). */
+    unpaid: number;
 }
 
 /**
@@ -112,8 +120,9 @@ export function applySandwichRule(cells: DayCell[]): void {
 const r1 = (n: number) => Math.round(n * 100) / 100;
 
 export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
-    let p = 0, a = 0, haPlain = 0, haLeave = 0, haLeaveCut = 0, wo = 0, ph = 0, lvFull = 0, offLoss = 0, arrearsEarned = 0;
+    let p = 0, a = 0, haPlain = 0, haLeave = 0, haLeaveCut = 0, wo = 0, ph = 0, lvFull = 0, offLoss = 0, arrearsEarned = 0, unpaid = 0;
     for (const c of cells) {
+        unpaid += c.unpaidLeave ?? 0;
         switch (c.code) {
             case "P": p++; if (c.weeklyOffDay) arrearsEarned += c.arrearCredit ?? 1; break;
             case "A": a++; break;
@@ -141,6 +150,7 @@ export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
         td: r1(td),
         offLoss,
         arrearsEarned: r1(arrearsEarned),
+        unpaid: r1(unpaid),
     };
 }
 

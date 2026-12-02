@@ -6,7 +6,7 @@ import { useIsMobile } from "../ui/use-mobile";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { formatHM } from "../../utils/hoursFormat";
 import { useEffect, useState, useMemo } from "react";
-import { BarChart, Bar, CartesianGrid, XAxis, YAxis, LineChart, Line } from "recharts";
+import { Bars, Trend } from "../charts/kit";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
@@ -88,6 +88,12 @@ function scoreVariant(score: number): "success" | "warning" | "critical" {
   if (score >= 90) return "success";
   if (score >= 70) return "warning";
   return "critical";
+}
+
+/** Whether a time was punched on the office device or with the phone. */
+function Via({ by }: { by?: "Phone" | "Device" | null }) {
+  if (!by) return null;
+  return <Badge variant={by === "Phone" ? "secondary" : "outline"} className="px-1 py-0 text-[10px] font-normal">{by}</Badge>;
 }
 
 /** Punch-in status band, from the saved settings: on time or early is green, up to the grace period is green, after it is late (yellow), after the late cut-off is a major late (red). */
@@ -557,13 +563,13 @@ function ComplianceDrawer({
                         <span className="text-muted-foreground block">Punch In:</span>
                         <span className="font-mono font-medium text-foreground">
                           {fmtTime(selectedDayData.punchIn)}
-                        </span>
+                        </span> <Via by={selectedDayData.inVia} />
                       </div>
                       <div className="p-2 rounded border border-border/60 bg-muted/20">
                         <span className="text-muted-foreground block">Punch Out:</span>
                         <span className="font-mono font-medium text-foreground">
                           {fmtTime(selectedDayData.punchOut)}
-                        </span>
+                        </span> <Via by={selectedDayData.outVia} />
                       </div>
                       {(selectedDayData as any).punchIn2 && (
                         <div className="p-2 rounded border border-border/60 bg-muted/20 col-span-3">
@@ -622,15 +628,7 @@ function ComplianceDrawer({
               {/* Bar Chart: Present / Late / Absent */}
               <div>
                 <div className="text-overline text-muted-foreground mb-2">Attendance Distribution ({month})</div>
-                <ChartContainer config={{ value: { label: "Days", color: "var(--chart-1)" } }} className="h-[160px] w-full">
-                  <BarChart data={barData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                    <YAxis allowDecimals={false} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={48} />
-                  </BarChart>
-                </ChartContainer>
+                <Bars data={barData.map((b) => ({ ...b }))} xKey="name" series={[{ key: "value", name: "Days", tone: "indigo" }]} height={160} yWidth={30} colorBy={(r) => (/late/i.test(String(r.name)) ? "amber" : /absent/i.test(String(r.name)) ? "rose" : /present/i.test(String(r.name)) ? "green" : undefined)} />
               </div>
 
               {/* Compliance Trend Chart with Timeframe indicator */}
@@ -641,22 +639,7 @@ function ComplianceDrawer({
                     Avg: {detail.timeframeComplianceScore ?? detail.complianceScore}%
                   </span>
                 </div>
-                <ChartContainer config={{ score: { label: "Score", color: "var(--chart-2)" } }} className="h-[170px] w-full">
-                  <LineChart data={detail.trend}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                    <YAxis domain={[0, 100]} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Line
-                      type="monotone"
-                      dataKey="score"
-                      stroke="var(--color-score)"
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
-                      activeDot={{ r: 5 }}
-                    />
-                  </LineChart>
-                </ChartContainer>
+                <Trend data={detail.trend.map((t) => ({ ...t }))} xKey="month" series={[{ key: "score", name: "Score", tone: "violet" }]} yDomain={[0, 100]} height={170} target={{ value: 80, label: "good" }} />
               </div>
             </>
           )}
@@ -818,15 +801,11 @@ export default function AttendanceComplianceHrms() {
                 <TableCell className="text-muted-foreground text-caption font-mono">
                   <span className="inline-flex items-center gap-1.5">
                     {fmtTime(row.punchInToday)}
-                    {row.attendanceSourceToday && row.attendanceSourceToday !== "manual" && (
-                      <Badge variant="outline" className="text-[10px] font-normal px-1 py-0">
-                        {row.attendanceSourceToday === "device" ? "device" : "mixed"}
-                      </Badge>
-                    )}
+                    <Via by={row.inViaToday} />
                   </span>
                 </TableCell>
                 <TableCell className="text-muted-foreground text-caption font-mono">
-                  {fmtTime(row.punchOutToday)}{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
+                  {fmtTime(row.punchOutToday)} <Via by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-caption font-mono">
                   {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}
@@ -954,8 +933,8 @@ export default function AttendanceComplianceHrms() {
                     </span>
                     <span className="block truncate text-[12px] text-muted-foreground">{row.empNo} · {row.department ?? "General"}</span>
                     <span className="mt-1 flex justify-between text-[13px]">
-                      <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(row.punchInToday)}</span></span>
-                      <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(row.punchOutToday)}</span></span>
+                      <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(row.punchInToday)}</span> <Via by={row.inViaToday} /></span>
+                      <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(row.punchOutToday)}</span> <Via by={row.outViaToday} /></span>
                     </span>
                   </button>
                 </li>
@@ -1183,15 +1162,11 @@ export default function AttendanceComplianceHrms() {
                             <TableCell className="text-muted-foreground text-caption font-mono">
                               <span className="inline-flex items-center gap-1.5">
                                 {fmtTime(row.punchInToday)}
-                                {row.attendanceSourceToday && row.attendanceSourceToday !== "manual" && (
-                                  <Badge variant="outline" className="text-[10px] font-normal px-1 py-0">
-                                    {row.attendanceSourceToday === "device" ? "device" : "mixed"}
-                                  </Badge>
-                                )}
+                                <Via by={row.inViaToday} />
                               </span>
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
-                              {fmtTime(row.punchOutToday)}{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
+                              {fmtTime(row.punchOutToday)} <Via by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
                               {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}

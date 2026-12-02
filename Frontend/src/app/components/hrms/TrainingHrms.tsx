@@ -1,3 +1,4 @@
+import { getCurrentUser } from "../../utils/auth";
 import { WriteButton } from "../ui/view-only";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useEffect, useMemo, useState } from "react";
@@ -13,13 +14,14 @@ import { notify } from "../ui/notify";
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { DEPARTMENT_NAMES } from "../../config/departments";
+import { TrainingCalendar } from "./TrainingExtras";
 
 interface Skill { id: string; name: string; category: string | null }
 interface TrainingRow { id: string; title: string; kind: string; description: string | null; trainer: string | null; vendor: string | null; link: string | null; venue: string | null; cost: number | null; costNote: string | null; startDate: string | null; endDate: string | null; durationHours: number | null; status: string; skillIds: string[]; assigned: number; completed: number }
 interface Assignment { id: string; employeeId: string; name: string; department: string | null; status: string; score: number | null; certificateNo: string | null; feedbackRating: number | null; feedbackComment: string | null; effectivenessNote: string | null }
 interface Gap { employeeId: string; name: string; department: string | null; skillId: string; skill: string; requiredLevel: number; currentLevel: number; gap: number; suggested: { id: string; title: string; startDate: string | null; alreadyAssigned: boolean }[] }
 
-const STATUS_TONE: Record<string, "secondary" | "warning" | "success" | "critical"> = { PLANNED: "secondary", ONGOING: "warning", COMPLETED: "success", CANCELLED: "critical" };
+const STATUS_TONE: Record<string, "secondary" | "warning" | "success" | "critical"> = { PLANNED: "secondary", ONGOING: "warning", COMPLETED: "success", CANCELLED: "critical", REQUESTED: "warning", DECLINED: "critical" };
 const A_TONE: Record<string, "secondary" | "warning" | "success" | "critical"> = { ASSIGNED: "secondary", ATTENDED: "warning", COMPLETED: "success", NO_SHOW: "critical" };
 const A_LABEL: Record<string, string> = { ASSIGNED: "Assigned", ATTENDED: "Attended", COMPLETED: "Completed", NO_SHOW: "Did not attend" };
 const inr = (n: number | null) => (n ? `INR ${n.toLocaleString("en-IN")}` : "");
@@ -231,7 +233,7 @@ function SkillsAndGaps({ skills, reloadSkills }: { skills: Skill[]; reloadSkills
 }
 
 export default function TrainingHrms() {
-  const [tab, setTab] = useState<"trainings" | "skills">("trainings");
+  const [tab, setTab] = useState<"trainings" | "calendar" | "skills">("trainings");
   const [rows, setRows] = useState<TrainingRow[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [loading, setLoading] = useState(true);
@@ -247,22 +249,57 @@ export default function TrainingHrms() {
   const loadSkills = () => request<{ success: boolean; data: Skill[] }>(`/training/skills`).then((r) => r.success && setSkills(r.data)).catch(() => {});
   useEffect(() => { load(); loadSkills(); }, []);
   useLiveRefresh(() => { void load(); void loadSkills(); });
+  const decide = async (t: TrainingRow, approve: boolean) => { try { await request(`/training/requests/${t.id}/decide`, { method: "POST", body: JSON.stringify({ approve }) }); notify.success(approve ? "Accepted. Set the date and trainer with Edit." : "Declined."); void load(); } catch (e: any) { notify.error(e?.message || "Could not save."); } };
   const remind = async () => { try { const r = await request<{ success: boolean; sent: number }>(`/training/remind`, { method: "POST", body: "{}" }); notify.success(`${r.sent} reminder${r.sent === 1 ? "" : "s"} sent.`); } catch { notify.error("Could not send reminders."); } };
   const cost = useMemo(() => rows.reduce((a, r) => a + (r.cost ? r.cost * Math.max(1, r.assigned) : 0), 0), [rows]);
   return (
     <PageContainer title="Training">
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-1.5">{(["trainings", "skills"] as const).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{k === "trainings" ? "Training plan" : "Skills and gaps"}</Button>)}</div>
-          <div className="flex gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="grid w-full grid-cols-3 gap-1 rounded-field border border-border bg-muted/40 p-1 md:w-auto" role="tablist" aria-label="Training">
+            {(["trainings", "calendar", "skills"] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 rounded-field px-3 text-label font-semibold ${tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{k === "trainings" ? "Plan" : k === "calendar" ? "Calendar" : "Skills"}</button>)}
+          </div>
+          <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto">
             <Button write variant="outline" size="sm" onClick={remind}><Bell className="w-3.5 h-3.5" /> Send reminders</Button>
             <Button write size="sm" onClick={() => setEdit("new")}><Plus className="w-3.5 h-3.5" /> New training</Button>
           </div>
         </div>
-        {error ? <p className="text-caption text-crit">{error}</p> : tab === "skills" ? <SkillsAndGaps skills={skills} reloadSkills={loadSkills} /> : (
+        {error ? <p className="text-caption text-crit">{error}</p> : tab === "calendar" ? <TrainingCalendar /> : tab === "skills" ? <SkillsAndGaps skills={skills} reloadSkills={loadSkills} /> : (
           <>
             {cost > 0 && <p className="text-caption text-muted-foreground">External training fees across the plan (fees x people assigned): <span className="text-foreground font-medium">{inr(cost)}</span></p>}
-            <div className="rounded-card border border-border overflow-x-auto">
+            <ul className="space-y-3 md:hidden">
+              {rows.length === 0 && <li className="rounded-card border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No trainings yet. Add the first one."}</li>}
+              {rows.map((t) => {
+                const pct = t.assigned ? Math.round((t.completed / t.assigned) * 100) : 0;
+                const senior = ["DIRECTOR", "MANAGEMENT"].includes(String(getCurrentUser()?.role));
+                return (
+                  <li key={t.id} className="rounded-card border border-border bg-card p-4 shadow-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-body font-semibold text-foreground break-words">{t.title}</div>
+                        <div className="text-caption text-muted-foreground">{t.kind === "EXTERNAL" ? "External" : "Internal"}{t.durationHours ? ` · ${t.durationHours} h` : ""}{t.cost ? ` · ${inr(t.cost)}` : ""}</div>
+                      </div>
+                      <Badge variant={STATUS_TONE[t.status] ?? "secondary"} className="shrink-0">{t.status.charAt(0) + t.status.slice(1).toLowerCase()}</Badge>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 text-caption">
+                      <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">When</dt><dd className="text-body text-foreground">{t.startDate ?? "Not set"}{t.endDate && t.endDate !== t.startDate ? ` to ${t.endDate}` : ""}</dd></div>
+                      <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Trainer</dt><dd className="text-body text-foreground break-words">{t.trainer || t.vendor || "Not set"}</dd></div>
+                    </dl>
+                    <div className="mt-3">
+                      <div className="flex justify-between text-caption"><span className="text-muted-foreground">People</span><span className="font-medium text-foreground">{t.completed} of {t.assigned} done</span></div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} /></div>
+                    </div>
+                    {t.link && <a href={t.link} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-caption text-primary hover:underline"><ExternalLink className="w-3 h-3" /> Training link</a>}
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      {t.status === "REQUESTED" ? (senior ? <><Button size="sm" onClick={() => decide(t, true)}>Accept</Button><Button size="sm" variant="outline" onClick={() => decide(t, false)}>Decline</Button></> : <span className="col-span-2 self-center text-caption text-muted-foreground">With senior management</span>) : <Button write size="sm" variant="outline" onClick={() => setAssign(t)}><Users className="w-3.5 h-3.5" /> Assign</Button>}
+                      <Button size="sm" variant="outline" onClick={() => setPeople(t)}>{t.status === "REQUESTED" ? "Who" : "Attendance"}</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setEdit(t)}><Pencil className="w-3.5 h-3.5" /> Edit</Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden rounded-card border border-border overflow-x-auto md:block">
               <table className="w-full text-caption">
                 <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Training</th><th className="px-3 py-2">When</th><th className="px-3 py-2">Trainer / vendor</th><th className="px-3 py-2">People</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Action</th></tr></thead>
                 <tbody>
@@ -273,7 +310,7 @@ export default function TrainingHrms() {
                       <td className="px-3 py-2">{t.trainer || t.vendor || "-"}{t.trainer && t.vendor ? <div className="text-muted-foreground">{t.vendor}</div> : null}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{t.completed}/{t.assigned} done</td>
                       <td className="px-3 py-2"><Badge variant={STATUS_TONE[t.status] ?? "secondary"}>{t.status.charAt(0) + t.status.slice(1).toLowerCase()}</Badge></td>
-                      <td className="px-3 py-2"><div className="flex flex-wrap gap-1.5"><Button write size="xs" variant="outline" onClick={() => setAssign(t)}><Users className="w-3 h-3" /> Assign</Button><Button size="xs" variant="outline" onClick={() => setPeople(t)}>Attendance</Button><Button size="xs" variant="ghost" onClick={() => setEdit(t)}><Pencil className="w-3 h-3" /></Button></div></td>
+                      <td className="px-3 py-2"><div className="flex flex-wrap gap-1.5">{t.status === "REQUESTED" ? (["DIRECTOR", "MANAGEMENT"].includes(String(getCurrentUser()?.role)) ? <><Button size="xs" onClick={() => decide(t, true)}>Accept</Button><Button size="xs" variant="outline" onClick={() => decide(t, false)}>Decline</Button></> : <span className="self-center text-caption text-muted-foreground">With senior management</span>) : <Button write size="xs" variant="outline" onClick={() => setAssign(t)}><Users className="w-3 h-3" /> Assign</Button>}<Button size="xs" variant="outline" onClick={() => setPeople(t)}>{t.status === "REQUESTED" ? "Who" : "Attendance"}</Button><Button size="xs" variant="ghost" onClick={() => setEdit(t)}><Pencil className="w-3 h-3" /></Button></div></td>
                     </tr>
                   ))}
                 </tbody>

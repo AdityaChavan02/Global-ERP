@@ -27,7 +27,7 @@ export function StatCard({
     : tone === "primary" ? "text-primary"
     : "text-foreground";
   return (
-    <Card className={className}>
+    <Card data-slot="stat-card" className={className}>
       <CardHeader className="pb-2">
         <CardTitle className="text-body font-medium text-muted-foreground">{label}</CardTitle>
       </CardHeader>
@@ -38,7 +38,7 @@ export function StatCard({
         >
           {value}
         </div>
-        {hint && <p className="mt-1.5 text-caption text-muted-foreground">{hint}</p>}
+        {hint && <p data-slot="stat-hint" className="mt-1.5 text-caption text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
   );

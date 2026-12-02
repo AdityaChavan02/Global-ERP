@@ -82,7 +82,10 @@ export async function request<T = ApiResponse>(url: string, options: RequestInit
     } else {
       localStorage.removeItem('user');
       if (window.location.pathname !== '/') {
-        window.location.href = '/';
+        // Cover the page and leave: no half-loaded screen and no error messages on the way to sign-in.
+        document.documentElement.classList.add('app-away');
+        window.location.replace('/');
+        return new Promise<T>(() => undefined);
       }
     }
   }

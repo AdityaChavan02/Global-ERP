@@ -1,7 +1,9 @@
+import { askSeniors } from "../services/seniorOnly.service";
 import { Response, NextFunction } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { getAccessTier, resolveVisibleEmpnos } from "../middleware/accessScope";
+import { getManagementDeep } from "../services/managementDeep.service";
 import { getManagementInsights, listReminderRecipients, getDepartmentDetail, getEmployeeDetail } from "../services/managementInsights.service";
 import { NotificationService } from "../services/notification.service";
 import { updateGrievanceStatus } from "../services/grievance.service";
@@ -25,6 +27,7 @@ const wrap = (fn: (req: HrmsRequest, res: Response) => Promise<unknown>) => asyn
 };
 
 export const getManagementInsightsController = wrap(async (_req, res) => res.json({ success: true, data: await getManagementInsights() }));
+export const getManagementDeepController = wrap(async (_req, res) => res.json({ success: true, data: await getManagementDeep() }));
 export const getRecipientsController = wrap(async (_req, res) => res.json({ success: true, data: await listReminderRecipients() }));
 export const getDepartmentDetailController = wrap(async (req, res) => res.json({ success: true, data: await getDepartmentDetail(String(req.params.name)) }));
 export const getEmployeeDetailController = wrap(async (req, res) => {
@@ -90,7 +93,33 @@ export const saveReviewController = wrap(async (req, res) => {
         create: { employeeId, period, reviewerEmpno: reviewer, ...data },
         update: data,
     });
+    // Senior management is told of every review that is written.
+    const [who, writer] = await Promise.all([
+        prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { name: true } }),
+        prisma.employee.findUnique({ where: { EMPNO: reviewer }, select: { name: true } }),
+    ]);
+    const average = ((quality! + ownership! + teamwork! + initiative!) / 4).toFixed(1);
+    await askSeniors({ type: "review_submitted", title: `Review written: ${who?.name?.trim() ?? employeeId}`, body: `${writer?.name?.trim() ?? reviewer} reviewed ${who?.name?.trim() ?? employeeId} for ${period}: ${average} / 5.`, entityType: "PerformanceReview", entityId: row.id, key: `review:${row.id}:${row.updatedAt.getTime()}` }, reviewer).catch(() => undefined);
     return res.json({ success: true, data: row });
+});
+
+/** Every review written about one person, newest first, so a new review can be written with the earlier ones in view. */
+export const reviewHistoryController = wrap(async (req, res) => {
+    const empNo = String(req.params.empNo);
+    if (getAccessTier(req) !== "SENIOR") {
+        const team = await resolveVisibleEmpnos(req);
+        if (team !== null && !team.includes(empNo)) return res.status(403).json({ success: false, message: "This person is not on your team." });
+    }
+    const rows = await prisma.performanceReview.findMany({ where: { employeeId: empNo }, orderBy: { updatedAt: "desc" }, take: 60 });
+    const names = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: [...new Set(rows.map((r) => r.reviewerEmpno))] } }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name.trim()]));
+    return res.json({ success: true, data: rows.map((r) => ({ id: r.id, period: r.period, quality: r.quality, ownership: r.ownership, teamwork: r.teamwork, initiative: r.initiative, comment: r.comment, writtenOn: r.updatedAt, reviewer: names.get(r.reviewerEmpno) ?? r.reviewerEmpno })) });
+});
+
+/** Senior management: every review written about anyone, grouped by person on the screen. */
+export const allReviewsController = wrap(async (_req, res) => {
+    const rows = await prisma.performanceReview.findMany({ orderBy: { updatedAt: "desc" }, take: 1000 });
+    const people = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: [...new Set(rows.flatMap((r) => [r.employeeId, r.reviewerEmpno]))] } }, select: { EMPNO: true, name: true, designation: true, department: true } })).map((e) => [e.EMPNO, e]));
+    return res.json({ success: true, data: rows.map((r) => ({ id: r.id, empNo: r.employeeId, name: people.get(r.employeeId)?.name?.trim() ?? r.employeeId, department: people.get(r.employeeId)?.department ?? null, designation: people.get(r.employeeId)?.designation ?? null, period: r.period, quality: r.quality, ownership: r.ownership, teamwork: r.teamwork, initiative: r.initiative, comment: r.comment, writtenOn: r.updatedAt, reviewer: people.get(r.reviewerEmpno)?.name?.trim() ?? r.reviewerEmpno })) });
 });
 
 export const teamReviewsController = wrap(async (req, res) => {

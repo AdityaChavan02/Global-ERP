@@ -1,6 +1,7 @@
 import { Response } from "express";
 import { ReimbursementBillTo, ReimbursementExpenseCategory, ReimbursementStatus } from "@prisma/client";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
+import { payrollLevelFor } from "../utils/areaAccess";
 import {
     listSeniorManagementApprovers,
     submitReimbursement,
@@ -13,7 +14,8 @@ import {
     ReimbursementValidationError,
 } from "../services/reimbursement.service";
 
-const isFinanceOrHrOrAdmin = (req: HrmsRequest) =>
+const isFinanceOrHrOrAdmin = async (req: HrmsRequest) =>
+    !!(await payrollLevelFor(req)) ||
     ["MANAGEMENT", "SENIOR_MANAGER", "DIRECTOR"].includes(String(req.user?.role)) ||
     isHrDepartmentUser(req) ||
 
@@ -125,7 +127,7 @@ export const listPendingForMeController = async (req: HrmsRequest, res: Response
 
 // HR/Finance/Admin read-only browse of every reimbursement (F2 spec).
 export const listAllReimbursementsController = async (req: HrmsRequest, res: Response) => {
-    if (!isFinanceOrHrOrAdmin(req)) {
+    if (!(await isFinanceOrHrOrAdmin(req))) {
         return res.status(403).json({ success: false, message: "This view is available to HR, Finance, or Admin only." });
     }
     const { status } = req.query as { status?: string };
@@ -140,7 +142,7 @@ export const getReimbursementDetailController = async (req: HrmsRequest, res: Re
     }
     const isOwner = detail.employeeId === req.employee?.EMPNO;
     const isApprover = detail.approverEmpno === req.employee?.EMPNO;
-    if (!isOwner && !isApprover && !isFinanceOrHrOrAdmin(req)) {
+    if (!isOwner && !isApprover && !(await isFinanceOrHrOrAdmin(req))) {
         return res.status(403).json({ success: false, message: "You do not have access to this reimbursement." });
     }
     return res.status(200).json({ success: true, data: detail });

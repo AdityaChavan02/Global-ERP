@@ -6,6 +6,8 @@ import { planPayslipMail, sendPayslipMail, confirmPayroll, getConfirmation, buil
 import { renderPayslipPdf } from "../services/payslipPdf.service";
 import { isValidEmail, getMailStatus } from "../services/mailService";
 
+const isOwn = (req: HrmsRequest, empNo: string) => !!empNo && empNo === (req.user?.employee_id ?? req.user?.empno ?? req.employee?.EMPNO);
+
 const monthYear = (src: any) => {
     const month = Number(src?.month), year = Number(src?.year);
     if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year) || year < 2020 || year > 2100) return null;
@@ -71,7 +73,7 @@ export const getPayslipPdfController = async (req: HrmsRequest, res: Response) =
     const empNo = String(req.params.empNo);
     const my = monthYear({ month: req.params.month, year: req.params.year });
     if (!my) return res.status(400).json({ success: false, message: "Bad month or year." });
-    const data = await buildPdfData(empNo, my.month, my.year);
+    const data = await buildPdfData(empNo, my.month, my.year, isOwn(req, empNo));
     if (!data) return res.status(404).json({ success: false, message: "Payslip not found." });
     const pdf = await renderPayslipPdf(data);
     res.setHeader("Content-Type", "application/pdf");
@@ -87,7 +89,11 @@ export const renderPayslipPdfController = async (req: HrmsRequest, res: Response
     const s = (v: unknown, max = 120) => (v == null ? null : String(v).slice(0, max));
     const mask = (v: unknown) => { const t = String(v ?? "").replace(/\s+/g, ""); return t.length <= 4 ? t : "X".repeat(t.length - 4) + t.slice(-4); };
     try {
-        const pdf = await renderPayslipPdf({
+        // Your own payslip is drawn from the saved record, with your bank and statutory details in full.
+        const empNo = String(b.empNo ?? b.employeeCode ?? "");
+        const my = monthYear({ month: b.payMonth, year: b.payYear });
+        const saved = my && isOwn(req, empNo) ? await buildPdfData(empNo, my.month, my.year, true) : null;
+        const pdf = await renderPayslipPdf(saved ?? {
             employeeName: s(b.employeeName ?? b.name) ?? "Employee",
             empNo: s(b.empNo ?? b.employeeCode) ?? "-",
             designation: s(b.designation), department: s(b.department), dateOfJoining: s(b.dateOfJoining),

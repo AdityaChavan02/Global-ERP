@@ -102,27 +102,68 @@ export default function PerformanceHrms({ mode = "manage" }: { mode?: "mine" | "
   const own = rows.find((r) => r.employeeId === who.empno);
   const shown = filter === "mine" ? waiting : others;
   const cycle = cycles.find((c) => c.id === cycleId);
+  const tile = (label: string, value: number) => (
+    <div className="rounded-field bg-muted px-3 py-2.5 text-center">
+      <div className="text-xl font-semibold tabular-nums text-foreground">{value}</div>
+      <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
+    </div>
+  );
+  const ratings = (a: Appr) => [a.hodRating && `Head ${a.hodRating}`, a.hrRating && `HR ${a.hrRating}`, a.finRating && `Finance ${a.finRating}`, a.directorRating && `Final ${a.directorRating}`].filter(Boolean) as string[];
+  const showList = mode === "manage" && (who.isHr || who.isHead || who.isFinance || who.isDirector);
   return (
     <PageContainer title={mode === "mine" ? "My Performance Review" : "Performance Reviews"}>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2"><div className="w-56 max-md:w-36" data-m-plain><Combobox value={cycleId}
- onChange={setCycleId} options={cycles.map((c) => ({ value: c.id, label: c.name, hint: c.status }))} placeholder="Choose a year" searchPlaceholder="Search..." /></div>{cycle && <span className="text-caption text-muted-foreground">{cycle.total} people{cycle.byStatus.CLOSED ? ` · ${cycle.byStatus.CLOSED} complete` : ""}</span>}</div>
-          <div className="flex gap-2 items-center">{canOpen && (<><Input className="h-8 w-28" placeholder="2026-27" value={fy} onChange={(e) => setFy(e.target.value)} /><Button size="sm" onClick={openCycle}><Plus className="w-3.5 h-3.5" /> Open yearly cycle</Button></>)}</div>
-        </div>
-        {mode === "mine" && own && own.status === "SELF" && <div className="rounded-card border border-primary/30 bg-primary/5 p-4 flex items-center justify-between"><div><div className="text-label text-foreground">Your self review is waiting</div><div className="text-caption text-muted-foreground">Write what you accomplished this year.</div></div><Button size="sm" onClick={() => setOpen(own)}>Write it</Button></div>}
-        {mode === "mine" && own && own.status === "CLOSED" && <div className="rounded-card border border-border p-4 flex items-center justify-between"><div><div className="text-label text-foreground">Your annual review is complete</div><div className="text-caption text-muted-foreground">Final rating {own.directorRating} / 5</div></div><Button size="sm" variant="outline" onClick={() => setOpen(own)}>See result</Button></div>}
-        {mode === "manage" && (who.isHr || who.isHead || who.isFinance || who.isDirector) && (
+      <div className="mx-auto max-w-3xl space-y-4">
+        <section className="space-y-4 rounded-card border border-border bg-card p-4">
+          <label className="block space-y-1">
+            <span className="text-overline text-muted-foreground">Review year</span>
+            <select value={cycleId} onChange={(e) => setCycleId(e.target.value)} className="h-11 w-full rounded-field border border-border bg-input-background px-3 text-body text-foreground md:w-72">
+              {cycles.length === 0 && <option value="">No yearly cycle yet</option>}
+              {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          {cycle && <div className="grid grid-cols-3 gap-2">{tile("People", cycle.total)}{tile("Complete", cycle.byStatus.CLOSED ?? 0)}{tile("Waiting for you", waiting.length)}</div>}
+          {canOpen && (
+            <details className="group rounded-field border border-border">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-label font-semibold text-foreground [&::-webkit-details-marker]:hidden">Start a new yearly cycle<Plus className="h-4 w-4 transition-transform group-open:rotate-45" /></summary>
+              <div className="flex flex-wrap items-center gap-2 border-t border-border p-3">
+                <Input aria-label="Year, for example 2026-27" className="w-32" placeholder="2026-27" value={fy} onChange={(e) => setFy(e.target.value)} />
+                <Button size="sm" onClick={openCycle}>Open cycle</Button>
+              </div>
+            </details>
+          )}
+        </section>
+
+        {mode === "mine" && own && own.status === "SELF" && <div className="flex items-center justify-between gap-3 rounded-card border border-primary/30 bg-primary/5 p-4"><div><div className="text-label text-foreground">Your self review is waiting</div><div className="text-caption text-muted-foreground">Write what you accomplished this year.</div></div><Button size="sm" onClick={() => setOpen(own)}>Write it</Button></div>}
+        {mode === "mine" && own && own.status === "CLOSED" && <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-card p-4"><div><div className="text-label text-foreground">Your annual review is complete</div><div className="text-caption text-muted-foreground">Final rating {own.directorRating} / 5</div></div><Button size="sm" variant="outline" onClick={() => setOpen(own)}>See result</Button></div>}
+
+        {showList && (
           <>
-            <div className="flex gap-1.5"><Button size="sm" variant={filter === "mine" ? "default" : "outline"} onClick={() => setFilter("mine")}>Waiting for me ({waiting.length})</Button><Button size="sm" variant={filter === "all" ? "default" : "outline"} onClick={() => setFilter("all")}>Everyone I can see ({rows.length})</Button></div>
-            <div className="rounded-card border border-border overflow-x-auto"><table className="w-full text-caption"><thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Person</th><th className="px-3 py-2">Stage</th><th className="px-3 py-2">Ratings</th><th className="px-3 py-2" /></tr></thead>
-              <tbody>{shown.length === 0 ? <tr><td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">{loading ? "Loading." : filter === "mine" ? "Nothing is waiting for you." : "No appraisals."}</td></tr> : shown.map((a) => (
-                <tr key={a.id} className="border-t border-border"><td className="px-3 py-2"><div className="text-label text-foreground">{a.name}</div><div className="text-muted-foreground">{a.department}{a.designation ? ` · ${a.designation}` : ""}</div></td><td className="px-3 py-2"><Badge variant={TONE[a.status]}>{STAGE[a.status]}</Badge></td>
-                  <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{[a.hodRating && `Head ${a.hodRating}`, a.hrRating && `HR ${a.hrRating}`, a.finRating && `Fin ${a.finRating}`, a.directorRating && `Final ${a.directorRating}`].filter(Boolean).join(" · ") || "-"}</td>
-                  <td className="px-3 py-2"><Button size="xs" variant={a.waitingOnMe ? "default" : "outline"} onClick={() => setOpen(a)}>{a.waitingOnMe ? "Review" : "Open"}</Button></td></tr>))}</tbody></table></div>
+            <div className="grid grid-cols-2 gap-1 rounded-field border border-border bg-muted/40 p-1" role="tablist" aria-label="Which people">
+              {([["mine", `Waiting for me (${waiting.length})`], ["all", `Everyone (${others.length})`]] as const).map(([k, label]) => (
+                <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`min-h-10 rounded-field text-label font-semibold ${filter === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}</button>
+              ))}
+            </div>
+            {shown.length === 0 && <p className="rounded-card border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : filter === "mine" ? "Nothing is waiting for you." : "No appraisals in this year."}</p>}
+            <ul className="grid gap-2 md:grid-cols-2">
+              {shown.map((a) => (
+                <li key={a.id} className="flex flex-col gap-2 rounded-card border border-border bg-card p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-body font-semibold text-foreground">{a.name}</div>
+                      <div className="truncate text-caption text-muted-foreground">{[a.department, a.designation].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    <Badge variant={TONE[a.status]} className="shrink-0">{STAGE[a.status]}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap gap-1.5">{ratings(a).map((t) => <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-[12px] text-foreground">{t}</span>)}{ratings(a).length === 0 && <span className="text-caption text-muted-foreground">No ratings yet</span>}</div>
+                    <Button size="sm" variant={a.waitingOnMe ? "default" : "outline"} onClick={() => setOpen(a)}>{a.waitingOnMe ? "Review" : "Open"}</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </>
         )}
-        {((mode === "mine" && !own) || (mode === "manage" && !who.isHr && !who.isHead && !who.isFinance && !who.isDirector)) && <div className="rounded-card border border-dashed border-border p-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No review is open for you right now."}</div>}
+        {((mode === "mine" && !own) || (mode === "manage" && !showList)) && <div className="rounded-card border border-dashed border-border p-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No review is open for you right now."}</div>}
       </div>
       <ReviewDialog a={open} who={who} onClose={() => setOpen(null)} onDone={() => { load(); loadCycles(); }} />
     </PageContainer>

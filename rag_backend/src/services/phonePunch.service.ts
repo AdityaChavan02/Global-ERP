@@ -4,7 +4,7 @@ import { PolicyConfigService } from "./policyConfig.service";
 import { NotificationService } from "./notification.service";
 import { foldEmployeeDay } from "./biometricAttendance.service";
 import { usersHolding } from "../utils/areaAccess";
-import { placeAt } from "./placeName.service";
+import { placeAt, Place } from "./placeName.service";
 
 /**
  * Punching in and out from a phone.
@@ -17,15 +17,17 @@ import { placeAt } from "./placeName.service";
  * Location and face matching can be fooled. The picture, the place and the warning signs let HR catch it.
  */
 
-export const CONSENT_VERSION = "2026-11-v3-picture-and-place";
+export const CONSENT_VERSION = "2026-12-v6-leave-detection";
+/** Earlier notices under which a face was set up by the same method: reading the new notice keeps that set-up. */
+export const SAME_METHOD_VERSIONS = [CONSENT_VERSION, "2026-12-v5-google-maps", "2026-12-v4-department-head", "2026-11-v3-picture-and-place"];
 export const SELFIE_DAYS = 90;
 export const CONSENT_TEXT = [
     "Punching in and out from your phone uses face recognition and your location. Both are required.",
-    "Each time you punch, these are saved: where you were (map position, and the names of places next to it), what you wrote about the visit, and a small picture of you taken at that moment.",
-    `Who can see it: HR and finance, to check attendance. It is used for nothing else. The picture is deleted after ${SELFIE_DAYS} days.`,
-    "The names of nearby places come from OpenStreetMap: it is sent the map position only, not who you are.",
+    "Each time you punch, these are saved: where you were (map position), what you wrote about the visit, and a small picture of you taken at that moment.",
+    `Who can see it, to check attendance only: HR, finance and senior management see all of it. Your department head sees where and when you punched, what you wrote and how long you were there, not your picture. The picture is deleted after ${SELFIE_DAYS} days.`,
+    "The map, the address and the names of nearby places come from Google Maps. Google is sent the map position, not who you are, under Google's privacy policy. The address is not saved here.",
     "Your face is also kept as a set of numbers so it can be matched. That is deleted when you leave or when phone punch is switched off for you.",
-    "Your location is read only while you punch, never in the background. Questions or a complaint: speak to HR.",
+    "Location is read when you punch. If you punch In away from the office, your location is also read while this page stays open, until you are about 50 m from that place or punch Out, so the time you spent there can be counted. Only the moment you moved away and the distance are saved, not a trail of where you went. It is never read in the background when this page is closed. Questions or a complaint: speak to HR.",
 ];
 
 const MAX_AGE_MS = 2 * 60_000;
@@ -62,7 +64,8 @@ export function openText(b64: string): string {
     return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString("utf8");
 }
 
-export interface Proof { lat: number; lng: number; accuracy: number; note: string; warnings: string[]; place: string | null; address: string | null; nearby: { name: string; kind: string; meters: number }[] }
+export type Direction = "IN" | "OUT";
+export interface Proof { direction?: Direction; lat: number; lng: number; accuracy: number; note: string; warnings: string[]; place: string | null; address: string | null; nearby: { name: string; kind: string; meters: number }[] }
 
 /** A small JPEG, as base64 without any prefix. */
 const isSelfie = (v: unknown): v is string => typeof v === "string" && v.length > 2000 && v.length < 160_000 && v.startsWith("/9j/") && /^[A-Za-z0-9+/=]+$/.test(v);
@@ -162,14 +165,12 @@ async function log(empno: string, result: string, f: { reason?: string; siteId?:
     return id;
 }
 
-/** Looks up the place names after the answer has gone, so nobody waits on the map service. */
-export async function addPlaceName(id: string): Promise<void> {
-    const rows = await prisma.$queryRaw<{ proof_enc: string | null }[]>`select proof_enc from hr_phone_punch_log where id = ${id}`;
-    if (!rows[0]?.proof_enc) return;
+/** What Google Maps says is at a punch, asked for at the moment someone looks. Not saved (Google's terms). */
+export async function placeOfPunch(id: string): Promise<{ employeeId: string; place: Place } | null> {
+    const rows = await prisma.$queryRaw<{ employee_id: string; proof_enc: string | null }[]>`select employee_id, proof_enc from hr_phone_punch_log where id = ${id}`;
+    if (!rows[0]?.proof_enc) return null;
     const proof: Proof = JSON.parse(openText(rows[0].proof_enc));
-    const found = await placeAt(proof.lat, proof.lng);
-    if (!found.address && !found.nearby.length) return;
-    await prisma.$executeRaw`update hr_phone_punch_log set proof_enc = ${sealText(JSON.stringify({ ...proof, place: found.name, address: found.address, nearby: found.nearby }))} where id = ${id}`;
+    return { employeeId: rows[0].employee_id, place: await placeAt(proof.lat, proof.lng) };
 }
 
 /** Takes a counted phone punch out of attendance again (HR found it was not genuine). */
@@ -181,8 +182,9 @@ export async function removePunch(empno: string, at: Date) {
 }
 
 /** Writes the punch into the same place the office device writes, so pay, lateness and the register treat it the same. */
-export async function recordPunch(empno: string, at: Date, how: string, note: string) {
-    await prisma.biometricPunch.create({ data: { deviceSerial: "PHONE", deviceUserId: empno, punchAt: at, deviceStatus: null, verifyMode: how, employeeId: empno, rawLine: note } });
+export async function recordPunch(empno: string, at: Date, how: string, note: string, direction?: Direction) {
+    // 0 = in, 1 = out, the same codes the office terminal uses.
+    await prisma.biometricPunch.create({ data: { deviceSerial: "PHONE", deviceUserId: empno, punchAt: at, deviceStatus: direction ? (direction === "IN" ? "0" : "1") : null, verifyMode: how, employeeId: empno, rawLine: note } });
     const day = new Date(at); day.setHours(0, 0, 0, 0);
     const prev = new Date(day); prev.setDate(prev.getDate() - 1);
     for (const d of [day, prev]) { try { await foldEmployeeDay(empno, d); } catch (e) { console.error("[phone-punch] fold failed:", e); } }
@@ -201,7 +203,7 @@ async function flag(empno: string, id: string, reason: string) {
     } catch (e) { console.error("[phone-punch] could not notify:", e); }
 }
 
-export interface PunchInput { descriptor?: unknown; lat: unknown; lng: unknown; accuracy: unknown; challenge: unknown; liveness: unknown; selfie?: unknown; note?: unknown; ip?: string }
+export interface PunchInput { descriptor?: unknown; lat: unknown; lng: unknown; accuracy: unknown; challenge: unknown; selfie?: unknown; note?: unknown; direction?: unknown; ip?: string }
 export interface PunchOutcome { ok: boolean; status: number; result: "RECORDED" | "FLAGGED" | "REJECTED"; message: string; site?: string; at?: Date; id?: string }
 
 export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcome> {
@@ -213,6 +215,8 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     const method = "FACE";
     const reject = async (reason: string, status = 400): Promise<PunchOutcome> => { await log(empno, "REJECTED", { reason, method, ip: inp.ip }); return { ok: false, status, result: "REJECTED", message: reason }; };
 
+    const direction = inp.direction === "IN" || inp.direction === "OUT" ? inp.direction : null;
+    if (!direction) return reject("Choose In or Out. If you cannot see the choice, close the app and open it again.");
     const lat = Number(inp.lat), lng = Number(inp.lng), acc = Number(inp.accuracy);
     if (![lat, lng, acc].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || acc < 0) return reject("Your location could not be read. Turn location on and try again.");
     const ch = checkChallenge(empno, inp.challenge);
@@ -234,16 +238,15 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     const face = euclid(decryptTemplate(p.template_enc), inp.descriptor);
     const at = new Date();
     const warnings = await warningsFor(empno, at, lat, lng, acc);
-    if (inp.liveness !== true) warnings.push("The live check (blink and turn) was not completed");
     if (face > s.threshold) warnings.push("The face did not match");
     if (acc > s.maxAccuracy) warnings.push(`The location was imprecise (within ${Math.round(acc)} m)`);
 
-    const proof: Proof = { lat, lng, accuracy: acc, note, warnings, place: inside?.name ?? null, address: null, nearby: [] };
+    const proof: Proof = { direction, lat, lng, accuracy: acc, note, warnings, place: inside?.name ?? null, address: null, nearby: [] };
     const common = { at, siteId: inside?.id ?? null, distance: best?.d ?? null, accuracy: acc, face, method, ip: inp.ip, proof, selfie: inp.selfie };
     if (!warnings.length) {
-        await recordPunch(empno, at, "PHONE_FACE", inside ? `phone:${inside.id}` : "phone:away");
+        await recordPunch(empno, at, "PHONE_FACE", inside ? `phone:${inside.id}` : "phone:away", direction);
         const id = await log(empno, "RECORDED", common);
-        return { ok: true, status: 200, result: "RECORDED", id, message: `Recorded at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}`, site: inside?.name, at };
+        return { ok: true, status: 200, result: "RECORDED", id, message: `Punched ${direction === "IN" ? "In" : "Out"} at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}`, site: inside?.name, at };
     }
     const id = await log(empno, "FLAGGED", { ...common, reason: warnings.join("; ") });
     await flag(empno, id, warnings.join("; "));

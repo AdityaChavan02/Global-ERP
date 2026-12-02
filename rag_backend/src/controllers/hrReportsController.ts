@@ -1,3 +1,4 @@
+import { isHeadOf } from "../utils/headScope";
 import { Response } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
@@ -127,7 +128,7 @@ export const trainingEffectiveness = async (req: HrmsRequest, res: Response) => 
 export const trainingOf = async (req: HrmsRequest, res: Response) => {
     const who = await hrWho(req);
     const empNo = String(req.params.empNo);
-    if (!who.isHr && !who.isDirector && who.empno !== empNo) return deny(res, "You can only see your own training history.");
+    if (!who.isHr && !who.isDirector && who.empno !== empNo && !isHeadOf(req, empNo)) return deny(res, "You can only see your own training history.");
     const rows = await prisma.trainingAssignment.findMany({ where: { employeeId: empNo }, include: { training: true }, orderBy: { assignedAt: "desc" } });
     const data = rows.map((a) => ({
         id: a.id, title: a.training.title, kind: a.training.kind, trainer: a.training.trainer ?? a.training.vendor ?? "", startDate: a.training.startDate, endDate: a.training.endDate,

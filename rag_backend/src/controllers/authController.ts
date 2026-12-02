@@ -1,11 +1,9 @@
-import * as mfa from "../services/mfa.service";
 import { runWithActor } from "../utils/requestActor";
 import { Request, Response } from "express";
 import * as bcrypt from "bcrypt";
 import { employmentClosed, hashToken, revokeSessions } from "../auth/session";
 import { DUMMY_HASH, hashPassword, passwordProblem } from "../auth/passwords";
 import crypto from "crypto";
-import { siteOf, signInOptions } from "../services/passkey.service";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuditService } from "../services/audit.service";
@@ -64,9 +62,10 @@ export async function finishLogin(req: Request, res: Response, user: SessionUser
     res.cookie("access_token", accessToken, ACCESS_COOKIE);
     res.cookie("refresh_token", refreshToken, REFRESH_COOKIE);
 
-    await runWithActor(actorName ?? undefined, () => AuditService.logAction({
+    // Only a director signing in is worth a record; everyone's ordinary sign-in and sign-out is not (refused sign-ins still are).
+    if (actorName) await runWithActor(actorName, () => AuditService.logAction({
         userId: user.id,
-        action: actorName ? `Director signed in: ${actorName}` : "User Logged In",
+        action: `Director signed in: ${actorName}`,
         moduleName: "Authentication",
         recordId: user.email,
         targetEmpno: user.employee_id ?? undefined,
@@ -141,23 +140,6 @@ export async function afterSecretOk(req: Request, res: Response, user: NonNullab
             actorName = given;
         }
 
-        // Second step for people who can see salary, identity or access settings.
-        const gate = await mfa.gate(user, req.body ?? {});
-        if (gate.action === "code_required") {
-            return res.status(401).json({ code: "MFA_REQUIRED", message: "Enter the 6-digit code from your authenticator app (or a recovery code)." });
-        }
-        if (gate.action === "bad_code") {
-            await AuditService.logAction({ userId: user.id, action: "Sign-in refused: wrong second-step code", moduleName: "Authentication", recordId: user.email, ipAddress: req.ip, userAgent: req.headers["user-agent"] });
-            return res.status(401).json({ code: "MFA_BAD_CODE", message: "That code is not right. Check the time on your phone and try again." });
-        }
-        if (gate.action === "setup") {
-            return res.status(200).json({ code: "MFA_SETUP_REQUIRED", message: "Set up a passkey to continue.", setupToken: mfa.makeSetupToken(user.id, actorName) });
-        }
-        if (gate.action === "passkey") {
-            const site = siteOf(req.get("origin"));
-            if (!site) return res.status(400).json({ message: "Open the app at its own address to sign in." });
-            return res.status(200).json({ code: "PASSKEY_REQUIRED", message: "Confirm with your passkey.", ticket: mfa.makeSetupToken(user.id, actorName), options: await signInOptions(user.id, site) });
-        }
         return await finishLogin(req, res, user, actorName);
 }
 
@@ -265,15 +247,6 @@ export const logoutUser = async (req: Request, res: Response) => {
     res.clearCookie('access_token', AUTH_COOKIE_BASE);
     res.clearCookie('refresh_token', AUTH_COOKIE_BASE);
 
-    if (user_id) {
-        await AuditService.logAction({
-            userId: user_id,
-            action: "User Logged Out",
-            moduleName: "Authentication",
-            ipAddress: req.ip,
-            userAgent: req.headers["user-agent"],
-        });
-    }
 
     return res.status(200).json({ message: "Logged out" });
 };

@@ -2,8 +2,8 @@ import { Router } from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
 import {
-    getManagementInsightsController, getRecipientsController, getDepartmentDetailController, getEmployeeDetailController,
-    sendNudgeController, actOnIssueController, performanceScoresController, myPerformanceController, saveReviewController, teamReviewsController, requireHrOrManager, policyChangesController,
+    getManagementInsightsController, getManagementDeepController, getRecipientsController, getDepartmentDetailController, getEmployeeDetailController,
+    sendNudgeController, actOnIssueController, performanceScoresController, myPerformanceController, saveReviewController, teamReviewsController, reviewHistoryController, allReviewsController, requireSenior, requireHrOrManager, policyChangesController,
 } from "../controllers/managementInsightsController";
 import { getMyModules, getRegistry, getTemplates, saveTemplate, resetTemplate, searchUsers, getUserAccess, saveUserAccess, getAccessAudit } from "../controllers/accessConfigController";
 import { requireArea } from "../utils/areaAccess";
@@ -27,6 +27,7 @@ router.get("/access/audit", ...configure, getAccessAudit);
 
 // Senior management only: the numbers, drill-downs, reminders and acting on issues.
 router.get("/insights/management", ...senior, getManagementInsightsController);
+router.get("/insights/management/deep", ...senior, getManagementDeepController);
 router.get("/insights/recipients", ...senior, getRecipientsController);
 router.get("/insights/policy-changes", ...senior, policyChangesController);
 router.get("/insights/performance", ...senior, performanceScoresController);
@@ -39,5 +40,8 @@ router.patch("/insights/issues/:id", ...senior, actOnIssueController);
 router.get("/performance/team", ...authed, requireHrOrManager, teamReviewsController);
 router.get("/performance/my", ...authed, myPerformanceController);
 router.post("/performance/reviews", ...authed, requireHrOrManager, saveReviewController);
+router.get("/performance/history/:empNo", ...authed, requireHrOrManager, reviewHistoryController);
+router.get("/performance/history/:empNo/senior", ...authed, requireSenior, reviewHistoryController);
+router.get("/performance/all", ...authed, requireSenior, allReviewsController);
 
 export default router;

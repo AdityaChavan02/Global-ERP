@@ -16,14 +16,16 @@ $vars = [ordered]@{
     CORS_ORIGINS = $origins; CLIENT_URL = $site
     MAIL_FROM = "$($Cfg.MAIL_FROM)"; MAIL_ALLOWED_DOMAIN = "$($Cfg.MAIL_ALLOWED_DOMAIN)"
     LOGIN_ONLY_DOMAINS = "$($Cfg.LOGIN_ONLY_DOMAINS)"
+    MAPS_BROWSER_KEY = "$($Cfg.MAPS_BROWSER_KEY)"
 }
 $varsFile = Join-Path $Root "backups\cloud-vars.yaml"
 New-Item -ItemType Directory -Force (Split-Path $varsFile) | Out-Null
 [IO.File]::WriteAllLines($varsFile, ($vars.GetEnumerator() | ForEach-Object { "$($_.Key): '$($_.Value)'" }))
 
-$secrets = "DATABASE_URL", "DIRECT_URL", "JWT_SECRET", "PHONE_PUNCH_KEY", "FIELD_KEY", "PUSH_KEY", "ESSL_ADMS_KEY", "JOBS_KEY"
+$secrets = "DATABASE_URL", "JWT_SECRET", "PHONE_PUNCH_KEY", "FIELD_KEY", "SERVICE_KEYS"
 if ($Cfg.RESEND_API_KEY) { $secrets += "RESEND_API_KEY" }
-$secretList = ($secrets | ForEach-Object { "$_=$($_):latest" }) -join ","
+# DIRECT_URL is only used by tools run from a PC; the running server gets the ordinary address under that name.
+$secretList = (@($secrets | ForEach-Object { "$_=$($_):latest" }) + "DIRECT_URL=DATABASE_URL:latest") -join ","
 
 Invoke-Checked {
     gcloud run deploy $Cfg.SERVICE --project $Cfg.PROJECT_ID --region $Cfg.REGION --source (Join-Path $Root "rag_backend") --quiet `
@@ -34,4 +36,8 @@ Invoke-Checked {
 }
 $url = gcloud run services describe $Cfg.SERVICE --project $Cfg.PROJECT_ID --region $Cfg.REGION --format "value(status.url)"
 Write-Host "Server: $url"
-try { Write-Host "Health: $((Invoke-RestMethod "$url/api/health" -TimeoutSec 60).status)" } catch { Write-Warning "Health check failed. Look at the Cloud Run logs." }
+try {
+    Write-Host "Health: $((Invoke-RestMethod "$url/api/health" -TimeoutSec 60).status)"
+    # Only after the new server answers: older builds are removed so publishing often does not add storage cost.
+    & "$PSScriptRootclean-images.ps1"
+} catch { Write-Warning "Health check failed. Look at the Cloud Run logs. Older builds were kept." }

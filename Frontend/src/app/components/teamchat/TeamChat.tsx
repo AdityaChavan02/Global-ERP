@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ArrowDown, Camera, ImagePlus, Send, Users, X } from "lucide-react";
-import { getCurrentUser, getUserInitials } from "../../utils/auth";
+import { getCurrentUser, canChat, getUserInitials } from "../../utils/auth";
 import { request, refreshOnce, API_BASE } from "../../services/apiClient";
 import { ENGINEERING_CLUSTER_LOGO } from "../../lib/docTemplates/companyLogos";
 import { notify } from "../ui/notify";
@@ -62,6 +62,13 @@ function Body({ text, tags }: { text: string; tags?: { text: string }[] }) {
 }
 
 export default function TeamChat() {
+  if (!canChat(getCurrentUser())) {
+    return <div className="p-8 text-center text-body text-muted-foreground">You do not have access to this page.</div>;
+  }
+  return <Chat />;
+}
+
+function Chat() {
   const me = getCurrentUser()?.employee_id ?? "";
   const [params, setParams] = useSearchParams();
   const [people, setPeople] = useState<Person[]>([]);

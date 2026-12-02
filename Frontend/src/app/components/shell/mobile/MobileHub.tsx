@@ -5,6 +5,7 @@ import { landingPath } from "../../../config/landing";
 import ThemeToggle from "../../../../theme/ThemeToggle";
 import { tabsFor } from "./hubs";
 import NotificationSwitch from "./NotificationSwitch";
+import { useIsMobile } from "../../ui/use-mobile";
 
 /** The screen behind a bottom-bar icon: everything inside it as small cards. */
 export default function MobileHub() {
@@ -12,18 +13,21 @@ export default function MobileHub() {
   const navigate = useNavigate();
   const user = getCurrentUser();
   const [params] = useSearchParams();
+  const phone = useIsMobile();
   const tab = tabsFor(user).find((t) => t.id === hubId && t.sections);
   if (!tab) return <Navigate to={landingPath(user, false)} replace />;
 
   const filled = tab.sections!.filter((s) => s.items.length > 0);
   // Many pages: first one card per heading, then that heading's pages. The address remembers which, so Back works.
-  const grouped = (tab.id === "hr" || tab.id === "me") && filled.length > 1;
+  // A computer has the room to show every heading and its pages at once.
+  const wide = !phone;
+  const grouped = !wide && (tab.id === "hr" || tab.id === "me") && filled.length > 1;
   const opened = grouped ? filled.find((s) => s.label === params.get("group")) : undefined;
   const shown = grouped ? (opened ? [opened] : []) : filled;
 
   const row = "flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-left text-[15px] text-foreground active:bg-accent";
   return (
-    <div className="mx-auto max-w-xl space-y-5 px-4 py-4">
+    <div className={wide ? "mx-auto max-w-5xl space-y-6 px-8 py-8" : "mx-auto max-w-xl space-y-5 px-4 py-4"}>
       {tab.account && !opened && (
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground">{getUserInitials(user?.name)}</div>
@@ -62,9 +66,9 @@ export default function MobileHub() {
       {shown.map((section, i) => (
         <section key={section.label ?? i}>
           {section.label && !opened && <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{section.label}</h2>}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5">
+          <div className={wide ? "grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3" : "grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5"}>
             {section.items.map((item, j) => (
-              <Link key={item.id} to={item.path} className="m-tile" style={{ animationDelay: `${Math.min(j, 11) * 25}ms` }}>
+              <Link key={item.id} to={item.path} className={wide ? "flex min-h-28 flex-col items-center gap-2 rounded-card border border-border bg-card px-3 py-4 text-center text-body text-foreground transition-colors hover:border-primary hover:bg-muted" : "m-tile"} style={{ animationDelay: `${Math.min(j, 11) * 25}ms` }}>
                 {/* Fixed icon and label boxes, so icons and text line up across every card in a row. */}
                 <span className="flex h-8 w-full items-center justify-center text-primary"><item.icon className="h-7 w-7" aria-hidden /></span>
                 <span className="m-tile-label">{item.label}</span>

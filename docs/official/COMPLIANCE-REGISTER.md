@@ -212,6 +212,12 @@ Online, email and password sign-in are switched off (`PIN_ONLY=true`; removing i
 
 Anyone offered a passkey may skip it, including finance, HR, administrators and directors. **Risk accepted by the owner (confirmed when asked):** an account that skips is protected by the mobile number and six-digit PIN alone, including salary, Aadhaar and bank access. Each skip is recorded in the audit log. To raise with the lawyer.
 
+## Owner decision, 2026-12-01: no movements at punch time
+
+Blinking and turning the head are asked only when the face is set up. A punch takes the picture by itself as soon as the face is seen. Unchanged: the face must match, one-time server challenge, picture and place kept for HR, doubtful punches wait for HR.
+
+**Risk accepted by the owner:** without the movement check, a good photograph or a screen showing the person's face may pass the face match. The remaining guard is HR looking at the punch pictures. **To raise with the lawyer and review if misuse is seen.**
+
 ## Note, 2026-11-27: phone notifications (Web Push)
 
 Notifications can be switched on per device by the person (opt-in, switched off again on sign-out). The push sent to the browser maker (Google, Mozilla, Apple, Microsoft) carries no content; the device reads the text from our server. The stored item is the device push address. List those push services as sub-processors.
@@ -221,3 +227,22 @@ Notifications can be switched on per device by the person (opt-in, switched off 
 A picture may be taken when logging missing uniform or safety gear. It is a small copy, stored in the database, visible to HR, Finance, the director, the department head and the person, and removed with the entry. A retention period for these pictures is still to be set by the owner and confirmed by the lawyer, and the person should be told that pictures may be taken. Medical (insurance) policy number, insurer and validity are visible to the person and HR only.
 
 Phone punch (face and location) is switched on for every active employee by default from 2026-11-27 (owner decision); HR can switch a person off.
+
+## Note, 2026-12-01: department heads see their people's records
+
+Owner's decision, replacing that of 2026-11-27: a department head sees the whole record of the people under them (including bank, PAN, UAN, addresses and medical insurance policy; Aadhaar stays masked), never salary. Health and criminal-conviction answers are still not shown to heads. Each full view is written to the audit log. **A lawyer must confirm** the purpose limitation under DPDP and the notice to employees.
+
+## Note, 2026-12-01: department heads see punch locations and time at outside places
+
+Owner's decision, extending R3: a department head sees, for their own people only, where and when they punched by phone, what they wrote, and the time between an outside In and their next punch. Not the picture, not the face score. HR, finance and senior management see everything as before. Time at a place is worked out from punches only; location is still never read in the background. The notice was reissued (`2026-12-v4-department-head`), so each person reads it again before their next punch; their face set-up is kept. **A lawyer must confirm** the new recipient and the wording.
+
+## Note, 2026-12-01: Google Maps replaces OpenStreetMap for phone punch
+
+Owner's decision. The map is the Maps Embed API; the address and nearby places come from the Geocoding API and Places Nearby Search, asked only when someone opens a punch and **never saved** (Google Maps Platform terms allow no caching of addresses). Google receives the map position, not the person's identity. Daily limits are set at 2,000 address and 1,000 nearby lookups. The notice was reissued (`2026-12-v5-google-maps`). Names saved earlier from OpenStreetMap stay on the old punches until they are deleted with them. **A lawyer must confirm** the transfer of location to Google (which may process it outside India), the Google terms and privacy-policy wording the notice must carry, and the Maps Platform terms themselves.
+
+## Note, 2026-12-02: no passkey or second step at sign-in
+
+Owner's decision: the passkey offer and the passkey check are removed for everyone, and the Access and Roles button that cleared a second step is gone. After a correct mobile number and PIN, every person, including finance, HR and directors, goes straight in. This replaces the "enforced for admin, HR and payroll" line in C1 and the passkey notes above. Salary, bank and Aadhaar access is now protected by the PIN alone (five wrong tries pause an account for 15 minutes). Existing passkey records stay in the database unused. **A lawyer should confirm** this against the register's own strictest-common-denominator rule.
+
+### Leave detection for outside phone punches (added 2026-12-02, NOT YET PUBLISHED)
+After an In punch made away from the office, the phone page keeps reading location (page must stay open; web browsers give no background location) until the person is about 50 m from the punch spot or punches Out. Only one event row (LEFT or LOST, distance, accuracy) is stored in `hr_phone_presence`; no position trail. This reverses the earlier line "location read only while punching". Before publishing: owner approval, the consent notice text and version must say this (face set-up is kept via SAME_METHOD_VERSIONS), and the lawyer should confirm.

@@ -1,6 +1,7 @@
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { useIsMobile } from "../ui/use-mobile";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -38,7 +39,17 @@ function Field({ label, children, hint }: { label: string; children: React.React
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** On a phone the parts that can be filled in later stay closed until asked for. */
+function Section({ title, fold, children }: { title: string; fold?: boolean; children: React.ReactNode }) {
+  const phone = useIsMobile();
+  if (fold && phone) {
+    return (
+      <details className="rounded-card border border-border">
+        <summary className="flex min-h-12 cursor-pointer items-center px-3 text-label font-semibold text-foreground">{title}</summary>
+        <div className="grid grid-cols-1 gap-3 border-t border-border p-3">{children}</div>
+      </details>
+    );
+  }
   return (
     <div className="space-y-3">
       <div className="text-label font-semibold text-foreground border-b border-border pb-1">{title}</div>
@@ -201,7 +212,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
               </Field>
             </Section>
 
-            <Section title="Pay and statutory">
+            <Section title="Pay and statutory" fold={!(f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR")}>
               {f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR" ? (
                 <Field label="Monthly pay rate (INR) *">
                   <Input inputMode="numeric" value={f.monthlyRate} onChange={(e) => set("monthlyRate", e.target.value)} />
@@ -223,7 +234,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
               <Field label="IFSC"><Input value={f.bankIfscCode} onChange={(e) => set("bankIfscCode", e.target.value.toUpperCase())} /></Field>
             </Section>
 
-            <Section title="Overtime">
+            <Section title="Overtime" fold>
               <div className="@md:col-span-2 flex items-center gap-2">
                 <Checkbox id="add-emp-ot" checked={f.overtimeEligible} onCheckedChange={(c) => set("overtimeEligible", c === true)} />
                 <label htmlFor="add-emp-ot" className="text-body cursor-pointer">Paid overtime for this person</label>
@@ -235,7 +246,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
               )}
             </Section>
 
-            <Section title="Login">
+            <Section title="Login" fold>
               <Field label="Level">
                 <Select value={f.level} onValueChange={(v) => set("level", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>

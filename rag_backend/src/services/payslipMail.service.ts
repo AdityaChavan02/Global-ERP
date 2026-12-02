@@ -146,8 +146,8 @@ const maskTail = (s: string | null | undefined, keep = 4) => {
     return t.length <= keep ? t : "X".repeat(t.length - keep) + t.slice(-keep);
 };
 
-/** Everything the PDF needs for one stored payslip. */
-export async function buildPdfData(empNo: string, month: number, year: number): Promise<PayslipPdfData | null> {
+/** Everything the PDF needs for one stored payslip. `own`: the person themselves is looking, so nothing is hidden. */
+export async function buildPdfData(empNo: string, month: number, year: number, own = false): Promise<PayslipPdfData | null> {
     const p = await prisma.payslip.findUnique({ where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } } });
     if (!p) return null;
     const e = await prisma.employee.findUnique({
@@ -162,8 +162,8 @@ export async function buildPdfData(empNo: string, month: number, year: number): 
         department: e?.department ?? p.department,
         dateOfJoining: e?.dateOfJoining ? e.dateOfJoining.toLocaleDateString("en-GB") : null,
         bankName: e?.bankName ?? null,
-        bankAccount: e?.bankAccountNumber ? maskTail(e.bankAccountNumber) : null,
-        pan: e?.panNo ? maskTail(e.panNo) : null,
+        bankAccount: e?.bankAccountNumber ? (own ? e.bankAccountNumber : maskTail(e.bankAccountNumber)) : null,
+        pan: e?.panNo ? (own ? e.panNo : maskTail(e.panNo)) : null,
         uan: e?.uanNumber ?? null,
         payMonth: p.payMonth, payYear: p.payYear, totalDays: p.totalDays, paidDays: p.paidDays, lopDays: p.lopDays,
         workedDays: p.workedDays, holidayDays: p.holidayDays, weeklyOffDays: p.weeklyOffDays,

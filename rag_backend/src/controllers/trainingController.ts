@@ -1,3 +1,6 @@
+import { askSeniors, inform, isDirectorEmpno, SeniorOnlyError } from "../services/seniorOnly.service";
+import { registerQuickDecider } from "../services/notificationActions";
+import { usersHolding } from "../utils/areaAccess";
 import { Response } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
@@ -228,7 +231,8 @@ export const skillsOf = async (req: HrmsRequest, res: Response) => {
 export const myTrainings = async (req: HrmsRequest, res: Response) => {
     const empno = me(req);
     if (!empno) return res.json({ success: true, data: [] });
-    const rows = await prisma.trainingAssignment.findMany({ where: { employeeId: empno }, include: { training: true }, orderBy: { assignedAt: "desc" } });
+    // A training a head has only asked for (or HR declined) is not yet the employee's training.
+    const rows = await prisma.trainingAssignment.findMany({ where: { employeeId: empno, training: { status: { notIn: ["REQUESTED", "DECLINED"] } } }, include: { training: true }, orderBy: { assignedAt: "desc" } });
     return res.json({
         success: true,
         data: rows.map((a) => ({
@@ -247,3 +251,79 @@ export const giveFeedback = async (req: HrmsRequest, res: Response) => {
     await prisma.trainingAssignment.update({ where: { id: a.id }, data: { feedbackRating: rating, feedbackComment: text(req.body?.comment, 1000) } });
     return res.json({ success: true });
 };
+
+// ── The training calendar (everyone) and requests from department heads ─────────
+
+export const trainingCalendar = async (req: HrmsRequest, res: Response) => {
+    const month = String(req.query.month ?? "");
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({ success: false, message: "Choose a month." });
+    const rows = await prisma.training.findMany({
+        where: { status: { in: ["PLANNED", "ONGOING", "COMPLETED"] }, startDate: { not: null, lte: `${month}-31` } },
+        select: { id: true, title: true, startDate: true, endDate: true, venue: true, trainer: true, status: true },
+        orderBy: { startDate: "asc" },
+    });
+    return res.json({ success: true, data: rows.filter((t) => (t.endDate ?? t.startDate!) >= `${month}-01`) });
+};
+
+const HEAD_ROLES = ["TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT"];
+/** The people a department head may put forward: active colleagues in the same department, and anyone reporting to them. */
+async function teamOf(empno: string) {
+    const self = await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { department: true } });
+    return prisma.employee.findMany({
+        where: { status: "ACTIVE", deletedAt: null, EMPNO: { not: empno }, OR: [{ reportingManagerId: empno }, ...(self?.department ? [{ department: self.department }] : [])] },
+        select: { EMPNO: true, name: true },
+        orderBy: { name: "asc" },
+    });
+}
+
+export const myTrainingRequests = async (req: HrmsRequest, res: Response) => {
+    const empno = me(req);
+    if (!empno || !HEAD_ROLES.includes(String(req.user?.role))) return res.json({ success: true, allowed: false, people: [], requests: [] });
+    const mine = await prisma.training.findMany({ where: { createdBy: empno }, include: { assignments: { select: { id: true } } }, orderBy: { createdAt: "desc" }, take: 50 });
+    return res.json({ success: true, allowed: true, people: await teamOf(empno), requests: mine.map((t) => ({ id: t.id, title: t.title, startDate: t.startDate, status: t.status, people: t.assignments.length })) });
+};
+
+export const requestTraining = async (req: HrmsRequest, res: Response) => {
+    const empno = me(req);
+    if (!empno || !HEAD_ROLES.includes(String(req.user?.role))) return res.status(403).json({ success: false, message: "Only a department head can request training." });
+    const title = text(req.body?.title, 200);
+    if (!title) return res.status(400).json({ success: false, message: "Write the training that is needed." });
+    const team = new Set((await teamOf(empno)).map((p) => p.EMPNO));
+    const ids = Array.from(new Set(Array.isArray(req.body?.employeeIds) ? req.body.employeeIds.map(String) : [])).filter((i) => team.has(i as string)) as string[];
+    if (!ids.length) return res.status(400).json({ success: false, message: "Choose who should attend, from your own team." });
+    const startDate = dateKey(req.body?.startDate);
+    const t = await prisma.training.create({
+        data: { title, description: text(req.body?.description, 3000), startDate, planYear: planYearOf(startDate), status: "REQUESTED", createdBy: empno, skillIds: [], assignments: { create: ids.map((employeeId) => ({ employeeId, assignedBy: empno })) } },
+    });
+    const head = await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { name: true } });
+    const note = { title: `Training requested by ${head?.name?.trim() ?? empno}`, body: `${title}, for ${ids.length} ${ids.length === 1 ? "person" : "people"}.`, entityType: "Training", entityId: t.id };
+    await askSeniors({ ...note, type: "training_senior", key: `training-request:${t.id}` }, empno);
+    await inform("training", { ...note, type: "training_requested", key: `training-request-hr:${t.id}` }, [empno]);
+    return res.status(201).json({ success: true, training: t });
+};
+
+/** A head's request: senior management accepts or declines it, and HR is told. */
+async function settleTrainingRequest(id: string, approve: boolean, by: string): Promise<string | null> {
+    if (!(await isDirectorEmpno(by))) return new SeniorOnlyError().message;
+    const t = await prisma.training.findUnique({ where: { id }, include: { assignments: { select: { employeeId: true } } } });
+    if (!t || t.status !== "REQUESTED") return "This request has already been decided.";
+    await prisma.training.update({ where: { id: t.id }, data: { status: approve ? "PLANNED" : "DECLINED" } });
+    const tell = (id: string, title: string) => NotificationService.send({
+        recipientEmployeeId: id, type: approve ? "training_assigned" : "training_declined", title,
+        body: t.title, relatedEntityType: "Training", relatedEntityId: t.id, dedupeKey: `training-decided:${t.id}:${id}`,
+    }).catch(() => undefined);
+    if (t.createdBy) await tell(t.createdBy, approve ? "Your training request was accepted" : "Your training request was declined");
+    if (approve) for (const a of t.assignments) await tell(a.employeeId, `Training assigned: ${t.title}`);
+    await inform("training", { title: `Training request ${approve ? "accepted" : "declined"} by senior management`, body: t.title, entityType: "Training", entityId: t.id, key: `training-done:${t.id}` });
+    return null;
+}
+
+export const decideTrainingRequest = async (req: HrmsRequest, res: Response) => {
+    const problem = await settleTrainingRequest(String(req.params.id), req.body?.approve === true, me(req));
+    return problem ? res.status(403).json({ success: false, message: problem }) : res.json({ success: true });
+};
+
+registerQuickDecider("training_senior", async (id, ctx) => {
+    const problem = await settleTrainingRequest(id, ctx.decision === "APPROVED", ctx.empno);
+    if (problem) throw new Error(problem);
+});

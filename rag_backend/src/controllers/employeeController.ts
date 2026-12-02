@@ -1,3 +1,4 @@
+import { isHeadOf } from "../utils/headScope";
 import { NotificationService } from "../services/notification.service";
 import { parseHhmm } from "../utils/customShift";
 import { setContractorWorkerRate, reviseStructureForCtc } from "../services/salaryStructure.service";
@@ -443,7 +444,8 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
 
     const scopeClause = isEmployeeMasterReader
       ? {}
-      : { EMPNO: { in: Array.from(req.directReportEmpnos!) } };
+      // A department head sees themselves along with the people under them.
+      : { EMPNO: { in: [...Array.from(req.directReportEmpnos!), ...(req.user?.employee_id ? [req.user.employee_id] : [])] } };
 
     // Company-based filters: which company they belong to (own payroll or a contractor),
     // type of employment, work mode, shift class and working level (Junior / Manager / Senior).
@@ -602,7 +604,16 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
       return res.status(404).json({ message: "Employee not found." });
     }
 
-    // A department head gets the ordinary and emergency details; financial and statutory ones stay private.
+    // A department head sees the whole record of their own people, except salary, and except health and conviction
+    // answers, which stay with HR (owner's decision, 2026-12-01).
+    if (isHeadOf(req, empNo as string) && !(await seesPrivateDetails(req, empNo as string))) {
+      const { ctcPA, ctcBreakdown, hourlyRate, crimeConvicted, crimeDetails, majorIllness, illnessDetails, ...rest } = employee as Record<string, unknown> & typeof employee;
+      res.locals.showBank = true;
+      await AuditService.logAction({ userId: req.user?.id, action: "Department head viewed an employee record", moduleName: "HRMS.Employee", targetEmpno: empNo as string, entityType: "Employee" }).catch(() => undefined);
+      return res.status(200).json(maskEmployeePii(rest as typeof employee, { showPan: true }));
+    }
+
+    // Anyone else without the right gets the ordinary and emergency details; financial and statutory ones stay private.
     if (accessLevel === "BASIC" || !(await seesPrivateDetails(req, empNo as string))) {
       return res.status(200).json(ordinaryOnly(employee));
     }

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useSearchParams } from "react-router";
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
+import { Bars, Trend, Panel, Insight, Stat, PageSkeleton, inr, short, monthLabel, type Tone } from "../charts/kit";
+import { PayrollView, CorrectionsView, DocumentsView, RecruitmentView, PerformanceView, ScoresView, ContractorsView, PolicyView, IssuesInsight, DefaultersInsight } from "./ManagementInsightViews";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
@@ -12,24 +13,13 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from ".
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
-import { hrmsApi, ManagementInsights, GraceWindow, DepartmentPerson, EmployeeInsightDetail, PerformanceRow, ScoreFormulaPart } from "../../services/hrmsApi";
+import { hrmsApi, ManagementInsights, ManagementDeep, GraceWindow, DepartmentPerson, EmployeeInsightDetail, PerformanceRow, ScoreFormulaPart } from "../../services/hrmsApi";
 import { ScoreBadge, ScoreBreakdown, FormulaNote } from "./ScoreParts";
 
-const inr = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
-const short = (v: number) => (v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(1)}k` : `₹${v}`);
-const monthLabel = (ym: string) => new Date(`${ym}-01T00:00:00`).toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
-const TOOLTIP_STYLE = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 };
 
-function Kpi({ label, value, hint, tone, onClick }: { label: string; value: string | number; hint?: string; tone?: "bad" | "good"; onClick?: () => void }) {
-  return (
-    <Card className={`border-border ${onClick ? "cursor-pointer hover:bg-muted/40 transition-colors" : ""}`} onClick={onClick}>
-      <CardContent className="pt-6">
-        <div className="text-overline text-muted-foreground">{label}</div>
-        <div className={`mt-2 text-5xl font-bold leading-none tabular ${tone === "bad" ? "text-amber-700 dark:text-amber-400" : tone === "good" ? "text-good" : "text-foreground"}`}>{value}</div>
-        {hint && <div className="text-caption text-muted-foreground mt-3">{hint}</div>}
-      </CardContent>
-    </Card>
-  );
+function Kpi({ label, value, format, hint, tone, onClick, delay }: { label: string; value: number; format?: (x: number) => string; hint?: string; tone?: Tone; onClick?: () => void; delay?: number }) {
+  const inner = <Stat label={label} value={value} format={format} hint={hint} tone={tone} delay={delay} />;
+  return onClick ? <button type="button" onClick={onClick} className="block rounded-2xl text-left transition-transform hover:-translate-y-0.5 active:scale-[0.99]">{inner}</button> : inner;
 }
 
 function Section({ title, children, action }: { title: string; hint?: string; children: React.ReactNode; action?: React.ReactNode }) {
@@ -65,11 +55,12 @@ function GraceCard({ label, w }: { label: string; w: GraceWindow }) {
 type Reminder = { subject: string; message: string; toEmpno?: string; about?: string };
 
 /** A topic on the overview: its name and the one number that says whether to open it. */
-function Topic({ title, value, bad, onClick }: { title: string; value: string | number; bad?: boolean; onClick: () => void }) {
+function Topic({ title, value, hint, bad, onClick }: { title: string; value: string | number; hint?: string; bad?: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex items-center justify-between gap-3 rounded-card border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/40 active:bg-muted/60">
-      <span className="text-label font-semibold text-foreground">{title}</span>
-      <span className={`shrink-0 text-section font-bold tabular ${bad ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}>{value} ›</span>
+    <button type="button" onClick={onClick} className="viz-in group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-border bg-card px-4 py-3.5 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]">
+      <span className="absolute inset-y-0 left-0 w-1" style={{ background: bad ? "linear-gradient(#f59e0b,#fbbf24)" : "linear-gradient(#4338ca,#818cf8)" }} />
+      <span className="min-w-0 pl-1"><span className="block text-label font-semibold text-foreground">{title}</span>{hint && <span className="block text-caption text-muted-foreground">{hint}</span>}</span>
+      <span className={`shrink-0 text-section font-bold tabular ${bad ? "text-amber-700 dark:text-amber-400" : "text-foreground"}`}>{value} <span className="text-muted-foreground transition-transform group-hover:translate-x-0.5">›</span></span>
     </button>
   );
 }
@@ -78,7 +69,25 @@ export default function ManagementInsightsPage() {
   // Which topic is open; kept in the address so Back returns to the overview.
   const [params, setParams] = useSearchParams();
   const view = params.get("view") ?? "";
-  const open = (v: string) => setParams(v ? { view: v } : {});
+  // Opening or closing a card replaces the history entry, so Back leaves the page instead of stepping through every card opened.
+  // The overview's scroll position is kept and put back when a card is closed.
+  const savedScroll = useRef<{ el: Element | Window; top: number } | null>(null);
+  const open = (v: string) => {
+    if (v) {
+      let el: Element | null = document.querySelector("main");
+      for (let n: HTMLElement | null = document.querySelector("main"); n; n = n.parentElement) {
+        if (n.scrollHeight > n.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) { el = n; break; }
+      }
+      savedScroll.current = el && el !== document.body ? { el, top: el.scrollTop } : { el: window, top: window.scrollY };
+    }
+    setParams(v ? { view: v } : {}, { replace: true });
+  };
+  useEffect(() => {
+    if (view || !savedScroll.current) return;
+    const s = savedScroll.current;
+    savedScroll.current = null;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (s.el instanceof Window) s.el.scrollTo(0, s.top); else s.el.scrollTop = s.top; }));
+  }, [view]);
   const [data, setData] = useState<ManagementInsights | null>(null);
   const [failed, setFailed] = useState(false);
   const [dept, setDept] = useState<{ name: string; rows: DepartmentPerson[] | null } | null>(null);
@@ -89,11 +98,13 @@ export default function ManagementInsightsPage() {
   const [issueStatus, setIssueStatus] = useState<"IN_PROGRESS" | "RESOLVED">("IN_PROGRESS");
   const [issueNote, setIssueNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [deep, setDeep] = useState<ManagementDeep | null>(null);
   const [scores, setScores] = useState<PerformanceRow[]>([]);
   const [formula, setFormula] = useState<ScoreFormulaPart[]>([]);
 
   const load = useCallback(() => {
     hrmsApi.getManagementInsights().then((r) => setData(r.data ?? null)).catch(() => setFailed(true));
+    hrmsApi.getManagementDeep().then((r) => setDeep(r.data ?? null)).catch(() => setDeep(null));
   }, []);
   useEffect(() => {
     load();
@@ -144,11 +155,11 @@ export default function ManagementInsightsPage() {
   }
 
   if (failed) return <PageContainer title="Management Insights"><p className="text-body text-muted-foreground">The insights are available to senior management only.</p></PageContainer>;
-  if (!data) return <PageContainer title="Management Insights"><p className="text-body text-muted-foreground">Loading...</p></PageContainer>;
+  if (!data) return <PageContainer title="Management Insights"><PageSkeleton /></PageContainer>;
 
   const g = data.grace;
   const w = data.waitingOnHr;
-    const overdueIssues = data.openIssues.filter((i) => i.overdue).length;
+  const overdueIssues = data.openIssues.filter((i) => i.overdue).length;
   const remind = (subject: string, message: string, about?: string) => setReminder({ subject, message, about });
 
   return (
@@ -158,10 +169,16 @@ export default function ManagementInsightsPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4 mb-4">
-            <Kpi label="In today" value={data.attendanceToday.present} hint={`of ${data.headcount.total}, ${data.attendanceToday.late} late`} />
-            <Kpi label="Repeat defaulters" value={data.defaulters.length} tone={data.defaulters.length ? "bad" : "good"} onClick={() => open("defaulters")} />
-            <Kpi label="Open issues" value={data.openIssues.length} tone={overdueIssues ? "bad" : undefined} hint={overdueIssues ? `${overdueIssues} overdue` : undefined} onClick={() => open("issues")} />
-            <Kpi label="Paid for grace" value={short(g.thisMonth.total)} tone="bad" hint="this month" onClick={() => open("grace")} />
+            <Kpi label="In today" value={data.attendanceToday.present} hint={`of ${data.headcount.total}, ${data.attendanceToday.late} late`} tone="teal" />
+            <Kpi label="Repeat defaulters" value={data.defaulters.length} tone={data.defaulters.length ? "amber" : "green"} hint={data.defaulters.length ? "keep arriving late" : "none right now"} onClick={() => open("defaulters")} delay={60} />
+            <Kpi label="Open issues" value={data.openIssues.length} tone={overdueIssues ? "rose" : "indigo"} hint={overdueIssues ? `${overdueIssues} past deadline` : "none overdue"} onClick={() => open("issues")} delay={120} />
+            <Kpi label="Paid for grace" value={g.thisMonth.total} format={short} tone="amber" hint="this month" onClick={() => open("grace")} delay={180} />
+          </div>
+          <div className="mb-4 space-y-3">
+            {overdueIssues > 0 && <Insight kind="urgent" title={`${overdueIssues} employee issue${overdueIssues === 1 ? " is" : "s are"} past the deadline`} action={<Button size="xs" onClick={() => open("issues")} className="text-white">Open issues</Button>}>People are waiting for a reply. This is the first thing to clear.</Insight>}
+            {w.correctionsWithHr > 0 && <Insight kind="warn" title={`${w.correctionsWithHr} attendance correction${w.correctionsWithHr === 1 ? " is" : "s are"} waiting with HR`} action={<Button size="xs" variant="outline" onClick={() => open("corrections")}>See corrections</Button>} />}
+            {data.documents.percentComplete < 100 && <Insight kind="warn" title={`Only ${data.documents.percentComplete}% of people have every document on file`} action={<Button size="xs" variant="outline" onClick={() => open("documents")}>See who is missing</Button>} />}
+            {overdueIssues === 0 && w.correctionsWithHr === 0 && data.documents.percentComplete >= 100 && <Insight kind="good" title="Nothing needs you right now">No overdue issues, no corrections waiting and every file is complete.</Insight>}
           </div>
         </>
       )}
@@ -174,67 +191,25 @@ export default function ManagementInsightsPage() {
             <GraceCard label="This year" w={g.thisYear} />
             <GraceCard label="Last 3 years" w={g.lastThreeYears} />
           </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={g.byMonth.map((b) => ({ ...b, label: monthLabel(b.month) }))}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tickFormatter={short} tick={{ fontSize: 11 }} width={56} />
-                <Tooltip formatter={(v: number) => inr(v)} contentStyle={TOOLTIP_STYLE} />
-                <Legend />
-                <Bar dataKey="policy" name="Late and short days, no deduction" stackId="a" fill="var(--chart-1)" />
-                <Bar dataKey="corrections" name="HR corrections" stackId="a" fill="var(--chart-3)" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <Panel title="Month by month" subtitle="Violet is late and short days that were not deducted; amber is HR corrections">
+            <Bars data={g.byMonth.map((b) => ({ label: monthLabel(b.month), policy: b.policy, corrections: b.corrections }))} xKey="label" series={[{ key: "policy", name: "Late and short days, no deduction", tone: "violet" }, { key: "corrections", name: "HR corrections", tone: "amber" }]} stacked legend format={short} />
+          </Panel>
         </Section>)}
 
-        <div className="grid gap-6 @3xl:grid-cols-2">
-          {!view && (<Section title="Late rate by month">
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data.lateTrend.map((t) => ({ ...t, label: monthLabel(t.month) }))}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                  <YAxis unit="%" tick={{ fontSize: 11 }} width={44} />
-                  <Tooltip formatter={(v: number) => `${v}%`} contentStyle={TOOLTIP_STYLE} />
-                  <Line type="monotone" dataKey="lateRate" name="Late rate" stroke="var(--chart-1)" strokeWidth={2} dot />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </Section>)}
-          {view === "payroll" && (<Section title="Payroll gross by month">
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.payrollTrend.map((t) => ({ ...t, label: monthLabel(t.month) }))}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                  <YAxis tickFormatter={short} tick={{ fontSize: 11 }} width={56} />
-                  <Tooltip formatter={(v: number) => inr(v)} contentStyle={TOOLTIP_STYLE} />
-                  <Bar dataKey="gross" name="Gross" fill="var(--chart-2)" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </Section>)}
-        </div>
+        {view === "payroll" && <PayrollView data={data} deep={deep} remind={remind} />}
 
-        {!view && (<Section title="Late rate by department this month">
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.attendanceThisMonth}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="department" tick={{ fontSize: 11 }} />
-                <YAxis unit="%" tick={{ fontSize: 11 }} width={44} />
-                <Tooltip formatter={(v: number) => `${v}%`} contentStyle={TOOLTIP_STYLE} />
-                <Bar dataKey="lateRate" name="Late rate" cursor="pointer" onClick={(d: { department?: string }) => d?.department && openDept(d.department)}>
-                  {data.attendanceThisMonth.map((r) => <Cell key={r.department} fill={r.lateRate >= 30 ? "var(--chart-4)" : "var(--chart-1)"} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+        {!view && (
+          <div className="grid gap-4 @3xl:grid-cols-2">
+            <Panel title="Late rate by month" subtitle="Share of days that began late. The line is a 20% comfort limit." delay={60}>
+              <Trend data={data.lateTrend.map((t) => ({ label: monthLabel(t.month), lateRate: t.lateRate }))} xKey="label" series={[{ key: "lateRate", name: "Late rate", tone: "indigo" }]} format={(v) => `${v}%`} target={{ value: 20, label: "20%" }} height={230} />
+            </Panel>
+            <Panel title="Late rate by department this month" subtitle="Amber bars are 30% or more. Tap a bar for the people behind it." delay={120}>
+              <Bars data={data.attendanceThisMonth.map((r) => ({ department: r.department, lateRate: r.lateRate }))} xKey="department" series={[{ key: "lateRate", name: "Late rate", tone: "indigo" }]} format={(v) => `${v}%`} colorBy={(r) => (Number(r.lateRate) >= 30 ? "amber" : undefined)} onBarClick={(r) => openDept(String(r.department))} height={230} />
+            </Panel>
           </div>
-        </Section>)}
+        )}
 
-        {view === "defaulters" && (<Section title="Repeat defaulters">
+        {view === "defaulters" && (<><DefaultersInsight data={data} /><Section title="Repeat defaulters">
           <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
@@ -262,9 +237,9 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>)}
+        </Section></>)}
 
-        {view === "corrections" && (<Section title="Corrections and grace this month">
+        {view === "corrections" && (<CorrectionsView data={data} deep={deep} remind={remind}><Section title="Corrections and grace this month">
           <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
@@ -285,9 +260,9 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>)}
+        </Section></CorrectionsView>)}
 
-        {view === "issues" && (<Section title="Open issues">
+        {view === "issues" && (<><IssuesInsight data={data} remind={remind} /><Section title="Open issues">
           <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
@@ -313,21 +288,10 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>)}
+        </Section></>)}
 
-        <div className="grid gap-6 @3xl:grid-cols-2">
-          {view === "recruitment" && (<Section title="Recruitment progress">
-            <div className="h-48 mb-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.recruitment.funnel} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="stage" tick={{ fontSize: 11 }} width={80} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Bar dataKey="count" name="Candidates" fill="var(--chart-2)" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+        <div className="grid gap-6">
+          {view === "recruitment" && (<RecruitmentView data={data} deep={deep} remind={remind}><Section title="Recruitment progress">
             <Table>
               <TableHeader><TableRow><TableHead>Role</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Candidates</TableHead><TableHead className="text-right">Days open</TableHead><TableHead /></TableRow></TableHeader>
               <TableBody>
@@ -348,9 +312,9 @@ export default function ManagementInsightsPage() {
                 Stalled (no movement for 2+ weeks): {data.recruitment.stalled.map((s) => `${s.name} (${s.stage}, ${s.idleDays} d)`).join(", ")}
               </div>
             )}
-          </Section>)}
+          </Section></RecruitmentView>)}
 
-          {view === "documents" && (<Section title="Documents and pending paperwork">
+          {view === "documents" && (<DocumentsView data={data} deep={deep} remind={remind}><Section title="Documents and pending paperwork">
             <Table>
               <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>Missing</TableHead><TableHead /></TableRow></TableHeader>
               <TableBody>
@@ -378,39 +342,30 @@ export default function ManagementInsightsPage() {
                 ))}
               </TableBody>
             </Table>
-          </Section>)}
+          </Section></DocumentsView>)}
         </div>
 
-        {view === "performance" && (<Section title="Performance">
-          <div className="grid gap-6 @3xl:grid-cols-2">
-            <div className="h-52">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data.performance.trend.map((t) => ({ ...t, label: monthLabel(t.month) }))}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                  <YAxis domain={[0, 5]} tick={{ fontSize: 11 }} width={30} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Line type="monotone" dataKey="average" name="Average rating" stroke="var(--chart-3)" strokeWidth={2} dot connectNulls />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-            <Table>
-              <TableHeader><TableRow><TableHead>Department</TableHead><TableHead className="text-right">Average</TableHead><TableHead className="text-right">Reviews</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {data.performance.byDepartment.length === 0 && <Empty cols={3} text="No reviews yet this month. Department heads add them under Team Reviews." />}
-                {data.performance.byDepartment.map((d) => (
-                  <TableRow key={d.department} className="cursor-pointer hover:bg-muted" onClick={() => openDept(d.department)}>
-                    <TableCell className="text-foreground">{d.department}</TableCell>
-                    <TableCell className="text-right tabular">{d.average ?? "-"}</TableCell>
-                    <TableCell className="text-right tabular">{d.reviews}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </Section>)}
+        {view === "performance" && (
+          <PerformanceView data={data} deep={deep} remind={remind}>
+            <Section title="Department averages (tap a row for the people)">
+              <Table>
+                <TableHeader><TableRow><TableHead>Department</TableHead><TableHead className="text-right">Average</TableHead><TableHead className="text-right">Reviews</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {data.performance.byDepartment.length === 0 && <Empty cols={3} text="No reviews yet this month. Department heads add them under Team Reviews." />}
+                  {data.performance.byDepartment.map((d) => (
+                    <TableRow key={d.department} className="cursor-pointer hover:bg-muted" onClick={() => openDept(d.department)}>
+                      <TableCell className="text-foreground">{d.department}</TableCell>
+                      <TableCell className="text-right tabular">{d.average ?? "-"}</TableCell>
+                      <TableCell className="text-right tabular">{d.reviews}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
+          </PerformanceView>
+        )}
 
-        {view === "scores" && (<Section title="Performance scores">
+        {view === "scores" && (<ScoresView scores={scores} remind={remind}><Section title="Performance scores">
           {formula.length > 0 && <div className="mb-4"><FormulaNote formula={formula} /></div>}
           <div className="overflow-x-auto min-w-0">
             <Table>
@@ -431,9 +386,9 @@ export default function ManagementInsightsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>)}
+        </Section></ScoresView>)}
 
-        {view === "contractors" && (<Section title="Contractors this month">
+        {view === "contractors" && (<ContractorsView data={data} deep={deep} remind={remind}><Section title="Contractors this month">
           <Table>
             <TableHeader><TableRow><TableHead>Contractor</TableHead><TableHead className="text-right">Workers</TableHead><TableHead className="text-right">Man-days</TableHead><TableHead className="text-right">OT hours</TableHead><TableHead className="text-right">Billed so far</TableHead></TableRow></TableHeader>
             <TableBody>
@@ -448,20 +403,20 @@ export default function ManagementInsightsPage() {
               ))}
             </TableBody>
           </Table>
-        </Section>)}
+        </Section></ContractorsView>)}
 
-        {view === "policy" && <PolicyChangesSection />}
+        {view === "policy" && <PolicyView>{(b) => <PolicyChangesSection batches={b} />}</PolicyView>}
 
         {!view && (
           <div className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-3">
-            <Topic title="Payroll" value={data.payroll ? short(data.payroll.gross) : "-"} onClick={() => open("payroll")} />
-            <Topic title="Corrections" value={data.corrections.length} bad={w.correctionsWithHr > 0} onClick={() => open("corrections")} />
-            <Topic title="Documents" value={`${data.documents.percentComplete}%`} bad={data.documents.percentComplete < 100} onClick={() => open("documents")} />
-            <Topic title="Recruitment" value={data.recruitment.openRoles} onClick={() => open("recruitment")} />
-            <Topic title="Performance" value={`${data.performance.reviewed}/${data.performance.eligible}`} onClick={() => open("performance")} />
-            <Topic title="Scores" value={scores.length} onClick={() => open("scores")} />
-            <Topic title="Contractors" value={data.contractors.length} onClick={() => open("contractors")} />
-            <Topic title="Policy changes" value="" onClick={() => open("policy")} />
+            <Topic title="Payroll" value={data.payroll ? short(data.payroll.gross) : "-"} hint={data.payroll?.previousGross ? `${data.payroll.gross >= data.payroll.previousGross ? "▲" : "▼"} ${Math.abs(Math.round(((data.payroll.gross - data.payroll.previousGross) / data.payroll.previousGross) * 100))}% on last month` : "cost, deductions, overtime"} onClick={() => open("payroll")} />
+            <Topic title="Corrections" value={data.corrections.length} hint="how fast they are decided" bad={w.correctionsWithHr > 0} onClick={() => open("corrections")} />
+            <Topic title="Documents" value={`${data.documents.percentComplete}%`} hint="who is missing what" bad={data.documents.percentComplete < 100} onClick={() => open("documents")} />
+            <Topic title="Recruitment" value={data.recruitment.openRoles} hint={data.recruitment.stalled.length ? `${data.recruitment.stalled.length} stalled` : "roles, offers, pace"} bad={data.recruitment.stalled.length > 0} onClick={() => open("recruitment")} />
+            <Topic title="Performance" value={`${data.performance.reviewed}/${data.performance.eligible}`} hint="reviews by department heads" bad={data.performance.reviewed < data.performance.eligible / 2} onClick={() => open("performance")} />
+            <Topic title="Scores" value={scores.length} hint="who to praise, who to support" onClick={() => open("scores")} />
+            <Topic title="Contractors" value={data.contractors.length} hint="bill, pace, overtime" onClick={() => open("contractors")} />
+            <Topic title="Policy changes" value="" hint="what changed and how often" onClick={() => open("policy")} />
           </div>
         )}
       </div>
@@ -590,9 +545,7 @@ export default function ManagementInsightsPage() {
 }
 
 /** Every change to the Policy Configuration, who made it and when. Only senior management can see this. */
-function PolicyChangesSection() {
-  const [batches, setBatches] = useState<{ batchId: string; changedAt: string; changedBy: string | null; changes: { key: string; label: string | null; previous: unknown; next: unknown }[] }[]>([]);
-  useEffect(() => { hrmsApi.getPolicyChanges().then((r) => setBatches(r.batches ?? [])).catch(() => setBatches([])); }, []);
+function PolicyChangesSection({ batches }: { batches: { batchId: string; changedAt: string; changedBy: string | null; changes: { key: string; label: string | null; previous: unknown; next: unknown }[] }[] }) {
   const show = (v: unknown) => (v === true ? "On" : v === false ? "Off" : Array.isArray(v) ? v.join(", ") : v === null || v === undefined ? "-" : String(v));
   return (
     <Section title="Policy changes">
@@ -608,7 +561,7 @@ function PolicyChangesSection() {
               <div className="space-y-1">
                 {b.changes.map((c) => (
                   <div key={c.key} className="flex flex-wrap items-baseline gap-2 text-body">
-                    <span className="font-medium text-foreground">{c.label ?? c.key}</span>
+                    <span className="font-medium text-foreground">{c.label ?? c.key.split(".").slice(1).join(" ").replace(/_/g, " ")}</span>
                     <span className="text-muted-foreground">{show(c.previous)} → <span className="text-foreground font-medium">{show(c.next)}</span></span>
                   </div>
                 ))}

@@ -1,3 +1,4 @@
+import ContactLinks from "./ContactLinks";
 import { WriteButton } from "../ui/view-only";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Trash2, Pencil } from "lucide-react";
@@ -1036,11 +1037,11 @@ export function ContractorsTab() {
     <div className="space-y-6">
       <Card className="border-border">
         <CardContent className="pt-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="text-overline text-muted-foreground">Labor contractors</div>
             <Button write
               size="sm"
-              variant="outline"
+              className="w-full md:w-auto"
               onClick={() => {
                 setEditing(null);
                 setDialogOpen(true);
@@ -1049,7 +1050,33 @@ export function ContractorsTab() {
               <Plus className="w-3.5 h-3.5" /> Add contractor
             </Button>
           </div>
-          <div className="overflow-x-auto min-w-0">
+          <ul className="space-y-3 md:hidden">
+            {contractors === null && <li className="py-8 text-center text-muted-foreground">Loading...</li>}
+            {contractors?.length === 0 && <li className="rounded-card border border-dashed border-border px-4 py-10 text-center text-caption text-muted-foreground">No contractors yet.</li>}
+            {contractors?.map((c) => (
+              <li key={c.id} className="rounded-card border border-border bg-card p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-body font-semibold text-foreground">{c.name}</div>
+                    <div className="truncate text-caption text-muted-foreground">{c.contactPerson || "No contact person"}</div>
+                  </div>
+                  <Badge variant={c.isActive ? "success" : "secondary"} className="shrink-0">{c.isActive ? "Active" : "Inactive"}</Badge>
+                </div>
+                {c.phone && <ContactLinks phone={c.phone} />}
+                <dl className="mt-3 grid grid-cols-3 gap-x-3 border-t border-border pt-3 text-caption">
+                  <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Per man-day</dt><dd className="font-semibold tabular-nums text-foreground">{c.ratePerManDay}</dd></div>
+                  <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">OT per hour</dt><dd className="font-semibold tabular-nums text-foreground">{c.otRatePerHour}</dd></div>
+                  <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Employees</dt><dd className="font-semibold tabular-nums text-foreground">{c._count?.employees ?? 0}</dd></div>
+                </dl>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <Button write size="sm" variant="outline" onClick={() => { setEditing(c); setDialogOpen(true); }}><Pencil className="w-3.5 h-3.5" /> Edit</Button>
+                  <Button write size="sm" variant="outline" disabled={busyId === c.id} onClick={() => toggleActive(c)}>{c.isActive ? "Deactivate" : "Activate"}</Button>
+                  <Button write size="sm" variant="outline" className="text-destructive" disabled={busyId === c.id} onClick={() => setDeleting(c)}><Trash2 className="w-3.5 h-3.5" /> Delete</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden min-w-0 overflow-x-auto md:block">
             <Table>
               <TableHeader>
                 <TableRow>

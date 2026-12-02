@@ -55,10 +55,18 @@ export function tabForPath(tabs: Tab[], path: string): Tab | undefined {
   return tabs.find((t) => t.to === path) ?? tabs.find((t) => !t.account && holds(t)) ?? tabs.find(holds);
 }
 
+/** Pages reached from inside another page, so no menu card names them. */
+const OTHER_TITLES: Record<string, string> = {
+  "/inbox": "Inbox", "/settings": "Settings", "/chat": "Chat", "/audit": "Audit Log", "/hrms/attendance": "Attendance", "/hrms/attendance/biometric": "Biometric devices",
+  "/hrms/offer-letters": "Offer Letters", "/hrms/performance": "Performance", "/hrms/reports": "HR Reports", "/hrms/company-settings": "Company Settings",
+  "/hrms/access": "Access", "/hrms/insights": "Insights", "/hrms/asset-register": "Assets", "/hrms/my-salary": "Salary and Payslips", "/hrms/my-payslips": "Salary and Payslips", "/hrms/salary-payslips": "Salary and Payslips",
+};
+
 /** The heading of a page on a phone. */
 export function titleForPath(tabs: Tab[], path: string): string {
   const items = tabs.flatMap((t) => t.sections?.flatMap((s) => s.items) ?? []);
   const item = items.find((i) => path === i.path) ?? items.find((i) => path.startsWith(i.path + "/"));
   const tab = tabs.find((t) => t.to === path);
-  return tab?.label ?? item?.label ?? (path === "/inbox" ? "Inbox" : path === "/settings" ? "Settings" : "");
+  const exact = items.find((i) => i.path === path);
+  return tab?.label ?? exact?.label ?? OTHER_TITLES[path] ?? item?.label ?? "";
 }

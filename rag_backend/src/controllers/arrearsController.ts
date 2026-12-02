@@ -1,3 +1,4 @@
+import { peopleInScope } from "../utils/headScope";
 import { Response } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
@@ -79,7 +80,12 @@ export const deleteArrearCreditController = async (req: HrmsRequest, res: Respon
 export const getLeaveSheetController = async (req: HrmsRequest, res: Response) => {
     try {
         const fy = req.query.fy ? Number(req.query.fy) : undefined;
-        const data = await getLeaveSheet(Number.isFinite(fy as number) ? fy : undefined);
+        const all = await getLeaveSheet(Number.isFinite(fy as number) ? fy : undefined);
+        const mine = await peopleInScope(req, "leave");
+        // A department head gets their own people, with totals for just them.
+        const rows = mine ? all.rows.filter((r) => mine.has(r.empNo)) : all.rows;
+        const sum = (pick: (r: (typeof rows)[number]) => number) => Math.round(rows.reduce((a, r) => a + pick(r), 0) * 100) / 100;
+        const data = mine ? { ...all, rows, totals: { generated: all.months.map((_, i) => sum((r) => r.generated[i] ?? 0)), generatedTotal: sum((r) => r.generatedTotal), utilised: all.months.map((_, i) => sum((r) => r.utilised[i] ?? 0)), utilisedTotal: sum((r) => r.utilisedTotal), balance: sum((r) => r.balance) } } : all;
         return res.json({ success: true, data });
     } catch (e: any) {
         console.error("leave sheet failed:", e);

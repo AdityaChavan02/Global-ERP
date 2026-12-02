@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { notify } from "../ui/notify";
 import { hrmsApi, LeaveType, LEAVE_TYPE_LABELS } from "../../services/hrmsApi";
 
-const TYPES: LeaveType[] = ["CL", "SL", "EL", "PMS", "MATERNITY", "PATERNITY", "MISCARRIAGE"] as LeaveType[];
+const TYPES: LeaveType[] = ["CL", "UNPAID"];
 
 /** HR only: apply leave on someone's behalf. It is approved and applied at once (no manager step). */
 export default function HrApplyLeaveDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (v: boolean) => void; onDone: () => void }) {

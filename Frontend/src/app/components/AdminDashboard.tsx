@@ -910,7 +910,7 @@ export default function AdminDashboard({
               ]}
             />
 
-            <div className={phone ? "" : "bg-card border border-border rounded-field overflow-hidden"}>
+            <div className={phone ? "" : "flex min-h-[calc(100dvh-14rem)] flex-col bg-card border border-border rounded-field overflow-hidden"}>
               {phone && (
                 <ul className="space-y-2">
                   {masterLoading && <li className="py-8 text-center text-sm text-muted-foreground">Loading employees...</li>}
@@ -929,7 +929,7 @@ export default function AdminDashboard({
                   ))}
                 </ul>
               )}
-              <div className={phone ? "hidden" : "overflow-x-auto min-w-0"}>
+              <div className={phone ? "hidden" : "min-w-0 flex-1 overflow-x-auto"}>
                 <table className="w-full text-sm">
                   <thead className="bg-muted">
                     <tr>

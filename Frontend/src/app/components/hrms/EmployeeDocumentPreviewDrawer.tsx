@@ -3,11 +3,14 @@ import { DownloadMenu } from "../ui/download-menu";
 import { ChevronLeft, ChevronRight, FileWarning, Loader2 } from "lucide-react";
 
 import { ResizableDrawer } from "../ui/resizable-drawer";
+import { PdfView } from "../ui/pdf-view";
 import { fetchAndDecompressZstd, getMimeTypeFromOriginalName } from "../../utils/zstdHelper";
 
 export interface PreviewDoc {
   label: string;
   url: string;
+  /** The name to save it under, when the address does not carry one. */
+  fileName?: string;
 }
 
 const isZstd = (url: string) => {
@@ -113,7 +116,10 @@ export function EmployeeDocumentPreviewDrawer({
       bodyScroll={false}
       headerAction={
         current ? (
-          <DownloadMenu label="Download" options={[{ format: String((name || current.url) ?? "").split("?")[0].split(".").pop()?.toUpperCase() || "File", run: () => window.open(resolvedUrl ?? current.url, "_blank", "noopener") }]} className="mr-6" />
+          <DownloadMenu label="Download" options={[{ format: current.fileName?.split(".").pop()?.toUpperCase() ?? (String((name || current.url) ?? "").split("?")[0].split(".").pop()?.toUpperCase() || "File"), run: () => {
+            if (!current.fileName) { window.open(resolvedUrl ?? current.url, "_blank", "noopener"); return; }
+            const a = document.createElement("a"); a.href = resolvedUrl ?? current.url; a.download = current.fileName; a.click();
+          } }]} className="mr-6" />
         ) : undefined
       }
     >
@@ -158,9 +164,7 @@ export function EmployeeDocumentPreviewDrawer({
                   <img src={resolvedUrl} alt={current!.label} className="max-h-full max-w-full object-contain" />
                 </div>
               )}
-              {!error && resolvedUrl && !looksLikeImage && (
-                <iframe title={current!.label} src={resolvedUrl} className="h-full w-full border-0" />
-              )}
+              {!error && resolvedUrl && !looksLikeImage && <PdfView url={resolvedUrl} title={current!.label} className="h-full" />}
             </div>
 
             <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2.5 max-md:[&>button]:min-h-11 max-md:[&>button]:text-[15px]">

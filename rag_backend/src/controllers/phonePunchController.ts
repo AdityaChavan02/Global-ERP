@@ -1,3 +1,5 @@
+import { outsideVisits } from "../services/outsideVisits.service";
+import { subordinatesOf } from "../utils/areaAccess";
 import { Response } from "express";
 import crypto from "crypto";
 import prisma from "../prisma/client";
@@ -27,7 +29,9 @@ export const getMine = async (req: HrmsRequest, res: Response) => {
         consentVersion: pp.CONSENT_VERSION,
         consentText: pp.CONSENT_TEXT,
         sites: sites.map((x) => ({ id: x.id, name: x.name, latitude: x.latitude, longitude: x.longitude, radius: x.radius_m })),
+        today: await todaysTimes(me(req)),
         maxAccuracy: s.maxAccuracy,
+        mapsKey: process.env.MAPS_BROWSER_KEY || null,
     });
 };
 
@@ -39,8 +43,8 @@ export const postConsent = async (req: HrmsRequest, res: Response) => {
     // An acknowledgement that the notice was read, not a consent: face and location are required.
     // A new notice also means a new face set-up: the stronger method replaces anything captured before it.
     await prisma.$executeRaw`update hr_phone_profiles set
-        template_enc = case when consent_version is distinct from ${pp.CONSENT_VERSION} then null else template_enc end,
-        enrolled_at = case when consent_version is distinct from ${pp.CONSENT_VERSION} then null else enrolled_at end,
+        template_enc = case when consent_version = any(${pp.SAME_METHOD_VERSIONS}) then template_enc else null end,
+        enrolled_at = case when consent_version = any(${pp.SAME_METHOD_VERSIONS}) then enrolled_at else null end,
         consent_at = now(), consent_version = ${pp.CONSENT_VERSION}, refused_at = null, updated_at = now() where employee_id = ${empno}`;
     await AuditService.logAction({ userId: req.user?.id, action: "Phone punch: notice read", moduleName: "Attendance", targetEmpno: empno, entityType: "PhonePunch", ipAddress: ip(req) });
     return res.json({ success: true });
@@ -67,14 +71,35 @@ export const getChallenge = async (req: HrmsRequest, res: Response) => {
 
 export const postPunch = async (req: HrmsRequest, res: Response) => {
     try {
-        const out = await pp.punch(me(req), { descriptor: req.body?.descriptor, lat: req.body?.lat, lng: req.body?.lng, accuracy: req.body?.accuracy, challenge: req.body?.challenge, liveness: req.body?.liveness, selfie: req.body?.selfie, note: req.body?.note, ip: ip(req) });
-        // The names of nearby places are looked up now; a slow map service never holds the punch up for long.
-        if (out.id) await Promise.race([pp.addPlaceName(out.id).catch((e) => console.error("[phone-punch] place lookup:", e)), new Promise((r) => setTimeout(r, 8000))]);
+        const out = await pp.punch(me(req), { descriptor: req.body?.descriptor, lat: req.body?.lat, lng: req.body?.lng, accuracy: req.body?.accuracy, challenge: req.body?.challenge, selfie: req.body?.selfie, note: req.body?.note, direction: req.body?.direction, ip: ip(req) });
         return res.status(out.status).json({ success: out.ok, result: out.result, message: out.message, site: out.site, at: out.at });
     } catch (e) {
         console.error("[phone-punch] failed:", e);
+        // A fault on our side is written down for HR, so it can be told apart from a person who never tried.
+        await prisma.$executeRaw`insert into hr_phone_attempts (employee_id, stage, step, message, device) values (${me(req)}, 'FAIL', 'server', ${("Server error: " + (e instanceof Error ? e.message : String(e))).slice(0, 300)}, ${String(req.headers["user-agent"] ?? "").slice(0, 160)})`.catch(() => undefined);
         return res.status(500).json({ success: false, message: "Could not record the punch. Try again." });
     }
+};
+
+/** The phone reports that a try started, or where it failed (camera, location, models, network). */
+export const postAttempt = async (req: HrmsRequest, res: Response) => {
+    const stage = req.body?.stage === "FAIL" ? "FAIL" : req.body?.stage === "START" ? "START" : null;
+    if (!stage) return res.status(400).json({ success: false });
+    const when = typeof req.body?.at === "string" && Math.abs(Date.now() - Date.parse(req.body.at)) < 3 * 86_400_000 ? new Date(req.body.at) : new Date();
+    await prisma.$executeRaw`insert into hr_phone_attempts (employee_id, at, stage, step, message, device) values (${me(req)}, ${when}, ${stage}, ${str(req.body?.step, 60) || null}, ${str(req.body?.message, 300) || null}, ${String(req.headers["user-agent"] ?? "").slice(0, 160)})`;
+    return res.json({ success: true });
+};
+
+/** A person who punched in away from the office has moved away from that place, or their location went off. One row, no trail. */
+export const postPresence = async (req: HrmsRequest, res: Response) => {
+    const kind = req.body?.kind === "LOST" ? "LOST" : req.body?.kind === "LEFT" ? "LEFT" : null;
+    if (!kind) return res.status(400).json({ success: false, message: "Unknown event." });
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(Math.max(v, 0), 1_000_000)) : null);
+    // Only after a phone punch of today: nothing is recorded for a person who has not punched.
+    const today = await todaysTimes(me(req));
+    if (!today?.in || today.out) return res.json({ success: true, ignored: true });
+    await prisma.$executeRaw`insert into hr_phone_presence (employee_id, kind, distance_m, accuracy_m) values (${me(req)}, ${kind}, ${n(req.body?.distance)}, ${n(req.body?.accuracy)})`;
+    return res.json({ success: true });
 };
 
 // ── HR ──────────────────────────────────────────────────────────────────────
@@ -176,20 +201,39 @@ const mayDecide = async (req: HrmsRequest) => (await usersHolding("attendance", 
 const mayReview = async (req: HrmsRequest) => (await mayDecide(req)) || (await usersHolding("payroll", "view")).some((u) => u.employee_id === me(req));
 
 export const listProof = async (req: HrmsRequest, res: Response) => {
-    if (!(await mayReview(req))) return res.status(403).json({ success: false, message: "Only HR and finance can see punch locations." });
+    // HR, finance and senior management see everyone. A department head sees their own people: place and time, no pictures.
+    const all = await mayReview(req);
+    let mine: string[] = [];
+    if (!all) {
+        if (req.user?.role !== "TEAM_LEADER") return res.status(403).json({ success: false, message: "You cannot see punch locations." });
+        mine = [...(await subordinatesOf(me(req)))].filter((e) => e !== me(req));
+    }
     const days = Math.min(Math.max(Number(req.query.days) || 14, 1), 90);
     const rows = await prisma.$queryRaw<{ id: string; employee_id: string; at: Date; result: string; reason: string | null; face_distance: number | null; proof_enc: string; has_picture: boolean }[]>`
-        select id, employee_id, at, result, reason, face_distance, proof_enc, (selfie_enc is not null) as has_picture from hr_phone_punch_log where proof_enc is not null and at > now() - make_interval(days => ${days}::int) order by at desc limit 300`;
-    const names = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: rows.map((r) => r.employee_id) } }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name]));
+        select id, employee_id, at, result, reason, face_distance, proof_enc, (selfie_enc is not null) as has_picture from hr_phone_punch_log where proof_enc is not null and at > now() - make_interval(days => ${days}::int) and (${all}::boolean or employee_id = any(${mine})) order by at desc limit 300`;
+    const triedBy = await prisma.$queryRaw<{ employee_id: string }[]>`select distinct employee_id from hr_phone_attempts where at > now() - make_interval(days => ${days}::int) and (${all}::boolean or employee_id = any(${mine}))`;
+    const names = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: [...rows.map((r) => r.employee_id), ...triedBy.map((t) => t.employee_id)] } }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name]));
     const canDecide = await mayDecide(req);
+    // Tries that failed, and tries that started but no punch followed: what HR needs when someone says "it did not work".
+    const tries = await prisma.$queryRaw<{ id: string; employee_id: string; at: Date; stage: string; step: string | null; message: string | null; device: string | null }[]>`
+        select id, employee_id, at, stage, step, message, device from hr_phone_attempts where at > now() - make_interval(days => ${days}::int) and (${all}::boolean or employee_id = any(${mine})) order by at desc limit 300`;
+    const punchTimes = await prisma.$queryRaw<{ employee_id: string; at: Date }[]>`select employee_id, at from hr_phone_punch_log where at > now() - make_interval(days => ${days}::int) and (${all}::boolean or employee_id = any(${mine}))`;
+    const attempts = tries.filter((t) => t.stage === "FAIL" || (Date.now() - t.at.getTime() > 15 * 60_000 && !punchTimes.some((p) => p.employee_id === t.employee_id && p.at >= t.at && p.at.getTime() - t.at.getTime() < 15 * 60_000)))
+        .map((t) => ({ id: t.id, empNo: t.employee_id, at: t.at, kind: t.stage === "FAIL" ? "FAIL" : "NO_PUNCH", step: t.step, message: t.message, device: t.device }));
+    const punches = rows.map(({ proof_enc, ...r }) => {
+        let proof: pp.Proof | null = null;
+        try { proof = JSON.parse(pp.openText(proof_enc)); } catch { /* written with another key */ }
+        return { ...r, name: names.get(r.employee_id) ?? r.employee_id, proof, has_picture: all && r.has_picture, face_distance: all ? r.face_distance : null };
+    });
+    const visits = await outsideVisits(punches.map((p) => ({ id: p.id, employee_id: p.employee_id, at: p.at, result: p.result, direction: p.proof?.direction, office: !!p.proof?.place, place: p.proof?.place ?? p.proof?.address ?? null, note: p.proof?.note ?? "" })));
     return res.json({
         success: true,
-        canDecide,
-        punches: rows.map(({ proof_enc, ...r }) => {
-            let proof: pp.Proof | null = null;
-            try { proof = JSON.parse(pp.openText(proof_enc)); } catch { /* written with another key */ }
-            return { ...r, name: names.get(r.employee_id) ?? r.employee_id, proof };
-        }),
+        canDecide: all && canDecide,
+        pictures: all,
+        mapsKey: process.env.MAPS_BROWSER_KEY || null,
+        punches,
+        attempts: attempts.map((a) => ({ ...a, name: names.get(a.empNo) ?? a.empNo })),
+        visits: visits.map((v) => ({ ...v, name: names.get(v.empNo) ?? v.empNo })),
     });
 };
 
@@ -202,9 +246,13 @@ export const getPicture = async (req: HrmsRequest, res: Response) => {
 };
 
 export const lookUpPlace = async (req: HrmsRequest, res: Response) => {
-    if (!(await mayReview(req))) return res.status(403).json({ success: false, message: "Only HR and finance can see punch locations." });
-    await pp.addPlaceName(String(req.params.id)).catch((e) => console.error("[phone-punch] place lookup:", e));
-    return res.json({ success: true });
+    // The same people who see the punch: HR, finance and senior management, or the head of that person.
+    const all = await mayReview(req);
+    if (!all && req.user?.role !== "TEAM_LEADER") return res.status(403).json({ success: false, message: "You cannot see punch locations." });
+    const found = await pp.placeOfPunch(String(req.params.id)).catch((e) => { console.error("[phone-punch] place lookup:", e); return null; });
+    if (!found) return res.status(404).json({ success: false, message: "That punch was not found." });
+    if (!all && !(await subordinatesOf(me(req))).has(found.employeeId)) return res.status(403).json({ success: false, message: "This person is not in your team." });
+    return res.json({ success: true, ...found.place });
 };
 
 /** HR decides a punch the system held back, or takes back one that turns out not to be genuine. */
@@ -220,9 +268,22 @@ export const decideFlagged = async (req: HrmsRequest, res: Response) => {
     const hr = (await usersHolding("attendance", "edit")).some((u) => u.employee_id === caller);
     if (!hr) return res.status(403).json({ success: false, message: "Only HR can decide this." });
     if (caller === row.employee_id) return res.status(403).json({ success: false, message: "You cannot decide your own punch." });
-    if (decision === "APPROVED") await pp.recordPunch(row.employee_id, row.at, "PHONE_APPROVED", `approved:${caller}`);
+    if (decision === "APPROVED") {
+        const held = await prisma.$queryRaw<{ proof_enc: string | null }[]>`select proof_enc from hr_phone_punch_log where id = ${String(req.params.id)}`;
+        let direction: pp.Direction | undefined;
+        try { direction = held[0]?.proof_enc ? (JSON.parse(pp.openText(held[0].proof_enc)) as pp.Proof).direction : undefined; } catch { /* older proof */ }
+        await pp.recordPunch(row.employee_id, row.at, "PHONE_APPROVED", `approved:${caller}`, direction);
+    }
     if (takingBack) await pp.removePunch(row.employee_id, row.at);
     await prisma.$executeRaw`update hr_phone_punch_log set result = ${decision === "APPROVED" ? "APPROVED" : "DECLINED"}, decided_by = ${caller}, decided_at = now() where id = ${id}`;
     await AuditService.logAction({ userId: req.user?.id, action: `Phone punch ${decision === "APPROVED" ? "approved" : "declined"}`, moduleName: "Attendance", targetEmpno: row.employee_id, entityType: "PhonePunch", entityId: id, ipAddress: ip(req) });
     return res.json({ success: true });
 };
+
+/** What is already on today's attendance, so the punch screen can say it and offer the other direction. */
+async function todaysTimes(empno: string) {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    const r = await prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId: empno, date } }, select: { punchIn: true, punchOut: true } });
+    return { in: r?.punchIn ?? null, out: r?.punchOut ?? null };
+}

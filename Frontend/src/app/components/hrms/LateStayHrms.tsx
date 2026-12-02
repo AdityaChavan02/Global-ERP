@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { SentActions } from "../ui/sent-actions";
-import { Clock, Check, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -13,7 +13,7 @@ import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 
 interface Row {
   id: string; employeeId: string; employeeName?: string; department?: string | null; workDate: string; appliesOn: string;
-  stayedMinutes: number; graceMinutes: number; reason: string; status: "PENDING" | "APPROVED" | "REJECTED"; decisionNote: string | null; requestedAt: string;
+  stayedMinutes: number; graceMinutes: number; reason: string; status: "PENDING" | "APPROVED" | "REJECTED"; decisionNote: string | null; requestedAt: string; seniorOnly?: boolean;
 }
 const hrs = (m: number) => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 const fmt = (k: string) => new Date(`${k}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" });
@@ -49,7 +49,7 @@ function RequestForm({ onSent }: { onSent: () => void }) {
       <h2 className="text-section text-foreground">Request a waiver</h2>
       <div className="space-y-1">
         <Label>The day you stayed late</Label>
-        <Input type="date" max={new Date().toISOString().slice(0, 10)} value={date} onChange={(e) => setDate(e.target.value)} />
+        <Input type="date" style={{ width: "auto", maxWidth: "100%" }} max={new Date().toISOString().slice(0, 10)} value={date} onChange={(e) => setDate(e.target.value)} />
         <p className="text-caption text-muted-foreground">
           {stay === null ? "Checking your punches." : !stay.seen ? "No punch-out is recorded for that day yet." : stay.minutes < 30 ? "The records show you left within 30 minutes of your shift end." : `The records show you stayed ${hrs(stay.minutes)} beyond your shift.`}
         </p>
@@ -59,7 +59,7 @@ function RequestForm({ onSent }: { onSent: () => void }) {
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="For example: machine breakdown, urgent delivery, job finishing"
           className="w-full rounded-field border border-border bg-background px-3 py-2 text-caption resize-none" />
       </div>
-      <Button onClick={send} disabled={busy || !reason.trim() || !stay || stay.minutes < 30}>{busy ? "Sending." : "Send to HR"}</Button>
+      <Button onClick={send} disabled={busy || !reason.trim() || !stay || stay.minutes < 30}>{busy ? "Sending." : "Send"}</Button>
     </div>
   );
 }
@@ -78,8 +78,41 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
     finally { setBusy(null); }
   };
   if (rows.length === 0) return <p className="text-caption text-muted-foreground">Nothing here yet.</p>;
+  const label = (r: Row) => (r.status === "PENDING" ? (r.seniorOnly ? "With senior management" : "Waiting for HR") : r.status === "APPROVED" ? "Approved" : "Declined");
   return (
-    <div className="rounded-card border border-border overflow-x-auto">
+    <>
+    <ul className="space-y-3 md:hidden">
+      {rows.map((r) => (
+        <li key={r.id} className="rounded-card border border-border bg-card p-4 shadow-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              {hr && <div className="truncate text-label font-semibold text-foreground">{r.employeeName}</div>}
+              <div className={hr ? "text-caption text-muted-foreground" : "text-body font-semibold text-foreground"}>{fmt(r.workDate)}</div>
+            </div>
+            <Badge variant={TONE[r.status]} className="shrink-0">{label(r)}</Badge>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border pt-3 text-caption">
+            <div><div className="text-muted-foreground">Beyond shift</div><div className="font-medium text-foreground">{hrs(r.stayedMinutes)}</div></div>
+            <div><div className="text-muted-foreground">Grace for</div><div className="font-medium text-foreground">{fmt(r.appliesOn)}{r.status === "APPROVED" ? ` · ${hrs(r.graceMinutes)}` : ""}</div></div>
+          </div>
+          <p className="mt-3 text-caption text-foreground">{r.reason}</p>
+          {r.decisionNote && <p className="mt-1 text-caption text-muted-foreground">HR: {r.decisionNote}</p>}
+          {!hr && r.status === "PENDING" && (
+            <div className="mt-2 flex justify-end">
+              <SentActions kind="late-stay" id={r.id} what="waiver request" onDone={onChanged} fields={[{ name: "reason", label: "Reason", value: r.reason, type: "long" }]} />
+            </div>
+          )}
+          {hr && r.status === "PENDING" && !r.seniorOnly && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <Input className="h-9 w-24" inputMode="decimal" placeholder={`${(r.stayedMinutes / 60).toFixed(1)} h`} value={graceMin[r.id] ?? ""} onChange={(e) => setGraceMin((p) => ({ ...p, [r.id]: e.target.value.replace(/[^\d.]/g, "") }))} />
+              <Button write size="sm" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}><Check className="w-3 h-3" /> Approve</Button>
+              <Button write size="sm" variant="ghost" disabled={busy === r.id} onClick={() => decide(r, "REJECTED")}><X className="w-3 h-3" /> Decline</Button>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+    <div className="hidden rounded-card border border-border overflow-x-auto md:block">
       <table className="w-full text-caption">
         <thead><tr className="text-left text-muted-foreground bg-muted/40">
           {hr && <th className="px-3 py-2">Person</th>}
@@ -93,7 +126,7 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
               <td className="px-3 py-2">{hrs(r.stayedMinutes)}</td>
               <td className="px-3 py-2">{fmt(r.appliesOn)}{r.status === "APPROVED" ? ` · ${hrs(r.graceMinutes)}` : ""}</td>
               <td className="px-3 py-2 max-w-[22rem]">{r.reason}{r.decisionNote ? <div className="text-muted-foreground">HR: {r.decisionNote}</div> : null}</td>
-              <td className="px-3 py-2"><Badge variant={TONE[r.status]}>{r.status === "PENDING" ? "Waiting for HR" : r.status === "APPROVED" ? "Approved" : "Declined"}</Badge></td>
+              <td className="px-3 py-2"><Badge variant={TONE[r.status]}>{r.status === "PENDING" ? (r.seniorOnly ? "With senior management" : "Waiting for HR") : r.status === "APPROVED" ? "Approved" : "Declined"}</Badge></td>
               {!hr && (
                 <td className="px-3 py-2 text-right">
                   {r.status === "PENDING" && (
@@ -104,7 +137,7 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
               )}
               {hr && (
                 <td className="px-3 py-2">
-                  {r.status === "PENDING" ? (
+                  {r.status === "PENDING" && r.seniorOnly ? <span className="text-caption text-muted-foreground">Senior management decides</span> : r.status === "PENDING" ? (
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Input className="h-7 w-20" inputMode="decimal" placeholder={`${(r.stayedMinutes / 60).toFixed(1)} h`} value={graceMin[r.id] ?? ""} onChange={(e) => setGraceMin((p) => ({ ...p, [r.id]: e.target.value.replace(/[^\d.]/g, "") }))} title="Hours of grace (leave blank for everything they stayed)" />
                       <Button write size="xs" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}><Check className="w-3 h-3" /> Approve</Button>
@@ -118,6 +151,7 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -144,10 +178,6 @@ export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "man
   return (
     <PageContainer title={mode === "mine" ? "Late Arrival Waiver" : "Waiver Requests"}>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <p className="text-caption text-muted-foreground inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {mode === "mine" ? "Worked late? Ask HR to waive the late mark for your next day." : "Decide who gets grace for staying late."}</p>
-        </div>
-
         {mode === "manage" && hr && (
           <section className="space-y-2">
             <h2 className="text-section text-foreground">Requests from everyone</h2>

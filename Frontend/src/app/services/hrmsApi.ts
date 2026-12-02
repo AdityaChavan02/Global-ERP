@@ -68,6 +68,7 @@ export interface HrmsNotification {
 
 export type LeaveType =
   | "CL"
+  | "UNPAID"
   | "SL"
   | "EL"
   | "COMP_OFF"
@@ -91,6 +92,7 @@ export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
   PROBATION: "Probation Leave",
   BIRTHDAY_BONUS: "Birthday Bonus Leave",
   ANNIVERSARY_BONUS: "Anniversary Bonus Leave",
+  UNPAID: "Unpaid Leave",
 };
 
 export interface LeaveBalance {
@@ -308,6 +310,34 @@ export interface ManagementInsights {
   contractors: { name: string; workers: number; manDays: number; otHours: number; billed: number }[];
 }
 
+export interface ManagementDeep {
+  asOf: string;
+  payMonths: { month: string; people: number; gross: number; net: number; deductions: number; employerCost: number; overtime: number; advances: number; lopAmount: number; lopDays: number }[];
+  payroll: null | {
+    month: string;
+    byDepartment: { department: string; people: number; gross: number; net: number; avg: number; share: number; changePct: number | null }[];
+    bands: { band: string; people: number }[];
+    deductionsSplit: { name: string; value: number }[];
+    staffOnRoll: number; paidThisRun: number; unpaidOnRoll: number; employerStatutory: number; annualRunRate: number;
+  };
+  corrections: { byMonth: { month: string; approved: number; rejected: number; open: number }[]; byDepartment: { department: string; count: number }[]; avgDecisionDays: number | null; approvalRate: number | null; oldestOpenDays: number; openNow: number };
+  documents: { byType: { name: string; have: number; total: number }[]; byDepartment: { department: string; total: number; complete: number; percent: number }[] };
+  recruitment: {
+    conversion: { stage: string; reachedPct: number; reached: number }[];
+    avgDaysOpen: number | null; avgDaysToFill: number | null; hiredLast90: number; offersWaiting: number; rejectedOrLeft: number; rolesWithNobody: number; openOver30: number;
+    bySource: { name: string; value: number }[]; openPositionsByDepartment: { department: string; positions: number }[];
+  };
+  performance: {
+    period: string; dimensions: { name: string; value: number | null }[]; distribution: { rating: number; count: number }[];
+    coverage: { department: string; total: number; reviewed: number; percent: number }[];
+  };
+  contractors: {
+    daysElapsed: number; daysInMonth: number;
+    perContractor: { name: string; workers: number; manDays: number; billed: number; lastMonthBilled: number; projected: number; costPerManDay: number; otSharePct: number; daysPerWorker: number; otHours: number }[];
+    trend: { month: string; billed: number }[];
+  };
+}
+
 export interface PerformanceRow {
   empNo: string; name: string; department: string; designation: string;
   score: number | null; band: "Excellent" | "Good" | "Needs attention" | "Concern" | null;
@@ -461,6 +491,8 @@ export interface OrgAttendanceOverviewRow {
   companyGroup?: string;
   role: SystemRole | null;
   punchInToday: string | null;
+  inViaToday?: "Phone" | "Device" | null;
+  outViaToday?: "Phone" | "Device" | null;
   /** Last day this person was punched in (YYYY-MM-DD), or null if never. */
   lastPunchDate?: string | null;
   punchOutToday: string | null;
@@ -550,6 +582,8 @@ export interface ComplianceDetail {
     status: "FUTURE" | "WEEKEND" | "OFF_UNPAID" | "HOLIDAY" | "ON_LEAVE" | "ABSENT" | "LATE" | "GRACE_LATE" | "SHORT_LEAVE" | "PRESENT";
     punchIn?: string | null;
     punchOut?: string | null;
+    inVia?: "Phone" | "Device" | null;
+    outVia?: "Phone" | "Device" | null;
     hoursWorked?: number | null;
     isLate?: boolean;
     penalty?: string;
@@ -690,7 +724,7 @@ async function uploadDocumentRequest(url: string, file: File, documentType: Empl
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data?.message ?? `Upload failed (${response.status})`);
+    throw new Error(data?.message ?? data?.error ?? `Upload failed (${response.status})`);
   }
   return data as ApiResponse<EmployeeDocument>;
 }
@@ -714,7 +748,10 @@ export interface Grievance {
   assignee?: { name: string; EMPNO: string } | null;
 }
 
+export interface AdvanceAccount { given: number; repaid: number; left: number; history: { date: string; kind: "GIVEN" | "REPAID"; amount: number; note: string }[] }
+
 export interface AdvanceDeductionRow {
+  left?: number;
   empNo: string;
   name: string;
   department: string;
@@ -774,7 +811,7 @@ export const hrmsApi = {
     if (!params.assignedToAll) form.append("assignedTo", JSON.stringify(params.assignedTo));
     const res = await fetch(`${API_BASE}/hr-documents/upload`, { method: "POST", body: form, credentials: "same-origin" });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message ?? `Upload failed (${res.status})`);
+    if (!res.ok) throw new Error(data?.message ?? data?.error ?? `Upload failed (${res.status})`);
     return data as ApiResponse<HrDocument>;
   },
 
@@ -840,6 +877,10 @@ export const hrmsApi = {
     return downloadAuthedFile(`/attendance/register/export?${q.toString()}`, `Attendance_${month}.xlsx`);
   },
   /** Salary advances recovered in one month (HR only). */
+  getAdvanceAccount: (empNo: string) => request<ApiResponse<AdvanceAccount>>(`/payroll/advances/account/${encodeURIComponent(empNo)}`),
+  getMyAdvanceAccount: () => request<ApiResponse<AdvanceAccount>>(`/my-advance`),
+  addAdvanceRepayment: (empNo: string, body: { amount: number; paidOn: string; note?: string }) =>
+    request<ApiResponse<AdvanceAccount>>(`/payroll/advances/account/${encodeURIComponent(empNo)}`, { method: "POST", body: JSON.stringify(body) }),
   getAdvanceDeductions: (month: string) =>
     request<ApiResponse<AdvanceDeductionRow[]>>(`/payroll/advances?month=${encodeURIComponent(month)}`),
   saveAdvanceDeductions: (month: string, items: Array<{ empNo: string; amount: number; note?: string; deductFromPayslip?: boolean }>) =>
@@ -869,6 +910,8 @@ export const hrmsApi = {
     request<ApiResponse<AttendanceRegularisation>>(`/attendance/team/${encodeURIComponent(empNo)}/regularisation`, { method: "POST", body: JSON.stringify(input) }),
   getManagementInsights: () =>
     request<ApiResponse<ManagementInsights>>(`/insights/management`),
+  getManagementDeep: () =>
+    request<ApiResponse<ManagementDeep>>(`/insights/management/deep`),
   getDepartmentInsight: (name: string) =>
     request<ApiResponse<DepartmentPerson[]>>(`/insights/department/${encodeURIComponent(name)}`),
   getEmployeeInsight: (empNo: string) =>

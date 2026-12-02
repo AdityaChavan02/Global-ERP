@@ -8,6 +8,7 @@ import myRequestRoutes from "./routes/myRequests.routes";
 import { mayReadStored } from "./utils/storageAccess";
 import { resolveInside } from "./config/supabase-storage";
 import { decisionAudit } from "./middleware/decisionAudit";
+import { settleDecided } from "./middleware/settleDecided";
 import "dotenv/config";
 import { authMiddleware } from "./middleware/authMiddleware";
 import { requireAuth } from "./middleware/rbac";
@@ -69,7 +70,6 @@ import trainingRoutes from "./routes/training.routes";
 import { inductionRouter, idCardRouter, ppeRouter, appraisalRouter } from "./routes/hrExtras.routes";
 import channelsRoutes from "./routes/channels.routes";
 import teamChatRoutes from "./routes/teamChat.routes";
-import passkeyRoutes from "./routes/passkey.routes";
 import { attendanceChanged } from "./services/attendancePulse";
 import seniorLoginRoutes from "./routes/seniorLogins.routes";
 import publicRecruitmentFormRoutes from "./routes/publicRecruitmentForm.routes";
@@ -81,6 +81,8 @@ import iclockRoutes from "./routes/iclock.routes";
 import phonePunchRoutes from "./routes/phonePunch.routes";
 import mfaRoutes from "./routes/mfa.routes";
 import pinRoutes from "./routes/pin.routes";
+import directoryRoutes from "./routes/directory.routes";
+import assetRegisterRoutes from "./routes/assetRegister.routes";
 
 
 const app = express();
@@ -91,7 +93,7 @@ app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
 app.use(securityHeaders);
 app.use(hideInternalErrors);
 // Pages anyone can reach without signing in accept only small requests.
-app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/refresh", "/api/mfa", "/api/passkey", "/api/pin", "/api/public"], express.json({ limit: "1mb" }));
+app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/refresh", "/api/mfa", "/api/pin", "/api/public"], express.json({ limit: "1mb" }));
 app.use(
   cors({
     // Only the apps own origins may call the API from a browser (set CORS_ORIGINS for a public address).
@@ -135,6 +137,7 @@ for (const path of ["/api/leave/apply", "/api/comp-off/request-work", "/api/reim
   app.post(path, onceOnly);
 }
 app.use("/api", decisionAudit); // keeps a record of consents, signatures and decisions
+app.use("/api", settleDecided); // a decided request leaves everyone's waiting list
 // Anything saved moves the change stamp, so open screens reload themselves (sign-in and "read" markers do not count).
 app.use("/api", (req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS" && !/\/(refresh|login|logout|read|read-all|team-chat\/read)$/.test(req.path)) {
@@ -218,8 +221,6 @@ app.use("/api", personalizationRoutes);
 app.use("/api", employeeRoutes);
 app.use("/api", accountAccessRoutes);
 app.use("/api", accessRoutes);
-app.use("/api/passkey", rateLimit({ windowMs: 15 * 60_000, max: 40, message: "Too many attempts. Please wait 15 minutes and try again." }));
-app.use("/api", passkeyRoutes);
 app.use("/api", teamChatRoutes);
 app.use("/api", seniorLoginRoutes);
 app.use("/api", payslipRoutes);
@@ -238,6 +239,8 @@ app.use("/api", storageOnlyRoutes);
 if (NON_HR_MODULES) app.use("/api/rag", ragIsCodeRoutes);
 app.use("/api", offerLetterRoutes);
 app.use("/api/audit-logs", auditRoutes);
+app.use("/api", directoryRoutes); // the people list behind the pickers
+app.use("/api", assetRegisterRoutes);
 // Projects, tasks and the task calendar are not in the HR product, and expect database row rules that do not exist.
 // They need ownership checks in code before they are ever switched on.
 if (NON_HR_MODULES) {

@@ -1,3 +1,5 @@
+import { askSeniors, inform, isDirectorEmpno } from "../services/seniorOnly.service";
+import { registerQuickDecider } from "../services/notificationActions";
 import { Response } from "express";
 import { Role } from "@prisma/client";
 import prisma from "../prisma/client";
@@ -10,11 +12,13 @@ import { normaliseBrief } from "../utils/roleBrief";
 import { titleCaseRole } from "../utils/titleCase";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { usersHolding } from "../utils/areaAccess";
+import { loadCtcPolicy } from "../services/payrollPolicy.service";
+import { calculateCTCBreakdown } from "../utils/payroll/ctcCalculator";
 
 /**
  * Manpower requisition.
- *   Department head raises it  ->  HR approves or rejects  ->  approved: a recruitment role opens by itself.
- * The director and senior management only view. Heads see their own department's requisitions, HR sees all.
+ *   Department head raises it  ->  senior management approves or rejects  ->  approved: a recruitment role opens by itself.
+ * HR is told and runs the recruitment. Heads see their own department's requisitions; HR and senior management see all.
  */
 
 const me = (req: HrmsRequest) => req.user?.employee_id ?? req.user?.empno ?? "";
@@ -56,6 +60,14 @@ export const listRequisitions = async (req: HrmsRequest, res: Response) => {
  counts: Object.fromEntries(all.map((g) => [g.status, g._count])) });
 };
 
+/** GET /api/requisitions/net-pay?ctc=  - what an annual CTC comes to each month after PF, ESI, PT and tax, by Policy Configuration. */
+export const netPayEstimate = async (req: HrmsRequest, res: Response) => {
+    const ctc = int(req.query.ctc);
+    if (!ctc) return res.json({ success: true, monthlyNet: null });
+    const b = calculateCTCBreakdown(ctc, { policy: await loadCtcPolicy() });
+    return res.json({ success: true, monthlyGross: Math.round(b.grossSalary / 12), monthlyDeductions: Math.round((b.pt + b.pf + b.esi + b.tds) / 12), monthlyNet: Math.round(b.netSalary / 12) });
+};
+
 /** POST /api/requisitions - a department head raises a requisition for their own department. */
 export const createRequisition = async (req: HrmsRequest, res: Response) => {
     try {
@@ -85,14 +97,9 @@ export const createRequisition = async (req: HrmsRequest, res: Response) => {
                 jdFileUrl: /^https?:\/\//i.test(String(b.jdFileUrl ?? "")) ? String(b.jdFileUrl).slice(0, 1000) : null, jdFileName: text(b.jdFileName, 200), organizationId: DEFAULT_ORG_ID,
             },
         });
-        const hr = await usersHolding("manpower", "edit");
-        for (const id of [...new Set(hr.map((x) => x.employee_id).filter(Boolean) as string[])]) {
-            await NotificationService.send({
-                recipientEmployeeId: id, type: "requisition_pending", title: `Requisition ${row.reqNo}: ${vacancies} x ${designation}`,
-                body: `${who.name} (${department}) needs ${vacancies} ${designation}. Please review and approve or reject.`,
-                relatedEntityType: "ManpowerRequisition", relatedEntityId: row.id, requiresAction: true, dedupeKey: `req:${row.id}:${id}`,
-            }).catch(() => undefined);
-        }
+        const note = { title: `Requisition ${row.reqNo}: ${vacancies} x ${designation}`, body: `${who.name} (${department}) needs ${vacancies} ${designation}.`, entityType: "ManpowerRequisition", entityId: row.id };
+        await askSeniors({ ...note, type: "requisition_senior", key: `req:${row.id}` }, who.empno);
+        await inform("manpower", { ...note, key: `req-hr:${row.id}` }, [who.empno]);
         return res.status(201).json({ success: true, requisition: row });
     } catch (e: any) {
         console.error("[Requisition] create error:", e);
@@ -107,7 +114,7 @@ export const remindRequisition = async (req: HrmsRequest, res: Response) => {
     if (!r) return res.status(404).json({ success: false, message: "Requisition not found." });
     const mine = r.raisedBy === who.empno || (who.kind === "HEAD" && r.department.toLowerCase() === (who.department ?? "").toLowerCase());
     if (!mine) return res.status(403).json({ success: false, message: "Only the department that raised it can send a reminder." });
-    if (r.status !== "PENDING_HR") return res.status(400).json({ success: false, message: "This requisition is no longer waiting for HR." });
+    if (r.status !== "PENDING_HR") return res.status(400).json({ success: false, message: "This requisition is no longer waiting for a decision." });
     const sent = await prisma.$queryRaw<{ sent_at: Date }[]>`select sent_at from hr_requisition_reminders where requisition_id = ${r.id} order by sent_at desc`;
     if (sent.length >= 3) return res.status(400).json({ success: false, message: "All three reminders have been sent." });
     const GAP = 2 * 86_400_000;
@@ -115,14 +122,7 @@ export const remindRequisition = async (req: HrmsRequest, res: Response) => {
         return res.status(400).json({ success: false, message: `The next reminder can be sent on ${new Date(sent[0].sent_at.getTime() + GAP).toLocaleDateString("en-GB")}.` });
     }
     await prisma.$executeRaw`insert into hr_requisition_reminders (requisition_id) values (${r.id})`;
-    const hr = await usersHolding("manpower", "edit");
-    for (const id of [...new Set(hr.map((x) => x.employee_id).filter(Boolean) as string[])]) {
-        await NotificationService.send({
-            recipientEmployeeId: id, type: "requisition_pending", title: `Reminder: requisition ${r.reqNo}`,
-            body: `${who.name} is waiting for a decision on ${r.vacancies} x ${r.designation}. Reminder ${sent.length + 1} of 3.`,
-            relatedEntityType: "ManpowerRequisition", relatedEntityId: r.id, requiresAction: true, dedupeKey: `req-remind:${r.id}:${sent.length + 1}:${id}`,
-        }).catch(() => undefined);
-    }
+    await askSeniors({ type: "requisition_senior", title: `Reminder: requisition ${r.reqNo}`, body: `${who.name} is waiting for a decision on ${r.vacancies} x ${r.designation}. Reminder ${sent.length + 1} of 3.`, entityType: "ManpowerRequisition", entityId: r.id, key: `req-remind:${r.id}:${sent.length + 1}` });
     return res.json({ success: true, sent: sent.length + 1 });
 };
 
@@ -131,7 +131,7 @@ export const remindRequisition = async (req: HrmsRequest, res: Response) => {
 export const decideRequisition = async (req: HrmsRequest, res: Response) => {
     try {
         const who = await whoAmI(req);
-        if (who.kind !== "HR") return res.status(403).json({ success: false, message: "Only HR can approve or reject a requisition." });
+        if (!(await isDirectorEmpno(who.empno))) return res.status(403).json({ success: false, message: "Only senior management can approve or reject a requisition." });
         const decision = String(req.body?.decision ?? "").toUpperCase();
         if (decision !== "APPROVED" && decision !== "REJECTED") return res.status(400).json({ success: false, message: "Choose approve or reject." });
         const note = text(req.body?.note, 500);
@@ -161,9 +161,10 @@ export const decideRequisition = async (req: HrmsRequest, res: Response) => {
         await NotificationService.send({
             recipientEmployeeId: r.raisedBy, type: "requisition_decided",
             title: decision === "APPROVED" ? `Requisition ${r.reqNo} approved` : `Requisition ${r.reqNo} rejected`,
-            body: decision === "APPROVED" ? `HR approved ${r.vacancies} x ${r.designation}. Recruitment has started.` : `HR rejected the requisition. Reason: ${note}`,
+            body: decision === "APPROVED" ? `Senior management approved ${r.vacancies} x ${r.designation}. Recruitment has started.` : `Senior management rejected the requisition. Reason: ${note}`,
             relatedEntityType: "ManpowerRequisition", relatedEntityId: r.id, dedupeKey: `req_decided:${r.id}`,
         }).catch(() => undefined);
+        await inform("manpower", { title: `Requisition ${r.reqNo} ${decision.toLowerCase()} by senior management`, body: `${r.vacancies} x ${r.designation}.`, entityType: "ManpowerRequisition", entityId: r.id, key: `req-done:${r.id}` });
         return res.json({ success: true, requisition: updated });
     } catch (e: any) {
         console.error("[Requisition] decide error:", e);
@@ -180,3 +181,13 @@ export const closeRequisition = async (req: HrmsRequest, res: Response) => {
     const updated = await prisma.manpowerRequisition.update({ where: { id: r.id }, data: { status: "CLOSED" } });
     return res.json({ success: true, requisition: updated });
 };
+
+// From the Decisions list: the same decision, with a standard reason when declined.
+registerQuickDecider("requisition_senior", async (id, ctx) => {
+    let status = 200;
+    let message = "";
+    const res = { status: (c: number) => { status = c; return res; }, json: (b: { message?: string }) => { message = b?.message ?? ""; return res; } } as unknown as Response;
+    const user = await prisma.user.findFirst({ where: { employee_id: ctx.empno }, select: { id: true, role: true, department_id: true, employee_id: true } });
+    await decideRequisition({ params: { id }, body: { decision: ctx.decision, note: ctx.decision === "REJECTED" ? "Declined by senior management" : "" }, user } as unknown as HrmsRequest, res);
+    if (status >= 300) throw new Error(message || "Could not save the decision.");
+});

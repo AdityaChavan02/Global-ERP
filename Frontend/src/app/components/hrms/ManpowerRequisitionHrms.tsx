@@ -2,7 +2,7 @@ import Loader from "../ui/loader";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useIsMobile } from "../ui/use-mobile";
 import { useEffect, useState } from "react";
-import { Plus, Check, X } from "lucide-react";
+import { Plus, Check, X, UploadCloud, Paperclip } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -32,11 +32,23 @@ const REASONS = [
 ];
 const MODES = [{ value: "ONSITE", label: "On site" }, { value: "HYBRID", label: "Hybrid" }, { value: "OFFSITE", label: "Off site" }];
 const STATUS: Record<string, { label: string; tone: "warning" | "success" | "critical" | "secondary" }> = {
-  PENDING_HR: { label: "Waiting for HR", tone: "warning" }, APPROVED: { label: "Approved", tone: "success" },
+  PENDING_HR: { label: "Waiting for senior management", tone: "warning" }, APPROVED: { label: "Approved", tone: "success" },
   RECRUITMENT_IN_PROGRESS: { label: "Recruitment in progress", tone: "success" }, REJECTED: { label: "Rejected", tone: "critical" }, CLOSED: { label: "Closed", tone: "secondary" },
 };
 const inr = (n: number | null) => (n ? `INR ${n.toLocaleString("en-IN")}` : "");
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "");
+const QUALIFICATIONS = ["10th pass", "12th pass", "ITI", "Diploma", "BE / BTech", "BSc", "BCom", "BBA", "MBA", "MSc", "MCom", "Any graduate", "Any post graduate"];
+const EXPERIENCE = ["Fresher", "Up to 1 year", "1 to 2 years", "2 to 4 years", "4 to 6 years", "6 to 10 years", "10 years or more"];
+/** Ready-made role descriptions the requester can start from, then change. */
+const ROLE_TEMPLATES: { name: string; about: string; duties: string; wanted: string }[] = [
+  { name: "Machine operator (laser, CNC, press)", about: "Runs and looks after a production machine and turns drawings into good parts on time.", duties: "Set up the machine and tools as per the drawing\nRun production to the daily plan\nCheck the first piece and then samples during the run\nKeep the machine clean and report faults early\nKeep the shift log up to date", wanted: "ITI or Diploma in a related trade\nCan read a drawing and use basic measuring tools\nWilling to work in shifts" },
+  { name: "Quality inspector", about: "Checks incoming, in-process and final parts so only good work leaves the factory.", duties: "Inspect parts against the drawing and standard\nRecord measurements and keep the inspection reports\nMark and separate rejected parts\nTell the production head about repeated faults\nKeep gauges and instruments in calibration", wanted: "Diploma or ITI in mechanical or a related trade\nKnows vernier, micrometer and height gauge\nCareful and honest with records" },
+  { name: "Helper / assistant", about: "Supports the team with material handling and day to day shop floor work.", duties: "Move material to and from the machines\nHelp the operator with loading and unloading\nKeep the work area clean and in order\nFollow the safety rules at all times", wanted: "10th pass or above\nPhysically fit for floor work\nWilling to learn on the job" },
+  { name: "Store keeper", about: "Receives, stores and issues material and keeps the stock records right.", duties: "Receive material and check it against the challan\nStore and label items in their place\nIssue material against a slip and record it\nCount stock regularly and report differences\nPrepare daily stock entries", wanted: "12th pass or graduate\nBasic computer and Excel skills\nOrderly and accurate" },
+  { name: "Accounts executive", about: "Keeps day to day accounts, bills and payments in order.", duties: "Enter vouchers and bills in the accounts software\nFollow up payments and receipts\nPrepare GST and TDS working papers\nMatch bank statements with the books\nHelp with month end closing", wanted: "BCom or above\nKnows Tally or similar software\nUnderstands GST basics" },
+  { name: "HR / admin executive", about: "Supports hiring, attendance, records and general office administration.", duties: "Maintain employee files and attendance records\nCoordinate interviews and joining formalities\nHandle visitors, courier and office supplies\nHelp in payroll inputs and statutory filings", wanted: "Graduate in any stream\nGood communication in English, Hindi and Marathi\nComfortable with Excel and email" },
+  { name: "Sales / marketing executive", about: "Finds customers, follows enquiries and brings in orders.", duties: "Follow up enquiries and send quotations\nVisit customers and keep the relationship warm\nTrack orders to dispatch with the factory\nKeep the enquiry and order tracker up to date", wanted: "Graduate, preferably with a technical background\nGood communication\nTwo wheeler and willingness to travel" },
+];
 const area = "w-full rounded-field border border-border bg-background px-3 py-2 text-caption resize-none";
 
 function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: () => void; onDone: () => void; isHr: boolean }) {
@@ -47,6 +59,8 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
   const [busy, setBusy] = useState(false);
   const [jd, setJd] = useState<{ url: string; name: string } | null>(null);
   const [jdBusy, setJdBusy] = useState(false);
+  const [net, setNet] = useState<{ monthlyNet: number | null; monthlyGross?: number; monthlyDeductions?: number } | null>(null);
+  const [tpl, setTpl] = useState("");
   const pickJd = async (file: File | null) => {
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) { notify.error("The file is larger than 10 MB."); return; }
@@ -54,6 +68,17 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
     try { const { downloadURL } = await uploadFile(file, "requisition-jd"); setJd({ url: downloadURL, name: file.name }); }
     catch { notify.error("The file could not be uploaded. Try again."); }
     finally { setJdBusy(false); }
+  };
+  // What the annual CTC comes to each month in hand, by the company's own payroll rules.
+  useEffect(() => {
+    if (!f.salaryMin) { setNet(null); return; }
+    const t = setTimeout(() => { request<{ success: boolean; monthlyNet: number | null; monthlyGross?: number; monthlyDeductions?: number }>(`/requisitions/net-pay?ctc=${f.salaryMin}`).then((r) => r.success && setNet(r)).catch(() => setNet(null)); }, 400);
+    return () => clearTimeout(t);
+  }, [f.salaryMin]);
+  const pickTemplate = (name: string) => {
+    setTpl(name);
+    const t = ROLE_TEMPLATES.find((x) => x.name === name);
+    if (t) setF((p) => ({ ...p, roleSummary: t.about, responsibilities: t.duties, requirements: t.wanted }));
   };
   useEffect(() => { hodHiringApi.overview().then((r) => r.success && setTitles(r.titles)).catch(() => {}); }, []);
   const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }));
@@ -63,8 +88,8 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
     if (isHr && !f.department) { notify.error("Choose the department."); return; }
     setBusy(true);
     try {
-      const r = await request<{ success: boolean; message?: string }>(`/requisitions`, { method: "POST", body: JSON.stringify({ ...f, vacancies: Number(f.vacancies) || 1, ...hiringPayload(hiring.hiringType, hiring.months), salaryMin: f.salaryMin || undefined, salaryMax: f.salaryMax || undefined, jdFileUrl: jd?.url, jdFileName: jd?.name }) });
-      if (r.success) { notify.success("Requisition sent to HR."); onDone(); onClose(); } else notify.error(r.message || "Could not save.");
+      const r = await request<{ success: boolean; message?: string }>(`/requisitions`, { method: "POST", body: JSON.stringify({ ...f, vacancies: Number(f.vacancies) || 1, ...hiringPayload(hiring.hiringType, hiring.months), salaryMin: f.salaryMin || undefined, salaryMax: f.salaryMin || undefined, reasonDetail: undefined, jdFileUrl: jd?.url, jdFileName: jd?.name }) });
+      if (r.success) { notify.success("Requisition sent."); onDone(); onClose(); } else notify.error(r.message || "Could not save.");
     } catch (e: any) { notify.error(e?.message || "Could not save."); }
     finally { setBusy(false); }
   };
@@ -82,32 +107,42 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
           <div className="space-y-1"><Label>Needed by</Label><Input type="date" value={f.requiredBy} onChange={(e) => set("requiredBy", e.target.value)} /></div>
           <button type="button" className="text-caption font-semibold text-primary" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Hide extra details" : "Add more details (optional)"}</button>
           {more && <div className="space-y-3">
-          <div className="space-y-1"><Label>Details of the reason</Label><textarea className={area} rows={2} value={f.reasonDetail} onChange={(e) => set("reasonDetail", e.target.value)} placeholder="For a replacement, who left and when" /></div>
           <HiringTypeFields hiringType={hiring.hiringType} months={hiring.months} onChange={setHiring} />
           <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1"><Label>Qualification</Label><Input value={f.qualification} onChange={(e) => set("qualification", e.target.value)} placeholder="e.g. ITI, Diploma, BE Mechanical" /></div>
-            <div className="space-y-1"><Label>Experience</Label><Input value={f.experience} onChange={(e) => set("experience", e.target.value)} placeholder="e.g. 2 to 4 years" /></div>
+            <div className="space-y-1"><Label>Qualification</Label><Combobox value={f.qualification} onChange={(v) => set("qualification", v)} options={QUALIFICATIONS} allowCreate placeholder="Select" searchPlaceholder="Search or type..." /></div>
+            <div className="space-y-1"><Label>Experience</Label><Combobox value={f.experience} onChange={(v) => set("experience", v)} options={EXPERIENCE} placeholder="Select" searchPlaceholder="Search..." /></div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1"><Label>Salary from (INR/yr)</Label><Input inputMode="numeric" value={f.salaryMin} onChange={(e) => set("salaryMin", e.target.value.replace(/\D/g, ""))} /></div>
-            <div className="space-y-1"><Label>to (INR/yr)</Label><Input inputMode="numeric" value={f.salaryMax} onChange={(e) => set("salaryMax", e.target.value.replace(/\D/g, ""))} /></div>
+          <div className="grid grid-cols-2 items-end gap-2">
+            <div className="space-y-1"><Label>Annual CTC (INR)</Label><Input inputMode="numeric" value={f.salaryMin} onChange={(e) => set("salaryMin", e.target.value.replace(/\D/g, ""))} placeholder="e.g. 360000" /></div>
+            <div className="rounded-field bg-muted px-3 py-2 text-caption" aria-live="polite">
+              <div className="text-muted-foreground">Monthly in hand</div>
+              <div className="text-body font-semibold text-foreground">{net?.monthlyNet ? `INR ${net.monthlyNet.toLocaleString("en-IN")}` : "-"}</div>
+              {net?.monthlyDeductions ? <div className="text-[11px] text-muted-foreground">after INR {net.monthlyDeductions.toLocaleString("en-IN")} of deductions</div> : null}
+            </div>
           </div>
           <div className="space-y-1"><Label>Work mode</Label><Combobox value={f.workMode} onChange={(v) => set("workMode", v)} options={MODES} placeholder="On site, hybrid or off site" searchPlaceholder="Search..." /></div>
-          <div className="space-y-1"><Label>About the role</Label><textarea className={area} rows={2} value={f.roleSummary} onChange={(e) => set("roleSummary", e.target.value)} /></div>
+          <div className="space-y-1"><Label>About the role</Label>
+            <Combobox value={tpl} onChange={pickTemplate} options={ROLE_TEMPLATES.map((t) => t.name)} placeholder="Start from a ready-made description" searchPlaceholder="Search..." />
+            <textarea className={area} rows={2} value={f.roleSummary} onChange={(e) => set("roleSummary", e.target.value)} placeholder="Or write your own" />
+          </div>
           <div className="space-y-1"><Label>Roles and responsibilities</Label><textarea className={area} rows={3} value={f.responsibilities} onChange={(e) => set("responsibilities", e.target.value)} placeholder="One duty per line" /></div>
           <div className="space-y-1"><Label>What we are looking for</Label><textarea className={area} rows={3} value={f.requirements} onChange={(e) => set("requirements", e.target.value)} /></div>
           <div className="space-y-1">
             <Label>Job description file (optional)</Label>
-            {jd ? <div className="flex items-center gap-2 text-caption"><a href={jd.url} target="_blank" rel="noreferrer" className="text-primary underline truncate">{jd.name}</a><Button size="xs" variant="ghost" onClick={() => setJd(null)}>Remove</Button></div>
-              : <input type="file" accept=".pdf,.doc,.docx" disabled={jdBusy} onChange={(e) => { pickJd(e.target.files?.[0] ?? null); e.target.value = ""; }} className="block text-caption" />}
-            {jdBusy && <p className="text-caption text-muted-foreground">Uploading.</p>}
+            {jd ? <div className="flex items-center gap-2 rounded-field border border-border bg-muted/40 px-3 py-2 text-caption"><Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" /><a href={jd.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-primary underline">{jd.name}</a><Button size="xs" variant="ghost" onClick={() => setJd(null)}>Remove</Button></div>
+              : <label className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-field border-2 border-dashed border-border bg-muted/30 px-4 py-6 text-center ${jdBusy ? "opacity-60" : "hover:bg-muted/60"}`}>
+                  <UploadCloud className="h-6 w-6 text-muted-foreground" />
+                  <span className="text-label font-semibold text-foreground">{jdBusy ? "Uploading..." : "Tap to upload a file"}</span>
+                  <span className="text-[12px] text-muted-foreground">PDF or Word, up to 10 MB</span>
+                  <input type="file" accept=".pdf,.doc,.docx" disabled={jdBusy} onChange={(e) => { pickJd(e.target.files?.[0] ?? null); e.target.value = ""; }} className="sr-only" />
+                </label>}
           </div>
           </div>}
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button onClick={send} disabled={busy}>{busy ? "Sending." : "Send to HR"}</Button>
-        </DialogFooter>
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={send} disabled={busy}>{busy ? "Sending." : "Send"}</Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -224,9 +259,12 @@ export default function ManpowerRequisitionHrms() {
                         <div><div className="text-muted-foreground">Salary</div>{r.salaryMin ? `${inr(r.salaryMin)}${r.salaryMax && r.salaryMax !== r.salaryMin ? ` to ${inr(r.salaryMax)}` : ""}` : "-"}</div>
                         <div><div className="text-muted-foreground">Raised by</div>{r.raisedByName}</div>
                         {r.decisionNote && <div><div className="text-muted-foreground">HR note</div>{r.decisionNote}</div>}
+                        {r.qualification && <div><div className="text-muted-foreground">Qualification</div>{r.qualification}</div>}
+                        {r.experience && <div><div className="text-muted-foreground">Experience</div>{r.experience}</div>}
                       </div>
+                      {r.jdFileUrl && <a href={r.jdFileUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-field border border-border bg-muted/40 px-3 py-2 text-primary"><Paperclip className="h-4 w-4 shrink-0" /><span className="truncate underline">Job description: {r.jdFileName || "open the file"}</span></a>}
                       {r.status === "PENDING_HR" && mine(r) && sentActions(r)}
-                      {r.status === "PENDING_HR" && who === "HR" && (
+                      {r.status === "PENDING_HR" && who === "SENIOR" && (
                         <div className="flex gap-2">
                           <Button size="sm" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}>Approve</Button>
                           <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => setRejecting(r)}>Reject</Button>
@@ -271,10 +309,10 @@ export default function ManpowerRequisitionHrms() {
         </div>
         {error ? <p className="text-caption text-crit">{error}</p> : (
           <>
-            <div className="flex flex-wrap gap-2">{stat("PENDING_HR", "Waiting for HR")}{stat("RECRUITMENT_IN_PROGRESS", "In recruitment")}{stat("REJECTED", "Rejected")}{stat("CLOSED", "Closed")}</div>
+            <div className="flex flex-wrap gap-2">{stat("PENDING_HR", "Waiting for a decision")}{stat("RECRUITMENT_IN_PROGRESS", "In recruitment")}{stat("REJECTED", "Rejected")}{stat("CLOSED", "Closed")}</div>
             <div className="rounded-card border border-border overflow-x-auto">
               <table className="w-full text-caption">
-                <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">No.</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Needed</th><th className="px-3 py-2">Salary range</th><th className="px-3 py-2">Raised by</th><th className="px-3 py-2">Status</th>{(who === "HR" || rows.some((r) => r.status === "PENDING_HR" && mine(r))) && <th className="px-3 py-2">Action</th>}</tr></thead>
+                <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">No.</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Needed</th><th className="px-3 py-2">Salary range</th><th className="px-3 py-2">Raised by</th><th className="px-3 py-2">Status</th>{(who === "HR" || who === "SENIOR" || rows.some((r) => r.status === "PENDING_HR" && mine(r))) && <th className="px-3 py-2">Action</th>}</tr></thead>
                 <tbody>
                   {rows.length === 0 ? <tr><td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">{loading ? "Loading." : "No requisitions."}</td></tr> : rows.map((r) => (
                     <tr key={r.id} className="border-t border-border align-top">
@@ -285,7 +323,7 @@ export default function ManpowerRequisitionHrms() {
                       <td className="px-3 py-2 whitespace-nowrap">{r.salaryMin ? `${inr(r.salaryMin)}${r.salaryMax && r.salaryMax !== r.salaryMin ? ` to ${inr(r.salaryMax)}` : ""}` : "-"}</td>
                       <td className="px-3 py-2">{r.raisedByName}<div className="text-muted-foreground">{fmt(r.raisedAt)}</div></td>
                       <td className="px-3 py-2"><Badge variant={STATUS[r.status]?.tone ?? "secondary"}>{STATUS[r.status]?.label ?? r.status}</Badge>{r.decisionNote && <div className="text-muted-foreground mt-1">{r.decidedByName}: {r.decisionNote}</div>}</td>
-                      {who !== "HR" && rows.some((x) => x.status === "PENDING_HR" && mine(x)) && (
+                      {who !== "HR" && who !== "SENIOR" && rows.some((x) => x.status === "PENDING_HR" && mine(x)) && (
                         <td className="px-3 py-2">{r.status === "PENDING_HR" && mine(r) && sentActions(r)}</td>
                       )}
                       {who === "HR" && (

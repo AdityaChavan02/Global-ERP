@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { hrmsApi } from "../../services/hrmsApi";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { Monitor, Moon, Sun, Bell, User as UserIcon, Palette, Check } from "lucide-react";
 import { useTheme } from "../../../theme/use-theme";
@@ -8,7 +9,6 @@ import { departmentLabel } from "../../config/departments";
 import { Button } from "../ui/button";
 import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
-import { passkeyAddDevice, passkeysWork } from "../../services/passkeyApi";
 import PinSettings from "./PinSettings";
 import { useIsMobile } from "../ui/use-mobile";
 
@@ -106,12 +106,18 @@ function NotificationsSection() {
 
 function ProfileSection() {
   const user = getCurrentUser();
+  // The sign-in record has only a login name; the person's real name and department are on their employee record.
+  const [me, setMe] = useState<{ name?: string; department?: string | null } | null>(null);
+  useEffect(() => {
+    if (user?.employee_id) hrmsApi.getEmployee(user.employee_id).then((e) => setMe(e)).catch(() => setMe(null));
+  }, [user?.employee_id]);
+  const ROLES: Record<string, string> = { JUNIOR: "Employee", TEAM_LEADER: "Department head", SENIOR_MANAGER: "Senior manager", MANAGEMENT: "Management", DIRECTOR: "Director", HR: "HR", ADMIN: "Administrator" };
   const fields = [
-    { label: "Name", value: user?.name ?? "-" },
+    { label: "Name", value: me?.name?.trim() || user?.name || "-" },
     { label: "Email", value: user?.email ?? "-" },
     { label: "Employee no.", value: user?.employee_id ?? "-" },
-    { label: "Department", value: user?.department_id ? departmentLabel(user.department_id) : "-" },
-    { label: "Role", value: user?.role ?? "-" },
+    { label: "Department", value: me?.department || (user?.department_id ? departmentLabel(user.department_id) : "-") },
+    { label: "Role", value: user?.role ? ROLES[user.role] ?? user.role : "-" },
   ];
   return (
     <>
@@ -122,16 +128,6 @@ function ProfileSection() {
       ))}
       <Row title="Sign-in PIN">
         <PinSettings />
-      </Row>
-      <Row title="Passkey on this device">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!passkeysWork()}
-          onClick={() => passkeyAddDevice().then(() => notify.success("Passkey added on this device.")).catch((e) => notify.error(e instanceof Error ? e.message : "Could not add it."))}
-        >
-          Add passkey
-        </Button>
       </Row>
       <Row title="Other devices">
         <Button

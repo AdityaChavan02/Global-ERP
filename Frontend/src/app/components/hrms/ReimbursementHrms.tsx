@@ -32,6 +32,7 @@ import type { ReimbursementSheetData } from "../../lib/docTemplates/reimbursemen
 import { getCurrentUser, isHr, isAdmin, worksFor } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import ReminderButton from "../reminders/ReminderButton";
+import { FilePreviews } from "../ui/file-previews";
 
 const BILL_TO_LABELS: Record<ReimbursementBillTo, string> = { PROJECT: "Project", OFFICE: "Office", MISC: "Miscellaneous" };
 
@@ -83,7 +84,7 @@ function PdfGenerator({ reimbursement, onDone }: { reimbursement: Reimbursement;
     description: reimbursement.description,
     amount: reimbursement.amount,
     createdAt: reimbursement.createdAt,
-    approverName: reimbursement.approver?.name ?? reimbursement.approverEmpno,
+    approverName: reimbursement.approver?.name ?? reimbursement.approverEmpno ?? "Senior management",
     approverDesignation: reimbursement.approver?.designation,
     employeeSignedAt: reimbursement.employeeSignedAt,
     approverSignedAt: reimbursement.approverSignedAt,
@@ -178,24 +179,17 @@ export default function ReimbursementHrms() {
   }
 
   useEffect(() => {
-    // The HR Portal view is a pure oversight table - it never renders
-    // myContent, so skip fetching the personal / approvals-awaiting-you data.
-    if (!hrOrAdmin) {
-      loadMine();
-      loadPendingForMe();
-    }
+    // The finance view has no claim form, but it still has claims to approve.
+    if (!hrOrAdmin) loadMine();
+    loadPendingForMe();
     hrmsApi.getReimbursementApprovers().then((res) => setApprovers(res.data ?? [])).catch(() => setApprovers([]));
     // Claims are not tied to projects in the HR product.
     setProjects([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useLiveRefresh(() => {
-    // The HR Portal view is a pure oversight table - it never renders
-    // myContent, so skip fetching the personal / approvals-awaiting-you data.
-    if (!hrOrAdmin) {
-      loadMine();
-      loadPendingForMe();
-    }
+    if (!hrOrAdmin) loadMine();
+    loadPendingForMe();
     hrmsApi.getReimbursementApprovers().then((res) => setApprovers(res.data ?? [])).catch(() => setApprovers([]));
     // Claims are not tied to projects in the HR product.
     setProjects([]);
@@ -270,6 +264,15 @@ export default function ReimbursementHrms() {
     setShowRejectRemark(false);
   }
 
+  const approverName = (r: Reimbursement) => r.approver?.name?.trim() || approvers.find((a) => a.empNo === r.approverEmpno)?.name || r.approverEmpno || "Senior management";
+
+  /** A click anywhere on a row opens the claim; buttons and menus inside the row keep their own job. */
+  function openFromRow(e: React.MouseEvent, r: Reimbursement) {
+    const el = e.target as HTMLElement;
+    if (!e.currentTarget.contains(el) || el.closest("button, a, input, [role=menu], [role=menuitem], [role=dialog]")) return;
+    openReview(r);
+  }
+
   function closeReview() {
     setReviewItem(null);
     setReviewError(null);
@@ -341,6 +344,30 @@ export default function ReimbursementHrms() {
     user?.role === "TEAM_LEADER" ||
     user?.role === "SENIOR_MANAGER" ||
     user?.role === "MANAGEMENT";
+
+  const approvalsContent = (
+    <Card className="border-border">
+      <CardContent className="pt-6">
+        <div className="text-overline text-muted-foreground mb-3">Approvals Awaiting You</div>
+        {loadingPending && <div className="py-6 text-center text-muted-foreground">Loading...</div>}
+        {!loadingPending && pendingForMe.length === 0 && <div className="py-6 text-center text-muted-foreground">Nothing pending your approval.</div>}
+        <ul className="divide-y divide-border">
+          {!loadingPending && pendingForMe.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <div className="min-w-0">
+                <div className="text-body font-medium text-foreground">{r.employee?.name ?? r.employeeId}</div>
+                <div className="text-caption text-muted-foreground">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]} · {fmt(r.createdAt)} · {r.files.length} file{r.files.length === 1 ? "" : "s"}</div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-semibold tabular text-foreground">{fmtRupee(r.amount)}</span>
+                <Button size="sm" onClick={() => openReview(r)}>Review</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
 
   const myContent = (
     <div className="space-y-6">
@@ -419,7 +446,7 @@ export default function ReimbursementHrms() {
               {loadingMine && <li><Loader /></li>}
               {!loadingMine && mine.length === 0 && <li className="py-6 text-center text-muted-foreground">No claims yet.</li>}
               {!loadingMine && mine.map((r) => (
-                <li key={r.id} className="py-2.5">
+                <li key={r.id} className="py-2.5 cursor-pointer" onClick={(e) => openFromRow(e, r)}>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-[14px] font-medium">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</span>
                     <span className="text-[15px] font-semibold tabular">{fmtRupee(r.amount)}</span>
@@ -466,11 +493,11 @@ export default function ReimbursementHrms() {
                   <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No reimbursements yet.</TableCell></TableRow>
                 )}
                 {!loadingMine && mine.map((r) => (
-                  <TableRow key={r.id} className="hover:bg-muted">
+                  <TableRow key={r.id} className="hover:bg-muted cursor-pointer" onClick={(e) => openFromRow(e, r)}>
                     <TableCell className="text-foreground">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</TableCell>
                     <TableCell className="text-muted-foreground">{BILL_TO_LABELS[r.billTo]}</TableCell>
                     <TableCell className="font-medium text-foreground">{fmtRupee(r.amount)}</TableCell>
-                    <TableCell className="text-muted-foreground">{r.approverEmpno}</TableCell>
+                    <TableCell className="text-muted-foreground">{approverName(r)}</TableCell>
                     <TableCell><Badge variant={STATUS_VARIANTS[r.status]}>{r.status.replace("_", " ")}</Badge></TableCell>
                     <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
                     <TableCell className="text-right">
@@ -504,46 +531,7 @@ export default function ReimbursementHrms() {
       </Card>
       </div>
 
-      {showApprovals && (!phone || pendingForMe.length > 0) && (
-      <Card className="border-border">
-
-        <CardContent className="pt-6">
-          <div className="text-overline text-muted-foreground mb-3">Approvals Awaiting You</div>
-          <div className="overflow-x-auto min-w-0 scroll-thin">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loadingPending && (
-                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
-                )}
-                {!loadingPending && pendingForMe.length === 0 && (
-                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nothing pending your approval.</TableCell></TableRow>
-                )}
-                {!loadingPending && pendingForMe.map((r) => (
-                  <TableRow key={r.id} className="hover:bg-muted">
-                    <TableCell className="font-medium text-foreground">{r.employee?.name ?? r.employeeId}</TableCell>
-                    <TableCell className="text-muted-foreground">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</TableCell>
-                    <TableCell className="text-foreground">{fmtRupee(r.amount)}</TableCell>
-                    <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
-                    <TableCell className="text-right">
-                      <Button size="sm" variant="outline" onClick={() => openReview(r)}>Review</Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-      )}
+      {showApprovals && (!phone || pendingForMe.length > 0) && approvalsContent}
     </div>
   );
 
@@ -602,7 +590,7 @@ export default function ReimbursementHrms() {
                 </TableCell></TableRow>
               )}
               {!loadingAll && filteredAllReimbursements.map((r) => (
-                <TableRow key={r.id} className="hover:bg-muted">
+                <TableRow key={r.id} className="hover:bg-muted cursor-pointer" onClick={(e) => openFromRow(e, r)}>
                   <TableCell>
                     <div className="font-medium text-foreground">{r.employee?.name ?? r.employeeId}</div>
                     <div className="text-caption text-muted-foreground font-mono">{r.employeeId}</div>
@@ -610,7 +598,7 @@ export default function ReimbursementHrms() {
                   <TableCell className="text-muted-foreground">{r.employee?.department ?? "-"}</TableCell>
                   <TableCell className="text-muted-foreground">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</TableCell>
                   <TableCell className="font-medium text-foreground">{fmtRupee(r.amount)}</TableCell>
-                  <TableCell className="text-muted-foreground">{r.approverEmpno}</TableCell>
+                  <TableCell className="text-muted-foreground">{approverName(r)}</TableCell>
                   <TableCell><Badge variant={STATUS_VARIANTS[r.status]}>{r.status.replace("_", " ")}</Badge></TableCell>
                   <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
                 </TableRow>
@@ -625,9 +613,11 @@ export default function ReimbursementHrms() {
   return (
     <PageContainer title="Reimbursements">
       {hrOrAdmin ? (
-        // HR Portal: pure oversight - the org-wide table only, no personal
-        // filing tab. HR/Admin file their own reimbursements from My HR.
-        allContent
+        // Finance view: what is waiting for them, then every claim. Their own claims are filed from My HR.
+        <div className="space-y-6">
+          {approvalsContent}
+          {allContent}
+        </div>
       ) : canBrowseAll ? (
         <Tabs defaultValue="mine" className="w-full">
           <TabsList>
@@ -642,11 +632,11 @@ export default function ReimbursementHrms() {
       )}
 
       <Dialog open={!!reviewItem} onOpenChange={(open) => !open && closeReview()}>
-        <DialogContent resizable resizeKey="global-erp.reimbursement.review.width" defaultWidth={460} minWidth={380}>
+        <DialogContent resizable resizeKey="global-erp.reimbursement.review.width" defaultWidth={560} minWidth={380} className="max-h-[92dvh] overflow-y-auto">
           {reviewItem && (
             <>
               <DialogHeader>
-                <DialogTitle>Review Reimbursement</DialogTitle>
+                <DialogTitle>Reimbursement</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
                 <div>
@@ -665,12 +655,30 @@ export default function ReimbursementHrms() {
                   <div className="text-caption text-muted-foreground">Amount</div>
                   <div className="text-page-title font-medium text-foreground">{fmtRupee(reviewItem.amount)}</div>
                 </div>
-                {reviewItem.files.length > 0 && (
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    ["Status", reviewItem.status.replace("_", " ")],
+                    ["Submitted", fmt(reviewItem.createdAt)],
+                    [reviewItem.status === "PENDING_APPROVAL" ? "Waiting for" : "Decided by", approverName(reviewItem)],
+                    ["Decided on", reviewItem.decidedAt ? fmt(reviewItem.decidedAt) : "-"],
+                    ["Department", reviewItem.employee?.department ?? "-"],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <div className="text-caption text-muted-foreground">{k}</div>
+                      <div className="text-body text-foreground">{v}</div>
+                    </div>
+                  ))}
+                </div>
+                {reviewItem.rejectReason && (
                   <div>
-                    <div className="text-caption text-muted-foreground mb-1">Files</div>
-                    <ReceiptLinks files={reviewItem.files} />
+                    <div className="text-caption text-muted-foreground">Reason for rejection</div>
+                    <div className="text-body text-foreground">{reviewItem.rejectReason}</div>
                   </div>
                 )}
+                <div>
+                  <div className="text-caption text-muted-foreground mb-1">Files</div>
+                  {reviewItem.files.length > 0 ? <FilePreviews files={reviewItem.files} /> : <div className="text-body text-muted-foreground">No file was attached.</div>}
+                </div>
 
                 {showRejectRemark && (
                   <div>
@@ -683,6 +691,7 @@ export default function ReimbursementHrms() {
                   <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{reviewError}</div>
                 )}
               </div>
+              {reviewItem.status === "PENDING_APPROVAL" && reviewItem.approverEmpno === empno && (
               <DialogFooter>
                 <Button variant="outline" disabled={reviewDeciding} onClick={() => (showRejectRemark ? submitReview("REJECTED") : setShowRejectRemark(true))}>
                   Reject
@@ -691,6 +700,7 @@ export default function ReimbursementHrms() {
                   Approve
                 </Button>
               </DialogFooter>
+              )}
             </>
           )}
         </DialogContent>
@@ -703,30 +713,3 @@ export default function ReimbursementHrms() {
   );
 }
 
-function ReceiptLinks({ files }: { files: { id: string; name: string; url: string }[] }) {
-  const [urls, setUrls] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    let cancelled = false;
-    files.forEach((f) => {
-      hrmsApi.getReimbursementReceiptUrl(f.url)
-        .then((res) => { if (!cancelled && res.signedUrl) setUrls((prev) => ({ ...prev, [f.id]: res.signedUrl })); })
-        .catch(() => {});
-    });
-    return () => { cancelled = true; };
-  }, [files]);
-
-  return (
-    <ul className="space-y-1">
-      {files.map((f) => (
-        <li key={f.id}>
-          {urls[f.id] ? (
-            <a href={urls[f.id]} target="_blank" rel="noreferrer" className="text-caption text-primary hover:underline">{f.name}</a>
-          ) : (
-            <span className="text-caption text-muted-foreground">{f.name} (loading...)</span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}

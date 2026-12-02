@@ -1,3 +1,4 @@
+import { peopleInScope } from "../utils/headScope";
 import { Response } from "express";
 import { LeaveType } from "@prisma/client";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
@@ -176,16 +177,18 @@ export const listPendingApprovalsForMe = async (req: HrmsRequest, res: Response)
 // HR-only org-wide leave report (spec 5.7.6): browse/report view of
 // every active employee's balance and leave status, distinct from the
 // approval queue below (action-oriented) and from an employee's own leave.
-export const getOrgLeaveOverviewController = async (_req: HrmsRequest, res: Response) => {
-    const overview = await getOrgLeaveOverview();
+export const getOrgLeaveOverviewController = async (req: HrmsRequest, res: Response) => {
+    const mine = await peopleInScope(req, "leave");
+    const overview = (await getOrgLeaveOverview()).filter((r) => !mine || mine.has(r.empNo));
     return res.status(200).json({ success: true, data: overview });
 };
 
 // F4: HR-only searchable/filterable table of every leave application
 // org-wide (see getAllLeaveApplicationsForHr for why this differs from
 // the overview and the approval queue above).
-export const getAllLeaveApplications = async (_req: HrmsRequest, res: Response) => {
-    const applications = await getAllLeaveApplicationsForHr();
+export const getAllLeaveApplications = async (req: HrmsRequest, res: Response) => {
+    const mine = await peopleInScope(req, "leave");
+    const applications = (await getAllLeaveApplicationsForHr()).filter((a) => !mine || mine.has(a.empNo));
     return res.status(200).json({ success: true, data: applications });
 };
 

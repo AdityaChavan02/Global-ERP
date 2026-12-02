@@ -92,6 +92,8 @@ export interface NavGroup {
 }
 
 const always = () => true;
+/** Assets: HR and finance look after them, department heads and senior management look and act on their part. */
+const seesAssets = (u: CurrentUser | null) => hasArea(u, "onboarding") || hasArea(u, "payroll") || ["TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "DIRECTOR"].includes(String(u?.role));
 
 // Top-level items: the employee's own work, shown flat and first.
 export const OVERVIEW_ITEMS: NavItem[] = [
@@ -110,11 +112,13 @@ export const DIRECTOR_ITEMS: NavItem[] = [
     children: [
       { id: "dir-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => hasArea(u, "employees") },
       { id: "dir-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => hasArea(u, "attendance") },
+      { id: "dir-punch-places", label: "Punch Places", path: "/hrms/punch-places", icon: RiFingerprintFill, visible: (u) => hasArea(u, "attendance") },
       { id: "dir-leave", label: "Leave", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: (u) => hasArea(u, "leave") },
       { id: "dir-performance", label: "Performance", path: "/hrms/performance", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
       { id: "dir-recruitment", label: "Recruitment", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
     ],
   },
+  { id: "dir-assets", label: "Assets", path: "/hrms/asset-register", icon: RiComputerFill, visible: always },
   { id: "dir-decisions", label: "Decisions", path: "/decisions", icon: RiCheckboxCircleFill, visible: always },
   { id: "dir-inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
 ];
@@ -132,11 +136,12 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-main-group",
     label: "",
     items: [
+      { id: "hr-assets", label: "Assets", path: "/hrms/asset-register", icon: RiComputerFill, visible: seesAssets },
       { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: RiLineChartFill, visible: (u) => hasArea(u, "dashboard") },
       { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "insights") },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => hasArea(u, "employees") },
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => hasArea(u, "attendance") },
-      { id: "hr-punch-places", label: "Punch Places", path: "/hrms/punch-places", icon: RiFingerprintFill, visible: (u) => managesArea(u, "attendance") || worksFor(u, "payroll") },
+      { id: "hr-punch-places", label: "Punch Places", path: "/hrms/punch-places", icon: RiFingerprintFill, visible: (u) => managesArea(u, "attendance") || worksFor(u, "payroll") || u?.role === "TEAM_LEADER" },
       { id: "hr-reviews", label: "Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
 
       { id: "hr-late-stay", label: "Waiver Requests", path: "/hrms/late-stay", icon: RiTimeFill, visible: (u) => hasArea(u, "late_stay") },
@@ -184,11 +189,9 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Separation",
     icon: RiLogoutCircleRFill,
     items: [
-      { id: "hr-exit-overview", label: "Exit Overview", path: "/hrms/exit", icon: RiLogoutBoxFill, visible: (u) => hasArea(u, "separation") },
-      { id: "hr-exit-checklist", label: "Exit Checklist", path: "/hrms/exit/checklist", icon: RiSurveyFill, visible: (u) => hasArea(u, "separation") },
-      { id: "hr-exit-interview", label: "Exit Interview", path: "/hrms/exit/interview", icon: RiChatVoiceFill, visible: (u) => hasArea(u, "separation") },
-      { id: "hr-exit-handover", label: "Handover", path: "/hrms/exit/handover", icon: RiFileTransferFill, visible: (u) => hasArea(u, "separation") },
-      { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "exit_nodues") },
+      { id: "hr-exit-overview", label: "Exit", path: "/hrms/exit", icon: RiLogoutBoxFill, visible: (u) => hasArea(u, "separation") },
+      // Finance's own screens: the same area that grants the settlement.
+      { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "exit_settlement") },
       { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: RiSafe2Fill, visible: (u) => hasArea(u, "exit_settlement") },
     ]
   },

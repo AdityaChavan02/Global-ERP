@@ -30,6 +30,8 @@ export interface ArrearsMonth {
     closing: number;
     /** Approved leave days in the month (from the register). */
     leaveDays: number;
+    /** Unpaid leave in the month: loss of pay that arrears and earned leave never cover. */
+    unpaidDays?: number;
 }
 
 export interface ArrearsPosition {
@@ -56,7 +58,7 @@ export function fyLabel(fyStart: number): string {
 
 /** Pure arithmetic for one person's financial year, so it can be tested without a database. */
 export function runArrearsYear(
-    months: { year: number; month: number; earned: number; manualCredit?: number; absences: number; leaveDays?: number }[],
+    months: { year: number; month: number; earned: number; manualCredit?: number; absences: number; leaveDays?: number; unpaidDays?: number }[],
 ): ArrearsMonth[] {
     const out: ArrearsMonth[] = [];
     let balance = 0;
@@ -68,7 +70,7 @@ export function runArrearsYear(
         const closing = r2(available - adjusted);
         out.push({
             year: m.year, month: m.month, opening: r2(balance), earned, manualCredit: manual,
-            absences: r2(m.absences), adjusted, closing, leaveDays: m.leaveDays ?? 0,
+            absences: r2(m.absences), adjusted, closing, leaveDays: m.leaveDays ?? 0, unpaidDays: m.unpaidDays ?? 0,
         });
         balance = closing;
     }
@@ -108,7 +110,7 @@ export async function arrearsLedger(
         select: { employeeId: true, workDate: true, days: true },
     });
 
-    const perEmp = new Map<string, { year: number; month: number; earned: number; manualCredit: number; absences: number; leaveDays: number }[]>();
+    const perEmp = new Map<string, { year: number; month: number; earned: number; manualCredit: number; absences: number; leaveDays: number; unpaidDays: number }[]>();
     for (const p of periods) {
         const reg = await buildMonthlyRegister({ year: p.y, month: p.m, empnos, today });
         for (const row of reg.rows) {
@@ -120,7 +122,8 @@ export async function arrearsLedger(
                 year: p.y, month: p.m,
                 earned: arrearsOn ? row.totals.arrearsEarned : 0,
                 manualCredit: arrearsOn ? manual : 0,
-                absences: row.totals.ab + row.totals.offLoss,
+                absences: row.totals.ab + row.totals.offLoss - row.totals.unpaid,
+                unpaidDays: row.totals.unpaid,
                 leaveDays: row.totals.lv,
             });
             perEmp.set(row.empNo, list);

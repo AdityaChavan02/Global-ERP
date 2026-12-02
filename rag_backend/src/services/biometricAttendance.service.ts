@@ -8,7 +8,7 @@ import { istMinutesOf } from "../utils/attendancePenaltyRules";
 import { markPayrollDirty } from "./payrollRefreshQueue";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService } from "./policyConfig.service";
-import { overtimeHoursForDay } from "../utils/payrollRules";
+import { overtimeHoursForDay, overtimeAfterHours } from "../utils/payrollRules";
 import { customShiftOf } from "../utils/customShift";
 import { shiftPunches, PunchMode } from "../utils/punchPairing";
 import { graceMinutesFor } from "./lateStay.service";
@@ -815,6 +815,33 @@ const BACKFILL_AGE_MS = 14 * 24 * 60 * 60 * 1000; // older than this = historica
 const MAX_PLAUSIBLE_HOURS = 16;
 const FUTURE_SKEW_MS = 2 * 60 * 1000;
 
+/** The shift's start and end as moments on the given attendance day (a night shift ends the next morning). */
+function shiftWindowOn(dayStart: Date, shift: { startTime: string; endTime: string; crossesMidnight: boolean }): { shiftStart: Date; shiftEnd: Date } {
+    const minutes = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + (m || 0); };
+    const start = minutes(shift.startTime);
+    let end = minutes(shift.endTime);
+    if (shift.crossesMidnight || end <= start) end += 24 * 60;
+    return { shiftStart: new Date(dayStart.getTime() + start * 60_000), shiftEnd: new Date(dayStart.getTime() + end * 60_000) };
+}
+
+/**
+ * Works the overtime of saved days out again under the current rule. Older days were counted from hours worked, which
+ * paid for early arrival too. Only people switched on for overtime are touched, and only that one figure changes.
+ */
+export async function refreshOvertime(employeeIds: string[], from: Date, to: Date): Promise<void> {
+    const people = await prisma.employee.findMany({ where: { EMPNO: { in: employeeIds }, overtimeEligible: true, NOT: { shiftPattern: "DOUBLE" } }, select: { EMPNO: true, overtimeThresholdHours: true, organizationId: true } });
+    for (const p of people) {
+        const rows = await prisma.attendanceRecord.findMany({ where: { employeeId: p.EMPNO, date: { gte: from, lte: to }, punchIn: { not: null } }, select: { id: true, date: true, punchIn: true, punchOut: true, punchOut2: true, overtimeHours: true } });
+        for (const r of rows) {
+            const dayStart = startOfDay(r.date);
+            let shift = await resolveShiftForDay(p.EMPNO, dayStart, p.organizationId ?? DEFAULT_ORG_ID);
+            if (istMinutesOf(r.punchIn!) >= 15 * 60 && !(await isDayShiftOnly(p.EMPNO, dayStart))) shift = await nightShiftFor();
+            const hours = overtimeAfterHours({ eligible: true, thresholdHours: p.overtimeThresholdHours, ...shiftWindowOn(dayStart, shift), punchOut: r.punchOut2 ?? r.punchOut });
+            if (Math.abs(hours - (r.overtimeHours ?? 0)) > 0.001) await prisma.attendanceRecord.update({ where: { id: r.id }, data: { overtimeHours: hours } });
+        }
+    }
+}
+
 export async function foldEmployeeDay(employeeId: string, day: Date): Promise<void> {
     const dayStart = startOfDay(day); // attendance-day midnight (the record's `date`)
 
@@ -829,10 +856,15 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     // day it started; a day shift stays on its own day, whatever the roster says.
     const fromAt = new Date(dayStart.getTime() - 72 * 3_600_000);
     const toAt = new Date(dayStart.getTime() + 48 * 3_600_000);
-    const raw = await prisma.biometricPunch.findMany({
+    const stored = await prisma.biometricPunch.findMany({
         where: { employeeId, punchAt: { gte: fromAt, lt: toAt } },
         orderBy: { punchAt: "asc" },
     });
+    // Only a phone punch carries a direction the person chose; a terminal's own code is not reliable.
+    const raw = stored.map((p) => ({
+        ...p,
+        dir: p.verifyMode?.startsWith("PHONE") && (p.deviceStatus === "0" || p.deviceStatus === "1") ? (p.deviceStatus === "0" ? ("IN" as const) : ("OUT" as const)) : undefined,
+    }));
     const patternRow = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { shiftPattern: true } });
     const isDouble = patternRow?.shiftPattern === "DOUBLE";
     const dayOnly = !isDouble && (await isDayShiftOnly(employeeId, dayStart));
@@ -911,11 +943,10 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const penalty = "NONE" as const;
     // Overtime is paid only to the employees flagged for it, and only for hours
     // beyond that person's own daily threshold (e.g. 12h or 10h).
-    const overtimeHours = overtimeHoursForDay({
-        eligible: !!emp?.overtimeEligible || isDouble,
-        thresholdHours: emp?.overtimeThresholdHours ?? (isDouble ? 8 : null),
-        hoursWorked,
-    });
+    // Overtime is only the time after working hours; a double shift keeps its own hours-based rule.
+    const overtimeHours = isDouble
+        ? overtimeHoursForDay({ eligible: true, thresholdHours: emp?.overtimeThresholdHours ?? 8, hoursWorked })
+        : overtimeAfterHours({ eligible: !!emp?.overtimeEligible, thresholdHours: emp?.overtimeThresholdHours, ...shiftWindowOn(dayStart, shiftForDay), punchOut: punchOut2 ?? punchOut });
 
     // Flag the day for HR when it does not look like a clean in/out.
     const reasons: string[] = [];

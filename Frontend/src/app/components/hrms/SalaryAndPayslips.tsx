@@ -1,3 +1,4 @@
+import { MyAdvanceCard } from "./AdvanceAccount";
 import { useEffect, useState } from "react";
 import { DownloadMenu } from "../ui/download-menu";
 import { Eye, DownloadCloud } from "lucide-react";
@@ -10,9 +11,10 @@ import { Badge } from "../ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { hrmsApi, SalaryStructure } from "../../services/hrmsApi";
 import { payslipApi, Payslip } from "../../services/payslipApi";
-import { downloadPayslip, downloadAllPayslips, payslipBlobUrl } from "../../utils/payslipDoc";
+import { downloadPayslip, downloadAllPayslips, payslipBlobUrl, payslipFileName } from "../../utils/payslipDoc";
 import { formatPayMonth } from "../../utils/payslipCalculator";
 import { getCurrentUser } from "../../utils/auth";
+import { notify } from "../ui/notify";
 import { EmployeeDocumentPreviewDrawer } from "./EmployeeDocumentPreviewDrawer";
 
 const inr = (n: number) =>
@@ -59,14 +61,16 @@ export default function SalaryAndPayslips() {
 
   const phone = useIsMobile();
   const [downloadingAll, setDownloadingAll] = useState(false);
-  const [preview, setPreview] = useState<{ label: string; url: string } | null>(null);
+  const [preview, setPreview] = useState<{ label: string; url: string; fileName: string } | null>(null);
 
   const openPayslip = async (p: Payslip) => {
     setBusyId(p.id);
     try {
       if (preview) URL.revokeObjectURL(preview.url);
       const url = await payslipBlobUrl(p);
-      setPreview({ label: `Payslip - ${formatPayMonth(p.payMonth, p.payYear)}`, url });
+      setPreview({ label: `Payslip - ${formatPayMonth(p.payMonth, p.payYear)}`, url, fileName: payslipFileName(p) });
+    } catch {
+      notify.error("Could not open that payslip.");
     } finally {
       setBusyId(null);
     }
@@ -105,6 +109,8 @@ export default function SalaryAndPayslips() {
         </Card>
       ) : (
         <div className="grid gap-4 @3xl:grid-cols-[minmax(0,34rem)_1fr]">
+          <div className="max-md:order-3 @3xl:col-span-2 empty:hidden"><MyAdvanceCard /></div>
+
           {/* ── Salary structure ── */}
           <Card className="max-md:order-2">
             <CardContent className="pt-6">

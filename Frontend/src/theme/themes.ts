@@ -187,7 +187,7 @@ export function paletteToCss(p: ThemePalette, mode: "light" | "dark" = "light"):
 export const BUILTIN_THEMES: AppTheme[] = [
   {
     id: "globalerp",
-    name: "Global-ERP",
+    name: "ClusterHR",
     blurb: "The default. Brand navy on a cool near-white.",
     builtInDefault: true,
     // Not used - Global-ERP maps straight to theme.css. Filled so the swatch

@@ -321,6 +321,9 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
     ]);
 
     const targetByEmployee = new Map(targetRecords.map((r) => [r.employeeId, r]));
+    // Whether each of the day's times was punched with a phone or on the office device.
+    const dayTimes = targetRecords.flatMap((r) => [r.punchIn, r.punchOut]).filter((t): t is Date => !!t);
+    const viaToday = new Map((dayTimes.length ? await prisma.biometricPunch.findMany({ where: { employeeId: { in: empnos }, punchAt: { in: dayTimes } }, select: { employeeId: true, punchAt: true, deviceSerial: true } }) : []).map((p) => [`${p.employeeId}|${p.punchAt.getTime()}`, p.deviceSerial === "PHONE" ? "Phone" : "Device"]));
     const monthByEmployee = new Map<string, typeof monthRecords>();
     for (const r of monthRecords) {
         if (!monthByEmployee.has(r.employeeId)) monthByEmployee.set(r.employeeId, []);
@@ -425,6 +428,8 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
             lastPunchDate: lastPunchByEmp.get(emp.EMPNO) ? istDateKey(lastPunchByEmp.get(emp.EMPNO)!) : null,
             punchInToday: targetRecord?.punchIn ?? null,
             punchOutToday: targetRecord?.punchOut ?? null,
+            inViaToday: targetRecord?.punchIn ? viaToday.get(`${emp.EMPNO}|${targetRecord.punchIn.getTime()}`) ?? null : null,
+            outViaToday: targetRecord?.punchOut ? viaToday.get(`${emp.EMPNO}|${targetRecord.punchOut.getTime()}`) ?? null : null,
             punchIn2Today: (targetRecord as any)?.punchIn2 ?? null,
             punchOut2Today: (targetRecord as any)?.punchOut2 ?? null,
             hoursWorkedToday: targetRecord?.hoursWorked ?? null,
@@ -536,7 +541,8 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
 
     const [y, m] = month.split("-").map(Number);
     const daysInMonth = new Date(y, m, 0).getDate();
-    const heatStrip: { date: string; status: string; punchIn?: string | null; punchOut?: string | null; punchIn2?: string | null; punchOut2?: string | null; hoursWorked?: number | null; isLate?: boolean; penalty?: string }[] = [];
+    const sources = new Map((await withPunchSource(employeeId, [...current.recordsByDate.values()])).map((r) => [r.id, r]));
+    const heatStrip: { date: string; status: string; inVia?: string | null; outVia?: string | null; punchIn?: string | null; punchOut?: string | null; punchIn2?: string | null; punchOut2?: string | null; hoursWorked?: number | null; isLate?: boolean; penalty?: string }[] = [];
     for (let day = 1; day <= daysInMonth; day++) {
         const d = new Date(y, m - 1, day);
         const iso = toISODateKey(d);
@@ -569,6 +575,8 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
         heatStrip.push({
             date: iso,
             status,
+            inVia: rec ? sources.get(rec.id)?.inVia ?? null : null,
+            outVia: rec ? sources.get(rec.id)?.outVia ?? null : null,
             punchIn: rec?.punchIn?.toISOString() ?? null,
             punchOut: rec?.punchOut?.toISOString() ?? null,
             punchIn2: (rec as any)?.punchIn2?.toISOString() ?? null,

@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Mail, Lock, ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react';
 import { login, forgotPassword, verifyResetCode, resetPassword, setNewPassword as setNewPasswordApi, type LoginResponse } from '@/app/services/authApi';
-import { passkeySetup, passkeySignIn, passkeySkip, passkeysWork } from '@/app/services/passkeyApi';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { SecretInput } from '@/app/components/ui/secret-input';
@@ -13,7 +12,7 @@ import InstallHint from '@/app/components/InstallHint';
 import { Button } from '@/app/components/ui/button';
 import { useForceLightTheme } from '@/theme/useForceLightTheme';
 
-type Mode = 'login' | 'forgot' | 'verify' | 'reset' | 'cooldown' | 'first-login' | 'mfa-setup' | 'mfa-codes' | 'passkey';
+type Mode = 'login' | 'forgot' | 'verify' | 'reset' | 'cooldown' | 'first-login';
 
 /** A stored session whose password change is still pending lands straight
  *  on the first-login screen instead of flashing the login form first. */
@@ -39,9 +38,6 @@ export default function Login() {
     const [needsCode, setNeedsCode] = useState(false);
     const [totpCode, setTotpCode] = useState('');
     const [useRecovery, setUseRecovery] = useState(false);
-    const [setupToken, setSetupToken] = useState('');
-    const [passkeyOptions, setPasskeyOptions] = useState<unknown>(null);
-    const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
     const [directorName, setDirectorName] = useState('');
     // Where a first-login password change should land once it's done -
     // the same place login() would have sent them.
@@ -72,44 +68,8 @@ export default function Login() {
         }
     }, [mode, countdown]);
 
-    /** Signed in by a passkey: keep the person, show recovery codes once, then the app. */
-    const arrive = (data: LoginResponse) => {
-        localStorage.setItem('user', JSON.stringify(data.user));
-        
-        if (data.recoveryCodes?.length) { setRecoveryCodes(data.recoveryCodes); setMode('mfa-codes'); return; }
-        if (data.user.must_change_password) { setPostLoginDestination('/dashboard'); setMode('first-login'); return; }
-        navigate('/dashboard');
-    };
-    const usePasskey = async (ticket: string, options: unknown) => {
-        setError(''); setSigningIn(true);
-        try { arrive(await passkeySignIn(ticket, options)); }
-        catch (err) { setError(err instanceof Error ? err.message : 'The passkey was not accepted.'); setPasskeyOptions(null); }
-        finally { setSigningIn(false); }
-    };
-    const skipPasskey = async () => {
-        setError(''); setSigningIn(true);
-        try { arrive(await passkeySkip(setupToken)); }
-        catch (err) { setError(err instanceof Error ? err.message : 'Sign in again.'); setMode('login'); }
-        finally { setSigningIn(false); }
-    };
-    const createPasskey = async () => {
-        setError(''); setSigningIn(true);
-        try { arrive(await passkeySetup(setupToken)); }
-        catch (err) { setError(err instanceof Error ? err.message : 'The passkey could not be created.'); }
-        finally { setSigningIn(false); }
-    };
-
     /** What follows a correct password or PIN. */
     const proceed = async (data: LoginResponse) => {
-        if (data.code === 'MFA_SETUP_REQUIRED' && data.setupToken) {
-            setSetupToken(data.setupToken); setMode('mfa-setup');
-            return;
-        }
-        if (data.code === 'PASSKEY_REQUIRED' && data.ticket) {
-            setSetupToken(data.ticket); setPasskeyOptions(data.options); setMode('passkey');
-            await usePasskey(data.ticket, data.options);
-            return;
-        }
         localStorage.setItem('user', JSON.stringify(data.user));
         
         if (data.user.must_change_password) {
@@ -251,46 +211,6 @@ export default function Login() {
                                 {error && <div className="mb-4 rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
                                 <PinSignIn onSignedIn={proceed} />
                                 <InstallHint />
-                            </>
-                        )}
-
-                        {mode === 'mfa-setup' && (
-                            <>
-                                <h1 className="text-page-title text-foreground mb-5">Create your passkey</h1>
-                                {error && <div className="mb-4 rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
-                                {passkeysWork() ? (
-                                    <Button className="w-full" disabled={signingIn} onClick={createPasskey}>{signingIn ? 'Waiting...' : 'Use fingerprint, face or PIN'}</Button>
-                                ) : (
-                                    <p className="text-body text-muted-foreground">This browser cannot make a passkey. Open the app in Chrome, Edge or Safari.</p>
-                                )}
-                                <Button variant="outline" className="mt-3 w-full" disabled={signingIn} onClick={skipPasskey}>Skip</Button>
-                            </>
-                        )}
-
-                        {mode === 'passkey' && (
-                            <>
-                                <h1 className="text-page-title text-foreground mb-5">Confirm it is you</h1>
-                                {error && <div className="mb-4 rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
-                                <Button className="w-full" disabled={signingIn} onClick={() => (passkeyOptions ? usePasskey(setupToken, passkeyOptions) : setMode('login'))}>
-                                    {signingIn ? 'Waiting...' : passkeyOptions ? 'Use fingerprint, face or PIN' : 'Sign in again'}
-                                </Button>
-                                <p className="mt-3 text-center text-caption text-muted-foreground">Lost your phone? Ask the administrator to reset your passkey.</p>
-                            </>
-                        )}
-
-                        {mode === 'mfa-codes' && (
-                            <>
-                                <div className="mb-4">
-                                    <h1 className="text-page-title text-foreground">Save your recovery codes</h1>
-                                    <p className="text-caption text-muted-foreground mt-1">If you lose your phone, each of these works once instead of the app code. They are shown only now. Write them down or keep them in a safe place.</p>
-                                </div>
-                                <ul className="grid grid-cols-2 gap-2 font-mono text-body">
-                                    {recoveryCodes.map((c) => <li key={c} className="rounded-field border border-border px-3 py-1.5 text-center">{c}</li>)}
-                                </ul>
-                                <Button className="w-full mt-5" onClick={() => {
-                                    try { const u = JSON.parse(localStorage.getItem('user') || '{}'); if (u.must_change_password) { setPostLoginDestination('/dashboard'); setMode('first-login'); return; } } catch { /* continue */ }
-                                    navigate('/dashboard');
-                                }}>I have saved them</Button>
                             </>
                         )}
 

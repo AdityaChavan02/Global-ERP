@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Keeps Google storage (and its cost) small. Run once; the rules then apply by themselves. Safe to run again.
-#   - build images: the two newest are kept (the running one and one to go back to), older ones are deleted after a day;
+#   - build images: only the newest is kept (to go back, publish the earlier code again), older ones are deleted after a day;
 #   - uploaded source code from each publish: deleted after 7 days.
 # Run from the project folder:  bash deploy/cloud/6-storage-rules.sh
 set -euo pipefail

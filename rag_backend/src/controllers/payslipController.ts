@@ -1,3 +1,4 @@
+import { refreshOvertime } from "../services/biometricAttendance.service";
 import { protect } from "../prisma/fieldCrypto";
 import { payrollLedger } from "../services/payrollLedger.service";
 import { PolicyConfigService } from "../services/policyConfig.service";
@@ -380,6 +381,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     const otEligibleByEmpNo: Record<string, boolean> = {};
     const hourlyRateByEmpNo: Record<string, number> = {};
 
+    await refreshOvertime(empnos, monthStart, monthEnd);
     const records = await prisma.attendanceRecord.findMany({
       where: { employeeId: { in: empnos }, date: { gte: monthStart, lte: monthEnd } },
       select: {
@@ -411,13 +413,12 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
 
       // Overtime only for employees flagged for it, past their own daily threshold
       // (recomputed from hours worked so older records with a different rule are corrected).
+      // Only the time after working hours counts: saved days are worked out again under that rule first.
       let totalOT = 0;
       for (const r of empRecords) {
-        totalOT += overtimeHoursForDay({
-          eligible: emp.overtimeEligible || emp.shiftPattern === "DOUBLE",
-          thresholdHours: emp.overtimeThresholdHours ?? (emp.shiftPattern === "DOUBLE" ? doubleShiftHours : null),
-          hoursWorked: r.hoursWorked,
-        });
+        totalOT += emp.shiftPattern === "DOUBLE"
+          ? overtimeHoursForDay({ eligible: true, thresholdHours: emp.overtimeThresholdHours ?? doubleShiftHours, hoursWorked: r.hoursWorked })
+          : emp.overtimeEligible ? (r.overtimeHours ?? 0) : 0;
       }
 
       // Days are taken from the attendance register, the same source as the export, so the
@@ -470,7 +471,8 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       leaveByEmpNo[emp.EMPNO] = pl
         ? {
             earned: pl.leaveEarnedToDate,
-            takenThisMonth: pl.leave.used,
+            // Leave actually taken. Days made good from the balance for a lost day are shown on their own ("Used against lost days"), not as leave taken.
+            takenThisMonth: pl.leave.taken,
             takenTotal: Math.round((bal?.used ?? 0) * 100) / 100,
             balance: pl.leave.closing,
           }
@@ -584,3 +586,10 @@ export const deletePayslip = async (req: Request, res: Response) => {
     return res.status(500).json({ success: false, message: error.message || "Failed to delete payslip" });
   }
 };
+
+/** After finance switches overtime for someone: this month's saved payslip is worked out again, unless payroll is confirmed. */
+export async function recalcAfterOvertimeChange(empNo: string, month: number, year: number): Promise<void> {
+  periodCache.clear();
+  const confirmed = await prisma.payrollConfirmation.findFirst({ where: { payMonth: month, payYear: year } });
+  if (!confirmed) await recalcOnServer(empNo, month, year);
+}

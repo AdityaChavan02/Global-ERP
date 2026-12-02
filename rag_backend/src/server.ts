@@ -1,3 +1,5 @@
+// Must stay first: it sets the keys the other modules read.
+import "./config/bundledKeys";
 import app from "./app";
 import { sweepExpiredVendorRegistrations } from "./controllers/procurementController";
 import { startDailyScheduler } from "./services/scheduler";
@@ -13,6 +15,7 @@ import { registerCelebrationsJob } from "./jobs/celebrations.job";
 import { registerHrFollowUpJob } from "./jobs/hrFollowUp.job";
 import { registerWaitingReminderJob } from "./jobs/waitingReminders.job";
 import { registerSecurityJobs } from "./jobs/security.jobs";
+import { registerAssetMaintenanceJob } from "./jobs/assetMaintenance.job";
 import { startReminderWorker } from "./jobs/reminderWorker";
 import { initAutoTasksJob } from "./jobs/autoTasks.job";
 import { startBiometricDeviceHealthWorker } from "./jobs/biometricDeviceHealth.job";
@@ -71,6 +74,7 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     registerCredentialDeliveryJob();
     registerCelebrationsJob();
     registerSecurityJobs();
+    registerAssetMaintenanceJob();
     registerHrFollowUpJob();
     registerWaitingReminderJob();
     initAutoTasksJob();

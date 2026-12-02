@@ -119,6 +119,12 @@ Server:
 gcloud run deploy clusterhr-api --project clusterhr-663a3 --region asia-south1 --source rag_backend --quiet
 ```
 
+After the server answers, remove the older builds (they cost storage):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploycloudclean-images.ps1
+```
+
 Website:
 
 ```powershell

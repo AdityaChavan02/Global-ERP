@@ -1,5 +1,6 @@
 
 
+import { areaLevelFor } from "../utils/areaAccess";
 import { protect } from "../prisma/fieldCrypto";
 import { Request, Response } from "express";
 import { PrismaClient, Prisma, AssetHealthStatus } from "@prisma/client";
@@ -150,7 +151,9 @@ export const getAssetAssignmentByEmployee = async (req: Request, res: Response) 
 // CREATE OR UPDATE ASSET ASSIGNMENT
 export const createOrUpdateAssetAssignment = async (req: Request, res: Response) => {
   try {
-    const { employeeId, employeeName, employeeEmail, assets, status } = req.body;
+    // `add: true` gives one more asset and leaves what the person already has. Without it the list sent replaces theirs
+    // (the older whole-form screen).
+    const { employeeId, employeeName, employeeEmail, assets, status, add } = req.body;
     const assetList = Array.isArray(assets) ? assets : [];
 
     if (!employeeId || !employeeName || assetList.length === 0) {
@@ -173,7 +176,7 @@ export const createOrUpdateAssetAssignment = async (req: Request, res: Response)
         employeeEmail,
         status: status || "Active",
         itAssets: {
-          deleteMany: {},
+          ...(add === true ? {} : { deleteMany: {} }),
           create: assetList.map((asset: any) => ({
             assetName: asset.assetName || "",
             modelName: asset.modelName || "",
@@ -383,6 +386,14 @@ export const uploadAssetImage = async (req: AuthRequest, res: Response) => {
   }
 };
 
+/** A claim's receipt: the person who claimed, whoever is approving it, and whoever works payroll. */
+async function mayOpenReceipt(req: AuthRequest, path: string): Promise<boolean> {
+  const file = await prisma.reimbursementFile.findFirst({ where: { url: path }, select: { reimbursement: { select: { employeeId: true, approverEmpno: true } } } });
+  if (!file) return false;
+  const me = String(req.user?.employee_id ?? "");
+  return file.reimbursement.employeeId === me || file.reimbursement.approverEmpno === me || !!(await areaLevelFor(req as never, "payroll"));
+}
+
 export const getAssetImageUrl = async (req: AuthRequest, res: Response) => {
   try {
     const path = req.query.path as string;
@@ -391,7 +402,7 @@ export const getAssetImageUrl = async (req: AuthRequest, res: Response) => {
     }
     const expiresIn = req.query.expiresIn ? Number(req.query.expiresIn) : 600;
     // HR and administrators see any asset photo; anyone else only photos of the equipment issued to them.
-    if (!isHrDepartmentUser(req) && !isAdminDepartmentUser(req)) {
+    if (!isHrDepartmentUser(req) && !isAdminDepartmentUser(req) && !(await mayOpenReceipt(req, path))) {
       const mine = await prisma.iTAssetDetail.findFirst({
         where: { OR: [{ photoUrl: path }, { serialPlateUrl: path }], assetAssignment: { employeeId: String(req.user?.employee_id ?? "") } },
         select: { id: true },
@@ -492,7 +503,7 @@ export const getAssetDetailController = async (req: HrmsRequest, res: Response) 
     return res.status(404).json({ success: false, message: "Asset not found." });
   }
   const isOwner = detail.assetAssignment.employeeId === req.employee?.EMPNO;
-  if (!isOwner && !isHrDepartmentUser(req) && !isAdminDepartmentUser(req)) {
+  if (!isOwner && !isHrDepartmentUser(req) && !isAdminDepartmentUser(req) && !(await areaLevelFor(req, "onboarding")) && !(await areaLevelFor(req, "payroll"))) {
     return res.status(403).json({ success: false, message: "You do not have access to this asset." });
   }
   return res.status(200).json({ success: true, data: detail });

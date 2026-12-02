@@ -26,7 +26,40 @@ function Field({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
-/** Shown only to the person and HR; the server refuses everyone else, and then nothing appears. */
+/** A block of details; a field the server did not send is not drawn, and a block with nothing in it is left out. */
+function Block({ title, items }: { title: string; items: [string, unknown][] }) {
+  const shown = items.filter(([, v]) => v !== undefined && v !== null && v !== "");
+  if (!shown.length) return null;
+  return (
+    <div>
+      <h3 className="text-overline text-muted-foreground mb-2">{title}</h3>
+      <div className="grid grid-cols-2 gap-2 [&>*]:break-words">
+        {shown.map(([k, v]) => <Field key={k} label={k} value={String(v)} />)}
+      </div>
+    </div>
+  );
+}
+
+const words = (k: string) => k.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const date = (v: unknown) => (v ? new Date(String(v)).toLocaleDateString("en-GB") : null);
+
+/** Family, education, earlier jobs and the like, as they were filled in on the joining form. */
+function Listed({ title, value }: { title: string; value: unknown }) {
+  const rows = (Array.isArray(value) ? value : value && typeof value === "object" ? [value] : [])
+    .map((r) => (r && typeof r === "object" ? Object.entries(r as Record<string, unknown>).filter(([k, v]) => k !== "id" && (typeof v === "string" || typeof v === "number") && String(v).trim()) : []))
+    .filter((r) => r.length);
+  if (!rows.length) return null;
+  return (
+    <div>
+      <h3 className="text-overline text-muted-foreground mb-2">{title}</h3>
+      <ul className="space-y-2">
+        {rows.map((r, i) => <li key={i} className="rounded-field border border-border bg-card p-3 text-caption text-foreground">{r.map(([k, v]) => <div key={k}><span className="text-muted-foreground">{words(k)}: </span>{String(v)}</div>)}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+/** Shown only to the person, their head and HR; the server refuses everyone else, and then nothing appears. */
 function MedicalPolicy({ empNo }: { empNo: string }) {
   const user = getCurrentUser();
   const hr = worksFor(user, "employees");
@@ -173,11 +206,20 @@ export function EmployeeProfileDrawer({
                 <Field label="Gender" value={employee.gender} />
                 <Field label="Date of birth" value={fmtDate((employee as any).dateOfBirth)} />
                 <Field label="Blood group" value={(employee as any).bloodGroup} />
-                {/* Sent by the server only to HR, Finance, senior management and the person. */}
-                {!(employee as any).limitedView && <Field label="PAN" value={employee.panNo} />}
-                {!(employee as any).limitedView && <Field label="Aadhaar" value={employee.aadhaar} />}
               </div>
             </div>
+
+            {/* The server sends these only to those who may see them; salary is never among them for a head. */}
+            <Block title="Job" items={[["Shift class", (employee as any).employeeClass], ["Shift", (employee as any).customShiftStart ? `${(employee as any).customShiftStart} - ${(employee as any).customShiftEnd ?? ""}` : null], ["Works", (employee as any).workMode], ["Grade", (employee as any).grade], ["Probation ends", date((employee as any).probationEndDate)]]} />
+            <Block title="Bank and statutory" items={[["PAN", employee.panNo], ["Aadhaar", employee.aadhaar], ["UAN (PF)", (employee as any).uanNumber], ["Bank", (employee as any).bankName], ["Account number", (employee as any).bankAccountNumber], ["IFSC", (employee as any).bankIfscCode]]} />
+            <Block title="Personal" items={[["Marital status", (employee as any).maritalStatus], ["Nationality", (employee as any).nationality], ["Wedding anniversary", date((employee as any).weddingAnniversary)], ["Present address", (employee as any).presentAddress], ["Permanent address", (employee as any).permanentAddress], ["Permanent mobile", (employee as any).permanentMobile], ["Permanent email", (employee as any).permanentEmail], ["Hobbies", (employee as any).hobbies]]} />
+            <Block title="Passport and licence" items={[["Passport", (employee as any).passportNo], ["Passport valid till", date((employee as any).passportExpiry)], ["Driving licence", (employee as any).licenseNo], ["Licence valid till", date((employee as any).licenseExpiry)]]} />
+            <Listed title="Family" value={(employee as any).family} />
+            <Listed title="Education" value={(employee as any).education} />
+            <Listed title="Training before joining" value={(employee as any).training} />
+            <Listed title="Earlier jobs" value={(employee as any).employment} />
+            <Listed title="Languages" value={(employee as any).languages} />
+            <Listed title="References" value={(employee as any).references} />
 
             <div>
               <h3 className="text-overline text-muted-foreground mb-2">Emergency contact</h3>

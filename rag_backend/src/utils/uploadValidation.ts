@@ -24,10 +24,10 @@ export function isAllowedDocumentUpload(file: { originalname: string; mimetype: 
     const ext = file.originalname.toLowerCase().slice(file.originalname.lastIndexOf("."));
 
     if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
-        return { ok: false, reason: `File type "${file.mimetype}" is not allowed. Only PDF, JPG, PNG, and WEBP files are accepted.` };
+        return { ok: false, reason: "Only PDF, JPG, PNG and WEBP files can be uploaded." };
     }
     if (!ALLOWED_EXTENSIONS.has(ext)) {
-        return { ok: false, reason: `File extension "${ext}" is not allowed. Only .pdf, .jpg, .jpeg, .png, .webp files are accepted.` };
+        return { ok: false, reason: "Only PDF, JPG, PNG and WEBP files can be uploaded." };
     }
     return { ok: true };
 }

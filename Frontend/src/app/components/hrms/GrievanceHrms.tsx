@@ -92,6 +92,7 @@ function GrievanceDrawer({
   const [resolution, setResolution] = useState("");
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nextStatus, setNextStatus] = useState<GrievanceStatus | "">("");
 
   const [assigneeQuery, setAssigneeQuery] = useState("");
   const [assigneeResults, setAssigneeResults] = useState<HrmsEmployee[]>([]);
@@ -99,6 +100,7 @@ function GrievanceDrawer({
 
   useEffect(() => {
     setResolution("");
+    setNextStatus("");
     setError(null);
     setAssigneeQuery("");
   }, [item?.id]);
@@ -242,19 +244,22 @@ function GrievanceDrawer({
 
           {nextOptions.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-border">
+              <Label>Change status</Label>
+              <Select value={nextStatus} onValueChange={(v) => { setNextStatus(v as GrievanceStatus); setError(null); }}>
+                <SelectTrigger aria-label="Change status"><SelectValue placeholder="Choose a status" /></SelectTrigger>
+                <SelectContent>
+                  {nextOptions.map((next) => <SelectItem key={next} value={next}>{next.charAt(0) + next.slice(1).toLowerCase().replace("_", " ")}</SelectItem>)}
+                </SelectContent>
+              </Select>
               <Textarea
                 placeholder="Resolution note (required to resolve or close)..."
                 value={resolution}
                 onChange={(e) => setResolution(e.target.value)}
                 rows={3}
               />
-              <div className="flex gap-2">
-                {nextOptions.map((next) => (
-                  <Button write={mode === "HR"} key={next} size="sm" variant={next === "RESOLVED" ? "default" : "outline"} disabled={updating} onClick={() => handleTransition(next)}>
-                    {updating ? "..." : `Move to ${next.replace("_", " ")}`}
-                  </Button>
-                ))}
-              </div>
+              <Button write={mode === "HR"} className="w-full" disabled={updating || !nextStatus} onClick={() => nextStatus && handleTransition(nextStatus)}>
+                {updating ? "Saving..." : "Save"}
+              </Button>
             </div>
           )}
 
@@ -645,21 +650,14 @@ export default function GrievanceHrms() {
 
       <Card>
         <CardContent className="pt-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="text-overline text-muted-foreground">Issue Queue</div>
-            <div className="flex gap-1">
-              {(["ALL", "OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setStatusFilter(s)}
-                  className={`px-2.5 py-1 rounded-md text-caption font-medium transition-colors ${
-                    statusFilter === s ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
-                  }`}
-                >
-                  {s.replace("_", " ")}
-                </button>
+          <div className="text-overline text-muted-foreground">Issue Queue</div>
+          <div className="mb-4 mt-3">
+            <select aria-label="Show issues" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as GrievanceStatus | "ALL")}
+              className="h-11 w-full rounded-field border border-border bg-input-background px-3 text-body text-foreground md:w-56">
+              {(["ALL", "OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s2) => (
+                <option key={s2} value={s2}>{s2 === "ALL" ? "All issues" : s2.replace("_", " ").charAt(0) + s2.replace("_", " ").slice(1).toLowerCase()}</option>
               ))}
-            </div>
+            </select>
           </div>
           <div className="overflow-x-auto min-w-0">
             <Table>

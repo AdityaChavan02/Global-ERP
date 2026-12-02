@@ -484,18 +484,20 @@ export default function OnboardingHrms() {
           }}
         />
 
-        <div className="mb-5 flex items-center gap-4 border-b border-border">
+        <div className="mb-4 grid grid-cols-2 gap-1 rounded-field border border-border bg-muted/40 p-1 md:flex md:w-fit" role="tablist" aria-label="Onboarding">
           {([
             { id: "candidates", label: "Candidates" },
             { id: "generate", label: "Generate & send" },
           ] as const).map((t) => (
             <button
               key={t.id}
+              role="tab"
+              aria-selected={obTab === t.id}
               onClick={() => setObTab(t.id)}
-              className={`-mb-px px-1 py-2.5 text-label border-b-2 transition-colors ${
+              className={`min-h-10 rounded-field px-4 text-label font-semibold transition-colors ${
                 obTab === t.id
-                  ? "border-foreground text-foreground"
-                  : "border-transparent font-medium text-muted-foreground hover:text-foreground hover:border-border"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {t.label}
@@ -688,8 +690,8 @@ export default function OnboardingHrms() {
         )}
 
         {obTab === "candidates" && (
-        <div className="bg-card border border-border rounded-card overflow-hidden">
-          <div className="p-4 border-b border-border">
+        <div className="space-y-3 md:overflow-hidden md:rounded-card md:border md:border-border md:bg-card md:space-y-0">
+          <div className="md:border-b md:border-border md:p-4">
             <Input
               placeholder="Search candidates by name, email or department"
               value={candidateSearch} 
@@ -697,7 +699,7 @@ export default function OnboardingHrms() {
             />
             <div className="text-caption text-muted-foreground mt-2">{inProgressRows.length} in progress, {completedRows.length} completed</div>
           </div>
-          <ul className="@container divide-y divide-border">
+          <ul className="@container space-y-3 md:space-y-0 md:divide-y md:divide-border">
             {inProgressRows.length === 0 ? (
               <li className="px-4 py-12 text-center text-caption text-muted-foreground">No active onboarding workflows. Use the Generate &amp; send tab to start.</li>
             ) : (
@@ -1100,35 +1102,24 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
   };
 
   return (
-    <div className="bg-card border border-border rounded-card p-5 mb-6">
-      <div className="mb-3 border-b border-border pb-3 flex items-center justify-between">
-        <div>
-          <h2 className="text-section text-foreground">Hiring pipeline</h2>
-        </div>
-        <Button variant="ghost" size="xs" onClick={() => navigate("/hrms/recruitment-logs?tab=appointments")}>Open Appointment Letters</Button>
+    <div className="mb-5 rounded-card border border-border bg-card p-4 md:mb-6 md:p-5">
+      <div className="mb-3 flex flex-col gap-2 border-b border-border pb-3 md:flex-row md:items-center md:justify-between">
+        <h2 className="text-section text-foreground">Hiring pipeline</h2>
+        <Button variant="outline" size="sm" className="w-full md:w-auto" onClick={() => navigate("/hrms/recruitment-logs?tab=appointments")}>Appointment letters</Button>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-caption">
-          <thead>
-            <tr className="text-overline text-muted-foreground">
-              <th className="text-left font-medium py-1.5">Candidate</th>
-              <th className="text-left font-medium py-1.5">Department</th>
-              <th className="text-left font-medium py-1.5">Stage</th>
-              <th className="text-right font-medium py-1.5">Action</th>
-            </tr>
-          </thead>
-          <tbody>
+      <ul className="space-y-3 md:space-y-0 md:divide-y md:divide-border">
             {active.map((row) => {
               const m = STAGE_META[row.stage] ?? { label: row.stage, variant: "secondary" as const };
               return (
-                <tr key={row.id} className="border-t border-border">
-                  <td className="py-2">
-                    <div className="text-label text-foreground">{row.name}</div>
-                    <div className="text-caption text-muted-foreground">{row.email}</div>
-                  </td>
-                  <td className="py-2 text-muted-foreground">{row.department || "-"}</td>
-                  <td className="py-2"><Badge variant={m.variant}>{m.label}</Badge></td>
-                  <td className="py-2 text-right">
+                <li key={row.id} className="flex flex-col gap-3 rounded-field border border-border p-3 md:flex-row md:items-center md:gap-4 md:rounded-none md:border-0 md:px-0 md:py-3">
+                  <div className="flex items-start justify-between gap-2 md:min-w-0 md:flex-1">
+                    <div className="min-w-0">
+                      <div className="truncate text-body font-semibold text-foreground">{row.name}</div>
+                      <div className="truncate text-caption text-muted-foreground">{[row.department, row.email].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    <Badge variant={m.variant} className="shrink-0">{m.label}</Badge>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 md:w-80 md:justify-end">
                     {row.stage === "OfferAccepted" && !(row.onboardingStarted || startedIds.has(row.id)) && (
                       <WriteButton
                         type="button"
@@ -1151,7 +1142,7 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
                       </button>
                     )}
                     {row.stage === "Submitted" && (
-                      <div className="inline-flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
                         <button
                           type="button"
                           onClick={() => onViewForms(row)}
@@ -1166,13 +1157,11 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
                     {["HrApproved", "CeoSigned", "CandidateSigned"].includes(row.stage) && (
                       <Button size="xs" variant="ghost" onClick={() => navigate("/hrms/recruitment-logs?tab=appointments")}>View appointment letter</Button>
                     )}
-                  </td>
-                </tr>
+                  </div>
+                </li>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+      </ul>
 
       {routeFor && (
         <RouteToCeoDialog

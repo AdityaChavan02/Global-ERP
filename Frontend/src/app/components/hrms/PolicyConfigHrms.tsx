@@ -36,6 +36,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   bonus: "Diwali Bonus",
   holiday: "Holiday Settings",
   mail: "Email",
+  access: "Access and sign-in",
 };
 
 const CATEGORY_ICON: Record<string, LucideIcon> = {
@@ -268,20 +269,22 @@ export default function PolicyConfigHrms() {
 
   return (
     <PageContainer title="Policy Configuration">
-      <div className="sticky top-0 z-20 -mx-1 mb-4 flex flex-wrap items-center gap-3 rounded-card border border-border bg-card/95 px-4 py-3 backdrop-blur">
-        <p className="text-body text-muted-foreground flex-1 min-w-64">
-          Change anything below, then press <span className="font-semibold text-foreground">Save changes</span> once. Everything is checked first, and nothing is saved if a value is not valid.
-        </p>
-        {pending.length > 0 && <Badge variant="warning">{pending.length} unsaved</Badge>}
-        <Button variant="ghost" disabled={saving || pending.length === 0} onClick={discard}>Discard</Button>
-        <Button write disabled={saving || pending.length === 0} onClick={saveAll}>{saving ? "Saving..." : "Save changes"}</Button>
+      <div className="sticky top-0 z-20 mb-4 grid grid-cols-2 gap-2 bg-background/95 py-2 backdrop-blur md:flex md:justify-start">
+        <Button write disabled={saving || pending.length === 0} onClick={saveAll}>{saving ? "Saving..." : pending.length > 0 ? `Save changes (${pending.length})` : "Save changes"}</Button>
+        <Button variant="outline" disabled={saving || pending.length === 0} onClick={discard}>Discard</Button>
       </div>
       {error && (
         <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
 
       <div className="grid gap-6 @3xl:grid-cols-[230px_1fr] items-start">
-        <nav className="flex flex-wrap gap-1 @3xl:block lg:sticky lg:top-24 @3xl:space-y-0.5">
+        <select aria-label="Section" value={activeSection} onChange={(e) => setActiveSection(e.target.value)} className="h-12 w-full rounded-field border border-border bg-card px-3 text-base font-medium text-foreground md:hidden">
+          <option value="holidays">Holiday Calendar</option>
+          <option value="dept-emails">Department Emails</option>
+          <option value="phone-punch">Phone Punch</option>
+          {grouped.map((g) => <option key={g.label} value={slugify(g.label)}>{g.label}</option>)}
+        </select>
+        <nav className="hidden flex-wrap gap-1 md:flex @3xl:block lg:sticky lg:top-24 @3xl:space-y-0.5">
           <button
             type="button"
             onClick={() => setActiveSection("holidays")}
@@ -343,8 +346,8 @@ export default function PolicyConfigHrms() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-end gap-3 bg-muted rounded-card p-4 border border-border">
-                  <div className="min-w-[14rem] flex-1">
+                <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-4 md:flex-row md:flex-wrap md:items-end">
+                  <div className="md:min-w-[14rem] md:flex-1">
                     <label className="block text-caption font-bold text-muted-foreground mb-1">Holiday name</label>
                     <Input value={holidayName} onChange={(e) => setHolidayName(e.target.value)} placeholder="For example Gudi Padwa" maxLength={80} />
                   </div>
@@ -355,7 +358,7 @@ export default function PolicyConfigHrms() {
                   <div>
                     <label className="block text-caption font-bold text-muted-foreground mb-1">Type</label>
                     <Select value={holidayType} onValueChange={(v) => setHolidayType(v as HolidayType)}>
-                      <SelectTrigger className="w-36 h-9"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-10 w-full md:h-9 md:w-36"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="GOVT">Govt holiday</SelectItem>
                         <SelectItem value="OPTIONAL">Optional</SelectItem>
@@ -363,7 +366,7 @@ export default function PolicyConfigHrms() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <Button write disabled={addingHoliday} onClick={addHoliday}>{addingHoliday ? "Adding..." : "Add holiday"}</Button>
+                  <Button write className="w-full md:w-auto" disabled={addingHoliday} onClick={addHoliday}>{addingHoliday ? "Adding..." : "Add holiday"}</Button>
                   {holidayError && <span className="basis-full text-caption text-destructive">{holidayError}</span>}
                 </div>
 
@@ -418,7 +421,7 @@ export default function PolicyConfigHrms() {
                     return (
                       <div
                         key={row.key}
-                        className={`flex items-start justify-between gap-4 py-3 border-b border-border last:border-0 ${isHead ? "mt-2 bg-muted/40 -mx-2 px-2 rounded-field" : ""} ${locked ? "opacity-50" : ""}`}
+                        className={`flex flex-col gap-2 py-3.5 border-b border-border last:border-0 md:flex-row md:items-start md:justify-between md:gap-4 ${isHead ? "mt-2 bg-muted/40 -mx-2 px-2 rounded-field" : ""} ${locked ? "opacity-50" : ""}`}
                       >
                         <div className="min-w-0 flex-1">
                           <div className={`text-body text-foreground ${isHead ? "font-semibold" : "font-medium"} ${controller ? "pl-3" : ""}`}>
@@ -437,7 +440,7 @@ export default function PolicyConfigHrms() {
                             <Switch checked={val === true} disabled={locked} onCheckedChange={(checked) => setEdit(row.key, checked)} aria-label={meta.label} />
                           ) : meta.options ? (
                             <Select value={String(val)} disabled={locked} onValueChange={(v) => setEdit(row.key, v)}>
-                              <SelectTrigger className="w-56 h-8 text-body"><SelectValue /></SelectTrigger>
+                              <SelectTrigger className="h-10 w-full text-body md:h-8 md:w-56"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 {meta.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                               </SelectContent>

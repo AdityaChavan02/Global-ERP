@@ -5,6 +5,8 @@ import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { hrmsApi, LeaveSheet } from "../../services/hrmsApi";
+import { useIsMobile } from "../ui/use-mobile";
+import LeaveSheetPhone from "./LeaveSheetPhone";
 
 /**
  * The HR leave sheet: leave generated and utilised in each month of the financial year, the
@@ -24,6 +26,7 @@ export default function LeaveSheetHrms() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
+  const phone = useIsMobile();
 
   useEffect(() => {
     let live = true;
@@ -53,7 +56,7 @@ export default function LeaveSheetHrms() {
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div>
             <div className="text-overline text-muted-foreground mb-1">Leave sheet</div>
-            <div className="relative w-72">
+            <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Search by name, employee no. or department..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
             </div>
@@ -71,6 +74,11 @@ export default function LeaveSheetHrms() {
           </div>
         </div>
 
+        {phone ? (
+          loading || !sheet ? <p className="py-8 text-center text-muted-foreground">{loading ? "Loading..." : "Could not load."}</p>
+          : rows.length === 0 ? <p className="py-8 text-center text-muted-foreground">No employees found.</p>
+          : <LeaveSheetPhone sheet={sheet} rows={rows} />
+        ) : (<>
         <div className="mb-2 flex items-center gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => scroller.current?.scrollBy({ left: -500, behavior: "smooth" })}>← Earlier</Button>
           <Button type="button" size="sm" variant="outline" onClick={() => scroller.current?.scrollBy({ left: 500, behavior: "smooth" })}>Later →</Button>
@@ -136,6 +144,7 @@ export default function LeaveSheetHrms() {
             )}
           </table>
         </div>
+        </>)}
       </CardContent>
     </Card>
   );

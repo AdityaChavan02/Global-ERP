@@ -38,3 +38,11 @@ export function buildThreads(items: HrmsNotification[], mode: "inbox" | "history
   }
   return threads.sort((a, b) => b.latest - a.latest);
 }
+
+export type DayGroup = "Today" | "Yesterday" | "Earlier";
+/** Which heading a time falls under, by the calendar day on this device. */
+export function dayGroup(time: number | string, now: Date = new Date()): DayGroup {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const at = new Date(time).getTime();
+  return at >= start ? "Today" : at >= start - 86_400_000 ? "Yesterday" : "Earlier";
+}

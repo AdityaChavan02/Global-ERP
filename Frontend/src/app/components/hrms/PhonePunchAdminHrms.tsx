@@ -91,7 +91,7 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
                     <TableCell className="font-medium">{s.name}</TableCell>
                     <TableCell className="tabular text-muted-foreground">{s.latitude.toFixed(5)}, {s.longitude.toFixed(5)}</TableCell>
                     <TableCell>{s.radius_m} m</TableCell>
-                    <TableCell><WriteButton aria-label="Remove site" className="text-muted-foreground hover:text-crit" onClick={() => window.confirm(`Remove ${s.name}? People using it lose it.`) && call(() => json("DELETE", `/phone-punch/admin/sites/${s.id}`), "Removed.")}><Trash2 className="w-4 h-4" /></WriteButton></TableCell>
+                    <TableCell><WriteButton aria-label="Remove site" className="text-muted-foreground hover:text-crit" onClick={() => window.confirm(`Remove ${s.name}?`) && call(() => json("DELETE", `/phone-punch/admin/sites/${s.id}`), "Removed.")}><Trash2 className="w-4 h-4" /></WriteButton></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -117,7 +117,7 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
               {found.length > 0 && (
                 <ul className="absolute z-10 mt-1 w-full rounded-field border border-border bg-card shadow-md">
                   {found.map((p) => (
-                    <li key={p.EMPNO}><WriteButton type="button" className="w-full text-left px-3 py-2 hover:bg-accent/40 text-body" disabled={d.sites.length === 0}
+                    <li key={p.EMPNO}><WriteButton type="button" className="w-full text-left px-3 py-2 hover:bg-accent/40 text-body"
                       onClick={() => call(() => json("PUT", `/phone-punch/admin/profile/${p.EMPNO}`, { enabled: true, siteIds: d.sites.slice(0, 1).map((s) => s.id) }), `${p.name} added.`).then(() => { setSearch(""); setFound([]); })}>{p.name} <span className="text-caption text-muted-foreground">{p.EMPNO} {p.department ?? ""}</span></WriteButton></li>
                   ))}
                 </ul>
@@ -126,7 +126,7 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
             <Table>
               <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>Sites</TableHead><TableHead>Status</TableHead><TableHead className="w-10" /></TableRow></TableHeader>
               <TableBody>
-                {d.people.filter((p) => p.enabled).length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nobody yet. Add a site first, then search for a person.</TableCell></TableRow>}
+                {d.people.filter((p) => p.enabled).length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nobody yet. Search for a person to add.</TableCell></TableRow>}
                 {d.people.filter((p) => p.enabled).map((p) => (
                   <TableRow key={p.employee_id}>
                     <TableCell className="whitespace-normal"><div className="font-medium">{p.name}</div><div className="text-caption text-muted-foreground">{p.employee_id}{p.department ? ` · ${p.department}` : ""}</div></TableCell>
@@ -136,7 +136,8 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
                           <input type="checkbox" checked={p.site_ids.includes(s.id)} onChange={(e) => call(() => json("PUT", `/phone-punch/admin/profile/${p.employee_id}`, { enabled: p.enabled, siteIds: e.target.checked ? [...p.site_ids, s.id] : p.site_ids.filter((x) => x !== s.id) }), "Saved.")} /> {s.name}
                         </label>
                       ))}
-                      {p.site_ids.some((id) => !d.sites.some((s) => s.id === id)) && <span className="text-muted-foreground">{p.site_ids.map(siteName).join(", ")}</span>}
+                      {d.sites.length === 0 && <span className="text-muted-foreground">Anywhere</span>}
+                      {d.sites.length > 0 && p.site_ids.some((id) => !d.sites.some((s) => s.id === id)) && <span className="text-muted-foreground">{p.site_ids.map(siteName).join(", ")}</span>}
                     </TableCell>
                     <TableCell className="whitespace-normal text-caption">
                       <Badge variant="outline" className="font-normal">{!p.enabled ? "Off" : !p.consent_at ? "Notice not read" : !p.enrolled_at ? "Needs face set-up" : "Ready"}</Badge>

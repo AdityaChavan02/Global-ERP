@@ -1,3 +1,8 @@
+import { askSeniors, inform, isDirectorEmpno, isManagerApplicant, managersAmong, SeniorOnlyError } from "./seniorOnly.service";
+import { registerQuickDecider } from "./notificationActions";
+import { ApprovalStage } from "@prisma/client";
+import { resolveApproverCandidates } from "./approvalWorkflow.service";
+import { usersHolding } from "../utils/areaAccess";
 import prisma from "../prisma/client";
 import { markPayrollDirty } from "./payrollRefreshQueue";
 import { NotificationService } from "./notification.service";
@@ -50,18 +55,30 @@ export async function createRegularisation(empno: string, input: CreateRegularis
         },
     });
 
-    if (emp?.reportingManagerId) {
+    // A manager's own correction goes to senior management; HR is only told.
+    if (await isManagerApplicant(empno)) {
+        const body = `${emp?.name?.trim() ?? empno} asks to correct their punches for ${ymd(day)}. Reason: ${note}`;
+        await askSeniors({ type: "regularisation_senior", title: "Attendance correction from a manager", body, entityType: "AttendanceRegularisation", entityId: row.id, key: `regularisation-senior:${row.id}` }, empno);
+        await inform("attendance", { title: "A manager asked for an attendance correction", body, entityType: "AttendanceRegularisation", entityId: row.id, key: `regularisation-hr-fyi:${row.id}` }, [empno]);
+        markPayrollDirty([row.employeeId], row.date);
+        return row;
+    }
+
+    // The reporting manager and the department's head; with neither, it goes straight to HR.
+    const heads = (await resolveApproverCandidates(empno, ApprovalStage.MANAGER)).filter((h) => h !== empno);
+    for (const head of heads) {
         await NotificationService.send({
-            recipientEmployeeId: emp.reportingManagerId,
+            recipientEmployeeId: head,
             type: "attendance_regularisation_pending",
             title: "Attendance regularisation request",
-            body: `${emp.name ?? empno} asked to correct their punches for ${ymd(day)}.`,
+            body: `${emp?.name ?? empno} asked to correct their punches for ${ymd(day)}.`,
             relatedEntityType: "AttendanceRegularisation",
             relatedEntityId: row.id,
             requiresAction: true,
-            dedupeKey: `regularisation:${row.id}`,
+            dedupeKey: `regularisation:${row.id}:${head}`,
         }).catch(() => { /* the request is filed regardless */ });
     }
+    if (heads.length === 0) await notifyHr(row.id, empno, day, note, null);
 
     markPayrollDirty([row.employeeId], row.date);
     return row;
@@ -93,13 +110,17 @@ export async function decideRegularisation(
     if (row.status !== "PENDING" && row.status !== "FORWARDED") throw new RegularisationError("This request has already been decided.");
     // Nobody, HR included, decides a change to their own attendance.
     if (row.employeeId === decider.empno) throw new RegularisationError("Someone else has to decide your own request.");
+    const managers = await isManagerApplicant(row.employeeId);
+    const senior = await isDirectorEmpno(decider.empno);
+    if (managers && !senior) throw new RegularisationError(new SeniorOnlyError().message);
+    const final = managers ? senior : decider.isHr;
     const inTeam = row.approverEmpno === decider.empno || (decider.teamEmpnos ?? []).includes(row.employeeId);
-    if (!decider.isHr && !inTeam) {
+    if (!final && !inTeam) {
         throw new RegularisationError("Only the department head or HR can act on this request.");
     }
 
     // A department head never changes attendance: they add their reason and pass it to HR (or turn it down).
-    if (!decider.isHr) {
+    if (!final) {
         if (row.status !== "PENDING") throw new RegularisationError("This request is already with HR.");
         const reason = (remark ?? "").trim();
         if (!reason) throw new RegularisationError("Give a reason - HR reads it before deciding.");
@@ -173,9 +194,14 @@ export async function decideRegularisation(
         relatedEntityId: row.id,
         dedupeKey: `regularisation-decided:${row.id}`,
     }).catch(() => { /* decision stands regardless */ });
+    if (managers) await inform("attendance", { title: `Attendance correction ${decision.toLowerCase()} by senior management`, body: `For ${ymd(row.date)}.`, entityType: "AttendanceRegularisation", entityId: row.id, key: `regularisation-hr-done:${row.id}` }, [row.employeeId]);
 
     return updated;
 }
+
+registerQuickDecider("regularisation_senior", async (id, ctx) => {
+    await decideRegularisation(id, { empno: ctx.empno, isHr: false }, ctx.decision, ctx.decision === "REJECTED" ? "Declined by senior management" : undefined);
+});
 
 /**
  * HR-initiated attendance correction: creates the regularisation record as
@@ -260,12 +286,15 @@ export async function createHrRegularisation(
 }
 
 /** What HR still has to decide: everything a department head has passed on, plus requests from people with no head to pass them. */
-export function listForHr() {
-    return prisma.attendanceRegularisation.findMany({
+/** Managers' own corrections are not HR's to decide, so they are not in this queue. */
+export async function listForHr() {
+    const rows = await prisma.attendanceRegularisation.findMany({
         where: { OR: [{ status: "FORWARDED" }, { status: "PENDING", approverEmpno: null }] },
         orderBy: { createdAt: "asc" },
         include: { employee: { select: { name: true, EMPNO: true, department: true } } },
     });
+    const managers = await managersAmong(rows.map((r) => r.employeeId));
+    return rows.filter((r) => !managers.has(r.employeeId));
 }
 
 /**
@@ -318,13 +347,14 @@ export async function raiseForTeamMember(hodEmpno: string, targetEmpno: string, 
 /** Tell every HR login that a correction is waiting for them (the only people who can approve it). */
 async function notifyHr(rowId: string, employeeId: string, day: Date, reason: string, by: string | null) {
     try {
-        const hrUsers = await prisma.user.findMany({ where: { role: "HR" }, select: { employee_id: true } });
+        // Whoever holds Attendance for everyone, and any HR login: not only logins with the HR role.
+        const hrUsers = [...(await usersHolding("attendance", "edit")), ...(await prisma.user.findMany({ where: { role: "HR" }, select: { employee_id: true } }))];
         const emps = await prisma.employee.findMany({
             where: { EMPNO: { in: hrUsers.map((u) => u.employee_id) } },
             select: { EMPNO: true },
         });
         const who = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { name: true } });
-        for (const hr of emps) {
+        for (const hr of emps.filter((e) => e.EMPNO !== employeeId)) {
             await NotificationService.send({
                 recipientEmployeeId: hr.EMPNO,
                 type: "attendance_regularisation_pending",

@@ -7,7 +7,8 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from ".
 import { notify } from "../ui/notify";
 import { payslipApi, Payslip } from "../../services/payslipApi";
 import { formatPayMonth } from "../../utils/payslipCalculator";
-import { previewPayslip, downloadPayslip, downloadAllPayslips } from "../../utils/payslipDoc";
+import { payslipBlobUrl, payslipFileName, downloadPayslip, downloadAllPayslips } from "../../utils/payslipDoc";
+import { EmployeeDocumentPreviewDrawer } from "./EmployeeDocumentPreviewDrawer";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
@@ -31,6 +32,12 @@ export function EmployeePayslipsDrawer({
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [downloadingAll, setDownloadingAll] = useState(false);
+  const [preview, setPreview] = useState<{ label: string; url: string; fileName: string } | null>(null);
+  const previewPayslip = async (p: Payslip) => {
+    const url = await payslipBlobUrl(p);
+    setPreview({ label: `Payslip - ${formatPayMonth(p.payMonth, p.payYear)}`, url, fileName: payslipFileName(p) });
+  };
+  const closePreview = () => { if (preview) URL.revokeObjectURL(preview.url); setPreview(null); };
 
   useEffect(() => {
     if (!open || !empNo) return;
@@ -77,6 +84,7 @@ export function EmployeePayslipsDrawer({
   };
 
   return (
+    <>
     <ResizableDrawer
       open={open}
       onClose={onClose}
@@ -156,5 +164,7 @@ export function EmployeePayslipsDrawer({
         )}
       </div>
     </ResizableDrawer>
+    <EmployeeDocumentPreviewDrawer open={!!preview} onClose={closePreview} title={preview?.label ?? "Payslip"} docs={preview ? [preview] : []} />
+    </>
   );
 }

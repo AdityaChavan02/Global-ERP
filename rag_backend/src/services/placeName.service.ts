@@ -1,26 +1,13 @@
 /**
- * What is at a spot: nearby named businesses and the street address, from OpenStreetMap's free public services
- * (data © OpenStreetMap contributors, ODbL). Only the coordinates leave the server, never who was there.
- * Their usage rules: at most one request a second, a named client, light use. A failure just leaves the names empty.
+ * What is at a spot: the street address and named places next to it, from Google Maps (Geocoding API and Places
+ * Nearby Search). Only the coordinates leave the server, never who was there.
+ *
+ * Google's terms do not allow these answers to be kept: they are shown when someone opens a punch and never saved.
  */
 export interface Nearby { name: string; kind: string; meters: number }
-export interface Place { name: string | null; address: string | null; nearby: Nearby[] }
+export interface Place { address: string | null; nearby: Nearby[]; available: boolean }
 
-const AGENT = "ClusterHR-attendance/1.0";
-const KINDS = ["office", "shop", "amenity", "company", "industrial", "craft", "building", "man_made"];
-
-let queue: Promise<unknown> = Promise.resolve();
-function politely<T>(work: () => Promise<T>): Promise<T> {
-    const next = queue.then(work, work);
-    queue = next.then(() => new Promise((r) => setTimeout(r, 1100)), () => new Promise((r) => setTimeout(r, 1100)));
-    return next;
-}
-
-const get = async (url: string, init?: RequestInit) => {
-    const r = await fetch(url, { ...init, headers: { "User-Agent": AGENT, Accept: "application/json", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(6000) });
-    if (!r.ok) throw new Error(`map service answered ${r.status}`);
-    return r.json() as Promise<any>;
-};
+const key = () => process.env.MAPS_SERVER_KEY || "";
 
 const meters = (a: number, b: number, c: number, d: number) => {
     const rad = (x: number) => (x * Math.PI) / 180;
@@ -28,24 +15,38 @@ const meters = (a: number, b: number, c: number, d: number) => {
     return 2 * 6371000 * Math.asin(Math.sqrt(h));
 };
 
-async function around(lat: number, lng: number, radius: number): Promise<Nearby[]> {
-    const query = `[out:json][timeout:5];nwr(around:${radius},${lat},${lng})[name];out center 30;`;
-    const data = await politely(() => get("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: `data=${encodeURIComponent(query)}` }));
-    const found: Nearby[] = [];
-    for (const el of data.elements ?? []) {
-        const tags = el.tags ?? {};
-        const kind = KINDS.find((k) => tags[k]);
-        if (!kind || tags.highway) continue;
-        const at = el.center ?? el;
-        found.push({ name: String(tags.name).slice(0, 120), kind: tags[kind] === "yes" ? kind : String(tags[kind]).replace(/_/g, " "), meters: Math.round(meters(lat, lng, at.lat, at.lon)) });
-    }
-    return found.sort((a, b) => a.meters - b.meters).slice(0, 5);
+const get = async (url: string, init?: RequestInit) => {
+    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw new Error(`Google Maps answered ${r.status}`);
+    return r.json() as Promise<any>;
+};
+
+async function address(lat: number, lng: number): Promise<string | null> {
+    const d = await get(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&language=en&region=in&key=${encodeURIComponent(key())}`);
+    if (d.status !== "OK" && d.status !== "ZERO_RESULTS") throw new Error(`Google geocoding: ${d.status}`);
+    return typeof d.results?.[0]?.formatted_address === "string" ? d.results[0].formatted_address.slice(0, 300) : null;
+}
+
+async function around(lat: number, lng: number): Promise<Nearby[]> {
+    const d = await get("https://places.googleapis.com/v1/places:searchNearby", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key(), "X-Goog-FieldMask": "places.displayName,places.primaryTypeDisplayName,places.location" },
+        body: JSON.stringify({ maxResultCount: 5, rankPreference: "DISTANCE", languageCode: "en", regionCode: "IN", locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: 60 } } }),
+    });
+    return (d.places ?? []).map((p: any) => ({
+        name: String(p.displayName?.text ?? "").slice(0, 120),
+        kind: String(p.primaryTypeDisplayName?.text ?? "place").toLowerCase(),
+        meters: p.location ? Math.round(meters(lat, lng, p.location.latitude, p.location.longitude)) : 0,
+    })).filter((n: Nearby) => n.name);
 }
 
 export async function placeAt(lat: number, lng: number): Promise<Place> {
-    const [near, address] = await Promise.all([
-        around(lat, lng, 40).catch(() => [] as Nearby[]),
-        politely(() => get(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${lat}&lon=${lng}`)).then((d) => (typeof d?.display_name === "string" ? d.display_name.slice(0, 300) : null)).catch(() => null),
-    ]);
-    return { name: near[0]?.name ?? null, address, nearby: near };
+    if (!key()) return { address: null, nearby: [], available: false };
+    const [a, n] = await Promise.allSettled([address(lat, lng), around(lat, lng)]);
+    for (const r of [a, n]) if (r.status === "rejected") console.error("[maps]", (r.reason as Error)?.message);
+    return {
+        address: a.status === "fulfilled" ? a.value : null,
+        nearby: n.status === "fulfilled" ? n.value : [],
+        available: a.status === "fulfilled" || n.status === "fulfilled",
+    };
 }

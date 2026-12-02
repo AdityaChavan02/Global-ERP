@@ -296,6 +296,9 @@ export const upsertExitCase = async (req: AuthRequest, res: Response) => {
     const data: Record<string, unknown> = {};
     for (const k of EXIT_CASE_SCALARS) if (k in b) data[k] = b[k];
     for (const k of EXIT_CASE_SLICES) if (k in b) data[k] = b[k] ?? null;
+    // The employee may have answered while HR had the screen open: their answers are not wiped by HR saving.
+    const answered = existing?.exitInterview as Record<string, unknown> | null | undefined;
+    if ("exitInterview" in data && answered?.submittedBy === "employee") data.exitInterview = { ...answered, ...((data.exitInterview ?? {}) as Record<string, unknown>) };
 
     const record = await db.exitCase.upsert({
       where: { employeeId: empNo },

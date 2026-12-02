@@ -1,3 +1,5 @@
+import { inform, isManagerApplicant } from "./seniorOnly.service";
+import { leaveLabel } from "../utils/leaveLabel";
 import { LeaveType, LeaveApplicationStatus, ApprovalEntityType, ApprovalStage, EmploymentType, Gender } from "@prisma/client";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
@@ -149,7 +151,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
     if (BALANCE_TRACKED_TYPES.includes(params.leaveType)) {
         const available = await getAvailableBalance(params.employeeId, params.leaveType);
         if (available < requestedDays) {
-            throw new LeaveValidationError(`Insufficient ${params.leaveType} balance: ${available} day(s) available, ${requestedDays} requested.`);
+            throw new LeaveValidationError(`Not enough ${leaveLabel(params.leaveType)} leave: ${Math.max(0, available)} day(s) left, ${requestedDays} asked. Choose Unpaid Leave instead.`);
         }
     }
 
@@ -256,8 +258,14 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         newValue: { leaveType: params.leaveType, startDate: params.startDate, endDate: params.endDate, requestedDays, isPlannedOverride },
     });
 
-    if (params.approvedByHrEmpno) {
+    // HR may record a staff member's leave as approved; a manager's goes to senior management like any other.
+    if (params.approvedByHrEmpno && !(await isManagerApplicant(params.employeeId))) {
         return approveLeaveOnBehalf(application.id, params.approvedByHrEmpno);
+    }
+
+    // Whoever runs leave in HR hears of every application, also when it is not theirs to approve.
+    if (stages[0] !== ApprovalStage.HR) {
+        await inform("leave", { title: `${employee.name.trim()} applied for leave`, body: `${requestedDays} day(s) of ${leaveLabel(params.leaveType)} leave, ${params.startDate.toISOString().slice(0, 10)} to ${params.endDate.toISOString().slice(0, 10)}. ${stages[0] === ApprovalStage.DIRECTOR ? "Senior management" : "The department head"} decides.`, entityType: "LeaveApplication", entityId: application.id, key: `leave-hr-fyi:${application.id}` }, [params.employeeId]);
     }
 
 // Tell whoever has to decide first (the head, HR or the director), not just the named reporting manager.
@@ -359,11 +367,13 @@ export async function decideLeaveApplication(params: {
         } catch { /* payroll catches up on the next change */ }
     }
     if (result.fullyDecided) {
+        const who = await prisma.employee.findUnique({ where: { EMPNO: application.employeeId }, select: { name: true } });
+        await inform("leave", { title: `Leave ${result.status.toLowerCase()}: ${who?.name?.trim() ?? application.employeeId}`, body: `${leaveLabel(application.leaveType)} leave, ${application.startDate.toISOString().slice(0, 10)} to ${application.endDate.toISOString().slice(0, 10)}.`, entityType: "LeaveApplication", entityId: application.id, key: `leave-hr-done:${application.id}` }, [application.employeeId, params.decidingEmpno]);
         await NotificationService.send({
             recipientEmployeeId: application.employeeId,
             type: result.status === "APPROVED" ? "leave_approved" : "leave_rejected",
             title: result.status === "APPROVED" ? "Your leave was approved" : "Your leave was rejected",
-            body: `Your ${application.leaveType} leave application (${application.startDate.toISOString().slice(0, 10)} to ${application.endDate.toISOString().slice(0, 10)}) was ${result.status.toLowerCase()}.${params.reason ? ` Reason: ${params.reason}` : ""}`,
+            body: `Your ${leaveLabel(application.leaveType)} leave application (${application.startDate.toISOString().slice(0, 10)} to ${application.endDate.toISOString().slice(0, 10)}) was ${result.status.toLowerCase()}.${params.reason ? ` Reason: ${params.reason}` : ""}`,
             relatedEntityType: "LeaveApplication",
             relatedEntityId: application.id,
             severity: result.status === "APPROVED" ? "info" : "warning",
@@ -597,7 +607,7 @@ export async function approveLeaveOnBehalf(leaveApplicationId: string, hrEmpno: 
         recipientEmployeeId: app.employeeId,
         type: "leave_approved",
         title: "Leave was applied for you",
-        body: `HR applied ${days} day(s) of ${app.leaveType} leave for you (${app.startDate.toISOString().slice(0, 10)} to ${app.endDate.toISOString().slice(0, 10)}).`,
+        body: `HR applied ${days} day(s) of ${leaveLabel(app.leaveType)} leave for you (${app.startDate.toISOString().slice(0, 10)} to ${app.endDate.toISOString().slice(0, 10)}).`,
         relatedEntityType: "LeaveApplication",
         relatedEntityId: app.id,
         severity: "info",
@@ -617,7 +627,7 @@ export async function approveLeaveOnBehalf(leaveApplicationId: string, hrEmpno: 
 async function notifyStageApprovers(applicationId: string, applicantId: string, applicantName: string, stage: ApprovalStage, days: number, leaveType: string, start: Date, end: Date): Promise<void> {
     try {
         const who = (await resolveApproverCandidates(applicantId, stage)).filter((e) => e !== applicantId);
-        const label = leaveType === "CL" ? "earned" : leaveType.toLowerCase();
+        const label = leaveLabel(leaveType);
         for (const id of who) {
             await NotificationService.send({
                 recipientEmployeeId: id, type: "leave_approval_pending",

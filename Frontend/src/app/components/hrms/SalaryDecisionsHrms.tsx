@@ -163,13 +163,45 @@ export default function SalaryDecisionsHrms() {
   return (
     <PageContainer title="Salary Decisions">
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-2">
-            {who.isHr && <Button write size="sm" onClick={() => setAdding(true)}><Plus className="w-3.5 h-3.5" /> New decision</Button>}
-          </div>
-        </div>
+        {who.isHr && <div className="flex justify-start"><Button write size="sm" onClick={() => setAdding(true)}><Plus className="w-3.5 h-3.5" /> New decision</Button></div>}
         {error ? <p className="text-caption text-crit">{error}</p> : (
-          <div className="rounded-card border border-border overflow-x-auto">
+          <>
+          <ul className="space-y-3 md:hidden">
+            {rows.length === 0 && <li className="rounded-card border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No salary decisions."}</li>}
+            {rows.map((p) => {
+              const headOnly = who.isHead && !who.isHr && !who.isDirector && !who.isFinance;
+              const stat = (label: string, value: React.ReactNode) => <div className="min-w-0"><div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div><div className="text-body font-medium text-foreground">{value}</div></div>;
+              return (
+                <li key={p.id} className="rounded-card border border-border bg-card p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-body font-semibold text-foreground">{p.subjectName}</div>
+                      <div className="truncate text-caption text-muted-foreground">{[p.department, p.designationTo ? `to ${p.designationTo}` : ""].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    <Badge variant={STATUS[p.status]?.tone ?? "secondary"} className="shrink-0">{STATUS[p.status]?.label ?? p.status}</Badge>
+                  </div>
+                  <p className="mt-1 text-caption text-muted-foreground">{KIND_LABEL[p.kind] ?? p.kind}{p.letterNo ? <span className="font-mono"> · {p.letterNo}</span> : null}</p>
+                  <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3">
+                    {showPrev && stat("Previous CTC", inr(p.previousCtc))}
+                    {stat("Approved", p.financeAmount ? <span className="font-semibold text-good">{inr(p.financeAmount)}</span> : p.directorAmount ? inr(p.directorAmount) : "-")}
+                    {stat("Head quote", inr(p.hodQuote))}
+                    {!headOnly && stat("HR quote", inr(p.hrQuote))}
+                  </div>
+                  {p.verbalNote && <p className="mt-3 text-caption text-muted-foreground">{p.verbalNote}</p>}
+                  {(p.directorNote || p.financeNote) && <p className="mt-1 text-caption text-muted-foreground">{p.directorNote}{p.directorNote && p.financeNote ? " · " : ""}{p.financeNote}</p>}
+                  <div className="mt-3 flex flex-wrap items-center justify-start gap-2">
+                    {p.status === "DRAFT" && who.isHr && <Button write size="sm" disabled={busy === p.id} onClick={() => submit(p)}>Send to director</Button>}
+                    {p.status === "DRAFT" && who.isHr && <SalaryDraftActions draft={p} onDone={() => void load()} />}
+                    {p.status === "PENDING_DIRECTOR" && who.isDirector && <Button size="sm" onClick={() => setDeciding(p)}>Review</Button>}
+                    {p.status === "PENDING_FINANCE" && who.isFinance && <Button size="sm" onClick={() => setDeciding(p)}>Confirm</Button>}
+                    {p.status === "FIXED" && p.employeeId && (who.isHr || who.isFinance || who.isDirector) && <Button size="sm" variant="outline" onClick={() => openLetter(p)}><FileText className="w-3.5 h-3.5" /> Letter</Button>}
+                    {p.status === "FIXED" && p.candidateId && <span className="text-caption text-muted-foreground">Ready for the offer in Recruitment</span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden rounded-card border border-border overflow-x-auto md:block">
             <table className="w-full text-caption">
               <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Person</th><th className="px-3 py-2">Kind</th>{showPrev && <th className="px-3 py-2">Previous CTC</th>}<th className="px-3 py-2">Quotes</th><th className="px-3 py-2">Approved</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Action</th></tr></thead>
               <tbody>
@@ -194,6 +226,7 @@ export default function SalaryDecisionsHrms() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
       <NewSalaryDialog open={adding} onClose={() => setAdding(false)} onDone={load} />

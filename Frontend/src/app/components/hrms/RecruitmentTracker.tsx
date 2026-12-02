@@ -18,6 +18,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Combobox } from "../ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { ResizableDrawer } from "../ui/resizable-drawer";
+import { useIsMobile } from "../ui/use-mobile";
+import ContactLinks from "./ContactLinks";
 import { notify } from "../ui/notify";
 import { DEPARTMENT_NAMES } from "../../config/departments";
 import { buildOfferSalaryRows } from "../../utils/ctcCalculator";
@@ -121,6 +123,7 @@ export default function RecruitmentTracker() {
   const [detailsRole, setDetailsRole] = useState<RecruitmentRole | null>(null);
 
   const selectedRole = roles.find((r) => r.id === selectedRoleId) ?? null;
+  const phone = useIsMobile();
 
   const fetchAll = (silent: boolean) => {
     if (silent) setRefreshing(true); else setLoading(true);
@@ -206,7 +209,7 @@ export default function RecruitmentTracker() {
           ? `${selectedRole.department ? `${selectedRole.department} · ` : ""}${selectedRole.hiredCount}/${selectedRole.headcount} filled`
           : undefined}
         headerAction={
-          selectedRole ? (
+          selectedRole && !phone ? (
             <div className="mr-6 flex items-center gap-2">
               {selectedRole.status !== "JD Pending" && (
                 <RoleStatusPicker role={selectedRole} onChanged={() => fetchAll(true)} />
@@ -225,7 +228,21 @@ export default function RecruitmentTracker() {
           ) : undefined
         }
       >
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 p-4 md:p-5">
+          {phone && selectedRole && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <Button write onClick={() => setAddOpen(true)} disabled={selectedRole.status === "JD Pending"} className="text-white"><Plus className="w-4 h-4" /> Add candidate</Button>
+                <Button write variant="outline" onClick={() => setDetailsRole(selectedRole)}>Role and CTC</Button>
+              </div>
+              {selectedRole.status !== "JD Pending" && (
+                <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-card px-4 py-2.5">
+                  <span className="text-caption text-muted-foreground">Role status</span>
+                  <RoleStatusPicker role={selectedRole} onChanged={() => fetchAll(true)} />
+                </div>
+              )}
+            </div>
+          )}
           {mailStatus && !mailStatus.configured && (
             <div className="rounded-field border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-caption text-foreground">
               {mailStatus.message} Emails to candidates (forms, offers, interview requests) will not be delivered until this is fixed.
@@ -234,9 +251,9 @@ export default function RecruitmentTracker() {
           {selectedRole && (selectedRole.status === "JD Pending" || selectedRole.jdRequestedFrom) && (
             <JdStrip role={selectedRole} onChanged={() => fetchAll(true)} />
           )}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
             <Select value={stageFilter} onValueChange={setStageFilter}>
-              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full md:w-44"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="All">All stages</SelectItem>
                 {STAGES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -246,11 +263,41 @@ export default function RecruitmentTracker() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name or email"
-              className="w-72"
+              className="w-full md:w-72"
             />
           </div>
 
-          <div className="bg-card border border-border rounded-card overflow-hidden">
+          <ul className="space-y-3 md:hidden">
+            {loading && <li className="py-8 text-center text-muted-foreground">Loading candidates.</li>}
+            {!loading && candidates.length === 0 && <li className="rounded-card border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">No candidates on this role yet. Add one, or send an interview application form.</li>}
+            {!loading && candidates.map((c) => (
+              <li key={c.id}>
+                <div role="button" tabIndex={0} onClick={() => setSelectedId(c.id === selectedId ? null : c.id)} onKeyDown={(e) => e.key === "Enter" && setSelectedId(c.id === selectedId ? null : c.id)}
+                  className={`rounded-card border bg-card p-4 shadow-sm ${c.id === selectedId ? "border-primary" : "border-border"}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-body font-semibold text-foreground">{c.name}</div>
+                      <div className="truncate text-caption text-muted-foreground">{[c.positionTitle, c.department].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    <Badge variant={STAGE_VARIANT[c.stage] ?? "secondary"} className="shrink-0">{c.stage}</Badge>
+                  </div>
+                  <ContactLinks email={c.email} phone={c.phone} />
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
+                    <div className="flex items-center gap-1">
+                      {c.rounds.map((r) => {
+                        const b = roundBadge(r.status);
+                        return <span key={r.id} title={`Round ${r.roundNumber} (${r.kind}): ${b.label}`} className={`grid h-7 w-7 place-items-center rounded-full text-overline ${b.variant === "success" ? "bg-good-soft text-good" : b.variant === "critical" ? "bg-crit-soft text-crit" : b.variant === "warning" ? "bg-warn-soft text-warn" : "bg-muted text-muted-foreground"}`}>{r.status === "Locked" ? <Lock className="h-3 w-3" /> : r.roundNumber}</span>;
+                      })}
+                      {c.rounds.length === 0 && <span className="text-caption text-muted-foreground">No rounds yet</span>}
+                    </div>
+                    <span className="text-caption text-muted-foreground">Updated {new Date(c.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden overflow-hidden rounded-card border border-border bg-card md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-caption">
                 <thead>
@@ -283,7 +330,7 @@ export default function RecruitmentTracker() {
                             <span className="text-label text-foreground">{c.name}</span>
                             <Badge variant="outline">{c.positionTitle}</Badge>
                           </div>
-                          <div className="text-caption text-muted-foreground">{c.email}</div>
+                          <div className="text-caption text-muted-foreground">{c.email}{c.phone ? ` · ${c.phone}` : ""}</div>
                         </td>
                         <td className="px-3 py-2 text-muted-foreground">{c.department || "-"}</td>
                         <td className="px-3 py-2"><Badge variant={STAGE_VARIANT[c.stage] ?? "secondary"}>{c.stage}</Badge></td>

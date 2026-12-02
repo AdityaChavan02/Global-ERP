@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import { markPayrollDirty } from "../services/payrollRefreshQueue";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+import { advanceAccount, advanceAccounts, recordRepayment } from "../services/advanceAccount.service";
+import { AuditService } from "../services/audit.service";
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -25,7 +27,9 @@ export const getAdvanceDeductions = async (req: Request, res: Response) => {
             select: { employeeId: true, amount: true, note: true, deductFromPayslip: true },
         });
         const byEmp = new Map(rows.map((r) => [r.employeeId, r]));
+        const accounts = await advanceAccounts(employees.map((e) => e.EMPNO));
         const data = employees.map((e) => ({
+            left: accounts.get(e.EMPNO)?.left ?? 0,
             empNo: e.EMPNO,
             name: e.name,
             department: e.department ?? "",
@@ -80,4 +84,29 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
         console.error("Advance deductions save error:", error);
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
+};
+
+export const getAdvanceAccount = async (req: Request, res: Response) => {
+    return res.status(200).json({ success: true, data: await advanceAccount(String(req.params.empNo)) });
+};
+
+/** A person sees their own account. */
+export const getMyAdvanceAccount = async (req: Request & { user?: { employee_id?: string } }, res: Response) => {
+    const me = req.user?.employee_id;
+    if (!me) return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+    return res.status(200).json({ success: true, data: await advanceAccount(me) });
+};
+
+export const addAdvanceRepayment = async (req: Request & { user?: { id?: number; employee_id?: string } }, res: Response) => {
+    const empNo = String(req.params.empNo);
+    const amount = Number(req.body?.amount);
+    const paidOn = String(req.body?.paidOn ?? "");
+    const note = String(req.body?.note ?? "").trim().slice(0, 200);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn) || Number.isNaN(Date.parse(paidOn))) return res.status(400).json({ success: false, message: "Choose the date it was paid back." });
+    const account = await advanceAccount(empNo);
+    if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ success: false, message: "Enter the amount paid back." });
+    if (amount > account.left) return res.status(400).json({ success: false, message: `Only Rs. ${account.left.toLocaleString("en-IN")} is left to repay.` });
+    await recordRepayment(empNo, amount, paidOn, note, req.user?.employee_id ?? null);
+    await AuditService.logAction({ userId: req.user?.id, action: "Recorded an advance repayment", moduleName: "HRMS.Payroll", targetEmpno: empNo, newValue: { amount, paidOn, note } });
+    return res.status(201).json({ success: true, data: await advanceAccount(empNo) });
 };

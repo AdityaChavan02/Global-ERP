@@ -180,7 +180,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 startDate: { lte: padEnd },
                 endDate: { gte: padStart },
             },
-            select: { employeeId: true, startDate: true, endDate: true, halfDay: true, halfDaySession: true },
+            select: { employeeId: true, startDate: true, endDate: true, halfDay: true, halfDaySession: true, leaveType: true },
         }),
     ]);
 
@@ -212,7 +212,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         const joinKey = emp.dateOfJoining ? key(new Date(emp.dateOfJoining)) : null;
         const exitKey = emp.exitDate ? key(new Date(emp.exitDate)) : null;
         const myLeaves = (leavesByEmp.get(emp.EMPNO) ?? []).map((l) => ({
-            from: key(new Date(l.startDate)), to: key(new Date(l.endDate)), half: l.halfDay, session: l.halfDaySession,
+            from: key(new Date(l.startDate)), to: key(new Date(l.endDate)), half: l.halfDay, session: l.halfDaySession, unpaid: l.leaveType === "UNPAID",
         }));
         const birthMd = birthMonthDay(emp.dateOfBirth);
         const presumedPresent = emp.workMode !== "OFFICE";
@@ -229,13 +229,14 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 isFuture: d.key > todayKey,
                 onFullLeave: !!leave && !leave.half,
                 onHalfLeave: !!leave && leave.half,
+                leaveUnpaid: !!leave?.unpaid,
                 hasPunch: !!rec?.punchIn,
                 penalty: isContractorStaff ? "NONE" : (rec?.penalty ?? "NONE"), // no lateness penalties for contractors
                 presumedPresent,
                 // Half-day leave: if the other half is not worked it is lost too. First-half leave: no punch, or in
                 // after 13:30. Second-half leave: no punch, or in after the 10:00 cut-off (an old record with no
                 // session is treated as first half).
-                lateOnHalfLeave: halfCutOn !== false && !!leave && leave.half && !presumedPresent && !isContractorStaff
+                lateOnHalfLeave: halfCutOn !== false && !!leave && !leave.unpaid && leave.half && !presumedPresent && !isContractorStaff
                     && (!rec?.punchIn || (istMinutesOf(rec.punchIn) > (leave.session === "SECOND" ? secondHalfCutMin : firstHalfCutMin) && istMinutesOf(rec.punchIn) < 18 * 60)),
             });
         });

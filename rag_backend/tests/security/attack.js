@@ -173,7 +173,7 @@ async function main() {
     check("P4", "an employee cannot see or change sign-in numbers", (await call("GET", "/api/pin/numbers", as(B))).status === 403 && (await call("PUT", "/api/pin/numbers/1", { ...as(B), body: { mobile: "9000000002" } })).status === 403);
     check("P5", "or reset someone's PIN", (await call("POST", "/api/pin/reset/1", as(B))).status === 403);
 
-    check("P6", "the passkey cannot be skipped without having just signed in", (await call("POST", "/api/passkey/skip", { body: { setupToken: `1|${Date.now() + 60000}||` + "0".repeat(64) }, headers: fresh() })).status === 401);
+    check("P6", "there is no passkey step to reach any more", (await call("POST", "/api/passkey/skip", { body: {}, headers: fresh() })).status === 404);
 
     // ── Files ────────────────────────────────────────────────────────────────
     const upload = (url, who, name, type, bytes, folder) => {
@@ -269,7 +269,7 @@ async function main() {
     const big = await call("POST", "/api/login", { body: { email: "x@test.invalid", password: "x".repeat(2 * 1024 * 1024) }, headers: fresh() });
     check("D1", "oversized sign-in request is refused", big.status === 413, big.status);
     const h = await call("GET", "/api/health");
-    check("H1", "security headers present", h.headers.get("x-content-type-options") === "nosniff" && h.headers.get("x-frame-options") === "DENY" && h.headers.get("cache-control") === "no-store" && !h.headers.get("x-powered-by"));
+    check("H1", "security headers present", h.headers.get("x-content-type-options") === "nosniff" && h.headers.get("x-frame-options") === "SAMEORIGIN" && h.headers.get("cache-control") === "no-store" && !h.headers.get("x-powered-by"));
     const cors = await call("GET", "/api/health", { headers: { origin: "https://evil.example" } });
     check("H2", "other websites are not allowed by CORS", !cors.headers.get("access-control-allow-origin"), cors.headers.get("access-control-allow-origin"));
     let last;

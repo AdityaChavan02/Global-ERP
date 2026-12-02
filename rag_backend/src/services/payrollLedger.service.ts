@@ -168,7 +168,7 @@ export async function payrollLedger(
         const fyFirst = outs.find((o) => o.month === 4 && (o.year === year || o.year === year - 1) && (month >= 4 ? o.year === year : o.year === year - 1)) ?? outs[0];
         const fyOutsAll = outs.slice(outs.indexOf(fyFirst));
         const earnedToDate = r2(fyFirst.opening + fyOutsAll.reduce((a, o) => a + o.generated, 0));
-        result.set(empNo, { empNo, arrears: pos.current, leave: cur, leaveEarnedToDate: earnedToDate, leaveMonths: outs, lop: cur.lop });
+        result.set(empNo, { empNo, arrears: pos.current, leave: cur, leaveEarnedToDate: earnedToDate, leaveMonths: outs, lop: r2(cur.lop + (pos.current.unpaidDays ?? 0)) });
     }
     return result;
 }
