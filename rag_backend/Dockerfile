@@ -1,5 +1,5 @@
 # Built in two steps so the published image holds only what the server runs: stored images are paid for by size.
-FROM node:20-slim AS build
+FROM node:25-slim AS build
 # Prisma needs OpenSSL, which the slim base leaves out.
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 
@@ -30,7 +30,7 @@ RUN npx tsc
 # Drop the build tools. The generated database client stays.
 RUN npm prune --omit=dev && test -d node_modules/.prisma/client
 
-FROM node:20-slim
+FROM node:25-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 
 # Attendance, late flags and scheduled jobs are all in Indian time; the base image defaults to UTC.
