@@ -3,7 +3,9 @@ import prisma from "../prisma/client";
 import { getQuickDecider } from "./notificationActions";
 
 // Template placeholders must never reach a person: the company name goes in their place.
-const cleanText = (s: string) => String(s ?? "").replace(/{{ORGANIZATION_NAME}}/g, "Engineering Cluster Pune");
+/** Dates are written DD/MM/YYYY wherever a person reads them; ids and links (a date after a slash or dash) are left alone. */
+export const indianDates = (s: string) => s.replace(/(?<![\w/=.:-])(20\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\w/-])/g, "$3/$2/$1");
+const cleanText = (s: string) => indianDates(String(s ?? "").replace(/{{ORGANIZATION_NAME}}/g, "Engineering Cluster Pune"));
 
 export type NotificationCategory = "mentions" | "approvals" | "reminders" | "tasks" | "system";
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = ["mentions", "approvals", "reminders", "tasks", "system"];
@@ -94,8 +96,11 @@ type Row = {
 };
 /** category for the panel filter, plus whether the panel can offer an inline
  * Approve / Reject for this row (a decider is registered for its type). */
-const withCategory = <T extends { type: string }>(n: T) => ({
+const withCategory = <T extends { type: string; title: string; body: string }>(n: T) => ({
     ...n,
+    // Rows written before this carry the year first.
+    title: cleanText(n.title),
+    body: cleanText(n.body),
     category: categoryForType(n.type),
     quickDecidable: getQuickDecider(n.type) !== undefined,
 });

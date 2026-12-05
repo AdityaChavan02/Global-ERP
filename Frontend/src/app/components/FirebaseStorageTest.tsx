@@ -190,7 +190,7 @@ function R2StorageTest() {
                                     <div className="flex-1">
                                         <p className="font-medium text-sm">{file.filename}</p>
                                         <p className="text-xs text-muted-foreground">
-                                            {file.folder} • {(file.size / 1024).toFixed(2)} KB • {new Date(file.uploadedAt).toLocaleString()}
+                                            {file.folder} • {(file.size / 1024).toFixed(2)} KB • {new Date(file.uploadedAt).toLocaleString("en-GB")}
                                         </p>
                                     </div>
                                     <a

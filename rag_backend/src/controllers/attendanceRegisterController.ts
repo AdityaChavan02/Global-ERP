@@ -3,6 +3,7 @@ import { HrmsRequest } from "../middleware/rbac";
 import { resolveVisibleEmpnos } from "../middleware/accessScope";
 import { buildMonthlyRegister } from "../services/attendanceRegister.service";
 import { renderRegisterWorkbook } from "../services/attendanceRegisterExcel";
+import { withArrears } from "../services/arrears.service";
 import { renderAttendanceWorkbook } from "../services/attendanceWorkbook.service";
 
 // Monthly attendance register: the HR sheet (P / A / HA / WO / PH / LV + totals).
@@ -59,7 +60,7 @@ export const exportMonthlyRegisterController = async (req: HrmsRequest, res: Res
         if (register.rows.length === 0) {
             return res.status(404).json({ success: false, message: "No employees to export for this month." });
         }
-        const buffer = await renderRegisterWorkbook(register, { perCompany: true });
+        const buffer = await renderRegisterWorkbook(await withArrears(register), { perCompany: true });
         return sendWorkbook(res, buffer, `Attendance_${register.label.replace(" ", "_")}.xlsx`);
     } catch (error) {
         console.error("Monthly register export error:", error);
@@ -89,7 +90,7 @@ export const exportEmployeeRegisterController = async (req: HrmsRequest, res: Re
         if (register.rows.length === 0) {
             return res.status(404).json({ success: false, message: "Employee not found for this month." });
         }
-        const buffer = await renderRegisterWorkbook(register);
+        const buffer = await renderRegisterWorkbook(await withArrears(register));
         return sendWorkbook(res, buffer, `${empNo}_Attendance_${register.label.replace(" ", "_")}.xlsx`);
     } catch (error) {
         console.error("Employee register export error:", error);

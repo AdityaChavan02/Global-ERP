@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "../../utils/dateFormat";
 import ContactLinks from "./ContactLinks";
 import { WriteButton } from "../ui/view-only";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -954,7 +955,7 @@ function RosterTab() {
                 )}
                 {assignments?.map((a) => (
                   <TableRow key={a.id} className="hover:bg-muted">
-                    <TableCell className="text-muted-foreground">{a.date}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatDisplayDate(a.date)}</TableCell>
                     <TableCell className="text-foreground">
                       {a.employee ? `${a.employee.EMPNO} - ${a.employee.name}` : a.employeeId}
                     </TableCell>

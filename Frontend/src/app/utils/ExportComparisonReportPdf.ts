@@ -203,14 +203,14 @@ export function printComparisonReport(inquiry: any, submissions: any[]): void {
         <body>
             <div class="header">
                 <h1>Vendor Rate Comparison Report</h1>
-                <p>Generated on ${new Date().toLocaleString()}</p>
+                <p>Generated on ${new Date().toLocaleString("en-GB")}</p>
             </div>
 
             <div class="info-grid">
                 <div class="info-item"><strong>Inquiry Ref No:</strong> ${inquiry.referenceNumber || 'N/A'}</div>
                 <div class="info-item"><strong>Form Type:</strong> ${inquiry.formType?.replace(/_/g, ' ') || 'N/A'}</div>
                 <div class="info-item"><strong>Commodity:</strong> ${inquiry.sectionB?.commodityDescription || 'N/A'}</div>
-                <div class="info-item"><strong>Created Date:</strong> ${inquiry.createdAt ? new Date(inquiry.createdAt).toLocaleDateString() : 'N/A'}</div>
+                <div class="info-item"><strong>Created Date:</strong> ${inquiry.createdAt ? new Date(inquiry.createdAt).toLocaleDateString("en-GB") : 'N/A'}</div>
             </div>
 
             <div class="legend">

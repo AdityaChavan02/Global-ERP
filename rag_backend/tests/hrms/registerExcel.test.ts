@@ -40,7 +40,7 @@ describe("register workbook", () => {
         expect(ws.getCell(3, 4).value).toBe("Sat");      // 1 Aug 2026 is a Saturday
         expect(ws.getCell(4, 4).value).toBe(1);
         expect(ws.getCell(4, 4 + 14).value).toBe(15);
-        expect(fill(ws.getCell(4, 4 + 14))).toBe("FFFFCC00"); // holiday column header
+        expect(fill(ws.getCell(4, 4 + 14))).toBe("FFFF0000"); // holiday column header: red
 
         // Pravin's row is row 5: day 3 absent (red), day 4 half day (blue), Thursday 6 Aug weekly off, 15 Aug holiday
         expect(ws.getCell(5, 3).value).toBe("Pravin Guthe");
@@ -49,7 +49,7 @@ describe("register workbook", () => {
         expect(ws.getCell(5, 4 + 3).value).toBe("HA");
         expect(fill(ws.getCell(5, 4 + 3))).toBe("FF333399");
         expect(ws.getCell(5, 4 + 5).value).toBe("WO");
-        expect(fill(ws.getCell(5, 4 + 5))).toBe("FFFFFF00");
+        expect(fill(ws.getCell(5, 4 + 5))).toBe("FFFF0000"); // not attended: red
         expect(ws.getCell(5, 4 + 14).value).toBe("PH");
 
         // summary header after the 31 day columns

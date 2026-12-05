@@ -127,7 +127,7 @@ export default function SalaryAndPayslips() {
                       <div className="text-display font-medium text-foreground">{inr0(structure.ctcAnnual)}</div>
                     </div>
                     <Badge variant="outline" className="text-muted-foreground">
-                      Effective {new Date(structure.effectiveFrom).toLocaleDateString()}
+                      Effective {new Date(structure.effectiveFrom).toLocaleDateString("en-GB")}
                     </Badge>
                   </div>
 

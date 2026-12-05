@@ -501,7 +501,7 @@ export default function TaskDrawer({
               <div key={c.id} className="flex items-start gap-2">
                 <Avatar name={dirMap.get(c.authorEmpno) ?? c.authorEmpno} photo={dirPhoto.get(c.authorEmpno)} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-caption text-muted-foreground">{dirMap.get(c.authorEmpno) ?? c.authorEmpno} · {new Date(c.created_at).toLocaleString()}</div>
+                  <div className="text-caption text-muted-foreground">{dirMap.get(c.authorEmpno) ?? c.authorEmpno} · {new Date(c.created_at).toLocaleString("en-GB")}</div>
                   <div className="text-body text-foreground whitespace-pre-wrap">{c.body}</div>
                 </div>
               </div>
@@ -509,7 +509,7 @@ export default function TaskDrawer({
             {(task.activity ?? []).map((a) => (
               <div key={a.id} className="text-caption text-muted-foreground flex items-start gap-2">
                 <span className="w-1 h-1 rounded-full bg-muted-foreground/40 shrink-0 mt-1.5" />
-                <span>{activityText(a)} · {new Date(a.created_at).toLocaleString()}</span>
+                <span>{activityText(a)} · {new Date(a.created_at).toLocaleString("en-GB")}</span>
               </div>
             ))}
           </div>

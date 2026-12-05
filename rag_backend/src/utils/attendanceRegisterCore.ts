@@ -54,6 +54,10 @@ export interface DayCell {
     arrearCredit?: number;
     /** WO/PH cell that is not paid: absent on the working days either side (sandwich rule). */
     unpaidOff?: boolean;
+    /** Contract worker's unworked Thursday: shown as off, neither paid nor counted as absent. */
+    noPay?: boolean;
+    /** Contract worker who worked a paid holiday: the day is paid as a holiday and again as a day worked. */
+    holidayWorked?: boolean;
     /** Days of this cell taken as unpaid leave (1 or 0.5). Never made good from arrears or earned leave. */
     unpaidLeave?: number;
 }
@@ -130,8 +134,8 @@ export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
                 if (c.halfLeave) { if (c.lateCut) haLeaveCut++; else haLeave++; }
                 else { haPlain++; if (c.weeklyOffDay) arrearsEarned += c.arrearCredit ?? 0.5; }
                 break;
-            case "WO": if (c.unpaidOff) offLoss++; else wo++; break;
-            case "PH": if (c.unpaidOff) offLoss++; else ph++; break;
+            case "WO": if (c.noPay) break; if (c.unpaidOff) offLoss++; else wo++; break;
+            case "PH": if (c.noPay) break; if (c.holidayWorked) p++; if (c.unpaidOff) offLoss++; else ph++; break;
             case "LV": lvFull++; break;
         }
     }

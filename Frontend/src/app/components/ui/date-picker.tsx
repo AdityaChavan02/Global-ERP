@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { CalendarIcon, Clock, X } from "lucide-react";
+import { Clock, X } from "lucide-react";
 
 import { cn } from "./utils";
-import { Button } from "./button";
+import { DateInput } from "./date-input";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { MonthCalendar } from "./calendar";
 import { isoToDate, dateToIso, formatDisplayDate } from "../../utils/dateFormat";
@@ -205,6 +205,23 @@ export function DatePicker({
     emit(datePart ?? dateToIso(new Date()), t);
   };
 
+  if (!plain && !withTime) {
+    return (
+      <DateInput
+        id={id}
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value || undefined)}
+        disabled={disabled}
+        clearable={clearable}
+        aria-label={ariaLabel ?? (placeholder === "Pick a date" ? "Date" : placeholder)}
+        shortcuts={quickPicks ? quickOptions() : undefined}
+        min={minDate ? dateToIso(minDate) : undefined}
+        max={maxDate ? dateToIso(maxDate) : undefined}
+        className={cn(size === "sm" && "h-8", className)}
+      />
+    );
+  }
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -223,16 +240,14 @@ export function DatePicker({
             {triggerContent ?? <span className="truncate">{label || placeholder}</span>}
           </button>
         ) : (
-          <Button
+          <button
             id={id}
             type="button"
-            variant="outline"
-            size={size}
             disabled={disabled}
             aria-label={ariaLabel ?? placeholder}
-            className={cn("justify-start text-left text-caption font-normal", !selected && "text-muted-foreground", className)}
+            className={cn("flex h-9 items-center gap-2 rounded-field border border-input bg-input-background px-3 text-left text-caption disabled:opacity-50", !selected && "text-muted-foreground", className)}
           >
-            <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+            <Clock className="h-4 w-4 shrink-0" />
             <span className="flex-1 truncate">{label || placeholder}</span>
             {clearable && selected && !disabled && (
               <span
@@ -248,7 +263,7 @@ export function DatePicker({
                 <X className="h-3.5 w-3.5" />
               </span>
             )}
-          </Button>
+          </button>
         )}
       </PopoverTrigger>
       <PopoverContent className="surface-solid w-auto p-0" align="start">

@@ -34,7 +34,7 @@ function fmtTime(iso: string | null): string {
 }
 
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString();
+  return new Date(iso).toLocaleDateString("en-GB");
 }
 
 function StatCard({ label, value, hint, tone }: { label: string; value: string | number; hint?: string; tone?: "good" | "crit" }) {

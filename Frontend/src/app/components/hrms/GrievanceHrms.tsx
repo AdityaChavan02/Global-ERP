@@ -69,7 +69,7 @@ const ASSIGNEE_NEXT_STATUSES: Record<GrievanceStatus, GrievanceStatus[]> = {
 };
 
 function fmt(iso: string): string {
-  return new Date(iso).toLocaleDateString();
+  return new Date(iso).toLocaleDateString("en-GB");
 }
 
 function isOverdue(g: Grievance): boolean {

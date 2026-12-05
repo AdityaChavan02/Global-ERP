@@ -41,6 +41,7 @@ import { exportVendorsToExcel } from "../utils/vendorExcelGenerator";
 import { listFiles as getAllFiles } from "../utils/supabaseStorage";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { DateInput } from "./ui/date-input";
 
 // ─────────────────────────────────────────
 // Types
@@ -2129,8 +2130,7 @@ function DeadlineSelector({ value, onChange }: { value: string; onChange: (v: st
         <p className="text-caption text-primary font-medium pl-0.5">{new Date(value + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</p>
       )}
       {mode === "custom" && (
-        <input
-          type="date"
+        <DateInput
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 transition-colors"
@@ -3464,7 +3464,7 @@ export default function ProcurementDashboard() {
 
               <div>
                 <label className="block text-label text-muted-foreground  mb-2">New Submission Deadline</label>
-                <input type="date" value={resendFormData.deadline || ''} onChange={(e) => setResendFormData({ ...resendFormData, deadline: e.target.value })} className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90" />
+                <DateInput value={resendFormData.deadline || ''} onChange={(e) => setResendFormData({ ...resendFormData, deadline: e.target.value })} className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90" />
               </div>
 
 

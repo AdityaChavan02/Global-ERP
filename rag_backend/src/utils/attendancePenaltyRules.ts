@@ -11,6 +11,7 @@
  *    person left at or after `shortLeaveCutoffMinutes` (15:00) and was not late after the 10:00 cut-off in the
  *    morning. `shortDayAllowance` short leaves a month (1) count as a full day.
  *  - One penalty per day at most. Office staff never get a full-day penalty.
+ *  - A finished day with a way in and no way out is a half day until HR (or anyone who may) puts the way out in.
  *
  * Days that are holidays or not yet counted are passed in as `excluded`: they
  * get no penalty and do not use up any allowance. A punch-in at or after
@@ -30,6 +31,8 @@ export interface OfficePenaltyDay {
     excluded: boolean;
     /** Weekly off (Thursday for office staff). Worked on it: late only after the cut-off, and never paid less. */
     isWeeklyOff: boolean;
+    /** The day is over and has a way in with no way out. */
+    missingPunchOut?: boolean;
     /** Approved late-stay grace for this day, in minutes: lateness is measured that much later and the short-day hours are reduced by it. */
     graceMinutes?: number;
 }
@@ -130,7 +133,9 @@ export function classifyOfficeMonth(
             else penalty = "HALF_DAY";
         }
 
-        out.set(d.key, { isLate, isShortHours, isRedDay: isLate || isShortHours, penalty });
+        if (d.missingPunchOut && penalty === "NONE") penalty = "HALF_DAY";
+
+        out.set(d.key, { isLate, isShortHours, isRedDay: isLate || isShortHours || !!d.missingPunchOut, penalty });
     }
 
     return out;

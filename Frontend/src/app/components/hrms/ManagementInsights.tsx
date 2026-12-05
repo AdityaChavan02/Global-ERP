@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "../../utils/dateFormat";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useSearchParams } from "react-router";
@@ -250,7 +251,7 @@ export default function ManagementInsightsPage() {
                 {data.corrections.map((c) => (
                   <TableRow key={c.id} className="cursor-pointer hover:bg-muted" onClick={() => openPerson(c.empNo)}>
                     <TableCell className="font-medium text-foreground">{c.name}<div className="text-caption text-muted-foreground">{c.department}</div></TableCell>
-                    <TableCell className="tabular text-muted-foreground">{c.date}</TableCell>
+                    <TableCell className="tabular text-muted-foreground">{formatDisplayDate(c.date)}</TableCell>
                     <TableCell className="text-muted-foreground">{c.raisedBy}</TableCell>
                     <TableCell className="text-muted-foreground max-w-xs">{c.reason}{c.hrRemark ? <div className="text-caption">HR: {c.hrRemark}</div> : null}</TableCell>
                     <TableCell><Badge variant={c.status === "APPROVED" ? "success" : c.status === "REJECTED" ? "secondary" : "warning"}>{c.status === "FORWARDED" ? "With HR" : c.status === "PENDING" ? "With head" : c.status === "APPROVED" ? "Approved" : "Rejected"}</Badge></TableCell>
@@ -459,14 +460,14 @@ export default function ManagementInsightsPage() {
               <div className="text-overline text-muted-foreground mb-2">Late days and deductions, last 90 days</div>
               {person?.lateDays.length === 0 ? <div className="text-caption text-muted-foreground">None.</div> : (
                 <div className="flex flex-wrap gap-2">
-                  {person?.lateDays.map((l) => <Badge key={l.date} variant={l.deduction === "NONE" ? "secondary" : "warning"}>{l.date}{l.punchIn ? ` in ${l.punchIn}` : ""}{l.deduction !== "NONE" ? `, ${l.deduction.replace("_", " ").toLowerCase()}` : ""}</Badge>)}
+                  {person?.lateDays.map((l) => <Badge key={l.date} variant={l.deduction === "NONE" ? "secondary" : "warning"}>{formatDisplayDate(l.date)}{l.punchIn ? ` in ${l.punchIn}` : ""}{l.deduction !== "NONE" ? `, ${l.deduction.replace("_", " ").toLowerCase()}` : ""}</Badge>)}
                 </div>
               )}
             </div>
             <div>
               <div className="text-overline text-muted-foreground mb-2">Corrections, last 90 days</div>
               {person?.corrections.length === 0 ? <div className="text-caption text-muted-foreground">None.</div> : person?.corrections.map((c, i) => (
-                <div key={i} className="text-body py-1 border-b border-border last:border-0"><span className="tabular text-muted-foreground">{c.date}</span> {c.status.toLowerCase()}: {c.reason}{c.hrRemark ? ` (HR: ${c.hrRemark})` : ""}</div>
+                <div key={i} className="text-body py-1 border-b border-border last:border-0"><span className="tabular text-muted-foreground">{formatDisplayDate(c.date)}</span> {c.status.toLowerCase()}: {c.reason}{c.hrRemark ? ` (HR: ${c.hrRemark})` : ""}</div>
               ))}
             </div>
             <div>

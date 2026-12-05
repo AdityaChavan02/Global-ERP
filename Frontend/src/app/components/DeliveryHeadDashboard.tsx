@@ -458,7 +458,7 @@ export default function DeliveryHeadDashboard() {
                         <div key={up.id} className="bg-muted p-4 rounded-card border border-border space-y-2">
                           <div className="flex items-center justify-between border-b border-border pb-2">
                             <span className="text-label text-primary">{up.department} Department</span>
-                            <span className="text-caption text-muted-foreground/70">Updated {new Date(up.updatedAt).toLocaleDateString()}</span>
+                            <span className="text-caption text-muted-foreground/70">Updated {new Date(up.updatedAt).toLocaleDateString("en-GB")}</span>
                           </div>
                           <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 text-body">
                             <div>

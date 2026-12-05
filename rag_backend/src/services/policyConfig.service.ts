@@ -76,6 +76,8 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "attendance.short_day.monthly_allowance": 1,
     // The office rules above apply from this India date (2026 onward). Earlier months keep their stored values.
     "attendance.rules.effective_from": "2026-01-01",
+    // A day with no way out is a half day from this India date until it is reconciled. Blank: never.
+    "attendance.missing_punch_out.half_day_from": "2026-12-01",
     "attendance.late_escalation.free_days_per_month": 3,
     "attendance.late_escalation.day4_penalty": "HALF_DAY",
     "attendance.late_escalation.day5_penalty": "FULL_DAY",
@@ -144,10 +146,14 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "payroll.pt.february_amount": 300,
     "payroll.overtime.enabled": true,
     "payroll.double_shift.regular_hours": 8,
+    // Overtime on a day counts only when it is more than this many minutes (then all of it counts). Staff and contractors.
+    "payroll.overtime.minimum_minutes": 30,
     "payroll.arrears.enabled": true,
     "payroll.leave_adjustment.enabled": true,
     // Attendance rules
     "attendance.sandwich_rule.enabled": true,
+    // Contract workers are paid the Diwali days only with this share of the Diwali month attended (0.95 = 95%).
+    "attendance.contractor.diwali_min_attendance_percent": 0.95,
     "attendance.half_day_leave_late_cut.enabled": true,
     "attendance.half_day_leave_late_cut.first_half_cutoff": "13:30",
     "attendance.half_day_leave_late_cut.second_half_cutoff": "10:00",
@@ -362,4 +368,10 @@ async function notifySeniorOfPolicyChange(batchId: string, count: number, by: st
     } catch (e) {
         console.error("[policy] senior notification failed:", e);
     }
+}
+
+/** The least overtime on a day that is counted (minutes). */
+export async function overtimeMinimumMinutes(): Promise<number> {
+    const v = Number(await PolicyConfigService.get<number>("payroll.overtime.minimum_minutes").catch(() => 30));
+    return Number.isFinite(v) && v >= 0 ? v : 30;
 }

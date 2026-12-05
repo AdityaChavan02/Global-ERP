@@ -42,7 +42,7 @@ export default function TaskGanttView({ tasks, onOpen }: { tasks: Task[]; onOpen
           <div className="flex h-full">
             {weeks.map((w, i) => (
               <div key={i} className="border-r border-border px-1.5 text-overline text-muted-foreground whitespace-nowrap flex items-center" style={{ width: `${(7 * DAY / span) * 100}%` }}>
-                {w.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                {w.toLocaleDateString("en-GB", { month: "short", day: "numeric" })}
               </div>
             ))}
           </div>

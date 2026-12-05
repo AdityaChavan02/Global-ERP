@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "../../utils/dateFormat";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
@@ -157,7 +158,7 @@ export default function ArrearsHrms() {
           {(data?.credits ?? []).map((c) => (
             <div key={c.id} className="flex items-center gap-3 text-label">
               <span className="font-medium">{nameOf(c.employeeId)}</span>
-              <span>{c.workDate}</span>
+              <span>{formatDisplayDate(c.workDate)}</span>
               <span>{n2(c.days)} day(s)</span>
               <span className="text-muted-foreground flex-1 truncate">{c.note}</span>
               {canEdit && <Button variant="outline" size="sm" onClick={() => removeCredit(c.id)}>Remove</Button>}

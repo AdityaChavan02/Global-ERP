@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "../../utils/dateFormat";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import PublicFormShell from "../recruitment/PublicFormShell";
@@ -87,7 +88,7 @@ export default function OfferAcceptPage() {
             <Row label="Designation" value={offer.designation} />
             <Row label="Department" value={offer.department} />
             <Row label="Annual CTC" value={`INR ${offer.annualCtc}`} />
-            <Row label="Date of joining" value={offer.joiningDate} />
+            <Row label="Date of joining" value={formatDisplayDate(offer.joiningDate)} />
             {offer.offerLetterNumber && <Row label="Offer letter no." value={offer.offerLetterNumber} />}
           </div>
 

@@ -4,7 +4,16 @@
 export { DEFAULT_PF_POLICY, computePf } from "./payroll/pfRule";
 export type { PfPolicy } from "./payroll/pfRule";
 
+/** Overtime on a day counts only when it is more than this many minutes; then all of it counts. */
+export const DEFAULT_OVERTIME_MINIMUM_MINUTES = 30;
+
+export function countedOvertime(hours: number, minimumMinutes: number = DEFAULT_OVERTIME_MINIMUM_MINUTES): number {
+    return Math.round(hours * 60) > minimumMinutes ? hours : 0;
+}
+
 export interface OvertimeInput {
+    /** Policy "payroll.overtime.minimum_minutes"; 30 when not given. */
+    minimumMinutes?: number;
     eligible: boolean;
     /** Daily hours after which overtime starts (e.g. 12 or 10). */
     thresholdHours: number | null | undefined;
@@ -16,10 +25,11 @@ export function overtimeHoursForDay(i: OvertimeInput): number {
     if (!i.eligible || !i.thresholdHours || i.thresholdHours <= 0) return 0;
     if (i.hoursWorked == null || !Number.isFinite(i.hoursWorked)) return 0;
     // Overtime is kept to whole minutes (shown as H.MM).
-    return Math.max(0, Math.round((i.hoursWorked - i.thresholdHours) * 60) / 60);
+    return countedOvertime(Math.max(0, Math.round((i.hoursWorked - i.thresholdHours) * 60) / 60), i.minimumMinutes);
 }
 
 export interface AfterHoursInput {
+    minimumMinutes?: number;
     eligible: boolean;
     /** The person's working day in hours: overtime cannot start before this many hours after the shift starts. */
     thresholdHours: number | null | undefined;
@@ -38,7 +48,7 @@ export function overtimeAfterHours(i: AfterHoursInput): number {
     if (!i.eligible || !i.thresholdHours || i.thresholdHours <= 0 || !i.punchOut) return 0;
     const owned = i.shiftStart.getTime() + i.thresholdHours * 3_600_000;
     const starts = Math.max(i.shiftEnd.getTime(), owned);
-    return Math.max(0, Math.round((i.punchOut.getTime() - starts) / 60_000) / 60);
+    return countedOvertime(Math.max(0, Math.round((i.punchOut.getTime() - starts) / 60_000) / 60), i.minimumMinutes);
 }
 
 /** Factory-Act single rate: one day's pay spread over an 8-hour day. */

@@ -15,7 +15,7 @@ export const exportVendorsToExcel = (vendors: any[]) => {
     "Contact Phone": vendor.contactPhone,
     "Contact Email": vendor.contactEmail,
     "Status": "Active",
-    "Approved Date": vendor.fullData?.approvedAt ? new Date(vendor.fullData.approvedAt).toLocaleDateString() : 'N/A'
+    "Approved Date": vendor.fullData?.approvedAt ? new Date(vendor.fullData.approvedAt).toLocaleDateString("en-GB") : 'N/A'
   }));
 
   // Create worksheet

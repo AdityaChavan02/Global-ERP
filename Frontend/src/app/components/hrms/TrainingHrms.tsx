@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "../../utils/dateFormat";
 import { getCurrentUser } from "../../utils/auth";
 import { WriteButton } from "../ui/view-only";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
@@ -282,7 +283,7 @@ export default function TrainingHrms() {
                       <Badge variant={STATUS_TONE[t.status] ?? "secondary"} className="shrink-0">{t.status.charAt(0) + t.status.slice(1).toLowerCase()}</Badge>
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 text-caption">
-                      <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">When</dt><dd className="text-body text-foreground">{t.startDate ?? "Not set"}{t.endDate && t.endDate !== t.startDate ? ` to ${t.endDate}` : ""}</dd></div>
+                      <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">When</dt><dd className="text-body text-foreground">{formatDisplayDate(t.startDate) || "Not set"}{t.endDate && t.endDate !== t.startDate ? ` to ${formatDisplayDate(t.endDate)}` : ""}</dd></div>
                       <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Trainer</dt><dd className="text-body text-foreground break-words">{t.trainer || t.vendor || "Not set"}</dd></div>
                     </dl>
                     <div className="mt-3">
@@ -306,7 +307,7 @@ export default function TrainingHrms() {
                   {rows.length === 0 ? <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">{loading ? "Loading." : "No trainings yet. Add the first one."}</td></tr> : rows.map((t) => (
                     <tr key={t.id} className="border-t border-border align-top">
                       <td className="px-3 py-2"><div className="text-label text-foreground">{t.title}</div><div className="text-muted-foreground">{t.kind === "EXTERNAL" ? "External" : "Internal"}{t.cost ? ` · ${inr(t.cost)}` : ""}{t.durationHours ? ` · ${t.durationHours} h` : ""}</div>{t.link && <a href={t.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><ExternalLink className="w-3 h-3" /> link</a>}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{t.startDate ?? "-"}{t.endDate && t.endDate !== t.startDate ? ` to ${t.endDate}` : ""}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{formatDisplayDate(t.startDate) || "-"}{t.endDate && t.endDate !== t.startDate ? ` to ${formatDisplayDate(t.endDate)}` : ""}</td>
                       <td className="px-3 py-2">{t.trainer || t.vendor || "-"}{t.trainer && t.vendor ? <div className="text-muted-foreground">{t.vendor}</div> : null}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{t.completed}/{t.assigned} done</td>
                       <td className="px-3 py-2"><Badge variant={STATUS_TONE[t.status] ?? "secondary"}>{t.status.charAt(0) + t.status.slice(1).toLowerCase()}</Badge></td>

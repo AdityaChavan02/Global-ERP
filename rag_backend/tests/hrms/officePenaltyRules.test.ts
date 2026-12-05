@@ -166,3 +166,12 @@ describe("HR rules from 2026-11-25: free lates and short leave", () => {
         expect(classifyOfficeMonth([d], rules).get(key(2))!.penalty).toBe("HALF_DAY");
     });
 });
+
+describe("missing punch-out", () => {
+    const rules = { nightShiftFromMinutes: 900, graceEndMinutes: 585, lateCutoffMinutes: 600, freeMinorLateDays: 3, minFullHours: 6, shortDayAllowance: 1 };
+    const day = (missingPunchOut: boolean) => classifyOfficeMonth([{ key: "2026-12-01", punchIn: new Date("2026-12-01T09:30:00+05:30"), hoursWorked: null, excluded: false, isWeeklyOff: false, missingPunchOut }], rules).get("2026-12-01")!;
+    it("is a half day, and nothing once the way out is there", () => {
+        expect(day(true).penalty).toBe("HALF_DAY");
+        expect(day(false).penalty).toBe("NONE");
+    });
+});

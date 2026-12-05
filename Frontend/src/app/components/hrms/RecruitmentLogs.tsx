@@ -37,7 +37,7 @@ const ACCESS_TAB: { id: LogTab; label: string } = { id: "access", label: "Accoun
 const formLabel = (t: string) => (t === "interview_application" ? "Application" : "Feedback");
 const formStatusVariant = (s: string) =>
   s === "Submitted" ? "success" : s === "Opened" ? "warning" : s === "Expired" ? "critical" : "secondary";
-const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "-");
+const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB") : "-");
 
 /** Every interview application, feedback form, offer letter and appointment
  *  (employment agreement) letter in one place - searchable, each row opening

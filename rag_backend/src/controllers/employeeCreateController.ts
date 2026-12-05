@@ -152,6 +152,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
                 customShiftStart: employeeClass === "CUSTOM" ? (str(b.customShiftStart) ?? null) : null,
                 customShiftEnd: employeeClass === "CUSTOM" ? (str(b.customShiftEnd) ?? null) : null,
                 reportingManagerId: managerId ?? null,
+                reportingManager: managerId ? (await prisma.employee.findUnique({ where: { EMPNO: managerId }, select: { name: true } }))?.name ?? "" : "",
                 contractorId: str(b.contractorId) ?? null,
                 probationEndDate: str(b.probationEndDate) ? new Date(b.probationEndDate) : null,
                 overtimeEligible,

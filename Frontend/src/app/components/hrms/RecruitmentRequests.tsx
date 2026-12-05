@@ -17,7 +17,7 @@ import {
   ApplicationReviewDetail,
 } from "../../services/recruitmentApi";
 
-const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }) : "");
+const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { dateStyle: "medium" }) : "");
 const titleCase = (k: string) => k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase()).trim();
 
 /* ── one JD request card ─────────────────────────────────────────────────── */

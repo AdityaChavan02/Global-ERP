@@ -28,6 +28,7 @@ import { createChatSession, getUserChatSessions, addMessage } from "@/app/servic
 import { queryEmployeeData, type EmployeeQueryResult } from "@/app/services/employeeQueryApi";
 import { uploadDocumentToRAG, queryRAG, checkRAGHealth } from "@/app/services/ragApi";
 import { GlowField } from "./ui/glow-field";
+import { DateInput } from "./ui/date-input";
 
 // ─── Types & Minimal Configs ─────────────────────────────────────────────────
 
@@ -920,7 +921,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
           // Convert backend ChatSession objects to ChatHistory objects
           const history: ChatHistory[] = sessions.map((session) => ({
             id: session.id,
-            title: session.title || `Chat - ${new Date(session.created_at).toLocaleDateString()}`,
+            title: session.title || `Chat - ${new Date(session.created_at).toLocaleDateString("en-GB")}`,
             messages: (session.messages || []).map((msg) => {
               const content = msg.content || {};
               return {
@@ -2149,8 +2150,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                           }}
                                           className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
                                         />
-                                        <input
-                                          type="date"
+                                        <DateInput
                                           value={asset.software[sw.key].expiryDate}
                                           onChange={(e) => {
                                             const updatedAssets = [...itAssetFormData.assets];
@@ -2185,8 +2185,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-foreground mb-1.5">Date Assigned</label>
-                              <input
-                                type="date"
+                              <DateInput
                                 required
                                 value={asset.dateAssigned}
                                 onChange={(e) => {
@@ -2199,8 +2198,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-foreground mb-1.5">Warranty(optional)</label>
-                              <input
-                                type="date"
+                              <DateInput
                                 required
                                 value={asset.dateExpires}
                                 onChange={(e) => {
@@ -2395,8 +2393,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-foreground mb-1.5">Date Assigned</label>
-                              <input
-                                type="date"
+                              <DateInput
                                 required
                                 value={asset.dateAssigned}
                                 onChange={(e) => {
@@ -2409,8 +2406,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-foreground mb-1.5">Warranty(optional)</label>
-                              <input
-                                type="date"
+                              <DateInput
                                 required
                                 value={asset.dateExpires}
                                 onChange={(e) => {
@@ -2423,8 +2419,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-foreground mb-1.5">Maintenance Date</label>
-                              <input
-                                type="date"
+                              <DateInput
                                 value={asset.maintenanceDate}
                                 onChange={(e) => {
                                   const updatedAssets = [...generalAssetFormData.assets];

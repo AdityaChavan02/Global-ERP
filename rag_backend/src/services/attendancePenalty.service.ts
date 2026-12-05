@@ -60,6 +60,22 @@ export async function officeRules(): Promise<OfficePenaltyRules & { officeStart:
 }
 
 /**
+ * A way in with no way out, on a day that is over. A day shift is over at midnight; an evening start (15:00 or
+ * later) ends the next morning, so it is given one more day.
+ */
+export function isMissingPunchOut(
+    r: { date: Date; punchIn: Date | null; punchOut: Date | null; punchIn2?: Date | null; punchOut2?: Date | null },
+    now: Date = new Date(),
+): boolean {
+    const open = (r.punchIn && !r.punchOut ? r.punchIn : null) ?? (r.punchIn2 && !r.punchOut2 ? r.punchIn2 : null);
+    if (!open) return false;
+    const minutes = new Date(open.getTime() + IST_OFFSET_MS);
+    const evening = minutes.getUTCHours() >= 15;
+    const lastOpenDay = istDateKey(new Date(now.getTime() - (evening ? 24 * 3_600_000 : 0)));
+    return istDateKey(r.date) < lastOpenDay;
+}
+
+/**
  * Re-derive penalties for the given employees. Office staff follow the rules in
  * utils/attendancePenaltyRules; everyone else keeps the older red-day ladder.
  * Office days before `attendance.rules.effective_from` are left as they were,
@@ -92,6 +108,8 @@ export async function recomputePenalties(
         return weekOffDays.includes(dow === 0 ? 7 : dow);
     };
     const countsAllRedDays = (await PolicyConfigService.get<boolean>("attendance.late_escalation.counts_all_red_days")) !== false;
+    const missingOutFrom = (await PolicyConfigService.get<string>("attendance.missing_punch_out.half_day_from")) || "";
+    const missingOut = (r: Parameters<typeof isMissingPunchOut>[0]) => !!missingOutFrom && istDateKey(r.date) >= missingOutFrom && isMissingPunchOut(r);
     const missingInLateOn = (await PolicyConfigService.get<boolean>("attendance.missing_punch_in.counts_as_late")) !== false;
     const contractorIds = new Set(employees.filter((e) => e.contractorId || e.employmentType === "CONTRACTOR_LABOR").map((e) => e.EMPNO));
     const holidayKeys = new Set(holidays.map((h) => istDateKey(h.date)));
@@ -105,7 +123,7 @@ export async function recomputePenalties(
         const recs = await prisma.attendanceRecord.findMany({
             where: { employeeId, ...(range ? { date: { gte: wholeMonths(range).from, lte: wholeMonths(range).to } } : {}) },
             orderBy: { date: "asc" },
-            select: { id: true, date: true, punchIn: true, punchOut: true, punchOut2: true, hoursWorked: true, isLate: true, isShortHours: true, isRedDay: true, penalty: true },
+            select: { id: true, date: true, punchIn: true, punchOut: true, punchIn2: true, punchOut2: true, hoursWorked: true, isLate: true, isShortHours: true, isRedDay: true, penalty: true },
         });
 
         if (contractorIds.has(employeeId)) {
@@ -148,6 +166,7 @@ export async function recomputePenalties(
                         hoursWorked: r.hoursWorked,
                         excluded: holidayKeys.has(istDateKey(r.date)),
                         isWeeklyOff: isWeekOff(istDateKey(r.date)),
+                        missingPunchOut: missingOut(r),
                         graceMinutes: graceMap.get(`${employeeId}|${istDateKey(r.date)}`) ?? 0,
                     })),
                     empRules,
@@ -181,6 +200,7 @@ export async function recomputePenalties(
                 else if (ordinal === freeDays + 2) want = day5;
                 else want = day6;
             }
+            if (want === "NONE" && missingOut(r) && !holidayKeys.has(istDateKey(r.date)) && !isWeekOff(istDateKey(r.date))) want = "HALF_DAY";
             if (r.penalty !== want) {
                 await prisma.attendanceRecord.update({ where: { id: r.id }, data: { penalty: want as never } });
                 changed++;

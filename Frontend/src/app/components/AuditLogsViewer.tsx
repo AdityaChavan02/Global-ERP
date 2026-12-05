@@ -241,7 +241,7 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
               logs.map((log) => (
                 <TableRow key={log.id}>
                   <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {new Date(log.createdAt).toLocaleString()}
+                    {new Date(log.createdAt).toLocaleString("en-GB")}
                   </TableCell>
                   <TableCell>
                     <div className="font-medium text-foreground">{log.employeeName || "System"}</div>

@@ -69,10 +69,9 @@ export async function mirrorOnboardingAssets(): Promise<void> {
     }
 }
 
-/** Who looks after assets: whoever may change joining records (HR) or payroll (finance and compliance). */
+/** Who looks after assets: whoever may change the Assets module for everyone (HR and finance by default). */
 export async function assetManagers(): Promise<string[]> {
-    const ids = [...(await usersHolding("onboarding", "edit")), ...(await usersHolding("payroll", "edit"))].map((u) => u.employee_id);
-    return [...new Set(ids)];
+    return (await usersHolding("assets", "edit")).map((u) => u.employee_id);
 }
 
 export async function departmentHeadsOf(department: string | null): Promise<string[]> {

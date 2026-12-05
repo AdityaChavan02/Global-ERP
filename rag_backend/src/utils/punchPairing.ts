@@ -21,6 +21,8 @@ export interface PunchPair<T> {
 }
 
 export interface DayPunches<T> {
+    /** The In / Out buttons the person pressed disagree with the order of the day, so the times were read instead. */
+    mixedUp?: boolean;
     /** Every scan that belongs to the day (including a night shift's way out the next morning). */
     all: T[];
     pairs: PunchPair<T>[];
@@ -33,6 +35,31 @@ const istMin = (d: Date) => {
     const x = new Date(d.getTime() + IST_MS);
     return x.getUTCHours() * 60 + x.getUTCMinutes();
 };
+/** A lone scan before this is a way in, from LONE_OUT_FROM a way out; between the two the pressed button decides. */
+const LONE_IN_BEFORE = 12 * 60;
+const LONE_OUT_FROM = 15 * 60;
+
+/**
+ * A day shift has one possible rhythm: the first scan of the day is the way in and the last is the way out. People
+ * press the wrong button, so for day-shift staff the order of the day wins over the button. Only a single scan in
+ * the middle of the day (12:00 to 15:00), which could be either, is taken as marked.
+ */
+function dayShift<T extends Scan>(own: T[]): DayPunches<T> {
+    if (own.length === 1) {
+        const at = istMin(own[0].punchAt);
+        const dir = own[0].dir;
+        const isOut = at < LONE_IN_BEFORE ? false : at >= LONE_OUT_FROM ? true : dir ? dir === "OUT" : true;
+        return {
+            all: own,
+            mixedUp: !!dir && dir !== (isOut ? "OUT" : "IN"),
+            pairs: [isOut ? { inAt: null, outAt: own[0] } : { inAt: own[0], outAt: null }],
+        };
+    }
+    const first = own[0];
+    const last = own[own.length - 1];
+    return { all: own, mixedUp: first.dir === "OUT" || last.dir === "IN", pairs: [{ inAt: first, outAt: last }] };
+}
+
 const nextKey = (k: string) => new Date(new Date(`${k}T00:00:00Z`).getTime() + DAY_MS).toISOString().slice(0, 10);
 
 export const DOUBLE_SCAN_MS = 3 * 60_000;
@@ -66,13 +93,7 @@ export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode:
     if (mode === "DAY") {
         const own = dedupe(sorted.filter((p) => istKey(p.punchAt) === dayKey), DOUBLE_SCAN_MS);
         if (own.length === 0) return { all: [], pairs: [] };
-        if (own.some((p) => p.dir)) return { all: own, pairs: [directed(own)] };
-        if (own.length === 1) {
-            return istMin(own[0].punchAt) >= 12 * 60
-                ? { all: own, pairs: [{ inAt: null, outAt: own[0] }] }
-                : { all: own, pairs: [{ inAt: own[0], outAt: null }] };
-        }
-        return { all: own, pairs: [{ inAt: own[0], outAt: own[own.length - 1] }] };
+        return dayShift(own);
     }
 
     if (mode === "DOUBLE") {

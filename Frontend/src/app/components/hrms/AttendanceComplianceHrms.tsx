@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "../../utils/dateFormat";
 import FlaggedPunches from "./FlaggedPunches";
 import { DownloadMenu } from "../ui/download-menu";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
@@ -120,6 +121,8 @@ const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"
   GRACE_LATE: "bg-good text-white",
   SHORT_LEAVE: "bg-good text-white",
   LATE: "bg-warn text-white",
+  // Half paid like any half day, ringed so it stands out as one to reconcile.
+  NO_PUNCH_OUT: "bg-warn text-white ring-2 ring-inset ring-red-600",
   ABSENT: "bg-red-600 text-white",
   ON_LEAVE: "bg-blue-500 text-white",
   HOLIDAY: "bg-muted text-muted-foreground",
@@ -130,7 +133,7 @@ const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"
 };
 
 const HEAT_STATUS_LABEL: Record<ComplianceDetail["heatStrip"][number]["status"], string> = {
-  PRESENT: "Full day", GRACE_LATE: "Full day (free late)", SHORT_LEAVE: "Full day (short leave)", LATE: "Half day",
+  PRESENT: "Full day", GRACE_LATE: "Full day (free late)", SHORT_LEAVE: "Full day (short leave)", LATE: "Half day", NO_PUNCH_OUT: "Punch out missing (half day)",
   ABSENT: "Absent", ON_LEAVE: "Leave", HOLIDAY: "Holiday", WEEKEND: "Weekly off", OFF_UNPAID: "Day off, not paid (absent before and after)", FUTURE: "Not yet",
 };
 const hasDot = (s: string) => s === "GRACE_LATE" || s === "SHORT_LEAVE";
@@ -186,7 +189,7 @@ function ComplianceHeatStrip({
           return (
             <div
               key={h.date}
-              title={`${h.date}: ${HEAT_STATUS_LABEL[h.status]}${h.punchIn ? ` (In: ${fmtTime(h.punchIn)})` : ""}${h.punchOut ? ` (Out: ${fmtTime(h.punchOut)})` : ""}`}
+              title={`${formatDisplayDate(h.date)}: ${HEAT_STATUS_LABEL[h.status]}${h.punchIn ? ` (In: ${fmtTime(h.punchIn)})` : ""}${h.punchOut ? ` (Out: ${fmtTime(h.punchOut)})` : ""}`}
               onClick={() => isClickable && onDayClick(h.date)}
               style={h.status === "WEEKEND" ? WEEKLY_OFF_CROSS_STYLE : undefined}
               className={`relative aspect-square rounded-sm flex items-center justify-center text-caption font-mono transition-all ${
@@ -531,12 +534,12 @@ function ComplianceDrawer({
                   <div className="mt-3.5 rounded-field border border-border bg-card p-3.5 space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="text-body font-medium text-foreground">Date: {selectedDay}</span>
+                        <span className="text-body font-medium text-foreground">Date: {formatDisplayDate(selectedDay)}</span>
                         <Badge
                           variant={
                             selectedDayData.status === "PRESENT"
                               ? "success"
-                              : selectedDayData.status === "LATE" || selectedDayData.status === "GRACE_LATE" || selectedDayData.status === "SHORT_LEAVE"
+                              : selectedDayData.status === "LATE" || selectedDayData.status === "GRACE_LATE" || selectedDayData.status === "SHORT_LEAVE" || selectedDayData.status === "NO_PUNCH_OUT"
                               ? "warning"
                               : selectedDayData.status === "WEEKEND"
                               ? "outline"
@@ -568,7 +571,7 @@ function ComplianceDrawer({
                       <div className="p-2 rounded border border-border/60 bg-muted/20">
                         <span className="text-muted-foreground block">Punch Out:</span>
                         <span className="font-mono font-medium text-foreground">
-                          {fmtTime(selectedDayData.punchOut)}
+                          {selectedDayData.status === "NO_PUNCH_OUT" && !selectedDayData.punchOut ? "Missing" : fmtTime(selectedDayData.punchOut)}
                         </span> <Via by={selectedDayData.outVia} />
                       </div>
                       {(selectedDayData as any).punchIn2 && (

@@ -147,15 +147,17 @@ export function Stat({ label, value, format, delta, goodWhen = "down", hint, ton
 
 /** Rows of labelled bars that fill in on load: the clearest way to compare people, departments or stages. */
 export function MeterRows({ rows, format = (v: number) => String(v), max, urgentBelow, goodFrom }: {
-  rows: { label: string; value: number; note?: string; tone?: Tone }[]; format?: (v: number) => string; max?: number; urgentBelow?: number; goodFrom?: number;
+  rows: { label: string; value: number; note?: string; tone?: Tone; onClick?: () => void }[]; format?: (v: number) => string; max?: number; urgentBelow?: number; goodFrom?: number;
 }) {
   const top = max ?? Math.max(1, ...rows.map((r) => r.value));
   return (
     <ul className="space-y-3">
       {rows.map((r, i) => {
         const tone: Tone = r.tone ?? (urgentBelow !== undefined && r.value < urgentBelow ? "rose" : goodFrom !== undefined && r.value >= goodFrom ? "green" : "indigo");
+        const Row = r.onClick ? "button" : "div";
         return (
           <li key={r.label}>
+            <Row {...(r.onClick ? { type: "button" as const, onClick: r.onClick } : {})} className={`block w-full text-left ${r.onClick ? "group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40" : ""}`}>
             <div className="mb-1 flex items-baseline justify-between gap-3 text-caption">
               <span className="min-w-0 truncate font-medium text-foreground">{r.label}</span>
               <span className="shrink-0 tabular text-muted-foreground">{r.note ? `${r.note}  ` : ""}<span className="font-semibold text-foreground">{format(r.value)}</span></span>
@@ -163,6 +165,7 @@ export function MeterRows({ rows, format = (v: number) => String(v), max, urgent
             <div className="h-2.5 overflow-hidden rounded-full" style={{ background: TONE.slate.soft }}>
               <div className="viz-fill h-full rounded-full" style={{ width: `${Math.max(2, (r.value / top) * 100)}%`, background: `linear-gradient(90deg, ${TONE[tone].from}, ${TONE[tone].to})`, animationDelay: `${i * 60}ms` }} />
             </div>
+            </Row>
           </li>
         );
       })}

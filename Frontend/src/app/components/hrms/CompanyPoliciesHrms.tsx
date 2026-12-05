@@ -23,7 +23,7 @@ function fmt(iso: string): string {
 }
 
 function fmtDate(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString() : "-";
+  return iso ? new Date(iso).toLocaleDateString("en-GB") : "-";
 }
 
 export default function CompanyPoliciesHrms() {

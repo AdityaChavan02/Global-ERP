@@ -7,6 +7,7 @@ import { downloadFormPdf } from "../lib/formPdf";
 import esicLogo from "../../imports/image-17.jpg";
 import "./ESIForm1.css";
 import { useFormNavigation } from "../hooks/useFormNavigation";
+import { DateInput } from "./ui/date-input";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -559,7 +560,7 @@ export default function ESIForm1() {
               <tr key={i} style={{ height: 18 }}>
                 <Td className="text-center font-bold">{i + 1}</Td>
                 <Td><input type="text" className={inp} value={fam.name} onChange={(e) => setFamily(i, "name", e.target.value)} /></Td>
-                <Td><input type="date" className={inp} value={fam.dob} onChange={(e) => setFamily(i, "dob", e.target.value)} /></Td>
+                <Td><DateInput className={inp} value={fam.dob} onChange={(e) => setFamily(i, "dob", e.target.value)} /></Td>
                 <Td><input type="text" className={inp} value={fam.relationship} onChange={(e) => setFamily(i, "relationship", e.target.value)} /></Td>
                 <Td className="text-center">
                   <label className="mr-2 cursor-pointer">
@@ -594,13 +595,13 @@ export default function ESIForm1() {
                   <td className={`${cellBorder} font-bold px-1 py-0.5`}>Ins No</td>
                   <td className={cellBorder} style={{ padding: "2px 4px" }}><input type="text" className={inp} value={form.tiInsNo} onChange={(e) => set("tiInsNo", e.target.value)} /></td>
                   <td className={`${cellBorder} font-bold px-1 py-0.5 whitespace-nowrap w-[90px]`}>Date of Entry</td>
-                  <td className={cellBorder} style={{ padding: "2px 4px" }}><input type="date" className={inp} value={form.tiDateOfEntry} onChange={(e) => set("tiDateOfEntry", e.target.value)} /></td>
+                  <td className={cellBorder} style={{ padding: "2px 4px" }}><DateInput className={inp} value={form.tiDateOfEntry} onChange={(e) => set("tiDateOfEntry", e.target.value)} /></td>
                 </tr>
                 <tr>
                   <td className={`${cellBorder} font-bold px-1 py-0.5`}>Father's/<br />Husband's Name</td>
                   <td className={cellBorder} style={{ padding: "2px 4px" }}><input type="text" className={inp} value={form.tiFatherHusband} onChange={(e) => set("tiFatherHusband", e.target.value)} /></td>
                   <td className={`${cellBorder} font-bold px-1 py-0.5`}>Date of Birth</td>
-                  <td className={cellBorder} style={{ padding: "2px 4px" }}><input type="date" className={inp} value={form.tiDob} onChange={(e) => set("tiDob", e.target.value)} /></td>
+                  <td className={cellBorder} style={{ padding: "2px 4px" }}><DateInput className={inp} value={form.tiDob} onChange={(e) => set("tiDob", e.target.value)} /></td>
                 </tr>
                 <tr>
                   <td className={`${cellBorder} font-bold px-1 py-0.5`}>Branch Office</td>

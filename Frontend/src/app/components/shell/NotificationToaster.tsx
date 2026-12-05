@@ -117,7 +117,7 @@ export default function NotificationToaster() {
 function raiseReminder(r: Reminder, navigate: (to: string) => void) {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   try {
-    const n = new Notification(r.title, { body: r.note || `Due ${new Date(r.dueAt).toLocaleString()}`, tag: r.id });
+    const n = new Notification(r.title, { body: r.note || `Due ${new Date(r.dueAt).toLocaleString("en-GB")}`, tag: r.id });
     n.onclick = () => {
       window.focus();
       const href = r.entityType ? notificationHref({ relatedEntityType: r.entityType, relatedEntityId: r.entityId }) : null;

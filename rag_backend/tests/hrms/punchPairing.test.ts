@@ -74,8 +74,9 @@ describe("a chosen In or Out is respected", () => {
         expect(r.inAt?.dir).toBe("IN");
         expect(r.outAt?.dir).toBe("OUT");
     });
-    it("a lone morning Out is a way out", () => {
-        expect(pair([p("09:05", "OUT")])).toMatchObject({ inAt: null, outAt: { dir: "OUT" } });
+    // Changed 2026-12-05: people press the wrong button, so a day shift's morning scan is the way in.
+    it("a lone morning Out from a day-shift person is read as the way in", () => {
+        expect(pair([p("09:05", "OUT")])).toMatchObject({ inAt: { dir: "OUT" }, outAt: null });
     });
     it("In then Out a minute apart are both kept", () => {
         const r = pair([p("09:00", "IN"), p("09:01", "OUT")]);
@@ -85,5 +86,28 @@ describe("a chosen In or Out is respected", () => {
         const r = pair([p("09:00"), p("18:05", "OUT")]);
         expect(r.inAt?.dir).toBeUndefined();
         expect(r.outAt?.dir).toBe("OUT");
+    });
+});
+
+describe("day-shift staff pressing the wrong button", () => {
+    const at = (hhmm: string, dir: "IN" | "OUT") => ({ ...ist("2026-11-16", hhmm), dir });
+    const run = (...scans: ReturnType<typeof at>[]) => shiftPunches(scans, "2026-11-16", "DAY");
+
+    it("Out pressed in the morning and In in the evening is still in then out", () => {
+        const r = run(at("09:30", "OUT"), at("18:05", "IN"));
+        expect(r.pairs[0].inAt!.punchAt).toEqual(ist("2026-11-16", "09:30").punchAt);
+        expect(r.pairs[0].outAt!.punchAt).toEqual(ist("2026-11-16", "18:05").punchAt);
+        expect(r.mixedUp).toBe(true);
+    });
+    it("In pressed twice still gives a way out", () => {
+        expect(run(at("09:30", "IN"), at("18:05", "IN")).pairs[0].outAt).not.toBeNull();
+    });
+    it("a lone evening scan marked In is a way out; a lone morning scan marked Out is a way in", () => {
+        expect(run(at("18:05", "IN")).pairs[0].inAt).toBeNull();
+        expect(run(at("09:20", "OUT")).pairs[0].outAt).toBeNull();
+    });
+    it("a lone midday scan is taken as marked", () => {
+        expect(run(at("13:00", "IN")).pairs[0].inAt).not.toBeNull();
+        expect(run(at("13:00", "OUT")).pairs[0].outAt).not.toBeNull();
     });
 });

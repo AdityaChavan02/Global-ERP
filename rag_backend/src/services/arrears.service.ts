@@ -1,5 +1,5 @@
 import prisma from "../prisma/client";
-import { buildMonthlyRegister } from "./attendanceRegister.service";
+import { buildMonthlyRegister, MonthlyRegister } from "./attendanceRegister.service";
 import { PolicyConfigService } from "./policyConfig.service";
 
 /**
@@ -138,4 +138,21 @@ export async function arrearsLedger(
     }
     cache.set(key, { at: Date.now(), result });
     return result;
+}
+
+/**
+ * The register as downloaded: company staff get the arrears used this month in the "Arrears Days" column, counted
+ * into the days payable, and the month's arrears earned and left. Contract workers earn no arrears.
+ */
+export async function withArrears(reg: MonthlyRegister) {
+    const empnos = reg.rows.filter((r) => !r.contract).map((r) => r.empNo);
+    const ledger = empnos.length ? await arrearsLedger(empnos, reg.year, reg.month) : new Map<string, ArrearsPosition>();
+    return {
+        ...reg,
+        rows: reg.rows.map((r) => {
+            const a = ledger.get(r.empNo)?.current;
+            if (!a) return { ...r, arrears: undefined };
+            return { ...r, arrears: a, totals: { ...r.totals, arrears: a.adjusted, td: Math.round((r.totals.td + a.adjusted) * 100) / 100 } };
+        }),
+    };
 }

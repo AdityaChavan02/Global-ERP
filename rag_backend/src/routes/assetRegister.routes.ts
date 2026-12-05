@@ -3,31 +3,40 @@ import QRCode from "qrcode";
 import prisma from "../prisma/client";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, loadEmployeeContext, HrmsRequest } from "../middleware/rbac";
-import { areaLevelFor } from "../utils/areaAccess";
+import { grantsFor } from "../utils/areaAccess";
 import { AuditService } from "../services/audit.service";
 import * as S from "../services/assetRegister.service";
 
 /**
- * The asset register. Who may do what:
- *  - HR and finance & compliance: everything.
- *  - Department head: see their department's assets, report a problem, log maintenance, move consumables.
- *  - Senior management: see everything and the cost forecast, approve it or send it on to HR and the head.
+ * The asset register. The "assets" module in Access & Roles decides who may do what:
+ *  - Edit, everyone (HR and finance & compliance by default): everything.
+ *  - View, everyone: see every asset and consumable. Senior management also sees the cost forecast and approves it.
+ *  - Only below them (department heads by default): their own department's assets; a head, or anyone given edit,
+ *    reports problems, logs maintenance and moves consumables there.
  *  - Anyone: their own assets, and report a problem with them.
  */
 const router = Router();
 const guard = [authMiddleware, requireAuth, loadEmployeeContext];
 
-interface Who { empno: string; manage: boolean; senior: boolean; head: boolean; department: string | null }
+interface Who { empno: string; manage: boolean; all: boolean; senior: boolean; dept: boolean; head: boolean; department: string | null }
 async function who(req: HrmsRequest): Promise<Who> {
     const empno = req.user?.employee_id ?? "";
     const role = String(req.user?.role ?? "");
-    const manage = (await areaLevelFor(req, "onboarding")) === "edit" || (await areaLevelFor(req, "payroll")) === "edit";
+    const g = (await grantsFor(req)).assets;
+    const all = !!g && g.scope === "ALL";
+    const headRole = role === "TEAM_LEADER" || role === "SENIOR_MANAGER";
     const emp = empno ? await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { department: true } }) : null;
-    return { empno, manage, senior: ["MANAGEMENT", "SENIOR_MANAGER", "DIRECTOR"].includes(role), head: role === "TEAM_LEADER" || role === "SENIOR_MANAGER", department: emp?.department ?? null };
+    return {
+        empno, all, manage: all && g!.level === "edit",
+        senior: !!g && ["MANAGEMENT", "SENIOR_MANAGER", "DIRECTOR"].includes(role),
+        dept: !!g && (g.scope === "BELOW" || headRole),
+        head: !!g && (headRole || g.level === "edit"),
+        department: emp?.department ?? null,
+    };
 }
 const same = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
-const maySee = (w: Who, a: { department: string | null; assignedTo: string | null }) => w.manage || w.senior || (w.head && same(w.department, a.department)) || (!!w.empno && a.assignedTo === w.empno);
-const mayLook = (w: Who) => w.manage || w.senior || w.head;
+const maySee = (w: Who, a: { department: string | null; assignedTo: string | null }) => w.all || (w.dept && same(w.department, a.department)) || (!!w.empno && a.assignedTo === w.empno);
+const mayLook = (w: Who) => w.all || w.dept;
 const no = (res: Response, message = "You do not have access to this.") => res.status(403).json({ success: false, message });
 
 const run = (work: (req: HrmsRequest, res: Response, w: Who) => Promise<unknown>) => async (req: HrmsRequest, res: Response, next: NextFunction) => {
@@ -92,7 +101,7 @@ router.get("/asset-register/items/:id/label", ...guard, run(async (req, res, w) 
 }));
 
 router.post("/asset-register/items", ...guard, run(async (req, res, w) => {
-    if (!w.manage) return no(res, "Only HR and finance can add assets.");
+    if (!w.manage) return no(res, "Only someone who manages assets can add assets.");
     const input = S.assetInput(req.body ?? {});
     if (!input.name) throw new S.AssetError("Give the asset a name.");
     const code = String(req.body?.code ?? "").trim().slice(0, 40) || (await S.nextCode());
@@ -103,7 +112,7 @@ router.post("/asset-register/items", ...guard, run(async (req, res, w) => {
 }));
 
 router.patch("/asset-register/items/:id", ...guard, run(async (req, res, w) => {
-    if (!w.manage) return no(res, "Only HR and finance can change assets.");
+    if (!w.manage) return no(res, "Only someone who manages assets can change assets.");
     const a = await find(String(req.params.id));
     if (!a) return res.status(404).json({ success: false, message: "Asset not found." });
     const input = S.assetInput(req.body ?? {});
@@ -118,7 +127,7 @@ router.patch("/asset-register/items/:id", ...guard, run(async (req, res, w) => {
 
 /** Kept, not erased: it leaves the lists and its history stays. */
 router.delete("/asset-register/items/:id", ...guard, run(async (req, res, w) => {
-    if (!w.manage) return no(res, "Only HR and finance can delete assets.");
+    if (!w.manage) return no(res, "Only someone who manages assets can delete assets.");
     const a = await find(String(req.params.id));
     if (!a) return res.status(404).json({ success: false, message: "Asset not found." });
     await prisma.asset.update({ where: { id: a.id }, data: { deletedAt: new Date(), barcode: null, code: `${a.code} (deleted ${Date.now()})`, events: { create: { type: "DELETED", byEmpno: w.empno, note: String(req.body?.note ?? "").slice(0, 300) || null } } } });
@@ -128,7 +137,7 @@ router.delete("/asset-register/items/:id", ...guard, run(async (req, res, w) => 
 
 /** Give it to a person, move it to another, or take it back (employeeId empty). */
 router.post("/asset-register/items/:id/assign", ...guard, run(async (req, res, w) => {
-    if (!w.manage) return no(res, "Only HR and finance can give out assets.");
+    if (!w.manage) return no(res, "Only someone who manages assets can give out assets.");
     const a = await find(String(req.params.id));
     if (!a) return res.status(404).json({ success: false, message: "Asset not found." });
     const to = String(req.body?.employeeId ?? "").trim() || null;
@@ -169,7 +178,7 @@ router.post("/asset-register/items/:id/status", ...guard, run(async (req, res, w
 router.post("/asset-register/items/:id/maintenance", ...guard, run(async (req, res, w) => {
     const a = await find(String(req.params.id));
     if (!a) return res.status(404).json({ success: false, message: "Asset not found." });
-    if (!(w.manage || (w.head && same(w.department, a.department)))) return no(res, "Only the department head, HR or finance can record maintenance.");
+    if (!(w.manage || (w.head && same(w.department, a.department)))) return no(res, "Only the department head or someone who manages assets can record maintenance.");
     const on = String(req.body?.doneOn ?? "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(on) || on > S.today()) throw new S.AssetError("Choose the day it was done (not in the future).");
     const note = String(req.body?.note ?? "").trim().slice(0, 500);
@@ -225,11 +234,11 @@ router.post("/asset-register/items/:id/cost-decision", ...guard, run(async (req,
 router.get("/asset-register/consumables", ...guard, run(async (_req, res, w) => {
     if (!mayLook(w)) return no(res);
     const all = await S.consumableList();
-    res.json({ success: true, data: w.manage || w.senior ? all : all.filter((c) => same(c.department, w.department)) });
+    res.json({ success: true, data: w.all ? all : all.filter((c) => same(c.department, w.department)) });
 }));
 
 router.post("/asset-register/consumables", ...guard, run(async (req, res, w) => {
-    if (!w.manage) return no(res, "Only HR and finance can add items.");
+    if (!w.manage) return no(res, "Only someone who manages assets can add items.");
     const b = req.body ?? {};
     const name = String(b.name ?? "").trim().slice(0, 120);
     if (!name) throw new S.AssetError("Name the item.");
@@ -245,7 +254,7 @@ router.post("/asset-register/consumables", ...guard, run(async (req, res, w) => 
 }));
 
 router.delete("/asset-register/consumables/:id", ...guard, run(async (req, res, w) => {
-    if (!w.manage) return no(res, "Only HR and finance can remove items.");
+    if (!w.manage) return no(res, "Only someone who manages assets can remove items.");
     await prisma.consumable.update({ where: { id: String(req.params.id) }, data: { deletedAt: new Date() } });
     res.json({ success: true });
 }));
@@ -257,7 +266,7 @@ router.post("/asset-register/consumables/:id/move", ...guard, run(async (req, re
     const type = String(req.body?.type ?? "");
     const q = Number(req.body?.quantity);
     if (!["IN", "OUT", "COUNT"].includes(type) || !Number.isFinite(q) || q < 0 || (type !== "COUNT" && q === 0)) throw new S.AssetError("Enter the quantity.");
-    if (type === "IN" && !w.manage) return no(res, "Only HR and finance can add stock.");
+    if (type === "IN" && !w.manage) return no(res, "Only someone who manages assets can add stock.");
     const after = await prisma.$transaction(async (tx) => {
         // Taken in one statement, so two people issuing at once cannot both use the same stock.
         if (type === "OUT") {

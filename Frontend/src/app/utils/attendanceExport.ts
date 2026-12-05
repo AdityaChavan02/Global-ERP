@@ -11,6 +11,13 @@ export function formatTimeDisplay(iso: string | null | undefined): string {
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
 }
 
+/** Both pairs of a double shift; a time on the following day (night shift) is marked +1. */
+function punchCell(r: ExportAttendanceRecord, side: "punchIn" | "punchOut"): string {
+  const times = [r[side], side === "punchIn" ? r.punchIn2 : r.punchOut2].filter(Boolean) as string[];
+  if (times.length === 0) return "-";
+  return times.map((t) => formatTimeDisplay(t) + (new Date(t).toLocaleDateString("en-CA") > r.rawDate ? " (+1)" : "")).join(" / ");
+}
+
 export function formatHours(hrs: number | null | undefined): string {
   if (hrs == null || isNaN(hrs)) return "-";
   return `${formatHM(hrs)} hrs`;
@@ -43,8 +50,8 @@ export function exportAttendanceToCsv(filename: string, records: ExportAttendanc
     csvField(r.employmentType),
     csvField(r.date),
     csvField(r.shiftName),
-    formatTimeDisplay(r.punchIn),
-    formatTimeDisplay(r.punchOut),
+    punchCell(r, "punchIn"),
+    punchCell(r, "punchOut"),
     formatHM(r.hoursWorked),
     formatHM(r.overtimeHours ?? 0),
     csvField(r.status),
@@ -74,8 +81,8 @@ export function exportAttendanceToExcel(filename: string, sheetTitle: string, re
     "Employment Type": r.employmentType,
     "Date (Day)": r.date,
     "Shift": r.shiftName,
-    "Punch In": formatTimeDisplay(r.punchIn),
-    "Punch Out": formatTimeDisplay(r.punchOut),
+    "Punch In": punchCell(r, "punchIn"),
+    "Punch Out": punchCell(r, "punchOut"),
     "Hours Worked": formatHM(r.hoursWorked),
     "Overtime Hours": formatHM(r.overtimeHours ?? 0),
     "Status": r.status,
@@ -132,7 +139,7 @@ export function exportAttendanceToPdf(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139); // slate-500
-  doc.text(`${subtitle} • Generated: ${new Date().toLocaleString()} • Total Records: ${records.length}`, margin, y);
+  doc.text(`${subtitle} • Generated: ${new Date().toLocaleString("en-GB")} • Total Records: ${records.length}`, margin, y);
 
   y += 7;
 
@@ -199,8 +206,8 @@ export function exportAttendanceToPdf(
     doc.text(r.company.slice(0, 20), colX[2] + 1, y);
     doc.text(r.date, colX[3] + 1, y);
     doc.text(r.shiftName.slice(0, 12), colX[4] + 1, y);
-    doc.text(formatTimeDisplay(r.punchIn), colX[5] + 1, y);
-    doc.text(formatTimeDisplay(r.punchOut), colX[6] + 1, y);
+    doc.text(punchCell(r, "punchIn"), colX[5] + 1, y);
+    doc.text(punchCell(r, "punchOut"), colX[6] + 1, y);
     doc.text(formatHM(r.hoursWorked), colX[7] + 1, y);
     doc.text(r.overtimeHours > 0 ? formatHM(r.overtimeHours) : "-", colX[8] + 1, y);
 

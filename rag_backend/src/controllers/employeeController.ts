@@ -669,7 +669,23 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       }
     }
 
+    if ("gender" in updateData) {
+      updateData.gender = updateData.gender || null;
+      if (updateData.gender && !["MALE", "FEMALE", "OTHER"].includes(updateData.gender)) {
+        return res.status(400).json({ message: "Choose Male, Female or Other." });
+      }
+    }
+
+    // The chosen manager is the record; the old free-text name follows it, and is left as it was when there is none.
     if ("reportingManagerId" in updateData) {
+      updateData.reportingManagerId = updateData.reportingManagerId || null;
+      if (updateData.reportingManagerId) {
+        const manager = await prisma.employee.findUnique({ where: { EMPNO: updateData.reportingManagerId }, select: { name: true } });
+        if (!manager) return res.status(400).json({ message: "That reporting manager is not in Employee Master." });
+        updateData.reportingManager = manager.name;
+      } else if (existing.reportingManagerId) {
+        updateData.reportingManager = "";
+      }
       if (await wouldCreateManagerCycle(empNo as string, updateData.reportingManagerId)) {
         return res.status(400).json({ message: "Assigning this reporting manager would create a reporting-line cycle (A reports to B who reports to A)." });
       }

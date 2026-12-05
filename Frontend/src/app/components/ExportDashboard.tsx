@@ -42,6 +42,7 @@ import { AirportSearchInput } from "./AirportSearchInput";
 import { ContainerTypeSelect } from "./ContainerTypeSelect";
 import { useFormNavigation } from "../hooks/useFormNavigation";
 import React, { useRef } from 'react';
+import { DateInput } from "./ui/date-input";
 
 const logisticsModes = [
     "Air",
@@ -922,7 +923,7 @@ function CreateInquiryModal({
                                     <option value="Road Transport">Road Transport</option>
                                     <option value="Rail Transport">Rail Transport</option>
                                 </select>
-                                <div><label className="block text-caption text-muted-foreground mb-1">Validity Required Till</label><input type="date" value={sA.validityRequiredTill || ''} onChange={(e) => setA('validityRequiredTill', e.target.value)} className={inputClass} /></div>
+                                <div><label className="block text-caption text-muted-foreground mb-1">Validity Required Till</label><DateInput value={sA.validityRequiredTill || ''} onChange={(e) => setA('validityRequiredTill', e.target.value)} className={inputClass} /></div>
                                 <input type="text" placeholder="Shipment Direction" value={sA.shipmentDirection || ''} onChange={(e) => setA('shipmentDirection', e.target.value)} className={`col-span-2 ${inputClass}`} />
                             </div>
                         </div>
@@ -938,8 +939,8 @@ function CreateInquiryModal({
                                 <input type="text" placeholder="CFS of Origin" value={sB.cfsOrigin || ''} onChange={(e) => setB('cfsOrigin', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="CFS of Destination" value={sB.cfsDestination || ''} onChange={(e) => setB('cfsDestination', e.target.value)} className={inputClass} />
                                 <PortSearchInput value={sB.preferredRoute || ''} onChange={(v) => setB('preferredRoute', v)} placeholder="Preferred Route (Via)" className={`col-span-2 ${inputClass}`} />
-                                <div><label className="block text-caption text-muted-foreground mb-1">Preferred ETD</label><input type="date" value={sB.preferredEtd || ''} onChange={(e) => setB('preferredEtd', e.target.value)} className={inputClass} /></div>
-                                <div><label className="block text-caption text-muted-foreground mb-1">Required ETA</label><input type="date" value={sB.requiredEta || ''} onChange={(e) => setB('requiredEta', e.target.value)} className={inputClass} /></div>
+                                <div><label className="block text-caption text-muted-foreground mb-1">Preferred ETD</label><DateInput value={sB.preferredEtd || ''} onChange={(e) => setB('preferredEtd', e.target.value)} className={inputClass} /></div>
+                                <div><label className="block text-caption text-muted-foreground mb-1">Required ETA</label><DateInput value={sB.requiredEta || ''} onChange={(e) => setB('requiredEta', e.target.value)} className={inputClass} /></div>
                                 <select value={sB.transshipment || ''} onChange={(e) => setB('transshipment', e.target.value)} className={inputClass}>
                                     <option value="">Transshipment</option>
                                     <option value="Yes">Yes</option>
@@ -1137,7 +1138,7 @@ function CreateInquiryModal({
                                 </div>
                                 <div className="col-span-2">
                                     <label className="block text-caption text-muted-foreground mb-1">Validity Required Till</label>
-                                    <input type="date" value={rfqData.sectionA.validityRequiredTill || ''} onChange={(e) => setRfqA('validityRequiredTill', e.target.value)} className={inputClass} />
+                                    <DateInput value={rfqData.sectionA.validityRequiredTill || ''} onChange={(e) => setRfqA('validityRequiredTill', e.target.value)} className={inputClass} />
                                 </div>
                             </div>
                         </div>
@@ -1282,11 +1283,11 @@ function CreateInquiryModal({
                                 {/* Storage Duration - from/to date range */}
                                 <div>
                                     <label className="block text-caption text-muted-foreground mb-1">Storage Duration - From</label>
-                                    <input type="date" value={rfqData.sectionD.storageDurationFrom || ''} onChange={(e) => setRfqD('storageDurationFrom', e.target.value)} className={inputClass} />
+                                    <DateInput value={rfqData.sectionD.storageDurationFrom || ''} onChange={(e) => setRfqD('storageDurationFrom', e.target.value)} className={inputClass} />
                                 </div>
                                 <div>
                                     <label className="block text-caption text-muted-foreground mb-1">Storage Duration - To</label>
-                                    <input type="date" value={rfqData.sectionD.storageDurationTo || ''} onChange={(e) => setRfqD('storageDurationTo', e.target.value)} className={inputClass} />
+                                    <DateInput value={rfqData.sectionD.storageDurationTo || ''} onChange={(e) => setRfqD('storageDurationTo', e.target.value)} className={inputClass} />
                                 </div>
                                 <div>
                                     <label className="block text-caption text-muted-foreground mb-1">Cargo Nature</label>
@@ -1378,7 +1379,7 @@ function CreateInquiryModal({
                                 </div>
                                 <div className="col-span-2">
                                     <label className="block text-caption text-muted-foreground mb-1">Validity Required Till</label>
-                                    <input type="date" value={airData.sectionA.validityRequiredTill}
+                                    <DateInput value={airData.sectionA.validityRequiredTill}
                                         onChange={(e) => setAirA('validityRequiredTill', e.target.value)} className={inputClass} />
                                 </div>
                             </div>
@@ -1481,12 +1482,12 @@ function CreateInquiryModal({
                                 </div>
                                 <div>
                                     <label className="block text-caption text-muted-foreground mb-1">Preferred Flight Date</label>
-                                    <input type="date" value={airData.sectionC.preferredFlightDate}
+                                    <DateInput value={airData.sectionC.preferredFlightDate}
                                         onChange={(e) => setAirC('preferredFlightDate', e.target.value)} className={inputClass} />
                                 </div>
                                 <div>
                                     <label className="block text-caption text-muted-foreground mb-1">Required Delivery Date</label>
-                                    <input type="date" value={airData.sectionC.requiredDeliveryDate}
+                                    <DateInput value={airData.sectionC.requiredDeliveryDate}
                                         onChange={(e) => setAirC('requiredDeliveryDate', e.target.value)} className={inputClass} />
                                 </div>
                                 <div>
@@ -2468,7 +2469,7 @@ function InquiryDashboardSection() {
                                                     <td className="px-4 py-3"><span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{inquiry.status}</span></td>
                                                     <td className="px-4 py-3">{inquiry.vendorAssignments?.length || 0}</td>
                                                     <td className="px-4 py-3">{submittedCount} of {inquiry.vendorAssignments?.length || 0}</td>
-                                                    <td className="px-4 py-3 text-sm text-muted-foreground">{new Date(inquiry.createdAt).toLocaleDateString()}</td>
+                                                    <td className="px-4 py-3 text-sm text-muted-foreground">{new Date(inquiry.createdAt).toLocaleDateString("en-GB")}</td>
                                                     <td className="px-4 py-3">
                                                         <div className="flex items-center gap-3">
                                                             <button onClick={() => handleViewSubmissions(inquiry.id)} className="font-semibold text-primary hover:underline">View Submissions</button>
@@ -2585,7 +2586,7 @@ function InquiryDashboardSection() {
                                                 <td className="px-4 py-3"><span className="rounded-full px-3 py-1 text-caption font-semibold bg-secondary text-foreground">{inquiryTypeLabel(archive.formType)}</span></td>
                                                 <td className="px-4 py-3">{archive.vendorEmail}</td>
                                                 <td className="px-4 py-3"><span className="rounded-full bg-good-soft px-3 py-1 text-sm font-semibold text-good">{archive.approvalStatus}</span></td>
-                                                <td className="px-4 py-3 text-sm text-muted-foreground">{archive.approvedAt ? new Date(archive.approvedAt).toLocaleString() : "-"}</td>
+                                                <td className="px-4 py-3 text-sm text-muted-foreground">{archive.approvedAt ? new Date(archive.approvedAt).toLocaleString("en-GB") : "-"}</td>
                                                 <td className="px-4 py-3">
                                                     <button onClick={() => handlePrintArchive(archive)} className="flex items-center gap-1 font-semibold text-primary hover:underline">
                                                         <Printer className="h-4 w-4" /> Print PDF
@@ -2623,7 +2624,7 @@ function InquiryDashboardSection() {
                                                 <td className="px-4 py-3 font-semibold text-primary">{sub.inquiry?.referenceNumber || "-"}</td>
                                                 <td className="px-4 py-3">{sub.vendorEmail}</td>
                                                 <td className="px-4 py-3 text-sm">{sub.remarks || "-"}</td>
-                                                <td className="px-4 py-3 text-sm text-muted-foreground">{new Date(sub.reviewedAt || sub.submittedAt).toLocaleString()}</td>
+                                                <td className="px-4 py-3 text-sm text-muted-foreground">{new Date(sub.reviewedAt || sub.submittedAt).toLocaleString("en-GB")}</td>
                                             </tr>
                                         ))}
                                     </tbody>

@@ -1,7 +1,7 @@
 import { refreshOvertime } from "../services/biometricAttendance.service";
 import { protect } from "../prisma/fieldCrypto";
 import { payrollLedger } from "../services/payrollLedger.service";
-import { PolicyConfigService } from "../services/policyConfig.service";
+import { PolicyConfigService, overtimeMinimumMinutes } from "../services/policyConfig.service";
 import { getPayrollScope } from "../services/payslipMail.service";
 import type { PayStructureMonthly } from "../utils/payroll/payslipCalculator";
 import { Request, Response } from "express";
@@ -9,7 +9,7 @@ import { PrismaClient } from "@prisma/client";
 
 import { buildMonthlyRegister } from "../services/attendanceRegister.service";
 
-import { overtimeHoursForDay } from "../utils/payrollRules";
+import { overtimeHoursForDay, countedOvertime } from "../utils/payrollRules";
 
 const prisma = protect(new PrismaClient());
 
@@ -397,6 +397,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
 
 // Hours of a double (day plus night) shift that are normal pay; the rest is overtime. From Policy Configuration.
     const doubleShiftHours = Number(await PolicyConfigService.get<number>("payroll.double_shift.regular_hours")) || 8;
+    const otMinimum = await overtimeMinimumMinutes();
     const lopByEmpNo: Record<string, number> = {};
     const otHoursByEmpNo: Record<string, number> = {};
     const advanceByEmpNo: Record<string, number> = {};
@@ -417,8 +418,8 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       let totalOT = 0;
       for (const r of empRecords) {
         totalOT += emp.shiftPattern === "DOUBLE"
-          ? overtimeHoursForDay({ eligible: true, thresholdHours: emp.overtimeThresholdHours ?? doubleShiftHours, hoursWorked: r.hoursWorked })
-          : emp.overtimeEligible ? (r.overtimeHours ?? 0) : 0;
+          ? overtimeHoursForDay({ minimumMinutes: otMinimum, eligible: true, thresholdHours: emp.overtimeThresholdHours ?? doubleShiftHours, hoursWorked: r.hoursWorked })
+          : emp.overtimeEligible ? countedOvertime(r.overtimeHours ?? 0, otMinimum) : 0;
       }
 
       // Days are taken from the attendance register, the same source as the export, so the

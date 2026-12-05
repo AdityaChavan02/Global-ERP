@@ -1,3 +1,4 @@
+import { onePerDay } from "../utils/dayRows";
 import ExcelJS from "exceljs";
 import prisma from "../prisma/client";
 import { buildMonthlyRegister } from "./attendanceRegister.service";
@@ -260,7 +261,7 @@ export async function buildAttendanceWorkbook(
         select: { employeeId: true, date: true, punchIn: true, punchOut: true, punchIn2: true, punchOut2: true, hoursWorked: true, isLate: true, isShortHours: true, penalty: true, needsReview: true },
     });
     const byEmp = new Map<string, Map<number, any>>();
-    for (const r of records) {
+    for (const r of onePerDay(records)) {
         const m = byEmp.get(r.employeeId) ?? new Map<number, any>();
         m.set(new Date(r.date).getDate(), r);
         byEmp.set(r.employeeId, m);

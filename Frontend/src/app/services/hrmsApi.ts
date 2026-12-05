@@ -579,7 +579,7 @@ export interface ComplianceDetail {
   todayHoursWorked?: number | null;
   heatStrip: {
     date: string;
-    status: "FUTURE" | "WEEKEND" | "OFF_UNPAID" | "HOLIDAY" | "ON_LEAVE" | "ABSENT" | "LATE" | "GRACE_LATE" | "SHORT_LEAVE" | "PRESENT";
+    status: "FUTURE" | "WEEKEND" | "OFF_UNPAID" | "HOLIDAY" | "ON_LEAVE" | "ABSENT" | "LATE" | "GRACE_LATE" | "SHORT_LEAVE" | "NO_PUNCH_OUT" | "PRESENT";
     punchIn?: string | null;
     punchOut?: string | null;
     inVia?: "Phone" | "Device" | null;

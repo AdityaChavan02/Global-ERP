@@ -20,7 +20,7 @@ export interface ReimbursementSheetData {
 const cell: React.CSSProperties = { border: "1px solid #d6dae2", padding: "4mm", fontSize: "9pt" };
 const headCell: React.CSSProperties = { ...cell, background: "#f2f4f8", fontWeight: 700, textAlign: "left" };
 const fmtRupee = (n: number) => `Rs. ${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString();
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB");
 
 /** Not a component - a plain data-to-JSX helper, so this template module
  * stays a single non-component export (react-refresh/only-export-components

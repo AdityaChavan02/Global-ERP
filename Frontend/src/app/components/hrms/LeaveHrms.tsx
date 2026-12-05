@@ -67,7 +67,7 @@ function leaveTypeOptionsForGender(gender: string | null | undefined): LeaveType
   return [...UNIVERSAL_LEAVE_TYPES, ...FEMALE_ONLY_LEAVE_TYPES, ...MALE_ONLY_LEAVE_TYPES];
 }
 
-const fmt = (d: string) => new Date(d).toLocaleDateString();
+const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB");
 
 import { useIsMobile } from "../ui/use-mobile";
 

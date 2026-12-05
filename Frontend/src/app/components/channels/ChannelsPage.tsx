@@ -278,7 +278,7 @@ export default function ChannelsPage() {
                     </span>
                     <div className={`min-w-0 max-w-[70%] flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                       <div className="text-caption text-muted-foreground mb-1">
-                        {dirName(dirMap, m.authorEmpno)} &bull; {new Date(m.createdAt).toLocaleString()}
+                        {dirName(dirMap, m.authorEmpno)} &bull; {new Date(m.createdAt).toLocaleString("en-GB")}
                         {m.editedAt && <span className="ml-1">(edited)</span>}
                       </div>
                       <div className={`px-4 py-2 rounded-2xl text-body ${isMe ? 'bg-primary text-primary-foreground rounded-br-sm' : 'bg-card border border-border text-card-foreground rounded-bl-sm'}`}>
@@ -341,7 +341,7 @@ function ReminderDialog({
         tags: ["reminder"],
         assigneeIds: myId ? [myId] : [],
       });
-      notify.success(`Reminder set for ${new Date(date).toLocaleDateString()}.`);
+      notify.success(`Reminder set for ${new Date(date).toLocaleDateString("en-GB")}.`);
       setNote("");
       onClose();
     } catch { notify.error("Could not set the reminder."); }

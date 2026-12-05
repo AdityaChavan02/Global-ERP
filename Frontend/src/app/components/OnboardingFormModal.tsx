@@ -5,6 +5,7 @@ import { uploadImage } from "../utils/supabaseStorage";
 import { Combobox } from "./ui/combobox";
 import { DEPARTMENT_NAMES } from "../config/departments";
 import { INDIA_STATES, CITIES_BY_STATE, ALL_CITIES, NATIONALITIES, COUNTRIES } from "../config/indiaGeo";
+import { DateInput } from "./ui/date-input";
 
 // ─── Stepper Steps ────────────────────────────────────────────────────────────
 
@@ -368,7 +369,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
             )}
             <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm((prev) => ({ ...prev, reportingManager: e.target.value }))} /></Field>
             <Field label="Department"><Combobox value={form.department} onChange={(v) => setForm((prev) => ({ ...prev, department: v }))} options={DEPARTMENT_NAMES} allowCreate placeholder="Select" searchPlaceholder="Search..." /></Field>
-            <Field label="Date of Birth"><input type="date" className={inputClass} value={form.dateOfBirth} onChange={(e) => setForm((prev) => ({ ...prev, dateOfBirth: e.target.value }))} /></Field>
+            <Field label="Date of Birth"><DateInput className={inputClass} value={form.dateOfBirth} onChange={(e) => setForm((prev) => ({ ...prev, dateOfBirth: e.target.value }))} /></Field>
             <Field label="Grade"><input type="text" className={inputClass} value={form.grade} onChange={(e) => setForm((prev) => ({ ...prev, grade: e.target.value }))} /></Field>
             <Field label="Marital Status">
               <select className={inputClass} value={form.maritalStatus} onChange={(e) => setForm((prev) => ({ ...prev, maritalStatus: e.target.value }))}>
@@ -385,7 +386,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
               </select>
             </Field>
             <Field label="Aadhaar No."><input type="text" className={inputClass} value={form.aadhaar} onChange={(e) => setForm((prev) => ({ ...prev, aadhaar: e.target.value }))} placeholder="XXXX XXXX XXXX" maxLength={14} /></Field>
-            <Field label="Wedding Anniversary"><input type="date" className={inputClass} value={form.weddingAnniversary} onChange={(e) => setForm((prev) => ({ ...prev, weddingAnniversary: e.target.value }))} /></Field>
+            <Field label="Wedding Anniversary"><DateInput className={inputClass} value={form.weddingAnniversary} onChange={(e) => setForm((prev) => ({ ...prev, weddingAnniversary: e.target.value }))} /></Field>
           </div>
         </div>
       </div>
@@ -455,7 +456,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
                   <td className="px-3 py-2 font-medium text-foreground whitespace-nowrap">{member.relation}</td>
                   <td className="px-2 py-1"><input type="text" className={tableInputClass} value={member.fullName} onChange={(e) => updateFamily(i, 'fullName', e.target.value)} /></td>
                   <td className="px-2 py-1"><input type="text" className={tableInputClass} value={member.occupation} onChange={(e) => updateFamily(i, 'occupation', e.target.value)} /></td>
-                  <td className="px-2 py-1"><input type="date" className={tableInputClass} value={member.dob} onChange={(e) => updateFamily(i, 'dob', e.target.value)} /></td>
+                  <td className="px-2 py-1"><DateInput className={tableInputClass} value={member.dob} onChange={(e) => updateFamily(i, 'dob', e.target.value)} /></td>
                   <td className="px-2 py-1">
                     <select className={tableInputClass + ' bg-card'} value={member.bloodGroup} onChange={(e) => updateFamily(i, 'bloodGroup', e.target.value)}>
                       <option value="">-</option>
@@ -633,15 +634,15 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
           <div className="space-y-3">
             <p className="text-xs font-semibold text-muted-foreground">Passport Details</p>
             <Field label="Passport No."><input type="text" className={inputClass} value={form.passportNo} onChange={(e) => setForm({ ...form, passportNo: e.target.value })} /></Field>
-            <Field label="Issue Date"><input type="date" className={inputClass} value={form.passportIssueDate} onChange={(e) => setForm({ ...form, passportIssueDate: e.target.value })} /></Field>
-            <Field label="Expiry Date"><input type="date" className={inputClass} value={form.passportExpiry} onChange={(e) => setForm({ ...form, passportExpiry: e.target.value })} /></Field>
+            <Field label="Issue Date"><DateInput className={inputClass} value={form.passportIssueDate} onChange={(e) => setForm({ ...form, passportIssueDate: e.target.value })} /></Field>
+            <Field label="Expiry Date"><DateInput className={inputClass} value={form.passportExpiry} onChange={(e) => setForm({ ...form, passportExpiry: e.target.value })} /></Field>
             <Field label="Place / Country of Issue"><Combobox value={form.passportIssuedAt} onChange={(v) => setForm({ ...form, passportIssuedAt: v })} options={[...ALL_CITIES, ...COUNTRIES]} allowCreate placeholder="Select or type" searchPlaceholder="Search..." /></Field>
           </div>
           <div className="space-y-3">
             <p className="text-xs font-semibold text-muted-foreground">Driving License Details</p>
             <Field label="Driving License No."><input type="text" className={inputClass} value={form.licenseNo} onChange={(e) => setForm({ ...form, licenseNo: e.target.value })} /></Field>
-            <Field label="Issue Date"><input type="date" className={inputClass} value={form.licenseIssueDate} onChange={(e) => setForm({ ...form, licenseIssueDate: e.target.value })} /></Field>
-            <Field label="Expiry Date"><input type="date" className={inputClass} value={form.licenseExpiry} onChange={(e) => setForm({ ...form, licenseExpiry: e.target.value })} /></Field>
+            <Field label="Issue Date"><DateInput className={inputClass} value={form.licenseIssueDate} onChange={(e) => setForm({ ...form, licenseIssueDate: e.target.value })} /></Field>
+            <Field label="Expiry Date"><DateInput className={inputClass} value={form.licenseExpiry} onChange={(e) => setForm({ ...form, licenseExpiry: e.target.value })} /></Field>
             <Field label="Place / Country of Issue"><Combobox value={form.licenseIssuedAt} onChange={(v) => setForm({ ...form, licenseIssuedAt: v })} options={[...ALL_CITIES, ...COUNTRIES]} allowCreate placeholder="Select or type" searchPlaceholder="Search..." /></Field>
           </div>
         </div>
@@ -755,7 +756,7 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
         </p>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Place"><Combobox value={form.place} onChange={(v) => setForm({ ...form, place: v })} options={ALL_CITIES} allowCreate placeholder="Select or type city" searchPlaceholder="Search city..." /></Field>
-          <Field label="Date"><input type="date" className={inputClass} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+          <Field label="Date"><DateInput className={inputClass} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
         </div>
         <div className="mt-4">
           <p className="text-xs text-muted-foreground mb-1">Signature of Applicant</p>

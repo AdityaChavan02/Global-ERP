@@ -43,7 +43,7 @@ const HEALTH_VARIANTS: Record<AssetHealthStatus, StatusVariant> = {
   LOST: "critical",
 };
 
-const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString() : "-");
+const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-GB") : "-");
 
 /** My Assets: the asset's holder reports their own health - a
  * dropdown + reason (required unless Working Fine) + note, plus photo

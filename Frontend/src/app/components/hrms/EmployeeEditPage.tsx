@@ -10,11 +10,14 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Badge } from "../ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import PageContainer from "../shell/PageContainer";
+import { ManagerSelect } from "./ManagerSelect";
+import { usePeople, GENDER_LABEL } from "../../utils/reportingManager";
 import { hrmsApi } from "../../services/hrmsApi";
 import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
 
 export default function EmployeeEditPage() {
   const shift = useOfficeShift();
+  const { people } = usePeople();
   const { empNo } = useParams<{ empNo: string }>();
   const navigate = useNavigate();
   const [data, setData] = useState<Partial<EmployeeData>>({});
@@ -114,6 +117,19 @@ export default function EmployeeEditPage() {
                 <Input value={data.department || ""} onChange={(e) => handleChange("department", e.target.value)} />
               </div>
               <div>
+                <Label className="text-label">Reporting Manager</Label>
+                <ManagerSelect
+                  key={empNo}
+                  empNo={empNo}
+                  department={data.department}
+                  level={data.grade}
+                  note={(data as any).reportingManagerId ? null : data.reportingManager}
+                  value={(data as any).reportingManagerId ?? ""}
+                  onChange={(v) => setData((p) => ({ ...p, reportingManagerId: v } as any))}
+                  people={people}
+                />
+              </div>
+              <div>
                 <Label className="text-label">Employment Type</Label>
                 <Input value={(data as any).employmentType || ""} onChange={(e) => handleChange("employmentType" as any, e.target.value)} />
               </div>
@@ -209,7 +225,7 @@ function Choice({ value, options, onChange }: { value?: string | null; options: 
       <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
       <SelectContent>
         {list.map((o) => (
-          <SelectItem key={o} value={o}>{o}</SelectItem>
+          <SelectItem key={o} value={o}>{GENDER_LABEL[o] ?? o}</SelectItem>
         ))}
       </SelectContent>
     </Select>

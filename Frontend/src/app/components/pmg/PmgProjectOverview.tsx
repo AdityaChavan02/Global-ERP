@@ -280,7 +280,7 @@ export default function PmgProjectOverview({
                         <td className="px-4 py-2.5 text-foreground whitespace-nowrap">{row.owner}</td>
                         <td className="px-4 py-2.5 text-muted-foreground">{row.update}</td>
                         <td className="px-4 py-2.5 text-muted-foreground tabular whitespace-nowrap">
-                          {row.time.toLocaleDateString(undefined, { day: "2-digit", month: "short" })}
+                          {row.time.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
                         </td>
                       </tr>
                     ))

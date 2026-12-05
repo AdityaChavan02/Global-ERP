@@ -15,6 +15,8 @@ import { istMinutesOf } from "../utils/attendancePenaltyRules";
 import { PolicyConfigService } from "./policyConfig.service";
 import { birthMonthDay } from "../utils/birthday";
 import { ensureHolidaysForYear } from "./holiday.service";
+import { onePerDay } from "../utils/dayRows";
+import { contractorPaidHoliday, isDiwaliHoliday, diwaliAttendance, needsDiwaliAttendance, DiwaliAttendance } from "../utils/contractorHolidays";
 
 export interface RegisterDay {
     key: string; // YYYY-MM-DD
@@ -34,6 +36,10 @@ export interface RegisterRow {
     companyKey: string;
     department: string;
     designation: string;
+    /** Contract worker: own holiday list, no paid weekly off. */
+    contract?: boolean;
+    /** Contract workers, in a month with Diwali: attendance that decides whether Diwali is paid. */
+    diwali?: DiwaliAttendance;
     cells: DayCell[];
     totals: RegisterTotals;
 }
@@ -185,7 +191,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     ]);
 
     const recordByEmpDay = new Map<string, { punchIn: Date | null; penalty: PenaltyKind; hours: number }>();
-    for (const r of records) {
+    for (const r of onePerDay(records)) {
         const span = (a: Date | null, b: Date | null) => (a && b && b > a ? (b.getTime() - a.getTime()) / 3600000 : 0);
         const hours = r.hoursWorked ?? (span(r.punchIn, r.punchOut) + span(r.punchIn2, r.punchOut2));
         recordByEmpDay.set(`${r.employeeId}|${key(new Date(r.date))}`, { punchIn: r.punchIn ?? r.punchOut, penalty: r.penalty as PenaltyKind, hours });
@@ -198,6 +204,44 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     }
 
     const todayKey = key(today);
+    // Contract workers rarely have a joining date saved: they count from their first punch.
+    const contractIds = filtered.filter((e) => !!e.contractorId || e.employmentType === "CONTRACTOR_LABOR").map((e) => e.EMPNO);
+    const firstSeen = new Map(
+        (contractIds.length ? await prisma.attendanceRecord.groupBy({ by: ["employeeId"], where: { employeeId: { in: contractIds } }, _min: { date: true } }) : [])
+            .map((g) => [g.employeeId, key(new Date(g._min.date!))]),
+    );
+    const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
+
+    const diwaliKeys = [...holidayByKey].filter(([, name]) => isDiwaliHoliday(name)).map(([k]) => k);
+
+    // Diwali is paid to a contract worker only with high attendance in the month the break starts in.
+    const diwaliMonth = [...diwaliKeys].sort()[0]?.slice(0, 7);
+    const diwaliWorkingDays: string[] = [];
+    const diwaliPresent = new Map<string, Set<string>>();
+    let diwaliMinimum = 0.95;
+    if (diwaliMonth && contractIds.length) {
+        const [dy, dm] = diwaliMonth.split("-").map(Number);
+        const from = new Date(dy, dm - 1, 1);
+        const to = new Date(dy, dm, 0, 23, 59, 59, 999);
+        const set = Number(await PolicyConfigService.get<number>("attendance.contractor.diwali_min_attendance_percent"));
+        if (Number.isFinite(set) && set >= 0 && set <= 1) diwaliMinimum = set;
+        const [monthHolidays, came] = await Promise.all([
+            prisma.holiday.findMany({ where: { date: { gte: from, lte: to }, type: { in: ["GOVT", "COMPANY"] } } }),
+            prisma.attendanceRecord.findMany({ where: { employeeId: { in: contractIds }, date: { gte: from, lte: to }, OR: [{ punchIn: { not: null } }, { punchOut: { not: null } }] }, select: { employeeId: true, date: true } }),
+        ]);
+        const names = new Map(monthHolidays.map((h) => [key(new Date(h.date)), h.name]));
+        for (let d = new Date(from); d <= to && key(d) <= todayKey; d.setDate(d.getDate() + 1)) {
+            const k = key(d);
+            const off = isDateWeekOff(d, weekOffDays);
+            if (off || contractorPaidHoliday(k, off, names.get(k) ?? null, diwaliKeys)) continue;
+            diwaliWorkingDays.push(k);
+        }
+        for (const c of came) {
+            const mine = diwaliPresent.get(c.employeeId) ?? new Set<string>();
+            mine.add(key(new Date(c.date)));
+            diwaliPresent.set(c.employeeId, mine);
+        }
+    }
     const [sandwichOn, halfCutOn, firstHalfCut, secondHalfCut, birthdayOn] = await Promise.all([
         PolicyConfigService.get<boolean>("attendance.sandwich_rule.enabled"),
         PolicyConfigService.get<boolean>("attendance.half_day_leave_late_cut.enabled"),
@@ -209,7 +253,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     const firstHalfCutMin = hhmm(firstHalfCut, SECOND_HALF_LATE_MINUTES);
     const secondHalfCutMin = hhmm(secondHalfCut, SECOND_SESSION_CUTOFF);
     const rows: RegisterRow[] = filtered.map((emp) => {
-        const joinKey = emp.dateOfJoining ? key(new Date(emp.dateOfJoining)) : null;
+        const joinKey = emp.dateOfJoining ? key(new Date(emp.dateOfJoining)) : firstSeen.get(emp.EMPNO) ?? null;
         const exitKey = emp.exitDate ? key(new Date(emp.exitDate)) : null;
         const myLeaves = (leavesByEmp.get(emp.EMPNO) ?? []).map((l) => ({
             from: key(new Date(l.startDate)), to: key(new Date(l.endDate)), half: l.halfDay, session: l.halfDaySession, unpaid: l.leaveType === "UNPAID",
@@ -218,14 +262,26 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         const presumedPresent = emp.workMode !== "OFFICE";
         const isContractorStaff = !!emp.contractorId || emp.employmentType === "CONTRACTOR_LABOR";
 
+        // A contract worker who did not come at all in the month is paid no holidays for it.
+        const cameThisMonth = records.some((r) => r.employeeId === emp.EMPNO && (r.punchIn || r.punchOut) && key(new Date(r.date)).startsWith(monthPrefix));
+
+        const diwali = isContractorStaff && diwaliMonth ? diwaliAttendance(diwaliWorkingDays, diwaliPresent.get(emp.EMPNO) ?? new Set(), diwaliMinimum) : undefined;
+
         const padded: DayCell[] = allDays.map((d) => {
             const leave = myLeaves.find((l) => d.key >= l.from && d.key <= l.to);
             const rec = recordByEmpDay.get(`${emp.EMPNO}|${d.key}`);
-            return classifyDay({
+            // Contract workers have their own holidays and no paid weekly off; nothing counts ahead of today.
+            if (isContractorStaff && d.key > todayKey) return { code: "" as const };
+            let contractHoliday = isContractorStaff && cameThisMonth ? contractorPaidHoliday(d.key, d.isWeeklyOff, d.holidayName, diwaliKeys) : null;
+            // Without the attendance, a Diwali day is not paid: worked it is an ordinary day, not worked it shows as an unpaid holiday.
+            const diwaliUnpaid = !!contractHoliday && needsDiwaliAttendance(d.key, contractHoliday) && !diwali?.eligible;
+            const unpaidHolidayShown = diwaliUnpaid && !d.isWeeklyOff && !rec?.punchIn;
+            if (diwaliUnpaid && !unpaidHolidayShown) contractHoliday = null;
+            const cell = classifyDay({
                 inEmployment: (!joinKey || d.key >= joinKey) && (!exitKey || d.key <= exitKey),
-                isWeeklyOff: d.isWeeklyOff && !isContractorStaff, // contractors have no weekly off
+                isWeeklyOff: d.isWeeklyOff && !contractHoliday,
                 // Birthday counts as a paid day when the person did not come in (a paid day, not taken from leave balance).
-                holidayName: d.holidayName ?? (birthdayOn !== false && !rec?.punchIn && birthMd && birthMd.m === d.month && birthMd.d === d.day ? "Birthday" : null),
+                holidayName: isContractorStaff ? contractHoliday : d.holidayName ?? (birthdayOn !== false && !rec?.punchIn && birthMd && birthMd.m === d.month && birthMd.d === d.day ? "Birthday" : null),
                 isFuture: d.key > todayKey,
                 onFullLeave: !!leave && !leave.half,
                 onHalfLeave: !!leave && leave.half,
@@ -239,6 +295,9 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 lateOnHalfLeave: halfCutOn !== false && !!leave && !leave.unpaid && leave.half && !presumedPresent && !isContractorStaff
                     && (!rec?.punchIn || (istMinutesOf(rec.punchIn) > (leave.session === "SECOND" ? secondHalfCutMin : firstHalfCutMin) && istMinutesOf(rec.punchIn) < 18 * 60)),
             });
+            if (isContractorStaff && (cell.code === "WO" || unpaidHolidayShown)) cell.noPay = true;
+            if (isContractorStaff && cell.code === "PH" && rec?.punchIn) cell.holidayWorked = true;
+            return cell;
         });
         padded.forEach((c, i) => {
             if (allDays[i].isWeeklyOff && !isContractorStaff) {
@@ -251,7 +310,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 }
             }
         });
-        if (sandwichOn !== false) applySandwichRule(padded);
+        if (sandwichOn !== false && !isContractorStaff) applySandwichRule(padded);
         const cells: DayCell[] = padded.slice(PAD, PAD + daysInMonth);
 
         const c = companyOf(emp);
@@ -266,6 +325,8 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
             companyKey: c.key,
             department: emp.department ?? "",
             designation: emp.designation ?? "",
+            contract: isContractorStaff,
+            diwali,
             cells,
             totals: summariseCells(cells, 0),
         };

@@ -150,7 +150,7 @@ export type AreaKey =
   | "training" | "induction" | "records" | "manpower" | "recruitment" | "onboarding" | "salary_decisions"
   | "payroll" | "leave" | "documents" | "grievance" | "policies"
   | "separation" | "exit_nodues" | "exit_settlement"
-  | "contractors" | "company_settings" | "access_roles";
+  | "contractors" | "company_settings" | "access_roles" | "assets";
 
 /** True when the person holds a module (view or edit). The server decides; this only follows its answer. */
 export function hasArea(user: CurrentUser | null, area: AreaKey): boolean {

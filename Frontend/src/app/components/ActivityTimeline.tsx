@@ -52,7 +52,7 @@ export default function ActivityTimeline({ recordId }: { recordId: string }) {
                 <div className="flex justify-between items-start mb-2">
                   <div className="font-medium text-foreground">{log.action}</div>
                   <div className="text-caption text-muted-foreground whitespace-nowrap">
-                    {new Date(log.createdAt).toLocaleString()}
+                    {new Date(log.createdAt).toLocaleString("en-GB")}
                   </div>
                 </div>
                 <div className="text-caption text-muted-foreground flex items-center gap-2 mt-2 pt-2 border-t border-border">

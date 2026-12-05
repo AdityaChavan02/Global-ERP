@@ -1,4 +1,5 @@
 import { askSeniors, inform, isDirectorEmpno, isManagerApplicant, managersAmong, SeniorOnlyError } from "./seniorOnly.service";
+import { fixNightTimes } from "../utils/dayRows";
 import { registerQuickDecider } from "./notificationActions";
 import { ApprovalStage } from "@prisma/client";
 import { resolveApproverCandidates } from "./approvalWorkflow.service";
@@ -13,10 +14,12 @@ export class RegularisationError extends Error {}
 function toDay(dateStr: string): Date {
     const d = new Date(dateStr);
     if (Number.isNaN(d.getTime())) throw new RegularisationError("Invalid date.");
-    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    // India midnight, the same day key the punch machine saves, so a correction updates that row.
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr);
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-const ymd = (d: Date) => d.toISOString().slice(0, 10);
+const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 export interface CreateRegularisationInput {
     date: string;
@@ -155,19 +158,23 @@ export async function decideRegularisation(
         });
 
         if (decision === "APPROVED") {
+            const day = new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate());
             const existing = await tx.attendanceRecord.findUnique({
-                where: { employeeId_date: { employeeId: row.employeeId, date: row.date } },
+                where: { employeeId_date: { employeeId: row.employeeId, date: day } },
             });
             const punchIn = row.requestedPunchIn ?? existing?.punchIn ?? null;
-            const punchOut = row.requestedPunchOut ?? existing?.punchOut ?? null;
-            const hoursWorked = punchIn && punchOut
-                ? (punchOut.getTime() - punchIn.getTime()) / 3_600_000
-                : existing?.hoursWorked ?? null;
+            const fixed = fixNightTimes({
+                punchIn,
+                punchOut: row.requestedPunchOut ?? existing?.punchOut ?? null,
+                hoursWorked: existing?.hoursWorked ?? null,
+            });
+            const punchOut = fixed.punchOut;
+            const hoursWorked = punchIn && punchOut ? (punchOut.getTime() - punchIn.getTime()) / 3_600_000 : existing?.hoursWorked ?? null;
             await tx.attendanceRecord.upsert({
-                where: { employeeId_date: { employeeId: row.employeeId, date: row.date } },
+                where: { employeeId_date: { employeeId: row.employeeId, date: day } },
                 create: {
                     employeeId: row.employeeId,
-                    date: row.date,
+                    date: day,
                     punchIn,
                     punchOut,
                     hoursWorked,
@@ -245,10 +252,13 @@ export async function createHrRegularisation(
             where: { employeeId_date: { employeeId: targetEmpno, date: day } },
         });
         const punchIn = reg.requestedPunchIn ?? existing?.punchIn ?? null;
-        const punchOut = reg.requestedPunchOut ?? existing?.punchOut ?? null;
-        const hoursWorked = punchIn && punchOut
-            ? (punchOut.getTime() - punchIn.getTime()) / 3_600_000
-            : existing?.hoursWorked ?? null;
+        const fixed = fixNightTimes({
+            punchIn,
+            punchOut: reg.requestedPunchOut ?? existing?.punchOut ?? null,
+            hoursWorked: existing?.hoursWorked ?? null,
+        });
+        const punchOut = fixed.punchOut;
+        const hoursWorked = punchIn && punchOut ? (punchOut.getTime() - punchIn.getTime()) / 3_600_000 : existing?.hoursWorked ?? null;
         await tx.attendanceRecord.upsert({
             where: { employeeId_date: { employeeId: targetEmpno, date: day } },
             create: {

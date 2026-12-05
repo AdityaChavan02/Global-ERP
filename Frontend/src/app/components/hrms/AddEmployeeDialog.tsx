@@ -9,6 +9,8 @@ import { Checkbox } from "../ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
 import { createEmployeeManually, getNextEmployeeNumber } from "../../services/adminApi";
+import { ManagerSelect } from "./ManagerSelect";
+import { usePeople } from "../../utils/reportingManager";
 
 interface Props {
   open: boolean;
@@ -60,6 +62,7 @@ function Section({ title, fold, children }: { title: string; fold?: boolean; chi
 
 export default function AddEmployeeDialog({ open, onClose, onCreated, departments, companies, initial }: Props) {
   const shift = useOfficeShift();
+  const { people } = usePeople(open);
   const [f, setF] = useState(EMPTY);
   const [nextEmpno, setNextEmpno] = useState("");
   const [saving, setSaving] = useState(false);
@@ -207,8 +210,8 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Reporting manager (employee number)">
-                <Input value={f.reportingManagerId} onChange={(e) => set("reportingManagerId", e.target.value)} placeholder="e.g. EMP001" />
+              <Field label="Reporting manager">
+                {open && <ManagerSelect department={f.department} level={f.level} value={f.reportingManagerId} onChange={(v) => set("reportingManagerId", v)} people={people} />}
               </Field>
             </Section>
 

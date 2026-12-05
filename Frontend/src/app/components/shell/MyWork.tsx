@@ -344,7 +344,7 @@ export default function MyWork() {
               <div>
                 <div className="text-label text-foreground">Next milestone</div>
                 <div className="text-caption text-muted-foreground">
-                  {projTotals.nextDue ? new Date(projTotals.nextDue).toLocaleDateString() : "No upcoming due dates"}
+                  {projTotals.nextDue ? new Date(projTotals.nextDue).toLocaleDateString("en-GB") : "No upcoming due dates"}
                 </div>
               </div>
             </div>

@@ -162,7 +162,7 @@ const shift = useOfficeShift();  const classOpts = EMPLOYEE_CLASS_OPTS.map((o) =
       key: "dateOfJoining",
       header: "Date of Joining",
       cellClassName: "text-muted-foreground",
-      render: (emp) => (emp.dateOfJoining ? new Date(emp.dateOfJoining).toLocaleDateString() : <span className="text-muted-foreground">-</span>),
+      render: (emp) => (emp.dateOfJoining ? new Date(emp.dateOfJoining).toLocaleDateString("en-GB") : <span className="text-muted-foreground">-</span>),
     },
   ];
 

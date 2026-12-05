@@ -92,8 +92,8 @@ export interface NavGroup {
 }
 
 const always = () => true;
-/** Assets: HR and finance look after them, department heads and senior management look and act on their part. */
-const seesAssets = (u: CurrentUser | null) => hasArea(u, "onboarding") || hasArea(u, "payroll") || ["TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "DIRECTOR"].includes(String(u?.role));
+/** Assets: whoever Access & Roles gives the Assets module. */
+const seesAssets = (u: CurrentUser | null) => hasArea(u, "assets");
 
 // Top-level items: the employee's own work, shown flat and first.
 export const OVERVIEW_ITEMS: NavItem[] = [
@@ -118,7 +118,7 @@ export const DIRECTOR_ITEMS: NavItem[] = [
       { id: "dir-recruitment", label: "Recruitment", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
     ],
   },
-  { id: "dir-assets", label: "Assets", path: "/hrms/asset-register", icon: RiComputerFill, visible: always },
+  { id: "dir-assets", label: "Assets", path: "/hrms/asset-register", icon: RiComputerFill, visible: seesAssets },
   { id: "dir-decisions", label: "Decisions", path: "/decisions", icon: RiCheckboxCircleFill, visible: always },
   { id: "dir-inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
 ];

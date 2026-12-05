@@ -12,6 +12,8 @@ import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 
 import { Mail, Phone, Briefcase, Activity, CheckCircle, Clock, Pencil } from "lucide-react";
 import { request } from "../../services/apiClient";
+import { formatDisplayDate } from "../../utils/dateFormat";
+import { usePeople, GENDER_LABEL } from "../../utils/reportingManager";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "secondary"> = {
   ACTIVE: "success", ON_LEAVE: "warning", EXITED: "secondary",
@@ -93,7 +95,7 @@ function MedicalPolicy({ empNo }: { empNo: string }) {
         <div className="grid grid-cols-2 gap-2">
           <Field label="Policy number" value={data?.policy_number} />
           <Field label="Insurer" value={data?.insurer} />
-          <Field label="Valid till" value={data?.valid_till} />
+          <Field label="Valid till" value={formatDisplayDate(data?.valid_till)} />
         </div>
       )}
     </div>
@@ -114,6 +116,7 @@ export function EmployeeProfileDrawer({
   const [employee, setEmployee] = useState<HrmsEmployee | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const { people } = usePeople(!!empNo);
   const [training, setTraining] = useState<{ data: any[]; completed: number; hours: number } | null>(null);
 
   useEffect(() => {
@@ -143,7 +146,7 @@ export function EmployeeProfileDrawer({
   const completedTasks = tasks.filter((t) => t.status === "COMPLETE").length;
   const inProgressTasks = tasks.filter((t) => t.status === "IN_PROGRESS").length;
   const defaultWidth = typeof window !== "undefined" ? Math.round(window.innerWidth * 0.5) : 720;
-  const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString() : null);
+  const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString("en-GB") : null);
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -202,8 +205,8 @@ export function EmployeeProfileDrawer({
               <div className="grid grid-cols-2 gap-2">
                 <Field label="Employment type" value={employee.employmentType} />
                 <Field label="Date of joining" value={fmtDate(employee.dateOfJoining)} />
-                <Field label="Reporting manager" value={employee.reportingManagerId ? (directory[employee.reportingManagerId] ?? employee.reportingManagerId) : null} />
-                <Field label="Gender" value={employee.gender} />
+                <Field label="Reporting manager" value={employee.reportingManagerId ? (directory[employee.reportingManagerId] ?? people.find((p) => p.empNo === employee.reportingManagerId)?.name ?? employee.reportingManagerId) : (employee as any).reportingManager?.trim() || null} />
+                <Field label="Gender" value={employee.gender ? GENDER_LABEL[employee.gender] : null} />
                 <Field label="Date of birth" value={fmtDate((employee as any).dateOfBirth)} />
                 <Field label="Blood group" value={(employee as any).bloodGroup} />
               </div>
@@ -245,7 +248,7 @@ export function EmployeeProfileDrawer({
                           <div className="min-w-0">
                             <p className="text-body font-medium truncate">{t.title}</p>
                             <p className="text-caption text-muted-foreground">
-                              {t.startDate || "Date not set"}{t.durationHours ? ` · ${t.durationHours} h` : ""}{t.trainer ? ` · ${t.trainer}` : ""}{t.score != null ? ` · score ${t.score}` : ""}{t.certificateNo ? ` · certificate ${t.certificateNo}` : ""}
+                              {formatDisplayDate(t.startDate) || "Date not set"}{t.durationHours ? ` · ${t.durationHours} h` : ""}{t.trainer ? ` · ${t.trainer}` : ""}{t.score != null ? ` · score ${t.score}` : ""}{t.certificateNo ? ` · certificate ${t.certificateNo}` : ""}
                             </p>
                           </div>
                           <span className="shrink-0 px-2 py-0.5 text-overline rounded-pill bg-muted text-muted-foreground">{String(t.status).replace(/_/g, " ")}</span>

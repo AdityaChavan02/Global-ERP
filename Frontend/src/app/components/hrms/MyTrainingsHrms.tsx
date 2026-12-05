@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "../../utils/dateFormat";
 import { useEffect, useState } from "react";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { ExternalLink, Award, CalendarDays, Clock } from "lucide-react";
@@ -15,7 +16,7 @@ interface Mine {
 }
 const LABEL: Record<string, string> = { ASSIGNED: "To do", ATTENDED: "Attended", COMPLETED: "Completed", NO_SHOW: "Missed" };
 const TONE: Record<string, "secondary" | "warning" | "success" | "critical"> = { ASSIGNED: "warning", ATTENDED: "secondary", COMPLETED: "success", NO_SHOW: "critical" };
-const when = (a: Mine["training"]) => (a.startDate ? `${a.startDate}${a.endDate && a.endDate !== a.startDate ? ` to ${a.endDate}` : ""}` : "Date not set");
+const when = (a: Mine["training"]) => (a.startDate ? `${formatDisplayDate(a.startDate)}${a.endDate && a.endDate !== a.startDate ? ` to ${formatDisplayDate(a.endDate)}` : ""}` : "Date not set");
 
 function Detail({ label, value }: { label: string; value: React.ReactNode }) {
   if (value === null || value === undefined || value === "") return null;

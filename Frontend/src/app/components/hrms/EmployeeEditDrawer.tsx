@@ -14,6 +14,8 @@ import { notify } from "../ui/notify";
 import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { EmployeeDocumentsPanel } from "./EmployeeDocumentsPanel";
+import { ManagerSelect } from "./ManagerSelect";
+import { usePeople, GENDER_LABEL } from "../../utils/reportingManager";
 import { getCurrentUser, canEditArea } from "../../utils/auth";
 
 const rupee = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
@@ -36,6 +38,7 @@ export function EmployeeEditDrawer({
 }) {
   const [data, setData] = useState<Partial<EmployeeData>>({});
   const shift = useOfficeShift();
+  const { people } = usePeople(open);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -188,6 +191,15 @@ export function EmployeeEditDrawer({
                       <Label className="text-label">Date of Birth</Label>
                       <DatePicker value={data.dateOfBirth?.split("T")[0] || null} onChange={(v) => set("dateOfBirth", v ?? "")} className="w-full" />
                     </div>
+                    <div>
+                      <Label className="text-label">Gender</Label>
+                      <Select value={(data as any).gender || undefined} onValueChange={(v) => setData((p) => ({ ...p, gender: v } as any))}>
+                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(GENDER_LABEL).map(([v, label]) => <SelectItem key={v} value={v}>{label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <SelectField label="Marital Status" value={data.maritalStatus} options={MARITAL_OPTIONS} onChange={(v) => set("maritalStatus", v)} />
                     <Field label="Nationality" value={data.nationality} onChange={(v) => set("nationality", v)} />
                     <SelectField label="Blood Group" value={data.bloodGroup} options={BLOOD_OPTIONS} onChange={(v) => set("bloodGroup", v)} />
@@ -204,7 +216,21 @@ export function EmployeeEditDrawer({
                     <Field label="Designation" value={data.designation} onChange={(v) => set("designation", v)} />
                     <SelectField label="Department" value={data.department} options={DEPARTMENT_OPTIONS} onChange={(v) => set("department", v)} />
                     <SelectField label="Level" value={data.grade} options={LEVEL_OPTIONS} onChange={(v) => set("grade", v)} />
-                    <Field label="Reporting Manager" value={data.reportingManager} onChange={(v) => set("reportingManager", v)} />
+                    <div>
+                      <Label className="text-label">Reporting Manager</Label>
+                      {loadedFor === empNo && (
+                        <ManagerSelect
+                          key={empNo}
+                          empNo={empNo ?? undefined}
+                          department={data.department}
+                          level={data.grade}
+                          note={(data as any).reportingManagerId ? null : data.reportingManager}
+                          value={(data as any).reportingManagerId ?? ""}
+                          onChange={(v) => setData((p) => ({ ...p, reportingManagerId: v } as any))}
+                          people={people}
+                        />
+                      )}
+                    </div>
                     <div>
                       <Label className="text-label">Work Mode</Label>
                       <Select value={data.workMode ?? "OFFICE"} onValueChange={(v) => setData((p) => ({ ...p, workMode: v as EmployeeData["workMode"] }))}>

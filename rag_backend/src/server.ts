@@ -14,6 +14,7 @@ import { registerCredentialDeliveryJob } from "./jobs/credentialDelivery.job";
 import { registerCelebrationsJob } from "./jobs/celebrations.job";
 import { registerHrFollowUpJob } from "./jobs/hrFollowUp.job";
 import { registerWaitingReminderJob } from "./jobs/waitingReminders.job";
+import { registerMissingPunchOutJob } from "./jobs/missingPunchOut.job";
 import { registerSecurityJobs } from "./jobs/security.jobs";
 import { registerAssetMaintenanceJob } from "./jobs/assetMaintenance.job";
 import { startReminderWorker } from "./jobs/reminderWorker";
@@ -77,6 +78,7 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     registerAssetMaintenanceJob();
     registerHrFollowUpJob();
     registerWaitingReminderJob();
+    registerMissingPunchOutJob();
     initAutoTasksJob();
     startDailyScheduler();
     startReminderWorker();

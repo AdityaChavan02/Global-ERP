@@ -43,7 +43,7 @@ const STATUS_VARIANTS: Record<ReimbursementStatus, StatusVariant> = {
   REJECTED: "critical",
 };
 
-const fmt = (d: string) => new Date(d).toLocaleDateString();
+const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB");
 const fmtRupee = (n: number) => `Rs. ${n.toLocaleString("en-IN")}`;
 
 function isFinanceUser(user: ReturnType<typeof getCurrentUser>): boolean {

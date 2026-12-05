@@ -7,6 +7,7 @@ import { getNominationSubmission } from "../services/formSubmissionApi";
 import { downloadFormPdf } from "../lib/formPdf";
 import "./NominationandDeclarationForm.css";
 import { useFormNavigation } from "../hooks/useFormNavigation";
+import { DateInput } from "./ui/date-input";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -269,7 +270,7 @@ export default function EPFForm2() {
                 <TableCell>Date of Birth</TableCell>
                 <TableCell className="text-center">:</TableCell>
                 <TableCell>
-                  <input type="date" className={inputCls} style={{ width: 160 }} value={form.dob} onChange={(e) => set("dob", e.target.value)} />
+                  <DateInput className={inputCls} style={{ width: 160 }} value={form.dob} onChange={(e) => set("dob", e.target.value)} />
                 </TableCell>
               </tr>
 
@@ -367,11 +368,11 @@ export default function EPFForm2() {
                 <td className="border border-black p-0 align-top">
                   <div className="border-b border-black px-2 py-1.5 flex items-center gap-2">
                     <span className="text-caption font-serif mr-2 shrink-0">EPF :</span>
-                    <input type="date" className={inputCls} style={{ width: 160 }} value={form.dojEPF} onChange={(e) => set("dojEPF", e.target.value)} />
+                    <DateInput className={inputCls} style={{ width: 160 }} value={form.dojEPF} onChange={(e) => set("dojEPF", e.target.value)} />
                   </div>
                   <div className="px-2 py-1.5 flex items-center gap-2">
                     <span className="text-caption font-serif mr-2 shrink-0">EPS :</span>
-                    <input type="date" className={inputCls} style={{ width: 160 }} value={form.dojEPS} onChange={(e) => set("dojEPS", e.target.value)} />
+                    <DateInput className={inputCls} style={{ width: 160 }} value={form.dojEPS} onChange={(e) => set("dojEPS", e.target.value)} />
                   </div>
                 </td>
               </tr>
@@ -411,7 +412,7 @@ export default function EPFForm2() {
                     <input type="text" className={inputCls} value={nom.relationship} onChange={(e) => setNominee(i, "relationship", e.target.value)} />
                   </td>
                   <td className="border border-black p-1 align-top">
-                    <input type="date" className={inputCls} value={nom.dob} onChange={(e) => setNominee(i, "dob", e.target.value)} />
+                    <DateInput className={inputCls} value={nom.dob} onChange={(e) => setNominee(i, "dob", e.target.value)} />
                   </td>
                   <td className="border border-black p-1 align-top">
                     <input type="text" className={inputCls} value={nom.shareAmount} onChange={(e) => setNominee(i, "shareAmount", e.target.value)} />
@@ -491,7 +492,7 @@ export default function EPFForm2() {
                     <input type="text" className={inputCls} value={fam.address} onChange={(e) => setFamily(i, "address", e.target.value)} />
                   </td>
                   <td className="border border-black px-1.5 py-1">
-                    <input type="date" className={inputCls} value={fam.dob} onChange={(e) => setFamily(i, "dob", e.target.value)} />
+                    <DateInput className={inputCls} value={fam.dob} onChange={(e) => setFamily(i, "dob", e.target.value)} />
                   </td>
                   <td className="border border-black px-1.5 py-1">
                     <input type="text" className={inputCls} value={fam.relationship} onChange={(e) => setFamily(i, "relationship", e.target.value)} />
@@ -524,7 +525,7 @@ export default function EPFForm2() {
                   <input type="text" className={inputCls} value={form.nomBRelationship} onChange={(e) => set("nomBRelationship", e.target.value)} />
                 </td>
                 <td className="border border-black px-1.5 py-1">
-                  <input type="date" className={inputCls} value={form.nomBDob} onChange={(e) => set("nomBDob", e.target.value)} />
+                  <DateInput className={inputCls} value={form.nomBDob} onChange={(e) => set("nomBDob", e.target.value)} />
                 </td>
               </tr>
             </tbody>
@@ -539,7 +540,7 @@ export default function EPFForm2() {
           <div className="flex justify-between items-end mt-4 mb-4 text-caption font-serif">
             <div className="flex items-center gap-2">
               <span>Date :</span>
-              <input type="date" className={inputCls} style={{ width: 140 }} value={form.subDate} onChange={(e) => set("subDate", e.target.value)} />
+              <DateInput className={inputCls} style={{ width: 140 }} value={form.subDate} onChange={(e) => set("subDate", e.target.value)} />
             </div>
             <div className="text-center">
               <div className="text-caption text-muted-foreground font-sans italic lowercase">x</div>
@@ -579,8 +580,7 @@ export default function EPFForm2() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span>Date :</span>
-                  <input
-                    type="date"
+                  <DateInput
                     className={`${inputCls} border-b border-black`}
                     style={{ width: 150 }}
                     value={form.empDate}

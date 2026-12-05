@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Plus, Trash2, ArrowLeft, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { useFormNavigation } from '../hooks/useFormNavigation';
+import { DateInput } from "./ui/date-input";
 
 interface ITAsset {
   assetName: string;
@@ -413,8 +414,7 @@ export default function AssetManagementForm() {
                                         }}
                                         className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
                                       />
-                                      <input
-                                        type="date"
+                                      <DateInput
                                         value={asset.software[sw.key].expiryDate}
                                         onChange={(e) => {
                                           const updatedAssets = [...itAssetFormData.assets];
@@ -449,8 +449,7 @@ export default function AssetManagementForm() {
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-foreground mb-1.5">Date Assigned</label>
-                            <input
-                              type="date"
+                            <DateInput
                               required
                               value={asset.dateAssigned}
                               onChange={(e) => {
@@ -463,8 +462,7 @@ export default function AssetManagementForm() {
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-foreground mb-1.5">Warranty Date</label>
-                            <input
-                              type="date"
+                            <DateInput
                               required
                               value={asset.dateExpires}
                               onChange={(e) => {
@@ -659,8 +657,7 @@ export default function AssetManagementForm() {
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-foreground mb-1.5">Date Assigned</label>
-                            <input
-                              type="date"
+                            <DateInput
                               required
                               value={asset.dateAssigned}
                               onChange={(e) => {
@@ -673,8 +670,7 @@ export default function AssetManagementForm() {
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-foreground mb-1.5">Warranty Date</label>
-                            <input
-                              type="date"
+                            <DateInput
                               required
                               value={asset.dateExpires}
                               onChange={(e) => {
@@ -687,8 +683,7 @@ export default function AssetManagementForm() {
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-foreground mb-1.5">Maintenance Date</label>
-                            <input
-                              type="date"
+                            <DateInput
                               value={asset.maintenanceDate}
                               onChange={(e) => {
                                 const updatedAssets = [...generalAssetFormData.assets];

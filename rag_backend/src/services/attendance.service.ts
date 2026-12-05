@@ -1,3 +1,6 @@
+import { countedOvertime } from "../utils/payrollRules";
+import { overtimeMinimumMinutes } from "./policyConfig.service";
+import { onePerDay } from "../utils/dayRows";
 import { customShiftOf } from "../utils/customShift";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
@@ -5,7 +8,7 @@ import { AuditService } from "./audit.service";
 import { NotificationService } from "./notification.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { ensureHolidaysForYear } from "./holiday.service";
-import { recomputePenalties, monthRangeOf, istDateKey } from "./attendancePenalty.service";
+import { isMissingPunchOut, recomputePenalties, monthRangeOf, istDateKey } from "./attendancePenalty.service";
 import { markPayrollDirty } from "./payrollRefreshQueue";
 
 export class AttendanceValidationError extends Error {
@@ -472,7 +475,7 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
     for (const l of approvedLeaves) {
         for (const d of eachDateInclusive(l.startDate, l.endDate)) leaveDates.add(toISODateKey(d));
     }
-    const recordsByDate = new Map(records.map((r) => [toISODateKey(r.date), r]));
+    const recordsByDate = new Map(onePerDay(records).map((r) => [toISODateKey(r.date), r]));
     const workingDates = effectiveEnd < range.gte ? [] : workingDatesInRange(range.gte, effectiveEnd, weekOffDays);
     const holidayKeys = effectiveEnd < range.gte ? new Set<string>() : await holidayKeysBetween(range.gte, effectiveEnd);
     const empRow = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { dateOfJoining: true } });
@@ -559,7 +562,8 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
         } else if (rec && (rec.punchIn || rec.punchOut)) {
             // A day with only a way-out scan was worked: it is not an absence (the missing way in counts as late).
             // A late that cost nothing is a grace late; a short day forgiven is a short leave.
-            if (rec.isLate) status = rec.penalty !== "NONE" ? "LATE" : "GRACE_LATE";
+            if (rec.penalty !== "NONE" && isMissingPunchOut({ ...rec, date: d })) status = "NO_PUNCH_OUT";
+            else if (rec.isLate) status = rec.penalty !== "NONE" ? "LATE" : "GRACE_LATE";
             else if (rec.isShortHours) status = rec.penalty !== "NONE" ? "LATE" : "SHORT_LEAVE";
             else status = "PRESENT";
         } else if (isWeekOff) {
@@ -592,6 +596,10 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
     const { buildMonthlyRegister } = await import("./attendanceRegister.service");
     const cells = (await buildMonthlyRegister({ year: y, month: m, empnos: [employeeId] })).rows[0]?.cells ?? [];
     cells.forEach((cell, i) => {
+        // Contract workers have their own holidays, so their calendar follows the register.
+        if (cell.noPay && cell.code === "WO" && heatStrip[i]?.status === "HOLIDAY") heatStrip[i].status = "WEEKEND";
+        else if (cell.code === "PH" && heatStrip[i] && (heatStrip[i].status === "WEEKEND" || heatStrip[i].status === "ABSENT")) heatStrip[i].status = "HOLIDAY";
+        else if (cell.code === "A" && heatStrip[i]?.status === "HOLIDAY") heatStrip[i].status = "ABSENT";
         if (cell.unpaidOff && heatStrip[i] && (heatStrip[i].status === "WEEKEND" || heatStrip[i].status === "HOLIDAY")) heatStrip[i].status = "OFF_UNPAID";
     });
 
@@ -756,6 +764,8 @@ export async function exportAttendanceRecords(params: {
             designation: true,
             employmentType: true,
             contractorId: true,
+            overtimeEligible: true,
+            shiftPattern: true,
             contractor: { select: { id: true, name: true } },
         },
         orderBy: [{ contractorId: "asc" }, { name: "asc" }],
@@ -786,7 +796,9 @@ export async function exportAttendanceRecords(params: {
 
     const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-    return records.map((r) => {
+    const otMinimum = await overtimeMinimumMinutes();
+
+    return onePerDay(records).map((r) => {
         const emp = empMap.get(r.employeeId);
         const d = new Date(r.date);
         const dayName = DAY_NAMES[d.getDay()];
@@ -812,7 +824,10 @@ export async function exportAttendanceRecords(params: {
             punchIn2: (r as any).punchIn2?.toISOString() ?? null,
             punchOut2: (r as any).punchOut2?.toISOString() ?? null,
             hoursWorked: r.hoursWorked,
-            overtimeHours: r.overtimeHours,
+            // Contract workers: beyond 8 hours. Staff: only those switched on for overtime in Employee Master.
+            overtimeHours: emp?.contractorId || emp?.employmentType === "CONTRACTOR_LABOR"
+                ? countedOvertime(Math.max(0, (r.hoursWorked ?? 0) - 8), otMinimum)
+                : emp?.overtimeEligible || emp?.shiftPattern === "DOUBLE" ? countedOvertime(r.overtimeHours ?? 0, otMinimum) : 0,
             isLate: r.isLate,
             isShortHours: r.isShortHours,
             isRedDay: r.isRedDay,

@@ -144,7 +144,7 @@ export default function EmployeeSalaryDetail() {
               <div>
                 <Label className="text-label mb-1 block">Effective Date</Label>
                 <div className="h-9 flex items-center px-3 text-caption text-muted-foreground border border-border rounded-field bg-muted w-40">
-                  {current ? new Date(current.effectiveFrom).toLocaleDateString() : "Upon saving"}
+                  {current ? new Date(current.effectiveFrom).toLocaleDateString("en-GB") : "Upon saving"}
                 </div>
               </div>
               {current && (
@@ -251,8 +251,8 @@ export default function EmployeeSalaryDetail() {
                     </Badge>
                   </div>
                   <div className="text-caption text-muted-foreground mt-1">
-                    {new Date(row.effectiveFrom).toLocaleDateString()}
-                    {row.effectiveTo ? ` - ${new Date(row.effectiveTo).toLocaleDateString()}` : " - present"}
+                    {new Date(row.effectiveFrom).toLocaleDateString("en-GB")}
+                    {row.effectiveTo ? ` - ${new Date(row.effectiveTo).toLocaleDateString("en-GB")}` : " - present"}
                   </div>
                   {row.revisionReason && (
                     <div className="text-caption text-muted-foreground mt-1 italic">"{row.revisionReason}"</div>

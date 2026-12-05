@@ -63,7 +63,7 @@ export default function AgreementSignPage() {
             <div className="flex justify-between"><span className="text-muted-foreground">Date of joining</span><span className="text-foreground font-medium">{ag.joiningDate || "-"}</span></div>
             <div className="flex justify-between border-t border-border pt-2">
               <span className="text-muted-foreground">Signed by the CEO</span>
-              <span className="text-foreground font-medium">{ag.ceoSignatureName || "-"}{ag.ceoSignedAt ? ` (${new Date(ag.ceoSignedAt).toLocaleDateString()})` : ""}</span>
+              <span className="text-foreground font-medium">{ag.ceoSignatureName || "-"}{ag.ceoSignedAt ? ` (${new Date(ag.ceoSignedAt).toLocaleDateString("en-GB")})` : ""}</span>
             </div>
           </div>
           <DownloadPdfButton

@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "../../../utils/dateFormat";
 import { request } from "../../../services/apiClient";
 
 export interface Category { key: string; label: string; fields: string[] }
@@ -39,7 +40,7 @@ export const assetsApi = {
 
 export const STATUS_LABEL: Record<string, string> = { HEALTHY: "Healthy", NOT_HEALTHY: "Not healthy", MAINTENANCE_REQUIRED: "Requires maintenance" };
 export const STATUS_VARIANT: Record<string, "success" | "critical" | "warning"> = { HEALTHY: "success", NOT_HEALTHY: "critical", MAINTENANCE_REQUIRED: "warning" };
-export const day = (d?: string | null) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—");
+export const day = (d?: string | null) => formatDisplayDate(d) || "—";
 export const rupees = (n?: number | null) => (n == null ? "—" : `₹${Math.round(n).toLocaleString("en-IN")}`);
 export const todayKey = () => new Date().toLocaleDateString("en-CA");
 export const isDue = (a: Asset) => !!a.nextMaintenanceOn && a.nextMaintenanceOn <= new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA");

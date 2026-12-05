@@ -33,7 +33,7 @@ function fmtWhen(iso: string | null): string {
   if (mins < 1) return "just now";
   if (mins < 60) return `${mins} min ago`;
   if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
-  return d.toLocaleDateString();
+  return d.toLocaleDateString("en-GB");
 }
 
 const USER_STATUS_META: Record<DeviceUserStatus, { label: string; variant: "success" | "warning" | "destructive" | "secondary" }> = {
@@ -373,8 +373,8 @@ export default function BiometricDevicesHrms() {
                         <TableCell className="font-mono text-caption">{g.deviceUserId}</TableCell>
                         <TableCell className="text-muted-foreground">{g.deviceSerial || "-"}</TableCell>
                         <TableCell className="tabular text-foreground">{g.count}</TableCell>
-                        <TableCell className="text-muted-foreground">{new Date(g.firstAt).toLocaleString()}</TableCell>
-                        <TableCell className="text-muted-foreground">{new Date(g.lastAt).toLocaleString()}</TableCell>
+                        <TableCell className="text-muted-foreground">{new Date(g.firstAt).toLocaleString("en-GB")}</TableCell>
+                        <TableCell className="text-muted-foreground">{new Date(g.lastAt).toLocaleString("en-GB")}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1.5">
                             <Button write size="xs" variant="outline" onClick={() => setMapTarget({ code: g.deviceUserId, deviceSerial: g.deviceSerial })}>

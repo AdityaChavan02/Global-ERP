@@ -43,7 +43,7 @@ function fmtSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString();
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB");
 
 /** My Documents: search + classification filter + a per-row classify select. */
 function MyDocumentsSection() {

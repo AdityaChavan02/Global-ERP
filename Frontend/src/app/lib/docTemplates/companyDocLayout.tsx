@@ -92,7 +92,7 @@ export function SignatureRow({ signatures }: { signatures: SignatureInfo[] }) {
           </div>
           <div style={{ fontSize: "8pt", marginTop: "1mm" }}>{sig.label}</div>
           <div style={{ fontSize: "7pt", color: "#586074" }}>
-            {sig.signedAt ? `Signed ${new Date(sig.signedAt).toLocaleString()}` : "Signature"}
+            {sig.signedAt ? `Signed ${new Date(sig.signedAt).toLocaleString("en-GB")}` : "Signature"}
           </div>
         </div>
       ))}

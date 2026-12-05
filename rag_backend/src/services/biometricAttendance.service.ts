@@ -7,7 +7,7 @@ import { recomputePenalties, monthRangeOf, istDateKey } from "./attendancePenalt
 import { istMinutesOf } from "../utils/attendancePenaltyRules";
 import { markPayrollDirty } from "./payrollRefreshQueue";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
-import { PolicyConfigService } from "./policyConfig.service";
+import { PolicyConfigService, overtimeMinimumMinutes } from "./policyConfig.service";
 import { overtimeHoursForDay, overtimeAfterHours } from "../utils/payrollRules";
 import { customShiftOf } from "../utils/customShift";
 import { shiftPunches, PunchMode } from "../utils/punchPairing";
@@ -829,6 +829,7 @@ function shiftWindowOn(dayStart: Date, shift: { startTime: string; endTime: stri
  * paid for early arrival too. Only people switched on for overtime are touched, and only that one figure changes.
  */
 export async function refreshOvertime(employeeIds: string[], from: Date, to: Date): Promise<void> {
+    const minimumMinutes = await overtimeMinimumMinutes();
     const people = await prisma.employee.findMany({ where: { EMPNO: { in: employeeIds }, overtimeEligible: true, NOT: { shiftPattern: "DOUBLE" } }, select: { EMPNO: true, overtimeThresholdHours: true, organizationId: true } });
     for (const p of people) {
         const rows = await prisma.attendanceRecord.findMany({ where: { employeeId: p.EMPNO, date: { gte: from, lte: to }, punchIn: { not: null } }, select: { id: true, date: true, punchIn: true, punchOut: true, punchOut2: true, overtimeHours: true } });
@@ -836,7 +837,7 @@ export async function refreshOvertime(employeeIds: string[], from: Date, to: Dat
             const dayStart = startOfDay(r.date);
             let shift = await resolveShiftForDay(p.EMPNO, dayStart, p.organizationId ?? DEFAULT_ORG_ID);
             if (istMinutesOf(r.punchIn!) >= 15 * 60 && !(await isDayShiftOnly(p.EMPNO, dayStart))) shift = await nightShiftFor();
-            const hours = overtimeAfterHours({ eligible: true, thresholdHours: p.overtimeThresholdHours, ...shiftWindowOn(dayStart, shift), punchOut: r.punchOut2 ?? r.punchOut });
+            const hours = overtimeAfterHours({ minimumMinutes, eligible: true, thresholdHours: p.overtimeThresholdHours, ...shiftWindowOn(dayStart, shift), punchOut: r.punchOut2 ?? r.punchOut });
             if (Math.abs(hours - (r.overtimeHours ?? 0)) > 0.001) await prisma.attendanceRecord.update({ where: { id: r.id }, data: { overtimeHours: hours } });
         }
     }
@@ -944,9 +945,10 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     // Overtime is paid only to the employees flagged for it, and only for hours
     // beyond that person's own daily threshold (e.g. 12h or 10h).
     // Overtime is only the time after working hours; a double shift keeps its own hours-based rule.
+    const minimumMinutes = await safe(overtimeMinimumMinutes, 30, "overtime minimum");
     const overtimeHours = isDouble
-        ? overtimeHoursForDay({ eligible: true, thresholdHours: emp?.overtimeThresholdHours ?? 8, hoursWorked })
-        : overtimeAfterHours({ eligible: !!emp?.overtimeEligible, thresholdHours: emp?.overtimeThresholdHours, ...shiftWindowOn(dayStart, shiftForDay), punchOut: punchOut2 ?? punchOut });
+        ? overtimeHoursForDay({ minimumMinutes, eligible: true, thresholdHours: emp?.overtimeThresholdHours ?? 8, hoursWorked })
+        : overtimeAfterHours({ minimumMinutes, eligible: !!emp?.overtimeEligible, thresholdHours: emp?.overtimeThresholdHours, ...shiftWindowOn(dayStart, shiftForDay), punchOut: punchOut2 ?? punchOut });
 
     // Flag the day for HR when it does not look like a clean in/out.
     const reasons: string[] = [];
@@ -957,6 +959,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     if (isDouble && pair2 && (!pair2.inAt || !pair2.outAt)) reasons.push("night shift has a missing scan");
     if (hoursWorked !== null && hoursWorked > (isDouble ? 25 : MAX_PLAUSIBLE_HOURS)) reasons.push(`implausible span (${hoursWorked.toFixed(1)}h)`);
     if (hadFuturePunch) reasons.push("future-dated punch ignored");
+    if (dayRes.mixedUp) reasons.push("In/Out buttons pressed the wrong way round: read by time");
     if (emp?.status === "EXITED" || (emp?.exitDate && deviceFirst.getTime() > emp.exitDate.getTime())) {
         reasons.push("punch after employee exit");
     }

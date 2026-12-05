@@ -356,7 +356,7 @@ export default function RecruitmentTracker() {
                           </div>
                         </td>
                         <td className="px-3 py-2 text-muted-foreground tabular">
-                          {new Date(c.updatedAt).toLocaleDateString()}
+                          {new Date(c.updatedAt).toLocaleDateString("en-GB")}
                         </td>
                       </tr>
                     ))
@@ -467,7 +467,7 @@ function RolesTable({
                     {r.activeCount} active{r.candidateCount !== r.activeCount ? ` · ${r.candidateCount} total` : ""}
                   </td>
                   <td className="px-3 py-2"><Badge variant={ROLE_STATUS_VARIANT[r.status]}>{r.status}</Badge></td>
-                  <td className="px-3 py-2 text-muted-foreground tabular">{new Date(r.updatedAt).toLocaleDateString()}</td>
+                  <td className="px-3 py-2 text-muted-foreground tabular">{new Date(r.updatedAt).toLocaleDateString("en-GB")}</td>
                 </tr>
               ))
             )}

@@ -1,8 +1,11 @@
 import * as React from "react";
 
 import { cn } from "./utils";
+import { DateInput } from "./date-input";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  // A native date field shows the browser's own format; ours is always DD/MM/YYYY and typeable.
+  if (type === "date") return <DateInput className={className} {...(props as React.ComponentProps<typeof DateInput>)} />;
   return (
     <input
       type={type}

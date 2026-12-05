@@ -11,6 +11,11 @@ const thin: Partial<ExcelJS.Borders> = {
 };
 const center: Partial<ExcelJS.Alignment> = { horizontal: "center", vertical: "middle" };
 
+/** In the downloaded sheets every holiday and every day not attended is filled red; the letter says which. */
+export const AWAY_FILL = "FF0000";
+export const excelStyle = (code: Exclude<DayCode, "">) =>
+    code === "P" || code === "HA" ? CODE_STYLE[code] : { ...CODE_STYLE[code], fill: AWAY_FILL, font: "FFFFFF" };
+
 function safeSheetName(name: string): string {
     return name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim() || "Attendance";
 }
@@ -41,13 +46,13 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
     });
     reg.days.forEach((d, i) => {
         const col = FIRST_DAY_COL + i;
-        const fill = d.holidayName ? CODE_STYLE.PH.fill : d.isWeeklyOff ? CODE_STYLE.WO.fill : "DCE6F1";
+        const fill = d.holidayName ? AWAY_FILL : d.isWeeklyOff ? CODE_STYLE.WO.fill : "DCE6F1";
         const top = ws.getCell(3, col);
         top.value = d.dowName;
         const bottom = ws.getCell(4, col);
         bottom.value = d.day;
         for (const c of [top, bottom]) {
-            c.font = { bold: true, size: 9 };
+            c.font = { bold: true, size: 9, ...(fill === AWAY_FILL ? { color: { argb: "FFFFFFFF" } } : {}) };
             c.alignment = center;
             c.fill = solid(fill);
             c.border = thin;
@@ -83,7 +88,7 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
             c.border = thin;
             c.font = { bold: cell.code !== "P", size: 10 };
             if (cell.code) {
-                const style = CODE_STYLE[cell.code as Exclude<DayCode, "">];
+                const style = excelStyle(cell.code as Exclude<DayCode, "">);
                 c.fill = solid(style.fill);
                 c.font = { ...c.font, color: { argb: `FF${style.font}` } };
             }
@@ -105,7 +110,7 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
     ws.getCell(legendRow, 3).font = { bold: true };
     (Object.keys(CODE_STYLE) as Exclude<DayCode, "">[]).forEach((code) => {
         legendRow++;
-        const s = CODE_STYLE[code];
+        const s = excelStyle(code);
         const swatch = ws.getCell(legendRow, 2);
         swatch.value = code;
         swatch.fill = solid(s.fill);
@@ -117,6 +122,7 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
     const notes = [
         "PR = P + half of HA (days worked)   AB = A + half of HA (days lost)",
         "TD = PR + WO + PH + LV + Arrears Days (days payable)",
+        "Contractors: paid holidays are 26 Jan and 15 Aug; Diwali (and its Thursday) only with the required attendance. A paid holiday worked counts twice. Any other Thursday counts only if worked.",
     ];
     notes.forEach((n) => {
         legendRow++;

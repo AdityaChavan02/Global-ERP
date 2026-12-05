@@ -37,6 +37,7 @@ export const MODULES: ModuleDef[] = [
     { key: "payroll", label: "Salary & Payroll", group: "Pay & Leave", description: "Payslips, advances, bonus, CTC and salary structures.", restricted: true },
     { key: "leave", label: "Leave Management", group: "Pay & Leave", description: "Everyone's leave, balances, applying on behalf." },
     { key: "documents", label: "Document Center", group: "People Services", description: "Employee documents and letters." },
+    { key: "assets", label: "Assets", group: "People Services", description: "Company assets: see the register and its costs; with edit, add, give out, change and maintain them." },
     { key: "grievance", label: "Issue Management", group: "People Services", description: "Issues raised by employees." },
     { key: "policies", label: "Company Policies & Configuration", group: "People Services", description: "Company policies and Policy Configuration." },
     { key: "separation", label: "Exit: overview, checklist, interview, handover", group: "Separation", description: "The exit case and its forms." },
@@ -82,6 +83,8 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
         records: { level: "edit", scope: "BELOW" },
         performance: { level: "edit", scope: "BELOW" },
         manpower: { level: "edit", scope: "BELOW" },
+        // A head sees their own department's assets and records their maintenance.
+        assets: { level: "view", scope: "BELOW" },
     },
     // Senior management reads everything; Management Insights is theirs to act in (remind people, deal with open issues).
     SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles"]), insights: { level: "edit", scope: "ALL" } },
@@ -96,6 +99,7 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
         exit_settlement: { level: "edit", scope: "ALL" },
         salary_decisions: { level: "edit", scope: "ALL" },
         exit_nodues: { level: "edit", scope: "ALL" },
+        assets: { level: "edit", scope: "ALL" },
     },
     // Admin: the company's setup and who may do what.
     ADMIN: {
