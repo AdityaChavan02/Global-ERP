@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { Combobox } from "../ui/combobox";
-import { suggestManager, type Person } from "../../utils/reportingManager";
+import { suggestManager, managerChoices, levelOf, type Person } from "../../utils/reportingManager";
 
 /**
  * Reporting manager as a dropdown of employees. While nobody has been chosen by hand, it fills itself
@@ -25,7 +25,9 @@ export function ManagerSelect({
   onChange: (empNo: string) => void;
   people: Person[];
 }) {
-  const suggestion = people.length ? suggestManager({ empNo, department, level, note }, people) : null;
+  // Their level comes from the people list when they are in it (record and login role), else from the form.
+  const myLevel = (empNo && people.find((p) => p.empNo === empNo)?.level) || levelOf(level);
+  const suggestion = people.length ? suggestManager({ empNo, department, level: myLevel, note }, people) : null;
   const filled = useRef("");
   const touched = useRef(false);
 
@@ -41,8 +43,9 @@ export function ManagerSelect({
 
   const options = [
     { value: "", label: "No reporting manager" },
+    // Only managers and senior management; a manager already chosen stays in the list so the field never goes blank.
     ...people
-      .filter((p) => p.empNo !== empNo)
+      .filter((p) => managerChoices({ empNo, level: myLevel }, people).includes(p) || (!!value && p.empNo === value && p.empNo !== empNo))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((p) => ({ value: p.empNo, label: `${p.name} (${p.empNo})`, hint: p.department || undefined })),
   ];
