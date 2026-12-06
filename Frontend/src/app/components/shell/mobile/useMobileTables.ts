@@ -1,4 +1,4 @@
-import { RefObject, useEffect } from "react";
+import { useEffect } from "react";
 
 /**
  * On a phone a table row reads as a short card: the name, its status and two key facts. A tap opens the rest, each value
@@ -21,9 +21,9 @@ function summaryColumns(heads: string[]) {
   return { title, status, facts };
 }
 
-export function useMobileTables(ref: RefObject<HTMLElement | null>, enabled: boolean, key: string) {
+/** `root` is the page element held in state, so a page that mounts after the first render (sign-in, refresh) is still marked. */
+export function useMobileTables(root: HTMLElement | null, enabled: boolean, key: string) {
   useEffect(() => {
-    const root = ref.current;
     if (!enabled || !root) return;
     const mark = (el: Element, name: string, value: string | null) => {
       if (value === null) { if (el.hasAttribute(name)) el.removeAttribute(name); }
@@ -69,5 +69,5 @@ export function useMobileTables(ref: RefObject<HTMLElement | null>, enabled: boo
     const watch = new MutationObserver(label);
     watch.observe(root, { childList: true, subtree: true });
     return () => { watch.disconnect(); root.removeEventListener("click", open, true); };
-  }, [ref, enabled, key]);
+  }, [root, enabled, key]);
 }

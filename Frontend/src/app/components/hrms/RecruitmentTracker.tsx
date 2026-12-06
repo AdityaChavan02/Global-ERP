@@ -432,7 +432,24 @@ function RolesTable({
   return (
     <div className="overflow-hidden">
 {departments.length > 0 && (        <div className="flex items-center gap-2 px-3 py-2 max-w-sm">          <Combobox value={deptFilter || "__all"} onChange={(v) => setDeptFilter(v === "__all" ? "" : v)} options={["__all", ...departments].map((d) => ({ value: d, label: d === "__all" ? "All departments" : d }))} placeholder="All departments" searchPlaceholder="Search departments..." />        </div>      )}
-      <div className="overflow-x-auto">
+      <div className="space-y-2 px-3 pb-3 md:hidden">
+        {loading ? <p className="py-8 text-center text-muted-foreground">Loading roles.</p>
+          : shown.length === 0 ? <p className="py-8 text-center text-muted-foreground">No roles yet. <WriteButton onClick={onNew} className="text-primary hover:underline">Open your first role</WriteButton>.</p>
+          : shown.map((r) => (
+            <button key={r.id} type="button" onClick={() => onOpen(r.id)} className="block w-full rounded-card border border-border bg-card p-3 text-left active:bg-muted/40">
+              <span className="flex items-start justify-between gap-2">
+                <span className="min-w-0 text-body font-semibold text-foreground">{r.title}</span>
+                <Badge variant={ROLE_STATUS_VARIANT[r.status]}>{r.status}</Badge>
+              </span>
+              <span className="mt-1 block text-caption text-muted-foreground">{[r.department, hiringLabel(r.hiringType)].filter(Boolean).join(" · ") || "-"}</span>
+              <span className="mt-2 flex items-center justify-between text-caption text-muted-foreground tabular">
+                <span>{r.hiredCount}/{r.headcount} hired · {r.activeCount} active</span>
+                <span>{new Date(r.updatedAt).toLocaleDateString("en-GB")}</span>
+              </span>
+            </button>
+          ))}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-caption">
           <thead>
             <tr>

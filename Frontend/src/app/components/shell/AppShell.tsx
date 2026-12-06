@@ -50,7 +50,7 @@ function AppShellInner() {
   const rightPanel = useRightPanelReservation();
   useAccountThemeSync();
   const phone = useIsMobile();
-  const page = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState<HTMLDivElement | null>(null);
   useSwipeBack(phone);
   useMobileTables(page, phone, location.pathname);
 
@@ -125,7 +125,7 @@ function AppShellInner() {
         >
           <div
             key={`${location.pathname}:${accessTick}`}
-            ref={page}
+            ref={setPage}
             className="m-page route-enter @container h-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden scroll-thin bg-card border border-border rounded-md"
           >
             <Suspense

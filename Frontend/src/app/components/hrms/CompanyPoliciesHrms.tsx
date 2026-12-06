@@ -262,7 +262,7 @@ export default function CompanyPoliciesHrms() {
                   </div>
                   <div>
                     <Label className="mb-1.5">Effective date (optional)</Label>
-                    <Input type="date" value={uploadEffectiveDate} onChange={(e) => setUploadEffectiveDate(e.target.value)} />
+                    <Input type="date" className="max-w-[12rem]" value={uploadEffectiveDate} onChange={(e) => setUploadEffectiveDate(e.target.value)} />
                   </div>
                   <div>
                     <Label className="mb-1.5">Document</Label>

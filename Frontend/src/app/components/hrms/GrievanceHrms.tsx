@@ -652,12 +652,14 @@ export default function GrievanceHrms() {
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground">Issue Queue</div>
           <div className="mb-4 mt-3">
-            <select aria-label="Show issues" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as GrievanceStatus | "ALL")}
-              className="h-11 w-full rounded-field border border-border bg-input-background px-3 text-body text-foreground md:w-56">
-              {(["ALL", "OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s2) => (
-                <option key={s2} value={s2}>{s2 === "ALL" ? "All issues" : s2.replace("_", " ").charAt(0) + s2.replace("_", " ").slice(1).toLowerCase()}</option>
-              ))}
-            </select>
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as GrievanceStatus | "ALL")}>
+              <SelectTrigger aria-label="Show issues" className="h-11 w-full md:w-56"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(["ALL", "OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s2) => (
+                  <SelectItem key={s2} value={s2}>{s2 === "ALL" ? "All issues" : s2.replace("_", " ").charAt(0) + s2.replace("_", " ").slice(1).toLowerCase()}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="overflow-x-auto min-w-0">
             <Table>
