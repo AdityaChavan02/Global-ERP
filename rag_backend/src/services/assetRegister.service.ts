@@ -15,6 +15,7 @@ export const CATEGORIES: { key: string; label: string; fields: string[] }[] = [
     { key: "MACHINE", label: "Machine", fields: ["Make and model", "Serial number", "Year made", "Power rating", "Location on floor"] },
     { key: "LARGE_MACHINE", label: "Heavy machine or plant", fields: ["Make and model", "Serial number", "Year made", "Capacity", "Power supply", "Location on floor", "Safety notes", "Oils and parts it uses", "Annual maintenance contract"] },
     { key: "VEHICLE", label: "Vehicle", fields: ["Registration number", "Make and model", "Insurance valid till", "PUC valid till"] },
+    { key: "COMPONENT", label: "Part or component", fields: ["Make and model", "Serial number", "Capacity or rating", "Position inside"] },
     { key: "OTHER", label: "Other", fields: ["Description"] },
 ];
 export const STATUSES = ["HEALTHY", "NOT_HEALTHY", "MAINTENANCE_REQUIRED"];
@@ -35,6 +36,10 @@ export function assetInput(b: Record<string, unknown>) {
     for (const k of ["name", "department", "vendorName", "vendorContact", "orderRef", "serviceContact", "servicePhone", "barcode"]) set(k, (v) => text(v));
     for (const k of ["purchaseDate", "issueDate", "returnDate", "warrantyUntil", "lastMaintenanceOn", "nextMaintenanceOn"]) set(k, date);
     for (const k of ["purchaseCost", "maintenanceCost", "replacementCost", "lifeYears"]) set(k, money);
+    set("criticality", (v) => (["A", "B", "C"].includes(String(v)) ? v : null));
+    set("standby", (v) => text(v));
+    set("spareOnHand", (v) => (v === true || v === "yes" ? true : v === false || v === "no" ? false : null));
+    set("leadTimeDays", (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : null; });
     set("maintenanceDays", (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : null; });
     set("category", (v) => (CATEGORIES.some((c) => c.key === v) ? v : "OTHER"));
     set("sourceType", (v) => (["VENDOR", "ONLINE", "OTHER"].includes(String(v)) ? v : "VENDOR"));

@@ -1,5 +1,9 @@
 import { MORE_ENTRIES } from "./dictionaryMore";
 import { HR_ENTRIES } from "./dictionaryHr";
+import { RECENT_ENTRIES } from "./dictionaryRecent";
+import { REST_ENTRIES } from "./dictionaryRest";
+import { REST2_ENTRIES } from "./dictionaryRest2";
+import { REST3_ENTRIES } from "./dictionaryRest3";
 /**
  * English → [Marathi, Hindi]. Add a line to translate a new piece of text; anything missing stays in English.
  * Drafted for review by a native speaker (owner's decision, 2026-11-29): plain office language, with the English
@@ -74,7 +78,7 @@ const ENTRIES: [string, string, string][] = [
   ["Take a picture", "फोटो काढा", "फ़ोटो खींचें"], ["Add pictures", "फोटो जोडा", "फ़ोटो जोड़ें"],
 ];
 
-export const DICTIONARY: Record<string, [string, string]> = Object.fromEntries([...MORE_ENTRIES, ...HR_ENTRIES, ...ENTRIES].map(([en, mr, hi]) => [en, [mr, hi]]));
+export const DICTIONARY: Record<string, [string, string]> = Object.fromEntries([...REST_ENTRIES, ...REST2_ENTRIES, ...REST3_ENTRIES, ...RECENT_ENTRIES, ...MORE_ENTRIES, ...HR_ENTRIES, ...ENTRIES].map(([en, mr, hi]) => [en, [mr, hi]]));
 
 /** Text with a number or a name in it. $1 is looked up too, so a translated word inside stays translated. */
 export const PATTERNS: [RegExp, string, string][] = [

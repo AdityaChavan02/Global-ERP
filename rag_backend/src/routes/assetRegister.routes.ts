@@ -6,6 +6,8 @@ import { requireAuth, loadEmployeeContext, HrmsRequest } from "../middleware/rba
 import { grantsFor } from "../utils/areaAccess";
 import { AuditService } from "../services/audit.service";
 import * as S from "../services/assetRegister.service";
+import * as P from "../services/assetParts.service";
+import { Who, same, maySee } from "../services/assetParts.service";
 
 /**
  * The asset register. The "assets" module in Access & Roles decides who may do what:
@@ -16,10 +18,9 @@ import * as S from "../services/assetRegister.service";
  *  - Anyone: their own assets, and report a problem with them.
  */
 const router = Router();
-const guard = [authMiddleware, requireAuth, loadEmployeeContext];
+export const guard = [authMiddleware, requireAuth, loadEmployeeContext];
 
-interface Who { empno: string; manage: boolean; all: boolean; senior: boolean; dept: boolean; head: boolean; department: string | null }
-async function who(req: HrmsRequest): Promise<Who> {
+export async function who(req: HrmsRequest): Promise<Who> {
     const empno = req.user?.employee_id ?? "";
     const role = String(req.user?.role ?? "");
     const g = (await grantsFor(req)).assets;
@@ -34,12 +35,10 @@ async function who(req: HrmsRequest): Promise<Who> {
         department: emp?.department ?? null,
     };
 }
-const same = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
-const maySee = (w: Who, a: { department: string | null; assignedTo: string | null }) => w.all || (w.dept && same(w.department, a.department)) || (!!w.empno && a.assignedTo === w.empno);
-const mayLook = (w: Who) => w.all || w.dept;
-const no = (res: Response, message = "You do not have access to this.") => res.status(403).json({ success: false, message });
+export const mayLook = (w: Who) => w.all || w.dept;
+export const no = (res: Response, message = "You do not have access to this.") => res.status(403).json({ success: false, message });
 
-const run = (work: (req: HrmsRequest, res: Response, w: Who) => Promise<unknown>) => async (req: HrmsRequest, res: Response, next: NextFunction) => {
+export const run = (work: (req: HrmsRequest, res: Response, w: Who) => Promise<unknown>) => async (req: HrmsRequest, res: Response, next: NextFunction) => {
     try {
         await work(req, res, await who(req));
     } catch (e: any) {
@@ -49,15 +48,15 @@ const run = (work: (req: HrmsRequest, res: Response, w: Who) => Promise<unknown>
     }
 };
 
-const audit = (req: HrmsRequest, action: string, recordId: string, newValue?: object) =>
+export const audit = (req: HrmsRequest, action: string, recordId: string, newValue?: object) =>
     AuditService.logAction({ userId: req.user?.id, action, moduleName: "HRMS.Assets", recordId, entityType: "Asset", entityId: recordId, newValue }).catch(() => undefined);
 
-async function names(empnos: (string | null)[]) {
+export async function names(empnos: (string | null)[]) {
     const rows = await prisma.employee.findMany({ where: { EMPNO: { in: empnos.filter(Boolean) as string[] } }, select: { EMPNO: true, name: true } });
     return new Map(rows.map((r) => [r.EMPNO, r.name.trim()]));
 }
 
-async function find(id: string) {
+export async function find(id: string) {
     const a = await prisma.asset.findFirst({ where: { deletedAt: null, OR: [{ id }, { code: { equals: id, mode: "insensitive" } }, { barcode: id }] } });
     return a;
 }
@@ -71,7 +70,8 @@ router.get("/asset-register/items", ...guard, run(async (_req, res, w) => {
     if (!mayLook(w)) return no(res);
     await S.mirrorOnboardingAssets();
     const rows = await prisma.asset.findMany({ where: { deletedAt: null }, orderBy: { code: "asc" } });
-    const seen = rows.filter((a) => maySee(w, a));
+    const byId = new Map(rows.map((a) => [a.id, a]));
+    const seen = rows.filter((a) => maySee(w, P.topOf(a, byId)));
     const by = await names(seen.map((a) => a.assignedTo));
     res.json({ success: true, data: seen.map((a) => ({ ...a, assignedName: a.assignedTo ? by.get(a.assignedTo) ?? a.assignedTo : null })) });
 }));
@@ -79,14 +79,15 @@ router.get("/asset-register/items", ...guard, run(async (_req, res, w) => {
 router.get("/asset-register/mine", ...guard, run(async (_req, res, w) => {
     await S.mirrorOnboardingAssets();
     const rows = w.empno ? await prisma.asset.findMany({ where: { deletedAt: null, assignedTo: w.empno }, orderBy: { code: "asc" } }) : [];
-    res.json({ success: true, data: rows });
+    const inside = rows.length ? await P.allParts() : [];
+    res.json({ success: true, data: rows.map((a) => ({ ...a, parts: P.descendants(a.id, inside).map((x) => ({ id: x.id, name: x.name, code: x.code, status: x.status })) })) });
 }));
 
 /** One asset with its history: by id, by its code, or by a scanned barcode. */
 router.get("/asset-register/items/:id", ...guard, run(async (req, res, w) => {
     const a = await find(String(req.params.id));
     if (!a) return res.status(404).json({ success: false, message: "No asset has this code." });
-    if (!maySee(w, a)) return no(res, "This asset belongs to another department.");
+    if (!(await P.maySeeAsset(w, a))) return no(res, "This asset belongs to another department.");
     const events = await prisma.assetEvent.findMany({ where: { assetId: a.id }, orderBy: { createdAt: "desc" }, take: 100 });
     const by = await names([a.assignedTo, ...events.flatMap((e) => [e.byEmpno, e.fromEmpno, e.toEmpno])]);
     const n = (id: string | null) => (id ? by.get(id) ?? id : null);
@@ -95,7 +96,7 @@ router.get("/asset-register/items/:id", ...guard, run(async (req, res, w) => {
 
 router.get("/asset-register/items/:id/label", ...guard, run(async (req, res, w) => {
     const a = await find(String(req.params.id));
-    if (!a || !maySee(w, a)) return res.status(404).json({ success: false, message: "Asset not found." });
+    if (!a || !(await P.maySeeAsset(w, a))) return res.status(404).json({ success: false, message: "Asset not found." });
     const content = a.barcode || a.code;
     res.json({ success: true, code: a.code, name: a.name, qr: await QRCode.toDataURL(content, { margin: 1, width: 360 }) });
 }));
@@ -117,10 +118,12 @@ router.patch("/asset-register/items/:id", ...guard, run(async (req, res, w) => {
     if (!a) return res.status(404).json({ success: false, message: "Asset not found." });
     const input = S.assetInput(req.body ?? {});
     delete input.status; // status changes are their own record
+    if (a.parentId) delete input.department; // a part is wherever its machine is
     if ("name" in input && !input.name) throw new S.AssetError("Give the asset a name.");
     const code = "code" in (req.body ?? {}) ? String(req.body.code).trim().slice(0, 40) || a.code : a.code;
     const changed = Object.keys(input).filter((k) => JSON.stringify((a as any)[k] ?? null) !== JSON.stringify(input[k] ?? null));
     const row = await prisma.asset.update({ where: { id: a.id }, data: { ...(input as object), code, events: { create: { type: "EDITED", byEmpno: w.empno, note: changed.concat(code !== a.code ? ["code"] : []).join(", ") || "no change" } } } });
+    await P.followParent(a.id);
     await audit(req, "Changed an asset", a.id, { changed });
     res.json({ success: true, data: row });
 }));
@@ -130,7 +133,8 @@ router.delete("/asset-register/items/:id", ...guard, run(async (req, res, w) => 
     if (!w.manage) return no(res, "Only someone who manages assets can delete assets.");
     const a = await find(String(req.params.id));
     if (!a) return res.status(404).json({ success: false, message: "Asset not found." });
-    await prisma.asset.update({ where: { id: a.id }, data: { deletedAt: new Date(), barcode: null, code: `${a.code} (deleted ${Date.now()})`, events: { create: { type: "DELETED", byEmpno: w.empno, note: String(req.body?.note ?? "").slice(0, 300) || null } } } });
+    if (await prisma.asset.count({ where: { parentId: a.id, deletedAt: null } })) throw new S.AssetError("Take its parts out first.");
+    await prisma.asset.update({ where: { id: a.id }, data: { parentId: null, deletedAt: new Date(), barcode: null, code: `${a.code} (deleted ${Date.now()})`, events: { create: { type: "DELETED", byEmpno: w.empno, note: String(req.body?.note ?? "").slice(0, 300) || null } } } });
     await audit(req, "Deleted an asset", a.id, { code: a.code });
     res.json({ success: true });
 }));
@@ -140,6 +144,7 @@ router.post("/asset-register/items/:id/assign", ...guard, run(async (req, res, w
     if (!w.manage) return no(res, "Only someone who manages assets can give out assets.");
     const a = await find(String(req.params.id));
     if (!a) return res.status(404).json({ success: false, message: "Asset not found." });
+    if (a.parentId) throw new S.AssetError("This is a part inside another asset. Take it out first, or give the whole asset.");
     const to = String(req.body?.employeeId ?? "").trim() || null;
     const on = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.date ?? "")) ? String(req.body.date) : S.today();
     const note = String(req.body?.note ?? "").trim().slice(0, 300) || null;
@@ -155,6 +160,7 @@ router.post("/asset-register/items/:id/assign", ...guard, run(async (req, res, w
         where: { id: a.id },
         data: { assignedTo: to, department, issueDate: to ? on : a.issueDate, returnDate: to ? null : on, events: { create: { type, doneOn: on, fromEmpno: a.assignedTo, toEmpno: to, note, byEmpno: w.empno } } },
     });
+    await P.followParent(a.id);
     if (to) await S.tell([to], "asset_assigned", `An asset was given to you: ${a.name}`, `${a.code}. See it under Assets.`, a.id, `asset-given:${a.id}:${Date.now()}`);
     await audit(req, to ? "Gave an asset" : "Took an asset back", a.id, { from: a.assignedTo, to });
     res.json({ success: true, data: row });
@@ -162,7 +168,7 @@ router.post("/asset-register/items/:id/assign", ...guard, run(async (req, res, w
 
 router.post("/asset-register/items/:id/status", ...guard, run(async (req, res, w) => {
     const a = await find(String(req.params.id));
-    if (!a || !maySee(w, a)) return res.status(404).json({ success: false, message: "Asset not found." });
+    if (!a || !(await P.maySeeAsset(w, a))) return res.status(404).json({ success: false, message: "Asset not found." });
     if (!(w.manage || (w.head && same(w.department, a.department)) || a.assignedTo === w.empno)) return no(res);
     const status = String(req.body?.status ?? "");
     if (!S.STATUSES.includes(status)) throw new S.AssetError("Choose the condition.");
@@ -188,12 +194,13 @@ router.post("/asset-register/items/:id/maintenance", ...guard, run(async (req, r
     const days = Number(req.body?.maintenanceDays) > 0 ? Math.round(Number(req.body.maintenanceDays)) : a.maintenanceDays;
     const latest = !a.lastMaintenanceOn || on >= a.lastMaintenanceOn;
     const next = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.nextOn ?? "")) ? String(req.body.nextOn) : latest && days ? S.addDays(on, days) : a.nextMaintenanceOn;
+    const machineId = (await P.rootOf(a)).id;
     const row = await prisma.asset.update({
         where: { id: a.id },
         data: {
             maintenanceDays: days, lastMaintenanceOn: latest ? on : a.lastMaintenanceOn, nextMaintenanceOn: next,
             status: req.body?.healthyNow === false ? a.status : "HEALTHY",
-            events: { create: { type: "MAINTENANCE", doneOn: on, cost, performedBy: String(req.body?.performedBy ?? "").trim().slice(0, 120) || null, note, byEmpno: w.empno } },
+            events: { create: { type: "MAINTENANCE", machineId, doneOn: on, cost, performedBy: String(req.body?.performedBy ?? "").trim().slice(0, 120) || null, note, byEmpno: w.empno } },
         },
     });
     await audit(req, "Recorded maintenance", a.id, { on, cost, next });
@@ -205,7 +212,7 @@ router.get("/asset-register/costs", ...guard, run(async (req, res, w) => {
     const months = [3, 6, 12].includes(Number(req.query.months)) ? Number(req.query.months) : 6;
     const lines = await S.forecast(months);
     const decided = await prisma.assetEvent.findMany({ where: { type: { in: ["COST_APPROVED", "RAISED"] }, assetId: { in: lines.map((l) => l.assetId) } }, orderBy: { createdAt: "desc" } });
-    const spent = await prisma.assetEvent.aggregate({ where: { type: "MAINTENANCE", createdAt: { gte: new Date(Date.now() - 365 * 86_400_000) } }, _sum: { cost: true } });
+    const spent = await prisma.assetEvent.aggregate({ where: { type: { in: P.SPEND }, createdAt: { gte: new Date(Date.now() - 365 * 86_400_000) } }, _sum: { cost: true } });
     const data = lines.map((l) => {
         const d = decided.find((x) => x.assetId === l.assetId && x.doneOn === l.dueOn);
         return { ...l, decision: d ? d.type : null };
@@ -267,6 +274,9 @@ router.post("/asset-register/consumables/:id/move", ...guard, run(async (req, re
     const q = Number(req.body?.quantity);
     if (!["IN", "OUT", "COUNT"].includes(type) || !Number.isFinite(q) || q < 0 || (type !== "COUNT" && q === 0)) throw new S.AssetError("Enter the quantity.");
     if (type === "IN" && !w.manage) return no(res, "Only someone who manages assets can add stock.");
+    // Stock used on a machine is noted against it, so the machine's page shows what it consumed.
+    const usedOn = type === "OUT" && req.body?.assetId ? await find(String(req.body.assetId)) : null;
+    if (usedOn && !(await P.maySeeAsset(w, usedOn))) return no(res, "That asset belongs to another department.");
     const after = await prisma.$transaction(async (tx) => {
         // Taken in one statement, so two people issuing at once cannot both use the same stock.
         if (type === "OUT") {
@@ -276,7 +286,7 @@ router.post("/asset-register/consumables/:id/move", ...guard, run(async (req, re
             await tx.consumable.update({ where: { id: c.id }, data: { stock: type === "IN" ? { increment: q } : q } });
         }
         const row = await tx.consumable.findUniqueOrThrow({ where: { id: c.id } });
-        await tx.consumableMove.create({ data: { consumableId: c.id, type, quantity: q, stockAfter: row.stock, department: String(req.body?.department ?? "").trim() || c.department, note: String(req.body?.note ?? "").trim().slice(0, 300) || null, cost: Number(req.body?.cost) > 0 ? Number(req.body.cost) : null, byEmpno: w.empno } });
+        await tx.consumableMove.create({ data: { consumableId: c.id, type, quantity: q, stockAfter: row.stock, department: String(req.body?.department ?? "").trim() || c.department, note: String(req.body?.note ?? "").trim().slice(0, 300) || null, cost: Number(req.body?.cost) > 0 ? Number(req.body.cost) : null, byEmpno: w.empno, assetId: usedOn?.id ?? null } });
         return row;
     });
     if (after.stock <= after.reorderLevel && c.stock > c.reorderLevel) await S.tell(await S.assetManagers(), "asset_stock_low", `Running low: ${c.name}`, `${after.stock} ${c.unit} left.`, c.id, `stock-low:${c.id}:${Date.now()}`);

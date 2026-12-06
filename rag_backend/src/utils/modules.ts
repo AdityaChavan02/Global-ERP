@@ -23,7 +23,7 @@ export const MODULES: ModuleDef[] = [
     { key: "dashboard", label: "HR Dashboard", group: "HR", description: "The HR overview: people, hiring, leave, training, attendance, with detail panels." },
     { key: "insights", label: "Management Insights", group: "HR", description: "Company-wide numbers for senior management." },
     { key: "hr_reports", label: "HR Reports", group: "HR", description: "Vacancy, training effectiveness, letter register." },
-    { key: "employees", label: "Employee Master", group: "HR", description: "Employee records. Salary figures are never part of this module." },
+    { key: "employees", label: "Employee Master", group: "HR", description: "Employee records. View and change for everyone gives the full Employee Master, with private details. Salary figures are never part of this module." },
     { key: "attendance", label: "Attendance", group: "HR", description: "Attendance of people, regularisation, compliance." },
     { key: "late_stay", label: "Late-Stay Approvals", group: "HR", description: "Decide late-stay grace requests." },
     { key: "performance", label: "Performance Reviews", group: "HR", description: "Rate and decide annual reviews." },

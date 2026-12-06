@@ -70,6 +70,27 @@ export interface Proof { direction?: Direction; lat: number; lng: number; accura
 /** A small JPEG, as base64 without any prefix. */
 const isSelfie = (v: unknown): v is string => typeof v === "string" && v.length > 2000 && v.length < 160_000 && v.startsWith("/9j/") && /^[A-Za-z0-9+/=]+$/.test(v);
 
+/**
+ * A camera never gives the same reading twice. The same picture, or a face reading the same to the last digit as an
+ * earlier punch, means saved data was sent again. This is checked here, not on the phone.
+ */
+export function replaySigns(face: number, selfie: string, earlier: { face: number | null; selfie: string | null }[]): string[] {
+    const out: string[] = [];
+    if (face < 0.02) out.push("The face reading is a copy of the saved set-up, not a fresh look from the camera");
+    else if (earlier.some((e) => e.face !== null && Math.abs(e.face - face) < 1e-6)) out.push("The face reading is exactly the same as an earlier punch");
+    if (earlier.some((e) => e.selfie === selfie)) out.push("The same picture as an earlier punch was sent again");
+    return out;
+}
+
+async function earlierProofs(empno: string) {
+    const rows = await prisma.$queryRaw<{ face_distance: number | null; selfie_enc: string | null }[]>`select face_distance, selfie_enc from hr_phone_punch_log where employee_id = ${empno} and result in ('RECORDED','APPROVED','FLAGGED') order by at desc limit 20`;
+    return rows.map((r) => {
+        let selfie: string | null = null;
+        try { selfie = r.selfie_enc ? openText(r.selfie_enc) : null; } catch { /* unreadable rows prove nothing */ }
+        return { face: r.face_distance === null ? null : Number(r.face_distance), selfie };
+    });
+}
+
 /** Signs of a faked location or an impossible journey. Any one of them holds the punch for HR. */
 async function warningsFor(empno: string, at: Date, lat: number, lng: number, acc: number): Promise<string[]> {
     const rows = await prisma.$queryRaw<{ at: Date; proof_enc: string }[]>`select at, proof_enc from hr_phone_punch_log where employee_id = ${empno} and proof_enc is not null and result in ('RECORDED','APPROVED','FLAGGED') order by at desc limit 20`;
@@ -239,6 +260,7 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     const at = new Date();
     const warnings = await warningsFor(empno, at, lat, lng, acc);
     if (face > s.threshold) warnings.push("The face did not match");
+    warnings.push(...replaySigns(face, inp.selfie, await earlierProofs(empno)));
     if (acc > s.maxAccuracy) warnings.push(`The location was imprecise (within ${Math.round(acc)} m)`);
 
     const proof: Proof = { direction, lat, lng, accuracy: acc, note, warnings, place: inside?.name ?? null, address: null, nearby: [] };

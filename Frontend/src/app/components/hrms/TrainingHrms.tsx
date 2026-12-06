@@ -16,10 +16,11 @@ import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { DEPARTMENT_NAMES } from "../../config/departments";
 import { TrainingCalendar } from "./TrainingExtras";
+import TrainingPlanSheet from "./TrainingPlanSheet";
 
 interface Skill { id: string; name: string; category: string | null }
 interface TrainingRow { id: string; title: string; kind: string; description: string | null; trainer: string | null; vendor: string | null; link: string | null; venue: string | null; cost: number | null; costNote: string | null; startDate: string | null; endDate: string | null; durationHours: number | null; status: string; skillIds: string[]; assigned: number; completed: number }
-interface Assignment { id: string; employeeId: string; name: string; department: string | null; status: string; score: number | null; certificateNo: string | null; feedbackRating: number | null; feedbackComment: string | null; effectivenessNote: string | null }
+interface Assignment { id: string; employeeId: string; name: string; department: string | null; status: string; score: number | null; certificateNo: string | null; feedbackRating: number | null; feedbackComment: string | null; effectivenessNote: string | null; priority: string; dueDate: string | null; topics: string | null; appliedRating: number | null; effectivenessAt: string | null }
 interface Gap { employeeId: string; name: string; department: string | null; skillId: string; skill: string; requiredLevel: number; currentLevel: number; gap: number; suggested: { id: string; title: string; startDate: string | null; alreadyAssigned: boolean }[] }
 
 const STATUS_TONE: Record<string, "secondary" | "warning" | "success" | "critical"> = { PLANNED: "secondary", ONGOING: "warning", COMPLETED: "success", CANCELLED: "critical", REQUESTED: "warning", DECLINED: "critical" };
@@ -28,6 +29,7 @@ const A_LABEL: Record<string, string> = { ASSIGNED: "Assigned", ATTENDED: "Atten
 const inr = (n: number | null) => (n ? `INR ${n.toLocaleString("en-IN")}` : "");
 const area = "w-full rounded-field border border-border bg-background px-3 py-2 text-caption resize-none";
 const KIND = [{ value: "INTERNAL", label: "Internal" }, { value: "EXTERNAL", label: "External (outside trainer or institute)" }];
+const PRIORITY = [{ value: "HIGH", label: "High" }, { value: "MEDIUM", label: "Medium" }, { value: "LOW", label: "Low" }];
 const LEVELS = [0, 1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: n === 0 ? "0 - none" : String(n) }));
 
 async function openPdf(path: string) {
@@ -110,13 +112,14 @@ function AssignDialog({ training, onClose, onDone }: { training: TrainingRow | n
   const [scope, setScope] = useState("PEOPLE");
   const [people, setPeople] = useState<string[]>([]);
   const [dept, setDept] = useState("");
+  const [plan, setPlan] = useState({ priority: "MEDIUM", dueDate: "", topics: "" });
   const [busy, setBusy] = useState(false);
   useEffect(() => { tasksApi.directory().then((r) => r.success && setDir(r.employees)).catch(() => {}); }, []);
   if (!training) return null;
   const go = async () => {
     setBusy(true);
     try {
-      const r = await request<{ success: boolean; added?: number; alreadyAssigned?: number; message?: string }>(`/training/trainings/${training.id}/assign`, { method: "POST", body: JSON.stringify({ scope, employeeIds: people, department: dept }) });
+      const r = await request<{ success: boolean; added?: number; alreadyAssigned?: number; message?: string }>(`/training/trainings/${training.id}/assign`, { method: "POST", body: JSON.stringify({ scope, employeeIds: people, department: dept, ...plan }) });
       if (r.success) { notify.success(`${r.added} assigned${r.alreadyAssigned ? `, ${r.alreadyAssigned} already had it` : ""}.`); onDone(); onClose(); } else notify.error(r.message || "Could not assign.");
     } catch (e: any) { notify.error(e?.message || "Could not assign."); }
     finally { setBusy(false); }
@@ -134,6 +137,11 @@ function AssignDialog({ training, onClose, onDone }: { training: TrainingRow | n
             </div>
           )}
           {scope === "DEPARTMENT" && <div className="space-y-1"><Label>Department</Label><Combobox value={dept} onChange={setDept} options={DEPARTMENT_NAMES} placeholder="Select" searchPlaceholder="Search..." /></div>}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1"><Label>Priority</Label><Combobox value={plan.priority} onChange={(v) => v && setPlan({ ...plan, priority: v })} options={PRIORITY} placeholder="Priority" searchPlaceholder="Search..." /></div>
+            <div className="space-y-1"><Label>Complete by</Label><Input type="date" value={plan.dueDate} onChange={(e) => setPlan({ ...plan, dueDate: e.target.value })} /></div>
+          </div>
+          <div className="space-y-1"><Label>Topics (optional)</Label><Input value={plan.topics} onChange={(e) => setPlan({ ...plan, topics: e.target.value })} placeholder="What these people should learn" /></div>
         </div>
         <DialogFooter><Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button><Button onClick={go} disabled={busy || (scope === "PEOPLE" && people.length === 0) || (scope === "DEPARTMENT" && !dept)}>Assign</Button></DialogFooter>
       </DialogContent>
@@ -144,6 +152,7 @@ function AssignDialog({ training, onClose, onDone }: { training: TrainingRow | n
 function ParticipantsDialog({ training, onClose, onChanged }: { training: TrainingRow | null; onClose: () => void; onChanged: () => void }) {
   const [rows, setRows] = useState<Assignment[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [planOf, setPlanOf] = useState("");
   const load = () => training && request<{ success: boolean; training: { assignments: Assignment[] } }>(`/training/trainings/${training.id}`).then((r) => r.success && setRows(r.training.assignments)).catch(() => {});
   useEffect(() => { load(); }, [training?.id]);
   if (!training) return null;
@@ -158,25 +167,39 @@ function ParticipantsDialog({ training, onClose, onChanged }: { training: Traini
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{training.title} - attendance and results</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="pr-8">{training.title} - attendance and results</DialogTitle></DialogHeader>
         {rows.length === 0 ? <p className="text-caption text-muted-foreground">No one is assigned yet.</p> : (
-          <div className="rounded-card border border-border overflow-x-auto">
-            <table className="w-full text-caption">
-              <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Person</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Score</th><th className="px-3 py-2">Feedback</th><th className="px-3 py-2">Certificate</th></tr></thead>
-              <tbody>
-                {rows.map((a) => (
-                  <tr key={a.id} className="border-t border-border align-top">
-                    <td className="px-3 py-2"><div className="text-label text-foreground">{a.name}</div><div className="text-muted-foreground">{a.department}</div></td>
-                    <td className="px-3 py-2"><Combobox value={a.status} onChange={(v) => patch(a, { status: v })} options={Object.entries(A_LABEL).map(([value, label]) => ({ value, label }))} placeholder="Status" searchPlaceholder="Search..." disabled={busy === a.id} /></td>
-                    <td className="px-3 py-2"><Input className="h-8 w-20" inputMode="decimal" defaultValue={a.score ?? ""} onBlur={(e) => { const v = e.target.value; if (String(a.score ?? "") !== v) patch(a, { score: v }); }} placeholder="%" /></td>
-                    <td className="px-3 py-2 max-w-[14rem]">{a.feedbackRating ? `${a.feedbackRating}/5` : "-"}{a.feedbackComment ? <div className="text-muted-foreground">{a.feedbackComment}</div> : null}</td>
-                    <td className="px-3 py-2">{a.certificateNo ? <Button size="xs" variant="outline" onClick={() => openPdf(`/training/assignments/${a.id}/certificate`)}><Award className="w-3 h-3" /> {a.certificateNo.slice(-12)}</Button> : a.status === "COMPLETED" ? <Button size="xs" disabled={busy === a.id} onClick={() => cert(a)}>Issue certificate</Button> : <span className="text-muted-foreground">after completion</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-2">
+            {rows.map((a) => (
+              <article key={a.id} className="space-y-3 rounded-card border border-border bg-card p-3">
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0"><div className="text-body font-semibold text-foreground">{a.name}</div><div className="text-caption text-muted-foreground">{a.department}{a.feedbackRating ? ` · their rating ${a.feedbackRating}/5` : ""}</div></div>
+                  <Button size="xs" variant="outline" onClick={() => setPlanOf(a.employeeId)}>Plan</Button>
+                  {a.certificateNo ? <Button size="xs" variant="outline" onClick={() => openPdf(`/training/assignments/${a.id}/certificate`)}><Award className="w-3 h-3" /> {a.certificateNo.slice(-12)}</Button> : a.status === "COMPLETED" ? <Button size="xs" disabled={busy === a.id} onClick={() => cert(a)}>Issue certificate</Button> : null}
+                </header>
+                {a.feedbackComment && <p className="text-caption text-muted-foreground">“{a.feedbackComment}”</p>}
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1"><Label>Status</Label><Combobox value={a.status} onChange={(v) => patch(a, { status: v })} options={Object.entries(A_LABEL).map(([value, label]) => ({ value, label }))} placeholder="Status" searchPlaceholder="Search..." disabled={busy === a.id} /></div>
+                  <div className="space-y-1"><Label>Score (%)</Label><Input inputMode="decimal" defaultValue={a.score ?? ""} onBlur={(e) => { const v = e.target.value; if (String(a.score ?? "") !== v) patch(a, { score: v }); }} /></div>
+                  <div className="space-y-1"><Label>Priority</Label><Combobox value={a.priority} onChange={(v) => v && patch(a, { priority: v })} options={PRIORITY} placeholder="Priority" searchPlaceholder="Search..." disabled={busy === a.id} /></div>
+                  <div className="space-y-1"><Label>Complete by</Label><Input type="date" value={a.dueDate ?? ""} onChange={(e) => patch(a, { dueDate: e.target.value })} aria-label="Complete by" /></div>
+                </div>
+                <div className="space-y-1"><Label>Topics for this person</Label><Input defaultValue={a.topics ?? ""} onBlur={(e) => { if (e.target.value !== (a.topics ?? "")) patch(a, { topics: e.target.value }); }} placeholder="What they need to learn from it" /></div>
+                {a.status === "COMPLETED" && (
+                  <div className="space-y-2 rounded-field bg-muted/40 p-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-label text-foreground">Is it being used on the job?</span>
+                      <span className="flex gap-1" role="radiogroup" aria-label="Used on the job, 1 to 5">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={a.appliedRating === n} disabled={busy === a.id} onClick={() => patch(a, { appliedRating: n })} className={`h-8 w-8 rounded-full border text-caption font-semibold ${a.appliedRating === n ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}>{n}</button>)}</span>
+                    </div>
+                    <Input defaultValue={a.effectivenessNote ?? ""} onBlur={(e) => { if (e.target.value !== (a.effectivenessNote ?? "")) patch(a, { effectivenessNote: e.target.value }); }} placeholder="Effectiveness review: what changed, what is still needed" aria-label="Effectiveness review note" />
+                    {a.effectivenessAt && <p className="text-caption text-muted-foreground">Reviewed {new Date(a.effectivenessAt).toLocaleDateString("en-GB")}</p>}
+                  </div>
+                )}
+              </article>
+            ))}
           </div>
         )}
+        {planOf && <TrainingPlanSheet empNo={planOf} onClose={() => setPlanOf("")} />}
       </DialogContent>
     </Dialog>
   );

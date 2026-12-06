@@ -1,5 +1,5 @@
 import { formatDisplayDate } from "../../../utils/dateFormat";
-import { request } from "../../../services/apiClient";
+import { request, refreshOnce, API_BASE } from "../../../services/apiClient";
 
 export interface Category { key: string; label: string; fields: string[] }
 export interface Meta { categories: Category[]; departments: string[]; me: { manage: boolean; senior: boolean; head: boolean; department: string | null } }
@@ -9,6 +9,32 @@ export interface Asset {
   sourceType: string; vendorName: string | null; vendorContact: string | null; orderRef: string | null; purchaseCost: number | null; warrantyUntil: string | null;
   serviceContact: string | null; servicePhone: string | null; maintenanceDays: number | null; lastMaintenanceOn: string | null; nextMaintenanceOn: string | null;
   maintenanceCost: number | null; lifeYears: number | null; replacementCost: number | null;
+  parentId: string | null; placement: "IN_USE" | "IN_STORE" | "IN_REPAIR" | "SCRAPPED"; criticality: "A" | "B" | "C" | null;
+  spareOnHand: boolean | null; leadTimeDays: number | null; standby: string | null;
+  parts?: { id: string; name: string; code: string; status: string }[];
+}
+export interface Part { id: string; parentId: string | null; code: string; name: string; category: string; status: Asset["status"]; criticality: string | null; warrantyUntil: string | null; serial: string | null; purchaseCost: number | null; gaps: string[] }
+export interface Breakdown { id: string; assetId: string; assetName: string; stoppedAt: string; restoredAt: string | null; problem: string; cause: string | null; action: string | null; stoppedWork: boolean; cost: number | null; performedBy: string | null; reportedByName: string | null }
+export interface AssetFile { id: string; assetId: string; assetName: string; kind: string; filename: string; amount: number | null; docDate: string | null; note: string | null; createdAt: string }
+export interface Machine {
+  parent: { id: string; name: string; code: string } | null;
+  may: { work: boolean; money: boolean };
+  parts: Part[]; breakdowns: Breakdown[]; downtime: { count: number; hours: number; daysBetween: number | null }; gaps: string[];
+  spares: { id: string; code: string; name: string }[]; files: AssetFile[];
+  used: { id: string; name: string; unit: string; quantity: number; on: string; value: number | null }[];
+  money: { price: number | null; partsInside: number; spent: number; thisYear: number; lastYear: number; next12: number; coming: CostLine[]; invoiced: number; replacement: number | null; replaceWorthALook: boolean } | null;
+}
+export interface Emergency { spares: { id: string; code: string; name: string }[]; contact: string | null; vendor: string | null; warrantyUntil: string | null; standby: string | null; leadTimeDays: number | null }
+export interface LoosePart { id: string; code: string; name: string; department: string | null; placement: Asset["placement"] }
+type Brief = { id: string; code: string; name: string; department: string | null; criticality: string | null; inside: string | null };
+export interface Attention {
+  down: (Brief & { problem: string; since: string; stoppedWork: boolean })[];
+  unready: (Brief & { gaps: string[] })[];
+  overdue: (Brief & { dueOn: string })[];
+  warranty: (Brief & { until: string })[];
+  replace: (Brief & { spent: number; replacement: number })[];
+  low: { id: string; name: string; stock: number; unit: string }[];
+  months: { month: string; maintenance: number; replacement: number }[] | null;
 }
 export interface AssetEvent { id: string; type: string; doneOn: string | null; cost: number | null; performedBy: string | null; fromName: string | null; toName: string | null; byName: string | null; note: string | null; createdAt: string }
 export interface CostLine { assetId: string; code: string; name: string; department: string | null; kind: "MAINTENANCE" | "REPLACEMENT"; dueOn: string; cost: number; overdue: boolean; basis: string; decision: string | null }
@@ -36,7 +62,40 @@ export const assetsApi = {
   addConsumable: (body: object) => post("/asset-register/consumables", body),
   removeConsumable: (id: string) => request(`/asset-register/consumables/${id}`, { method: "DELETE" }),
   move: (id: string, body: object) => post(`/asset-register/consumables/${id}/move`, body),
+  machine: (id: string) => request<Machine>(`${item(id)}/machine`),
+  looseParts: () => request<R<LoosePart[]>>("/asset-register/loose-parts"),
+  parts: (id: string, body: object) => post<{ partId: string | null }>(`${item(id)}/parts`, body),
+  placement: (id: string, placement: Asset["placement"]) => post(`${item(id)}/placement`, { placement }),
+  breakdown: (id: string, body: object) => post<{ emergency: Emergency }>(`${item(id)}/breakdowns`, body),
+  closeBreakdown: (id: string, body: object) => post(`/asset-register/breakdowns/${id}/close`, body),
+  attention: () => request<Attention>("/asset-register/attention"),
+  removeFile: (id: string) => request(`/asset-register/files/${id}`, { method: "DELETE" }),
+  upload: async (id: string, file: File, fields: Record<string, string>) => {
+    const send = () => {
+      const form = new FormData();
+      for (const [k, v] of Object.entries(fields)) form.append(k, v);
+      form.append("file", file);
+      return fetch(`${API_BASE}${item(id)}/files`, { method: "POST", body: form, credentials: "same-origin" });
+    };
+    let res = await send();
+    if (res.status === 401 && (await refreshOnce())) res = await send();
+    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.message || e.error || "The file could not be saved."); }
+  },
+  /** The window is opened first, so the browser does not treat it as a pop-up. */
+  openFile: async (id: string) => {
+    const tab = window.open("", "_blank");
+    const get = () => fetch(`${API_BASE}/asset-register/files/${id}`, { credentials: "same-origin" });
+    let res = await get();
+    if (res.status === 401 && (await refreshOnce())) res = await get();
+    if (!res.ok || !tab) { tab?.close(); throw new Error(tab ? "The file could not be opened." : "Allow pop-ups to open the file."); }
+    tab.location.href = URL.createObjectURL(await res.blob());
+  },
 };
+
+export const CRITICALITY: Record<string, { label: string; variant: "critical" | "warning" | "secondary" }> = {
+  A: { label: "A · work stops", variant: "critical" }, B: { label: "B · work slows", variant: "warning" }, C: { label: "C · can wait", variant: "secondary" },
+};
+export const PLACEMENT: Record<string, string> = { IN_USE: "In use", IN_STORE: "In store", IN_REPAIR: "Out for repair", SCRAPPED: "Scrapped" };
 
 export const STATUS_LABEL: Record<string, string> = { HEALTHY: "Healthy", NOT_HEALTHY: "Not healthy", MAINTENANCE_REQUIRED: "Requires maintenance" };
 export const STATUS_VARIANT: Record<string, "success" | "critical" | "warning"> = { HEALTHY: "success", NOT_HEALTHY: "critical", MAINTENANCE_REQUIRED: "warning" };

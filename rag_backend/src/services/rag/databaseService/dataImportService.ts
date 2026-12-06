@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import * as xlsx from "xlsx";
+import { readSheet } from "./readSheet";
 import { getSchemaAsPromptContext } from "./databaseSchemaProvider";
 import { executeSQL } from "./sqlValidatorService";
 
@@ -77,10 +77,8 @@ export async function processDataImport(
     const buffer = Buffer.from(arrayBuffer);
 
     // 2. Parse the spreadsheet
-    const workbook = xlsx.read(buffer, { type: "buffer" });
-    const sheetName = workbook.SheetNames[0];
-    const sheet = workbook.Sheets[sheetName];
-    const data = xlsx.utils.sheet_to_json(sheet);
+    const [header = [], ...body] = await readSheet(buffer);
+    const data = body.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""])));
 
     if (!data || data.length === 0) {
       return { sql: "", explanation: "", targetTable: "", rowsAffected: 0, error: "The uploaded spreadsheet is empty." };

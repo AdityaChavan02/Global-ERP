@@ -1,7 +1,7 @@
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 const pdfParse = require("pdf-parse");
 import * as mammoth from "mammoth";
-import * as xlsx from "xlsx";
+import { readSheet } from "./readSheet";
 import { generateEmbedding } from "./embeddingService";
 import { QdrantClient } from "@qdrant/js-client-rest";
 import { v4 as uuidv4 } from "uuid";
@@ -67,10 +67,7 @@ export async function ingestDocument(
       const result = await mammoth.extractRawText({ buffer: fileBuffer });
       rawText = result.value;
     } else if (originalName.toLowerCase().endsWith(".xlsx")) {
-      const workbook = xlsx.read(fileBuffer, { type: "buffer" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      rawText = xlsx.utils.sheet_to_txt(sheet);
+      rawText = (await readSheet(fileBuffer)).map((r) => r.join("\t")).join("\n");
     } else {
       rawText = fileBuffer.toString("utf-8");
     }

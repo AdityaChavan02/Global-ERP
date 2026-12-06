@@ -12,15 +12,17 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../../ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../ui/dialog";
 import { notify } from "../../ui/notify";
 import { useLiveRefresh } from "../../../hooks/useLiveRefresh";
-import { AssetDetail, AssetForm, ScanDialog, SHEET } from "./AssetDialogs";
-import { assetsApi, STATUS_LABEL, STATUS_VARIANT, day, rupees, isDue, todayKey, type Asset, type Consumable, type CostLine, type Meta } from "./assetsApi";
+import { AssetForm, ScanDialog, SHEET } from "./AssetDialogs";
+import { AssetDetail } from "./AssetDetail";
+import AttentionView from "./Attention";
+import { assetsApi, CRITICALITY, PLACEMENT, STATUS_LABEL, STATUS_VARIANT, day, rupees, isDue, todayKey, type Asset, type Consumable, type CostLine, type Meta } from "./assetsApi";
 
 const say = (e: unknown) => notify.error(e instanceof Error ? e.message : "Something went wrong.");
 const grid = "grid grid-cols-[minmax(0,1fr)] gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3";
 const Empty = ({ children }: { children: React.ReactNode }) => <div className="rounded-card border border-dashed border-border p-8 text-center text-body text-muted-foreground">{children}</div>;
 const Stat = ({ label, value }: { label: string; value: React.ReactNode }) => <div className="rounded-card border border-border bg-card p-3"><div className="text-caption text-muted-foreground">{label}</div><div className="text-section font-semibold tabular text-foreground">{value}</div></div>;
 
-function AssetCard({ a, onOpen }: { a: Asset; onOpen: () => void }) {
+function AssetCard({ a, onOpen, parts = 0, inside }: { a: Asset; onOpen: () => void; parts?: number; inside?: string }) {
   return (
     <button type="button" onClick={onOpen} className="min-w-0 rounded-card border border-border bg-card p-3 text-left transition hover:border-primary/50">
       <div className="flex items-start justify-between gap-2">
@@ -31,9 +33,15 @@ function AssetCard({ a, onOpen }: { a: Asset; onOpen: () => void }) {
         <Badge variant={STATUS_VARIANT[a.status]}>{STATUS_LABEL[a.status]}</Badge>
       </div>
       <div className="mt-1 truncate text-caption text-muted-foreground">
-        {a.assignedName ? `With ${a.assignedName}` : "Not with anyone"}
+        {inside ? `Inside ${inside}` : a.assignedName ? `With ${a.assignedName}` : a.placement && a.placement !== "IN_USE" ? PLACEMENT[a.placement] : "Not with anyone"}
         {a.nextMaintenanceOn ? ` · next maintenance ${day(a.nextMaintenanceOn)}` : ""}
       </div>
+      {(a.criticality === "A" || parts > 0) && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {a.criticality === "A" && <Badge variant="critical">{CRITICALITY.A.label}</Badge>}
+          {parts > 0 && <Badge variant="secondary">{parts} part{parts > 1 ? "s" : ""} inside</Badge>}
+        </div>
+      )}
     </button>
   );
 }
@@ -96,7 +104,7 @@ function Costs({ meta, onOpen }: { meta: Meta; onOpen: (id: string) => void }) {
   );
 }
 
-function Consumables({ meta }: { meta: Meta }) {
+function Consumables({ meta, assets }: { meta: Meta; assets: Asset[] }) {
   const [rows, setRows] = useState<Consumable[] | null>(null);
   const [form, setForm] = useState<"new" | { item: Consumable; type: "IN" | "OUT" | "COUNT" } | null>(null);
   const [v, setV] = useState<Record<string, string>>({});
@@ -147,6 +155,7 @@ function Consumables({ meta }: { meta: Meta }) {
             <div className="space-y-2">
               {field("quantity", form.type === "COUNT" ? "How many are there now" : `How many (${form.item.unit})`, "number")}
               {form.type === "IN" && field("cost", "Bill amount (₹)", "number")}
+              {form.type === "OUT" && <div><Label className="mb-1">Used on machine (optional)</Label><Combobox value={v.assetId ?? ""} onChange={(x) => setV((p) => ({ ...p, assetId: x }))} options={assets.map((a) => ({ value: a.id, label: `${a.name} · ${a.code}` }))} placeholder="Not on a machine" /></div>}
               {field("note", form.type === "OUT" ? "Given to / used where" : "Note")}
             </div>
           )}
@@ -175,10 +184,14 @@ export default function AssetsPage() {
   const changed = () => { setVersion((v) => v + 1); void load(); };
 
   const q = f.q.trim().toLowerCase();
-  const shown = rows.filter((a) => (f.department === "ALL" || a.department === f.department) && (f.category === "ALL" || a.category === f.category) && (f.status === "ALL" || a.status === f.status)
+  const nameOf = new Map(rows.map((a) => [a.id, a.name]));
+  const countInside = (id: string): number => rows.filter((x) => x.parentId === id).reduce((n, x) => n + 1 + countInside(x.id), 0);
+  // Parts stay inside their machine's card; a search finds them wherever they are.
+  const shown = rows.filter((a) => (q || (!a.parentId && a.placement !== "SCRAPPED")) && (f.department === "ALL" || a.department === f.department) && (f.category === "ALL" || a.category === f.category) && (f.status === "ALL" || a.status === f.status)
     && (!q || [a.name, a.code, a.barcode, a.assignedName].some((x) => x?.toLowerCase().includes(q))));
   const held = shown.filter((a) => a.assignedTo);
   const people = [...new Set(held.map((a) => a.assignedTo!))].map((id) => ({ id, items: held.filter((a) => a.assignedTo === id) })).sort((a, b) => (a.items[0].assignedName ?? "").localeCompare(b.items[0].assignedName ?? ""));
+  const watches = !!meta && (meta.me.manage || meta.me.senior || meta.me.head);
   const due = rows.filter((a) => isDue(a) || a.status !== "HEALTHY").sort((a, b) => (a.nextMaintenanceOn ?? "9").localeCompare(b.nextMaintenanceOn ?? "9"));
 
   return (
@@ -189,21 +202,23 @@ export default function AssetsPage() {
             <Button onClick={() => setScanning(true)}><ScanLine className="h-4 w-4" /> Scan</Button>
             {meta.me.manage && <Button write variant="outline" onClick={() => setForm("new")}><Plus className="h-4 w-4" /> Add asset</Button>}
           </div>
-          <Tabs defaultValue="company">
-            <TabsList>
+          <Tabs defaultValue={watches ? "now" : "company"}>
+            <TabsList className="h-auto w-full flex-wrap justify-start sm:w-fit [&>button]:h-7 [&>button]:flex-none">
+              {watches && <TabsTrigger value="now">Needs attention</TabsTrigger>}
               <TabsTrigger value="company">Company assets</TabsTrigger>
               <TabsTrigger value="people">Employee assets</TabsTrigger>
               <TabsTrigger value="maint">Maintenance{due.length ? ` (${due.length})` : ""}</TabsTrigger>
               <TabsTrigger value="stock">Consumables</TabsTrigger>
               {(meta.me.manage || meta.me.senior) && <TabsTrigger value="costs">Costs</TabsTrigger>}
             </TabsList>
+            {watches && <TabsContent value="now" className="mt-3"><AttentionView version={version} onOpen={setOpenId} /></TabsContent>}
             <TabsContent value="company" className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
                 <Stat label="Assets" value={shown.length} /><Stat label="With people" value={held.length} />
                 <Stat label="Not healthy" value={shown.filter((a) => a.status === "NOT_HEALTHY").length} /><Stat label="Need maintenance" value={shown.filter((a) => a.status === "MAINTENANCE_REQUIRED").length} />
               </div>
               <Filters meta={meta} f={f} set={(k, v) => setF((p) => ({ ...p, [k]: v }))} />
-              {shown.length === 0 ? <Empty>{rows.length ? "Nothing matches." : "No assets yet."}</Empty> : <div className={grid}>{shown.map((a) => <AssetCard key={a.id} a={a} onOpen={() => setOpenId(a.id)} />)}</div>}
+              {shown.length === 0 ? <Empty>{rows.length ? "Nothing matches." : "No assets yet."}</Empty> : <div className={grid}>{shown.map((a) => <AssetCard key={a.id} a={a} parts={countInside(a.id)} inside={a.parentId ? nameOf.get(a.parentId) : undefined} onOpen={() => setOpenId(a.id)} />)}</div>}
             </TabsContent>
             <TabsContent value="people" className="mt-3 space-y-3">
               <Filters meta={meta} f={f} set={(k, v) => setF((p) => ({ ...p, [k]: v }))} />
@@ -226,12 +241,12 @@ export default function AssetsPage() {
                 ))}
               </div>
             </TabsContent>
-            <TabsContent value="stock" className="mt-3"><Consumables meta={meta} /></TabsContent>
+            <TabsContent value="stock" className="mt-3"><Consumables meta={meta} assets={rows} /></TabsContent>
             <TabsContent value="costs" className="mt-3"><Costs key={version} meta={meta} onOpen={setOpenId} /></TabsContent>
           </Tabs>
         </div>
       )}
-      {openId && meta && <AssetDetail key={`${openId}-${version}`} id={openId} meta={meta} onClose={() => setOpenId(null)} onChanged={() => void load()} onEdit={(a) => { setOpenId(null); setForm(a); }} />}
+      {openId && meta && <AssetDetail key={openId} id={openId} meta={meta} onClose={() => setOpenId(null)} onOpen={setOpenId} onChanged={changed} onEdit={(a) => { setOpenId(null); setForm(a); }} />}
       {form && meta && <AssetForm meta={meta} asset={form} onClose={() => setForm(null)} onSaved={() => { setForm(null); changed(); }} />}
       {scanning && <ScanDialog onClose={() => setScanning(false)} onFound={(code) => { setScanning(false); setOpenId(code); }} />}
     </PageContainer>
@@ -267,6 +282,9 @@ export function MyAssets() {
                   <div key={k} className="min-w-0"><dt className="text-caption text-muted-foreground">{k}</dt><dd className="break-words text-body text-foreground">{v}</dd></div>
                 ))}
               </dl>
+              {!!a.parts?.length && (
+                <div className="min-w-0"><div className="text-caption text-muted-foreground">Inside it</div><div className="break-words text-body text-foreground">{a.parts.map((p) => p.name).join(", ")}</div></div>
+              )}
               <Button size="sm" variant="outline" onClick={() => { setReport(a); setStatus("MAINTENANCE_REQUIRED"); setNote(""); }}>Report a problem</Button>
             </li>
           ))}

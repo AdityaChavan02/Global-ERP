@@ -1,7 +1,7 @@
 import prisma from "../prisma/client";
 import { graceMapFor } from "./lateStay.service";
 import { PolicyConfigService } from "./policyConfig.service";
-import { customShiftOf } from "../utils/customShift";
+import { customShiftOf, nightArrivalFrom } from "../utils/customShift";
 import { wholeMonths } from "../utils/monthRange";
 import {
     classifyOfficeMonth,
@@ -148,7 +148,7 @@ export async function recomputePenalties(
             const empRules: OfficePenaltyRules = custom
                 ? {
                     ...rules,
-                    nightShiftFromMinutes: 24 * 60 + 1,
+                    nightShiftFromMinutes: nightArrivalFrom(custom),
                     graceEndMinutes: custom.startMinutes + rules.grace,
                     lateCutoffMinutes: custom.startMinutes + (rules.lateCutoffMinutes - rules.officeStart),
                     minFullHours: custom.minDailyHours,

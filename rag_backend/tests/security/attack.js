@@ -203,6 +203,69 @@ async function main() {
         check("E2", "stored file is smaller than the original", onDisk.length < pdf.length, `${onDisk.length}/${pdf.length}`);
     }
 
+    // ── Assets: parts, breakdowns and invoices ───────────────────────────────
+    const lathe = await call("POST", "/api/asset-register/items", { ...as(HR), body: { name: "Test machine", category: "MACHINE", department: "HR", purchaseCost: 500000 } });
+    const machine = lathe.json?.data?.id;
+    check("AS0", "the asset manager can add a machine", !!machine, lathe.status + " " + lathe.text);
+    if (machine) {
+        const base = `/api/asset-register/items/${machine}`;
+        const bill = new FormData();
+        bill.append("file", new Blob([pdf], { type: "application/pdf" }), "bill.pdf");
+        const att = await call("POST", `${base}/files`, { cookies: HR.cookie, form: bill, headers: fresh() });
+        check("AS1", "an invoice can be attached", att.status === 201, att.status + " " + att.text);
+        const row = await db.assetFile.findUnique({ where: { id: att.json?.id || "none" } });
+        check("AS2", "an ordinary employee cannot open it", (await call("GET", `/api/asset-register/files/${row?.id}`, as(A))).status === 404);
+        check("AS3", "nor can another department's head", (await call("GET", `/api/asset-register/files/${row?.id}`, as(H))).status === 404);
+        check("AS4", "a stranger cannot", (await call("GET", `/api/asset-register/files/${row?.id}`)).status === 401);
+        check("AS5", "the stored file's address does not get around it", (await call("GET", `/storage/documents-received-via-form/${row?.storagePath}`, as(HR))).status === 404);
+        check("AS6", "an ordinary employee cannot see inside the machine", (await call("GET", `${base}/machine`, as(A))).status === 403);
+        check("AS7", "or change its parts", (await call("POST", `${base}/parts`, { ...as(A), body: { add: { name: "x" } } })).status === 403);
+        check("AS8", "or report a breakdown on it", (await call("POST", `${base}/breakdowns`, { ...as(A), body: { problem: "x" } })).status === 404);
+        check("AS9", "or see the attention screen", (await call("GET", "/api/asset-register/attention", as(A))).status === 403);
+    }
+
+    // ── Full Employee Master, given to one person ────────────────────────────
+    await db.user.update({ where: { id: users.EMP902.id }, data: { areaAccess: { employees: { level: "edit", scope: "ALL" } } } });
+    await db.employee.update({ where: { EMPNO: "EMP901" }, data: { presentAddress: "12 Made Up Road", ctcPA: "654321" } });
+    await new Promise((r) => setTimeout(r, 11000)); // access is cached for ten seconds
+    const given = await login(mail("EMP902"));
+    const list = await call("GET", "/api/employees?limit=50", as(given));
+    check("EM1", "someone given the full Employee Master sees everyone", list.status === 200 && list.json.data.length >= 4, list.status + " " + list.text);
+    const one = await call("GET", "/api/employee/EMP901", as(given));
+    check("EM2", "with the private details", one.status === 200 && one.text.includes("12 Made Up Road"), one.status + " " + one.text);
+    check("EM3", "but never the salary", !one.text.includes("654321") && !list.text.includes("654321"), "salary shown");
+    check("EM4", "and an ordinary employee still cannot list people", (await call("GET", "/api/employees", as(A))).status === 403);
+    await db.user.update({ where: { id: users.EMP902.id }, data: { areaAccess: {} } });
+
+    // ── Pending documents, training plans, reviews ───────────────────────────
+    check("PD1", "an ordinary employee cannot see who owes documents", (await call("GET", "/api/documents/pending", as(A))).status === 403);
+    const owed = await call("GET", "/api/documents/pending", as(HR));
+    check("PD2", "HR sees the pending list", owed.status === 200 && owed.json.people.length > 0, owed.status + " " + owed.text);
+    const course = (await call("POST", "/api/training/trainings", { ...as(HR), body: { title: "Test safety course" } })).json?.training?.id;
+    const put = await call("POST", `/api/training/trainings/${course}/assign`, { ...as(HR), body: { scope: "PEOPLE", employeeIds: ["EMP901"], priority: "HIGH", dueDate: "2030-01-31", topics: "Guards" } });
+    const mine = (await call("GET", "/api/training/mine", as(A))).json?.data?.[0];
+    check("TP1", "a training plan carries priority, target date and topics to the person", mine?.priority === "HIGH" && mine?.dueDate === "2030-01-31" && mine?.topics === "Guards", put.status + " " + JSON.stringify(mine));
+    check("TP2", "the person cannot change their own plan or effectiveness review", (await call("PATCH", `/api/training/assignments/${mine?.id}`, { ...as(A), body: { priority: "LOW", appliedRating: 5 } })).status === 403);
+    const rated = await call("PATCH", `/api/training/assignments/${mine?.id}`, { ...as(HR), body: { appliedRating: 4, effectivenessNote: "Used daily" } });
+    check("TP3", "HR records the effectiveness review with who and when", rated.json?.assignment?.appliedRating === 4 && rated.json.assignment.effectivenessBy === "EMP904" && !!rated.json.assignment.effectivenessAt, rated.status + " " + rated.text);
+    const review = { employeeId: "EMP901", quality: 4, ownership: 4, teamwork: 4, initiative: 4, discipline: 5, behaviour: 9, target: "200 parts", targetResult: "PARTLY", achieved: "180" };
+    const written = await call("POST", "/api/performance/reviews", { ...as(H), body: review });
+    check("RV1", "a head records conduct and the target; an out-of-range rating is dropped", written.json?.data?.discipline === 5 && written.json.data.behaviour === null && written.json.data.targetResult === "PARTLY", written.status + " " + written.text);
+    check("RV2", "nobody writes their own review", [401, 403].includes((await call("POST", "/api/performance/reviews", { ...as(A), body: review })).status));
+
+    // ── Document checks and training plans ───────────────────────────────────
+    const own = await db.employeeDocument.create({ data: { employeeId: "EMP901", documentType: "PAN_CARD", filename: "pan.pdf", storagePath: "x", downloadURL: "/x", size: 1, mimeType: "application/pdf", organizationId: ORG } });
+    const verify = (who, body, id = own.id) => call("PATCH", `/api/documents/${id}/verify`, { ...as(who), body });
+    check("DV1", "an employee cannot verify their own document", (await verify(A, { result: "VERIFIED" })).status === 403);
+    check("DV2", "a rejection needs a reason", (await verify(HR, { result: "REJECTED" })).status === 400);
+    const rej = await verify(HR, { result: "REJECTED", note: "Blurred" });
+    const after = (await call("GET", "/api/documents/pending", as(HR))).json;
+    check("DV3", "a rejected file counts as missing", rej.status === 200 && after.people.find((p) => p.empNo === "EMP901")?.missing.includes("PAN"), rej.status + " " + rej.text);
+    const hrOwn = await db.employeeDocument.create({ data: { employeeId: "EMP904", documentType: "PAN_CARD", filename: "pan.pdf", storagePath: "x", downloadURL: "/x", size: 1, mimeType: "application/pdf", organizationId: ORG } });
+    check("DV4", "even HR cannot verify their own", (await verify(HR, { result: "VERIFIED" }, hrOwn.id)).status === 403);
+    check("TP4", "a person reads their own training plan", (await call("GET", "/api/training/plan/EMP901", as(A))).status === 200);
+    check("TP5", "but not a colleague's", (await call("GET", "/api/training/plan/EMP902", as(A))).status === 403);
+
     // ── Identity numbers in the database ─────────────────────────────────────
     const appDb = require("/app/dist/prisma/client").default;
     await appDb.employee.update({ where: { EMPNO: "EMP902" }, data: { aadhaar: "999911112222", bankAccountNumber: "000123456789" } });

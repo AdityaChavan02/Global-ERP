@@ -39,3 +39,11 @@ export function customShiftOf(emp: { employeeClass?: string | null; customShiftS
         minDailyHours: Math.max(1, lengthMin / 60 - 0.25),
     };
 }
+
+/**
+ * Minutes after midnight (India) from which an arrival on a custom DAY shift is a night shift, not a late arrival:
+ * once the person's day shift is over (and never before 15:00). A shift that already crosses midnight has no such time.
+ */
+export function nightArrivalFrom(c: CustomShift): number {
+    return c.crossesMidnight ? 24 * 60 + 1 : Math.max(15 * 60, c.startMinutes + Math.round(c.lengthHours * 60));
+}

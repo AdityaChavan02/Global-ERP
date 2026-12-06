@@ -1,5 +1,5 @@
 import { csvField } from "./safeExport";
-import * as XLSX from "xlsx";
+import { downloadXlsx } from "./xlsxWrite";
 import jsPDF from "jspdf";
 import { ExportAttendanceRecord } from "../services/hrmsApi";
 import { formatHM } from "./hoursFormat";
@@ -90,29 +90,9 @@ export function exportAttendanceToExcel(filename: string, sheetTitle: string, re
     "Short Hours": r.isShortHours ? "YES" : "NO",
   }));
 
-  const worksheet = XLSX.utils.json_to_sheet(data);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, sheetTitle.slice(0, 31));
-
-  // Set column widths
-  worksheet["!cols"] = [
-    { wch: 12 }, // ID
-    { wch: 24 }, // Name
-    { wch: 22 }, // Company
-    { wch: 16 }, // Dept
-    { wch: 16 }, // Type
-    { wch: 18 }, // Date
-    { wch: 14 }, // Shift
-    { wch: 12 }, // In
-    { wch: 12 }, // Out
-    { wch: 14 }, // Hours
-    { wch: 14 }, // OT
-    { wch: 12 }, // Status
-    { wch: 8 },  // Late
-    { wch: 10 }, // Short
-  ];
-
-  XLSX.writeFile(workbook, `${filename}.xlsx`);
+  void downloadXlsx(`${filename}.xlsx`, sheetTitle, data, [
+    12, 24, 22, 16, 16, 18, 14, 12, 12, 14, 14, 12, 8, 10,
+  ]);
 }
 
 /** Export records to cleanly formatted PDF and trigger browser download. */

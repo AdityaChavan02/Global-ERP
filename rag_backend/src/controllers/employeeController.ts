@@ -1,3 +1,4 @@
+import { addJoiningDocuments, fillFromHiring, knownAboutHire } from "../services/hiringRecord.service";
 import { isHeadOf } from "../utils/headScope";
 import { NotificationService } from "../services/notification.service";
 import { parseHhmm } from "../utils/customShift";
@@ -18,7 +19,7 @@ import { reconcile, foldEmployeeDay } from "../services/biometricAttendance.serv
 import * as bcrypt from "bcrypt";
 import crypto from "crypto";
 
-import { seesPrivateDetails, ordinaryOnly } from "../utils/profileVisibility";
+import { seesPrivateDetails, ordinaryOnly, fullEmployeeMaster } from "../utils/profileVisibility";
 
 const EMPLOYEE_BASIC_FIELDS = {
 
@@ -185,7 +186,8 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: "Onboarding submission not found." });
     }
 
-    const form = submission.formData as any;
+    // Designation, department, joining date, pay and probation are taken from the offer and hiring records where the form left them blank.
+    const form = fillFromHiring((submission.formData ?? {}) as any, await knownAboutHire(submissionId));
 
     const candidateEmail = form.presentEmail || submission.email;
     if (candidateEmail) {
@@ -286,6 +288,8 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
         createdBy: req.user?.email || "Admin",
       },
     });
+
+    await addJoiningDocuments(EMPNO, submissionId, form.documents).catch((e) => console.error("[employee.approve] joining documents not copied:", e));
 
     // Update status of the onboarding submission to Approved
     await prisma.onboardingSubmission.update({
@@ -413,7 +417,7 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
 
     const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
     const skip = Math.max(0, parseInt(offset || "0", 10));
-    const isEmployeeMasterReader = isHrDepartmentUser(req) || isAdminDepartmentUser(req);
+    const isEmployeeMasterReader = isHrDepartmentUser(req) || isAdminDepartmentUser(req) || (await fullEmployeeMaster(req));
 
     if (!isEmployeeMasterReader && (!req.directReportEmpnos || req.directReportEmpnos.size === 0)) {
       return res.status(403).json({ success: false, message: "You do not have permission to list employees." });
@@ -524,7 +528,7 @@ export const getDesignations = async (_req: HrmsRequest, res: Response) => {
 // department only. One round trip, all counts computed in the database.
 export const getEmployeeStats = async (req: HrmsRequest, res: Response) => {
   try {
-    if (!(isHrDepartmentUser(req) || isAdminDepartmentUser(req))) {
+    if (!(isHrDepartmentUser(req) || isAdminDepartmentUser(req) || (await fullEmployeeMaster(req)))) {
       return res.status(403).json({ success: false, message: "HR or Admin access required." });
     }
 

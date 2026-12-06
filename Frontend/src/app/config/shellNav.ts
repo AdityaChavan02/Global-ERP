@@ -4,6 +4,7 @@ import {
   FinanceIcon,
   HrIcon,
   PersonalIcon,
+  AssetsIcon,
   type RailIcon,
 } from "../components/shell/RailIcons";
 import { CurrentUser, canChat } from "../utils/auth";
@@ -57,11 +58,16 @@ export interface ShellSpace {
 
 const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) => path === p || path.startsWith(p + "/") || path.startsWith(p));
 
+// Assets has its own button on the rail, under HR, so it is left out of the panel lists. The phone menus still use the lists.
+const ASSETS_PATH = "/hrms/asset-register";
+const withoutAssets = (items: NavItem[]) => items.filter((i) => i.path !== ASSETS_PATH);
+const assetsSpace = (item: NavItem): ShellSpace => ({ id: "assets", label: "Assets", Icon: AssetsIcon, color: SPACE_COLORS.hr, match: (p) => p.startsWith(ASSETS_PATH), sections: [{ items: [item] }] });
+
 export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   const department = visibleItems(DEPARTMENT_ITEMS, user);
   const finance = visibleItems(FINANCE_ITEMS, user);
   const hrGroups = HR_MANAGEMENT_GROUPS
-    .map((g) => ({ label: g.label || undefined, icon: g.icon, items: visibleItems(g.items, user) }))
+    .map((g) => ({ label: g.label || undefined, icon: g.icon, items: withoutAssets(visibleItems(g.items, user)) }))
     .filter((g) => g.items.length > 0);
   // My HR as drop-downs, each with the icon of its first page.
   const personal: ShellSection[] = myHrSections(user).map((g) => ({ label: g.label, icon: g.items[0].icon, items: g.items }));
@@ -82,9 +88,11 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       label: "HR",
       Icon: HomeIcon,
       color: SPACE_COLORS.home,
-      match: (p) => p !== "/chat",
-      sections: [{ items: visibleItems(DIRECTOR_ITEMS, user) }],
+      match: (p) => p !== "/chat" && !p.startsWith(ASSETS_PATH),
+      sections: [{ items: withoutAssets(visibleItems(DIRECTOR_ITEMS, user)) }],
     });
+    const owned = visibleItems(DIRECTOR_ITEMS, user).find((i) => i.path === ASSETS_PATH);
+    if (owned) spaces.push(assetsSpace(owned));
     return spaces;
   }
 
@@ -126,10 +134,14 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       match: (p) =>
         p.startsWith("/hrms/") &&
         !p.startsWith("/hrms/my-") &&
+        !p.startsWith(ASSETS_PATH) &&
         !p.startsWith("/hrms/salary-payslips"),
       sections: hrGroups,
     });
   }
+
+  const assets = HR_MANAGEMENT_GROUPS.flatMap((g) => visibleItems(g.items, user)).find((i) => i.path === ASSETS_PATH);
+  if (assets) spaces.push(assetsSpace(assets));
 
   spaces.push({
     id: "personal",

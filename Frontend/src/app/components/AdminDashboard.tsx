@@ -16,7 +16,7 @@ import { EmployeeDocumentPreviewDrawer, PreviewDoc } from "./hrms/EmployeeDocume
 import { EmployeeDocumentDownloadDrawer } from "./hrms/EmployeeDocumentDownloadDrawer";
 import { EmployeeEditDrawer } from "./hrms/EmployeeEditDrawer";
 import { FillManagersDialog, missingManagers } from "./hrms/FillManagersDialog";
-import { usePeople, GENDER_LABEL } from "../utils/reportingManager";
+import { usePeople } from "../utils/reportingManager";
 import { EmployeePayslipsDrawer } from "./hrms/EmployeePayslipsDrawer";
 import { hrmsApi, DOCUMENT_TYPE_LABELS } from "../services/hrmsApi";
 import esicLogo from "../../imports/image-17.jpg";
@@ -935,7 +935,7 @@ export default function AdminDashboard({
                           <span className="truncate text-[15px] font-semibold text-foreground">{record.form.name || "N/A"}</span>
                           <span className="shrink-0 text-[12px] text-muted-foreground tabular">{record.form.employeeNumber || record.id}</span>
                         </span>
-                        <span className="block truncate text-[13px] text-muted-foreground">{[record.form.designation, record.form.department, GENDER_LABEL[(record.form as any).gender]].filter(Boolean).join(" · ") || "-"}</span>
+                        <span className="block truncate text-[13px] text-muted-foreground">{[record.form.designation, record.form.department].filter(Boolean).join(" · ") || "-"}</span>
                         {managerName(record.form) !== "-" && <span className="block truncate text-[12px] text-muted-foreground">Reports to {managerName(record.form)}</span>}
                       </button>
                       {showMasterActions && <RowActions moreActions={masterActions(record)} />}
@@ -953,20 +953,19 @@ export default function AdminDashboard({
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Designation</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Department</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Reporting Manager</th>
-                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Gender</th>
                       {showMasterActions && <th className="px-4 py-3 w-12" aria-label="Row actions" />}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {masterLoading ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
                           Loading employees...
                         </td>
                       </tr>
                     ) : filteredMasterData.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
                           {masterData.length === 0 ? "No employees saved yet" : "No employees match these filters"}
                         </td>
                       </tr>
@@ -987,7 +986,6 @@ export default function AdminDashboard({
                           <td className="px-4 py-3 text-foreground">{record.form.designation || "-"}</td>
                           <td className="px-4 py-3 text-foreground">{record.form.department || "-"}</td>
                           <td className="px-4 py-3 text-foreground">{managerName(record.form)}</td>
-                          <td className="px-4 py-3 text-foreground">{GENDER_LABEL[(record.form as any).gender] ?? "-"}</td>
                           {showMasterActions && (
                           <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                             <RowActions

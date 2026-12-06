@@ -9,7 +9,7 @@ import { markPayrollDirty } from "./payrollRefreshQueue";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService, overtimeMinimumMinutes } from "./policyConfig.service";
 import { overtimeHoursForDay, overtimeAfterHours } from "../utils/payrollRules";
-import { customShiftOf } from "../utils/customShift";
+import { customShiftOf, nightArrivalFrom } from "../utils/customShift";
 import { shiftPunches, PunchMode } from "../utils/punchPairing";
 import { graceMinutesFor } from "./lateStay.service";
 
@@ -292,14 +292,15 @@ export function dayShiftPunches<T extends { punchAt: Date }>(
 }
 
 /** True for people who only work day shifts, so a lone evening scan is a way out and not a night-shift start. */
-async function isDayShiftOnly(employeeId: string, dayStart: Date): Promise<boolean> {
+async function isDayShiftOnly(employeeId: string, dayStart: Date, arrival?: Date): Promise<boolean> {
     const emp = await prisma.employee.findUnique({
         where: { EMPNO: employeeId },
         select: { employeeClass: true, customShiftStart: true, customShiftEnd: true, contractorId: true, employmentType: true, department: true },
     });
     if (!emp) return false;
     const custom = customShiftOf(emp);
-    if (custom) return !custom.crossesMidnight;
+    // A custom day shift: arriving after that shift has ended is a night shift worked.
+    if (custom) return !custom.crossesMidnight && !(arrival && istMinutesOf(arrival) >= nightArrivalFrom(custom));
     // Office and housekeeping staff work day shifts whatever department they sit in.
     if (emp.employeeClass === "OFFICE_STAFF" || emp.employeeClass === "HOUSEKEEPING") return true;
     const nightCapable =
@@ -836,7 +837,7 @@ export async function refreshOvertime(employeeIds: string[], from: Date, to: Dat
         for (const r of rows) {
             const dayStart = startOfDay(r.date);
             let shift = await resolveShiftForDay(p.EMPNO, dayStart, p.organizationId ?? DEFAULT_ORG_ID);
-            if (istMinutesOf(r.punchIn!) >= 15 * 60 && !(await isDayShiftOnly(p.EMPNO, dayStart))) shift = await nightShiftFor();
+            if (istMinutesOf(r.punchIn!) >= 15 * 60 && !(await isDayShiftOnly(p.EMPNO, dayStart, r.punchIn!))) shift = await nightShiftFor();
             const hours = overtimeAfterHours({ minimumMinutes, eligible: true, thresholdHours: p.overtimeThresholdHours, ...shiftWindowOn(dayStart, shift), punchOut: r.punchOut2 ?? r.punchOut });
             if (Math.abs(hours - (r.overtimeHours ?? 0)) > 0.001) await prisma.attendanceRecord.update({ where: { id: r.id }, data: { overtimeHours: hours } });
         }
@@ -893,7 +894,9 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const deviceLast = punches[punches.length - 1].punchAt;
     // A day that starts in the evening is a night shift: judge lateness and hours against it.
     // (Never for day-shift staff: their lone evening scan is a way out with no way in.)
-    const shiftForDay = mode === "AUTO" && pair1.inAt && istMinutesOf(pair1.inAt.punchAt) >= 15 * 60 ? await nightShiftFor() : shift;
+    const evening = !!pair1.inAt && istMinutesOf(pair1.inAt.punchAt) >= 15 * 60;
+    const nightWorked = evening && (mode === "AUTO" || (mode === "DAY" && !(await isDayShiftOnly(employeeId, dayStart, pair1.inAt!.punchAt))));
+    const shiftForDay = nightWorked ? await nightShiftFor() : shift;
     // Day-shift staff: the in and out come from the day's own scans; the in is blank when only an evening scan exists.
     const noMorningScan = !pair1.inAt && !!pair1.outAt;
 

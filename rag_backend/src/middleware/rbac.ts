@@ -108,11 +108,13 @@ export const requireEmployeeMasterReadAccess = (req: AuthRequest, res: Response,
 };
 
 /** Employee Master list access also preserves the existing manager-only view. */
-export const requireEmployeeMasterListAccess = (req: HrmsRequest, res: Response, next: NextFunction) => {
+export const requireEmployeeMasterListAccess = async (req: HrmsRequest, res: Response, next: NextFunction) => {
     if (!req.user?.id) {
         return res.status(401).json({ success: false, message: "Authentication required" });
     }
-    if (isHrDepartmentUser(req) || isAdminDepartmentUser(req) || (req.directReportEmpnos?.size ?? 0) > 0) {
+    if (isHrDepartmentUser(req) || isAdminDepartmentUser(req) || (req.directReportEmpnos?.size ?? 0) > 0
+        // Loaded here, because areaAccess itself uses this file.
+        || (await (await import("../utils/profileVisibility")).fullEmployeeMaster(req).catch(() => false))) {
         return next();
     }
     return res.status(403).json({ success: false, message: "You do not have permission to list employees" });

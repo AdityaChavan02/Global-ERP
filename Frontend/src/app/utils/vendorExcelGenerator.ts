@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { downloadXlsx } from './xlsxWrite';
 
 export const exportVendorsToExcel = (vendors: any[]) => {
   // Map vendors to desired format for Excel
@@ -18,30 +18,6 @@ export const exportVendorsToExcel = (vendors: any[]) => {
     "Approved Date": vendor.fullData?.approvedAt ? new Date(vendor.fullData.approvedAt).toLocaleDateString("en-GB") : 'N/A'
   }));
 
-  // Create worksheet
-  const worksheet = XLSX.utils.json_to_sheet(data);
-
-  // Customize column widths
-  const colWidths = [
-    { wch: 15 }, // Vendor ID
-    { wch: 30 }, // Vendor Name
-    { wch: 20 }, // Category
-    { wch: 20 }, // Type
-    { wch: 15 }, // City
-    { wch: 20 }, // GST
-    { wch: 25 }, // Contact Person
-    { wch: 15 }, // Phone
-    { wch: 30 }, // Email
-    { wch: 10 }, // Status
-    { wch: 15 }, // Approved Date
-  ];
-  worksheet['!cols'] = colWidths;
-
-  // Create workbook and add worksheet
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Vendor Master Data");
-
-  // Generate Excel file
   const dateStr = new Date().toISOString().split('T')[0];
-  XLSX.writeFile(workbook, `Vendor_Master_Data_${dateStr}.xlsx`);
+  void downloadXlsx(`Vendor_Master_Data_${dateStr}.xlsx`, 'Vendor Master Data', data, [15, 30, 20, 20, 15, 20, 25, 15, 30, 10, 15]);
 };

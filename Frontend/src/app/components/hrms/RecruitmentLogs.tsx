@@ -18,6 +18,7 @@ import OfferLetterForm from "../OfferLetterForm";
 import { recruitmentApi, FormSubmissionLogRow } from "../../services/recruitmentApi";
 import { getOfferLetters, createOfferLetter, OfferLetterData } from "../../services/adminApi";
 import { hiringApi, Agreement } from "../../services/hiringApi";
+import { request } from "../../services/apiClient";
 import { approveOnboardingForm } from "../../services/adminApi";
 import { accountAccessApi, AccessEvent } from "../../services/accountAccessApi";
 import { getCurrentUser, isCeo, isHr, hasArea } from "../../utils/auth";
@@ -500,6 +501,8 @@ function RegisterDialog({ agreement, onClose, onDone }: { agreement: Agreement; 
   const [empNo, setEmpNo] = useState("");
   const [role, setRole] = useState("JUNIOR");
   const [busy, setBusy] = useState(false);
+  // The next free number is filled in; HR can type another.
+  useEffect(() => { request<{ data: { empno: string } }>("/employees/next-empno").then((r) => setEmpNo((v) => v || r.data.empno)).catch(() => undefined); }, []);
   const register = async () => {
     if (!empNo.trim()) { notify.error("Enter an employee number."); return; }
     setBusy(true);

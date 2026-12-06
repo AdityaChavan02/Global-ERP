@@ -17,7 +17,16 @@ const CRITERIA: { key: "quality" | "ownership" | "teamwork" | "initiative"; labe
   { key: "initiative", label: "Initiative", hint: "Improves things without being asked" },
 ];
 
-export interface WrittenReview {
+// Optional ratings and the target record. Written by a person; they do not change the average or the score.
+const EXTRA: { key: "discipline" | "behaviour"; label: string; hint: string }[] = [
+  { key: "discipline", label: "Discipline", hint: "Follows rules and safety" },
+  { key: "behaviour", label: "Behaviour", hint: "Conduct with people" },
+];
+const RESULTS = [["MET", "Met"], ["PARTLY", "Partly"], ["NOT_MET", "Not met"]] as const;
+const resultName = (v?: string | null) => RESULTS.find(([k]) => k === v)?.[1] ?? "";
+
+interface Extras { discipline?: number | null; behaviour?: number | null; target?: string | null; targetResult?: string | null; achieved?: string | null }
+export interface WrittenReview extends Extras {
   id: string; period: string; quality: number; ownership: number; teamwork: number; initiative: number; comment: string | null; writtenOn: string; reviewer: string;
 }
 export const average = (r: { quality: number; ownership: number; teamwork: number; initiative: number }) => (r.quality + r.ownership + r.teamwork + r.initiative) / 4;
@@ -40,10 +49,43 @@ export function ReviewLine({ r, who }: { r: WrittenReview; who?: boolean }) {
         {CRITERIA.map((c) => (
           <div key={c.key} className="flex items-center justify-between text-body"><span className="text-foreground">{c.label}</span><span className="font-semibold tabular-nums">{r[c.key]}</span></div>
         ))}
+        {EXTRA.filter((c) => r[c.key]).map((c) => (
+          <div key={c.key} className="flex items-center justify-between text-body"><span className="text-foreground">{c.label}</span><span className="font-semibold tabular-nums">{r[c.key]}</span></div>
+        ))}
+        {(r.target || r.achieved) && (
+          <div className="space-y-0.5 rounded-field bg-muted/40 p-2 text-caption">
+            {r.target && <p className="whitespace-pre-wrap text-foreground"><span className="text-muted-foreground">Target: </span>{r.target}{r.targetResult ? ` (${resultName(r.targetResult)})` : ""}</p>}
+            {r.achieved && <p className="whitespace-pre-wrap text-foreground"><span className="text-muted-foreground">Achieved: </span>{r.achieved}</p>}
+          </div>
+        )}
         {r.comment && <p className="whitespace-pre-wrap pt-1 text-caption text-muted-foreground">{r.comment}</p>}
         {!who && <p className="pt-1 text-caption text-muted-foreground">Written by {r.reviewer}</p>}
       </div>
     </details>
+  );
+}
+
+/** How the ratings and targets have moved over the reviews so far, oldest on the left. Counts what people wrote; nothing is worked out beyond that. */
+export function Trend({ reviews }: { reviews: WrittenReview[] }) {
+  const rows = [...reviews].sort((a, b) => a.period.localeCompare(b.period)).slice(-12);
+  const count = (k: string) => rows.filter((r) => r.targetResult === k).length;
+  const set = count("MET") + count("PARTLY") + count("NOT_MET");
+  if (rows.length < 2 && !set) return null;
+  return (
+    <div className="space-y-2 rounded-card border border-border bg-card p-3">
+      {rows.length > 1 && (
+        <div className="flex h-20 items-end gap-1.5" role="img" aria-label={rows.map((r) => `${monthName(r.period)} ${average(r).toFixed(1)}`).join(", ")}>
+          {rows.map((r) => (
+            <div key={r.id} className="flex h-full min-w-0 max-w-10 flex-1 flex-col items-center justify-end" title={`${monthName(r.period)}: ${average(r).toFixed(1)} / 5`}>
+              <span className="text-[10px] tabular-nums text-muted-foreground">{average(r).toFixed(1)}</span>
+              <div className="w-full rounded-t bg-primary" style={{ height: `${(average(r) / 5) * 60}%` }} />
+              <span className="text-[10px] text-muted-foreground">{new Date(`${r.period}-01T12:00:00`).toLocaleDateString("en-GB", { month: "short" })}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {set > 0 && <p className="text-caption text-foreground">Targets: <b>{count("MET")}</b> met · <b>{count("PARTLY")}</b> partly · <b>{count("NOT_MET")}</b> not met</p>}
+    </div>
   );
 }
 
@@ -64,6 +106,9 @@ function Rating({ label, value, onPick }: { label: string; value?: number; onPic
 function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamReviewRow; period: string; formula: ScoreFormulaPart[]; onClose: () => void; onSaved: () => void }) {
   const [vals, setVals] = useState<Record<string, number>>(row.review ? { quality: row.review.quality, ownership: row.review.ownership, teamwork: row.review.teamwork, initiative: row.review.initiative } : {});
   const [comment, setComment] = useState(row.review?.comment ?? "");
+  const old = row.review as Extras | null;
+  const [more, setMore] = useState({ discipline: old?.discipline ?? 0, behaviour: old?.behaviour ?? 0, target: old?.target ?? "", targetResult: old?.targetResult ?? "", achieved: old?.achieved ?? "" });
+  const put = (k: keyof typeof more, v: string | number) => setMore((p) => ({ ...p, [k]: v }));
   const [saving, setSaving] = useState(false);
   const [history, setHistory] = useState<WrittenReview[] | null>(null);
   const senior = isSenior(getCurrentUser());
@@ -78,7 +123,7 @@ function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamRevi
     if (CRITERIA.some((c) => !vals[c.key])) return notify.error("Give each of the four ratings.");
     setSaving(true);
     try {
-      await hrmsApi.saveReview({ employeeId: row.EMPNO, period, quality: vals.quality, ownership: vals.ownership, teamwork: vals.teamwork, initiative: vals.initiative, comment });
+      await hrmsApi.saveReview({ employeeId: row.EMPNO, period, quality: vals.quality, ownership: vals.ownership, teamwork: vals.teamwork, initiative: vals.initiative, comment, ...more });
       notify.success("Review saved.");
       onSaved();
     } catch (e) {
@@ -112,6 +157,33 @@ function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamRevi
         <p className="flex justify-between border-t border-border py-2 text-[11px] text-muted-foreground"><span>1 low</span><span>5 high</span></p>
       </section>
 
+      <section className="rounded-card border border-border bg-card px-4">
+        <h3 className="pt-3 text-label font-semibold text-foreground">Conduct <span className="font-normal text-muted-foreground">(optional)</span></h3>
+        {EXTRA.map((c, i) => (
+          <div key={c.key} className={`flex items-center justify-between gap-3 py-3 ${i ? "border-t border-border" : ""}`}>
+            <div className="min-w-0">
+              <div className="text-body font-semibold text-foreground">{c.label}</div>
+              <div className="text-[12px] leading-snug text-muted-foreground">{c.hint}</div>
+            </div>
+            <Rating label={c.label} value={more[c.key]} onPick={(n) => put(c.key, more[c.key] === n ? 0 : n)} />
+          </div>
+        ))}
+      </section>
+
+      <section className="space-y-3 rounded-card border border-border bg-card p-4">
+        <h3 className="text-label font-semibold text-foreground">Target and output <span className="font-normal text-muted-foreground">(optional)</span></h3>
+        <label className="block space-y-1"><span className="text-caption text-muted-foreground">Target for the month</span>
+          <textarea className="min-h-16 w-full rounded-field border border-border bg-input-background p-3 text-body" value={more.target} onChange={(e) => put("target", e.target.value)} /></label>
+        <label className="block space-y-1"><span className="text-caption text-muted-foreground">What was achieved</span>
+          <textarea className="min-h-16 w-full rounded-field border border-border bg-input-background p-3 text-body" value={more.achieved} onChange={(e) => put("achieved", e.target.value)} /></label>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Target result">
+          {RESULTS.map(([k, label]) => (
+            <button key={k} type="button" role="radio" aria-checked={more.targetResult === k} onClick={() => put("targetResult", more.targetResult === k ? "" : k)}
+              className={`h-9 rounded-full border text-label font-semibold ${more.targetResult === k ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground"}`}>{label}</button>
+          ))}
+        </div>
+      </section>
+
       <label className="block space-y-1">
         <span className="text-caption text-muted-foreground">Note (optional)</span>
         <textarea className="min-h-24 w-full rounded-field border border-border bg-input-background p-3 text-body" value={comment} onChange={(e) => setComment(e.target.value)} />
@@ -136,6 +208,7 @@ function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamRevi
         <h3 className="text-label font-semibold text-foreground">Earlier reviews{history ? ` (${history.length})` : ""}</h3>
         {history === null && <p className="text-caption text-muted-foreground">Loading...</p>}
         {history?.length === 0 && <p className="rounded-field border border-dashed border-border p-4 text-center text-caption text-muted-foreground">No earlier review.</p>}
+        {history && <Trend reviews={history} />}
         {history?.map((h) => <ReviewLine key={h.id} r={h} />)}
       </section>
     </div>

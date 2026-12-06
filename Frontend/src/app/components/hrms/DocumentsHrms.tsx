@@ -5,6 +5,7 @@ import { RowActions } from "../ui/row-actions";
 import { useIsMobile } from "../ui/use-mobile";
 import { WriteButton } from "../ui/view-only";
 import { useEffect, useRef, useState } from "react";
+import { request } from "../../services/apiClient";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
@@ -165,6 +166,8 @@ function MyDocumentsSection() {
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-medium text-foreground">{d.filename}</span>
                       <span className="block truncate text-[13px] text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.documentType]} · {fmtDate(d.createdAt)}</span>
+                      {d.verification === "VERIFIED" && <span className="block text-[13px] text-good">Verified</span>}
+                      {d.verification === "REJECTED" && <span className="block text-[13px] text-destructive">Rejected: {d.verifyNote}. Please upload it again.</span>}
                     </span>
                   </button>
                   <RowActions moreActions={[
@@ -207,6 +210,8 @@ function MyDocumentsSection() {
                     <TableCell className="font-medium text-foreground">
                       <span className="inline-flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-muted-foreground" />{d.filename}</span>
                       {d.sourceHrDocumentId && <Badge variant="outline" className="ml-2 text-muted-foreground">Assigned by HR</Badge>}
+                      {d.verification === "VERIFIED" && <Badge variant="success" className="ml-2">Verified</Badge>}
+                      {d.verification === "REJECTED" && <Badge variant="critical" className="ml-2" title={d.verifyNote ?? ""}>Rejected: {d.verifyNote}</Badge>}
                     </TableCell>
                     <TableCell><Badge variant="outline" className="text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.documentType]}</Badge></TableCell>
                     <TableCell className="text-muted-foreground">{d.reason || "-"}</TableCell>
@@ -351,8 +356,19 @@ function DocumentCenterSection() {
   }
 
   const rows = person
-    ? theirs.map((d) => ({ id: d.id, name: d.filename, type: d.documentType, at: d.createdAt, url: d.downloadURL, note: d.sourceHrDocumentId ? "Added by HR" : "Added by them or at joining" }))
-    : hrDocs.map((d) => ({ id: d.id, name: d.filename, type: d.documentType, at: d.createdAt, url: d.downloadURL, note: d.assignedToAll ? "Everyone" : `${d.assignedTo.length} ${d.assignedTo.length === 1 ? "person" : "people"}` }));
+    ? theirs.map((d) => ({ id: d.id, name: d.filename, type: d.documentType, at: d.createdAt, url: d.downloadURL, note: d.sourceHrDocumentId ? "Added by HR" : "Added by them or at joining", check: d.verification ?? null, why: d.verifyNote ?? "" }))
+    : hrDocs.map((d) => ({ id: d.id, name: d.filename, type: d.documentType, at: d.createdAt, url: d.downloadURL, note: d.assignedToAll ? "Everyone" : `${d.assignedTo.length} ${d.assignedTo.length === 1 ? "person" : "people"}`, check: null, why: "" }));
+
+  async function verify(id: string, result: "VERIFIED" | "REJECTED" | "") {
+    const note = result === "REJECTED" ? window.prompt("Why is it rejected? The person is told.")?.trim() : "";
+    if (result === "REJECTED" && !note) return;
+    try {
+      await request(`/documents/${id}/verify`, { method: "PATCH", body: JSON.stringify({ result, note }) });
+      await load(true);
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Could not save.");
+    }
+  }
 
   async function remove(id: string, name: string) {
     if (!window.confirm(person ? `Delete ${name}?` : `Delete ${name} for everyone it was given to?`)) return;
@@ -400,7 +416,7 @@ function DocumentCenterSection() {
           {!loading && (
             <ul className="divide-y divide-border">
               {rows.map((d, i) => (
-                <li key={d.id} className="flex items-center gap-2">
+                <li key={d.id} className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={() => setViewAt(i)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left">
                     <FileText className="h-5 w-5 shrink-0 text-primary" />
                     <span className="min-w-0">
@@ -408,6 +424,17 @@ function DocumentCenterSection() {
                       <span className="block truncate text-caption text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.type]} · {d.note} · {fmtDate(d.at)}</span>
                     </span>
                   </button>
+                  {person && (d.check ? (
+                    <span className="flex shrink-0 items-center gap-2">
+                      <Badge variant={d.check === "VERIFIED" ? "success" : "critical"} title={d.why}>{d.check === "VERIFIED" ? "Verified" : "Rejected"}</Badge>
+                      <WriteButton type="button" onClick={() => verify(d.id, "")} className="text-caption text-muted-foreground hover:underline">Undo</WriteButton>
+                    </span>
+                  ) : (
+                    <span className="flex shrink-0 gap-1">
+                      <WriteButton type="button" onClick={() => verify(d.id, "VERIFIED")} className="rounded-full border border-border px-3 py-1 text-caption font-semibold text-foreground hover:bg-muted">Verify</WriteButton>
+                      <WriteButton type="button" onClick={() => verify(d.id, "REJECTED")} className="rounded-full border border-border px-3 py-1 text-caption font-semibold text-destructive hover:bg-destructive/10">Reject</WriteButton>
+                    </span>
+                  ))}
                   <WriteButton type="button" aria-label={`Delete ${d.name}`} onClick={() => remove(d.id, d.name)} className="shrink-0 rounded-field p-2 text-destructive hover:bg-destructive/10">
                     <Trash2 className="h-4 w-4" />
                   </WriteButton>
@@ -426,6 +453,79 @@ function DocumentCenterSection() {
         startAt={viewAt ?? 0}
         docs={rows.map((d) => ({ label: d.name, url: d.url }))}
       />
+    </div>
+  );
+}
+
+interface Pending {
+  required: string[]; total: number;
+  people: { empNo: string; name: string; department: string | null; missing: string[] }[];
+  joining: { id: string; name: string; department: string | null; since: string }[];
+  toCheck: { empNo: string; name: string; count: number }[];
+}
+
+/** HR: who still owes a required document, and joining forms waiting to be checked. */
+function PendingSection() {
+  const [d, setD] = useState<Pending | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [find, setFind] = useState("");
+  const [only, setOnly] = useState("");
+  const load = () => request<Pending>("/documents/pending").then((r) => { setD(r); setFailed(false); }).catch(() => setFailed(true));
+  useEffect(() => { void load(); }, []);
+  useLiveRefresh(() => void load());
+  if (!d) return <div className="py-8 text-center text-body text-muted-foreground">{failed ? "Could not load." : "Loading..."}</div>;
+  const complete = d.total - d.people.length;
+  const q = find.trim().toLowerCase();
+  const shown = d.people.filter((p) => (!only || p.missing.includes(only)) && (!q || `${p.name} ${p.department ?? ""}`.toLowerCase().includes(q)));
+  return (
+    <div className="max-w-4xl space-y-4">
+      <section className="rounded-card border border-border bg-card p-4">
+        <div className="flex items-baseline justify-between gap-2"><h2 className="text-body font-semibold text-foreground">Files complete</h2><span className="text-section font-semibold tabular text-foreground">{complete} of {d.total}</span></div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${d.total ? (complete / d.total) * 100 : 100}%` }} /></div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {d.required.map((k) => {
+            const n = d.people.filter((p) => p.missing.includes(k)).length;
+            return <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(only === k ? "" : k)} className={`h-9 rounded-full border px-3 text-label ${only === k ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground"}`}>{k} missing: <span className="font-semibold tabular">{n}</span></button>;
+          })}
+        </div>
+      </section>
+      {d.joining.length > 0 && (
+        <section className="rounded-card border border-border bg-card p-4">
+          <h2 className="text-body font-semibold text-foreground">Joining forms to check ({d.joining.length})</h2>
+          <ul className="divide-y divide-border">{d.joining.map((j) => <li key={j.id} className="flex justify-between gap-3 py-2 text-body"><span className="min-w-0 truncate">{j.name || "No name filled in"}<span className="text-muted-foreground"> {j.department}</span></span><span className="shrink-0 text-caption text-muted-foreground">since {fmtDate(j.since)}</span></li>)}</ul>
+        </section>
+      )}
+      {d.toCheck.length > 0 && (
+        <section className="rounded-card border border-border bg-card p-4">
+          <h2 className="text-body font-semibold text-foreground">Uploaded, waiting to be checked</h2>
+          <p className="mb-2 text-caption text-muted-foreground">Choose the person under Document Center to verify or reject.</p>
+          <div className="flex flex-wrap gap-2">{d.toCheck.map((p) => <Badge key={p.empNo} variant="secondary">{p.name} · {p.count}</Badge>)}</div>
+        </section>
+      )}
+      <Input aria-label="Search people" placeholder="Search name or department" value={find} onChange={(e) => setFind(e.target.value)} />
+      <ul className="divide-y divide-border rounded-card border border-border bg-card px-4">
+        {shown.length === 0 && <li className="py-8 text-center text-body text-muted-foreground">Nobody is missing a document here.</li>}
+        {shown.map((p) => (
+          <li key={p.empNo} className="flex flex-wrap items-center justify-between gap-2 py-3">
+            <span className="min-w-0"><span className="block truncate text-body font-medium text-foreground">{p.name}</span><span className="block text-caption text-muted-foreground">{p.department ?? "-"}</span></span>
+            <span className="flex flex-wrap gap-1">{p.missing.map((m) => <Badge key={m} variant="warning">{m}</Badge>)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function HrDocuments() {
+  const [tab, setTab] = useState<"files" | "pending">("files");
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2" role="tablist" aria-label="Documents">
+        {([["files", "Document Center"], ["pending", "Pending"]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-10 rounded-full px-4 text-label font-semibold ${tab === k ? "bg-primary text-primary-foreground" : "border border-border text-foreground"}`}>{label}</button>
+        ))}
+      </div>
+      {tab === "files" ? <DocumentCenterSection /> : <PendingSection />}
     </div>
   );
 }
@@ -453,7 +553,7 @@ export default function DocumentsHrms() {
       {hrOrAdmin ? (
         // HR Portal: Document Center only - "My Documents" is a My HR page
         // (/hrms/my-documents), not a tab here.
-        <DocumentCenterSection />
+        <HrDocuments />
       ) : (
         <MyDocumentsSection />
       )}

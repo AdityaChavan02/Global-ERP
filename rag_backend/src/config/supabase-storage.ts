@@ -166,3 +166,13 @@ export async function downloadFromStorage(
 
 // Backward-compatible alias
 export const downloadFromR2 = downloadFromStorage;
+
+/** A candidate's joining file, only if the address points inside that candidate's own folder. */
+export function joiningFile(url: string, candidateId: string) {
+    const prefix = `${documentsPublicUrl}/`;
+    if (!url.startsWith(prefix)) return null;
+    const storagePath = url.slice(prefix.length);
+    const parts = storagePath.split('/');
+    if (parts[0] !== 'candidate-documents' || parts[2] !== candidateId || parts.some((p) => p === '..' || p === '.' || !p)) return null;
+    return { storagePath, downloadURL: url, absPath: resolveInside(bucketDir(documentsBucket), storagePath) };
+}

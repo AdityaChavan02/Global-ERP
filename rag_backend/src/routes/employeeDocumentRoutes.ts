@@ -8,6 +8,8 @@ import {
     classifyMyDocument,
     deleteDocument,
     listAllDocuments,
+    pendingDocuments,
+    verifyDocument,
 } from "../controllers/employeeDocumentController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
@@ -32,6 +34,8 @@ router.get("/employee/:empNo/documents", ...globalMiddlewares, requireArea("docu
 router.post("/employee/:empNo/documents/upload", ...globalMiddlewares, requireArea("documents"), uploadDocumentMiddleware, uploadDocumentForEmployee);
 
 // HR only: org-wide document list (browse view).
+router.patch("/documents/:id/verify", ...globalMiddlewares, requireArea("documents"), verifyDocument);
+router.get("/documents/pending", ...globalMiddlewares, requireArea("documents"), pendingDocuments);
 router.get("/documents/all", ...globalMiddlewares, requireArea("documents"), listAllDocuments);
 
 export default router;

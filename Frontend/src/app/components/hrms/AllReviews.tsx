@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Input } from "../ui/input";
 import { request } from "../../services/apiClient";
-import { average, ReviewLine, type WrittenReview } from "./TeamReviews";
+import { average, ReviewLine, Trend, type WrittenReview } from "./TeamReviews";
 
 interface Row extends WrittenReview { empNo: string; name: string; department: string | null; designation: string | null }
 
@@ -38,7 +38,7 @@ export default function AllReviews() {
                 </span>
                 <span className="shrink-0 text-body font-semibold tabular-nums">{average(latest).toFixed(1)} <span className="text-caption font-normal text-muted-foreground">/ 5</span></span>
               </summary>
-              <div className="space-y-2 border-t border-border p-3">{list.map((r) => <ReviewLine key={r.id} r={r} who />)}</div>
+              <div className="space-y-2 border-t border-border p-3"><Trend reviews={list} />{list.map((r) => <ReviewLine key={r.id} r={r} who />)}</div>
             </details>
           );
         })}

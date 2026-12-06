@@ -1,6 +1,15 @@
 import { Role } from "@prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
-import { payrollLevelFor, loadUserAccess } from "./areaAccess";
+import { payrollLevelFor, loadUserAccess, grantsFor } from "./areaAccess";
+
+/**
+ * "Employee Master: view and change, everyone" in Access & Roles is the full Employee Master: every person, with the
+ * private details, whatever the holder's own department is. Salary stays with Salary & Payroll.
+ */
+export async function fullEmployeeMaster(req: HrmsRequest): Promise<boolean> {
+    const g = (await grantsFor(req)).employees;
+    return g?.level === "edit" && g.scope === "ALL";
+}
 
 /**
  * Who may see a person's financial and statutory details (bank, PAN, Aadhaar, UAN, addresses and the like):
@@ -17,6 +26,7 @@ export async function seesPrivateDetails(req: HrmsRequest, targetEmpno?: string)
     if (role === Role.MANAGEMENT || role === Role.SENIOR_MANAGER || role === "DIRECTOR") return true;
     if (req.user?.department_id === "dept-hr" && (role === Role.HR || role === Role.TEAM_LEADER)) return true;
     if ((await loadUserAccess(req.user?.id)).packs.includes("HR")) return true;
+    if (await fullEmployeeMaster(req)) return true;
     return (await payrollLevelFor(req)) !== null;
 }
 

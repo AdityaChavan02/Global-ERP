@@ -107,7 +107,9 @@ export function EmployeeProfileDrawer({
   empNo,
   onClose,
   directory = {},
+  fullHeightFromLeft,
 }: {
+  fullHeightFromLeft?: boolean;
   empNo: string | null;
   onClose: () => void;
   /** EMPNO -> name, so the reporting manager reads as a name. */
@@ -152,6 +154,7 @@ export function EmployeeProfileDrawer({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         resizable
+        fullHeightFromLeft={fullHeightFromLeft}
         resizeKey="global-erp.employeeProfile.width"
         defaultWidth={defaultWidth}
         minWidth={420}

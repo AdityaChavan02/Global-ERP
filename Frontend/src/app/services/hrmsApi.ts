@@ -669,6 +669,8 @@ export interface EmployeeDocument {
   classification: DocumentClassification | null;
   reason: string | null;
   sourceHrDocumentId: string | null;
+  verification?: "VERIFIED" | "REJECTED" | null;
+  verifyNote?: string | null;
   employee?: { name: string; department: string | null };
 }
 
@@ -928,7 +930,7 @@ export const hrmsApi = {
     request<ApiResponse<PerformanceRow | null> & { period: string; formula: ScoreFormulaPart[] }>(`/performance/my`),
   listTeamReviews: (period?: string) =>
     request<ApiResponse<TeamReviewRow[]> & { period: string ; formula?: ScoreFormulaPart[] }>(`/performance/team${period ? `?period=${period}` : ""}`),
-  saveReview: (input: { employeeId: string; period?: string; quality: number; ownership: number; teamwork: number; initiative: number; comment?: string }) =>
+  saveReview: (input: { employeeId: string; period?: string; quality: number; ownership: number; teamwork: number; initiative: number; comment?: string; discipline?: number; behaviour?: number; target?: string; targetResult?: string; achieved?: string }) =>
     request<ApiResponse<unknown>>(`/performance/reviews`, { method: "POST", body: JSON.stringify(input) }),
   hrDashboardOverview: () => request<HrDashOverview>(`/hr-dashboard/overview`),
   hrDashboardDetail: (kind: string, value?: string) =>

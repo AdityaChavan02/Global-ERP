@@ -83,6 +83,7 @@ import mfaRoutes from "./routes/mfa.routes";
 import pinRoutes from "./routes/pin.routes";
 import directoryRoutes from "./routes/directory.routes";
 import assetRegisterRoutes from "./routes/assetRegister.routes";
+import assetPartsRoutes from "./routes/assetParts.routes";
 
 
 const app = express();
@@ -241,6 +242,7 @@ app.use("/api", offerLetterRoutes);
 app.use("/api/audit-logs", auditRoutes);
 app.use("/api", directoryRoutes); // the people list behind the pickers
 app.use("/api", assetRegisterRoutes);
+app.use("/api", assetPartsRoutes);
 // Projects, tasks and the task calendar are not in the HR product, and expect database row rules that do not exist.
 // They need ownership checks in code before they are ever switched on.
 if (NON_HR_MODULES) {

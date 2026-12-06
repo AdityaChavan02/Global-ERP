@@ -8,6 +8,7 @@ import * as T from "../controllers/trainingController";
 const router = Router();
 router.use(authMiddleware, requireAuth, loadEmployeeContext);
 router.get("/mine", T.myTrainings);
+router.get("/plan/:empNo", T.trainingPlan);
 router.get("/calendar", T.trainingCalendar);
 router.get("/requests/mine", T.myTrainingRequests);
 router.post("/requests", T.requestTraining);

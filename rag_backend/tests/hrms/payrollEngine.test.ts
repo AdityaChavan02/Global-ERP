@@ -72,9 +72,9 @@ describe("loss of pay on a payslip", () => {
         expect(fullSum - earned).toBe(3600); // shown as the loss-of-pay deduction
         expect(r.netPayable).toBe(earned - r.totalDeductions);
     });
-    it("PF follows the basic actually earned and the policy", () => {
-        const low = calculatePayslip(432000, 30, 10, emp, 9, 2026, { structure, ctcPolicy: DEFAULT_CTC_POLICY, pfPolicy: DEFAULT_CTC_POLICY.pf }); // basic 12,000
-        expect(low.epf).toBe(1440);
+    it("PF is on the full basic before loss of pay, and follows the policy (owner, 2026-11-27)", () => {
+        const low = calculatePayslip(432000, 30, 10, emp, 9, 2026, { structure, ctcPolicy: DEFAULT_CTC_POLICY, pfPolicy: DEFAULT_CTC_POLICY.pf });
+        expect(low.epf).toBe(1800); // full basic 18,000 held at the default 15,000 ceiling, though 10 days are unpaid (earned basic would give 1,440)
         const full = calculatePayslip(432000, 30, 0, emp, 9, 2026, { structure, ctcPolicy: rule2, pfPolicy: rule2.pf });
         expect(full.epf).toBe(2160);
     });

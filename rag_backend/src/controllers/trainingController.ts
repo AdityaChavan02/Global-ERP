@@ -121,7 +121,7 @@ export const assignTraining = async (req: HrmsRequest, res: Response) => {
     if (ids.length === 0) return res.status(400).json({ success: false, message: "No one matched." });
     const have = new Set((await prisma.trainingAssignment.findMany({ where: { trainingId: t.id, employeeId: { in: ids } }, select: { employeeId: true } })).map((a) => a.employeeId));
     const fresh = ids.filter((i) => !have.has(i));
-    if (fresh.length) await prisma.trainingAssignment.createMany({ data: fresh.map((employeeId) => ({ trainingId: t.id, employeeId, assignedBy: me(req) })) });
+    if (fresh.length) await prisma.trainingAssignment.createMany({ data: fresh.map((employeeId) => ({ trainingId: t.id, employeeId, assignedBy: me(req), ...planFields(req.body ?? {}) })) });
     for (const id of fresh) {
         await NotificationService.send({
             recipientEmployeeId: id, type: "training_assigned", title: `Training assigned: ${t.title}`,
@@ -132,23 +132,35 @@ export const assignTraining = async (req: HrmsRequest, res: Response) => {
     return res.json({ success: true, added: fresh.length, alreadyAssigned: ids.length - fresh.length });
 };
 
-/** PATCH /api/training/assignments/:id  { status?, score?, effectivenessNote? } - HR marks attendance and results. */
+/** PATCH /api/training/assignments/:id  { status?, score?, priority?, dueDate?, topics?, appliedRating?, effectivenessNote? } - HR keeps the plan, the results and the later effectiveness review. */
 export const updateAssignment = async (req: HrmsRequest, res: Response) => {
     if (!hrOnly(req, res)) return;
     const a = await prisma.trainingAssignment.findUnique({ where: { id: String(req.params.id) } });
     if (!a) return res.status(404).json({ success: false, message: "Not found." });
     const b = req.body ?? {};
     const status = ["ASSIGNED", "ATTENDED", "COMPLETED", "NO_SHOW"].includes(String(b.status)) ? String(b.status) : undefined;
+    const reviewed = "appliedRating" in b || "effectivenessNote" in b;
+    const applied = Math.round(Number(b.appliedRating));
     const row = await prisma.trainingAssignment.update({
         where: { id: a.id },
         data: {
             ...(status ? { status, completedAt: status === "COMPLETED" ? new Date() : status === "ASSIGNED" ? null : undefined } : {}),
             ...("score" in b ? { score: Number.isFinite(Number(b.score)) && b.score !== "" ? Number(b.score) : null } : {}),
+            ...planFields(b),
+            ...("appliedRating" in b ? { appliedRating: applied >= 1 && applied <= 5 ? applied : null } : {}),
             ...("effectivenessNote" in b ? { effectivenessNote: text(b.effectivenessNote, 1000) } : {}),
+            ...(reviewed ? { effectivenessBy: me(req), effectivenessAt: new Date() } : {}),
         },
     });
     return res.json({ success: true, assignment: row });
 };
+
+/** Priority, target date and topics of one person's plan; only what was sent. */
+const planFields = (b: Record<string, unknown>) => ({
+    ...(["HIGH", "MEDIUM", "LOW"].includes(String(b.priority)) ? { priority: String(b.priority) } : {}),
+    ...("dueDate" in b ? { dueDate: /^\d{4}-\d{2}-\d{2}$/.test(String(b.dueDate)) ? String(b.dueDate) : null } : {}),
+    ...("topics" in b ? { topics: text(b.topics, 500) } : {}),
+});
 
 /** POST /api/training/assignments/:id/certificate - numbers and issues the certificate for a completed training. */
 export const issueCertificate = async (req: HrmsRequest, res: Response) => {
@@ -236,7 +248,7 @@ export const myTrainings = async (req: HrmsRequest, res: Response) => {
     return res.json({
         success: true,
         data: rows.map((a) => ({
-            id: a.id, status: a.status, completedAt: a.completedAt, score: a.score, certificateNo: a.certificateNo, feedbackRating: a.feedbackRating, feedbackComment: a.feedbackComment,
+            id: a.id, status: a.status, completedAt: a.completedAt, score: a.score, certificateNo: a.certificateNo, feedbackRating: a.feedbackRating, feedbackComment: a.feedbackComment, priority: a.priority, dueDate: a.dueDate, topics: a.topics,
             training: { id: a.training.id, title: a.training.title, kind: a.training.kind, description: a.training.description, trainer: a.training.trainer, vendor: a.training.vendor, link: a.training.link, venue: a.training.venue, startDate: a.training.startDate, endDate: a.training.endDate, durationHours: a.training.durationHours },
         })),
     });
@@ -327,3 +339,17 @@ registerQuickDecider("training_senior", async (id, ctx) => {
     const problem = await settleTrainingRequest(id, ctx.decision === "APPROVED", ctx.empno);
     if (problem) throw new Error(problem);
 });
+
+/** GET /api/training/plan/:empNo - one person's training plan, to read or print. The person themself, or HR. */
+export const trainingPlan = async (req: HrmsRequest, res: Response) => {
+    const empNo = String(req.params.empNo);
+    if (empNo !== me(req) && !hrOnly(req, res)) return;
+    const who = await prisma.employee.findUnique({ where: { EMPNO: empNo }, select: { EMPNO: true, name: true, department: true, designation: true } });
+    if (!who) return res.status(404).json({ success: false, message: "Not found." });
+    const rows = await prisma.trainingAssignment.findMany({ where: { employeeId: empNo, training: { status: { notIn: ["REQUESTED", "DECLINED", "CANCELLED"] } } }, include: { training: true }, orderBy: [{ dueDate: "asc" }, { assignedAt: "asc" }] });
+    return res.json({
+        success: true,
+        employee: { ...who, name: who.name.trim() },
+        rows: rows.map((a) => ({ id: a.id, title: a.training.title, topics: a.topics, priority: a.priority, startDate: a.training.startDate, dueDate: a.dueDate, trainer: a.training.trainer ?? a.training.vendor, hours: a.training.durationHours, status: a.status })),
+    });
+};

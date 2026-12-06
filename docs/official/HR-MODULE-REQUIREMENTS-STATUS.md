@@ -28,8 +28,8 @@ Depth: **Deep** = full flow with approvals, records, documents and access rules,
 | 21 | Salary revision history | 85% | Deep | HR Reports, Salary history tab: before, after, change %, designation, effective date, letter number, CSV. Finance and director only |
 | 22 | Approval workflow for revisions and promotions | 90% | Deep | HR, director, finance; role checks tested |
 | 23 | Candidate document upload | 75% | Medium | Existing candidate portal |
-| 24 | Document verification and pending tracking | 50% | Surface | Existing onboarding review; no pending-documents dashboard |
-| 25 | Auto employee record after selection | 55% | Surface | Existing agreement flow creates the record; some manual steps remain |
+| 24 | Document verification and pending tracking | 90% | Deep | Documents > Pending: who still owes Aadhaar, PAN, bank proof or offer letter, and joining forms waiting; HR verifies or rejects each file (rejection needs a reason, the employee is told, a rejected file counts as missing) |
+| 25 | Auto employee record after selection | 85% | Deep | HR approval creates the record and fills designation, department, joining date, CTC, phone, employment type and probation end from the offer, and adds the candidate's Aadhaar, PAN and bank files to Documents; the next employee number is suggested |
 | 26 | Separate records: employees, interns, apprentices | 70% | Medium | Intern and apprentice are separate hiring and employment types, with their own appointment letters; employee master filters by type; no separate screens |
 | 27 | Employee document storage and download | 80% | Deep | Existing Document Center |
 | 28 | Employee ID card with photo | 85% | Deep | Front and back, ECP logo, numbered, issue log |
@@ -50,12 +50,12 @@ Depth: **Deep** = full flow with approvals, records, documents and access rules,
 | 43 | Reminders for upcoming and pending training | 85% | Deep | Runs every morning by itself (and from the button): starts within 7 days, still pending after the end date, feedback missing; never twice a day |
 | 44 | Individual Training Needs Analysis | 55% | Medium | Skill ratings per person |
 | 45 | Training gap analysis | 65% | Medium | Gap list with suggested trainings and one-click assign |
-| 46 | Individual training plan (topics, timelines, priorities) | 35% | Surface | Assigned trainings with dates; no priority or plan document |
+| 46 | Individual training plan (topics, timelines, priorities) | 85% | Deep | Priority, complete-by date and topics per person, shown to HR and the employee; a printable plan sheet per person |
 | 47 | Training follow-up | 70% | Medium | Status per assignment; HR is reminded automatically when results are missing a week after the end and when the effectiveness review is due after a month |
-| 48 | Training effectiveness review | 25% | Surface | Note field only |
+| 48 | Training effectiveness review | 70% | Medium | Used-on-the-job rating 1 to 5, note, reviewer and date; no before and after measure |
 | 49 | Performance review and appraisal records | 80% | Deep | Yearly cycle, staged ratings, final decision |
-| 50 | Work quality, productivity, target records | 30% | Surface | Captured in ratings and comments; no target tracking |
-| 51 | Behaviour, discipline, teamwork feedback | 35% | Surface | Comments only; no structured form |
+| 50 | Work quality, productivity, target records | 80% | Deep | Monthly target, what was achieved, and Met / Partly / Not met in the review; a month-by-month trend of ratings and targets met |
+| 51 | Behaviour, discipline, teamwork feedback | 75% | Medium | Discipline and behaviour ratings beside teamwork in the monthly review; they do not change any score |
 | 52 | Attendance, punctuality, leave records | 70% | Medium | Yearly summary shown to the director |
 | 53 | Strengths and areas for improvement | 80% | Deep | Entered by the head |
 | 54 | HOD / manager feedback and ratings | 85% | Deep | 1 to 5 plus comment |
@@ -68,8 +68,8 @@ Depth: **Deep** = full flow with approvals, records, documents and access rules,
 | 61 | Full and final settlement tracking | 75% | Medium | Existing |
 | 62 | Exit records and document storage | 70% | Medium | Existing |
 
-Counting each item at its percentage, the module list is about **75% complete** overall (up from 70% after the gap-closing round on 25/11/2026). Deep: 34 items. Medium: 22. Surface: 6. Not built: 0.
+Counting each item at its percentage, the module list is about **79% complete** overall (updated 06/12/2026). Deep: 38 items. Medium: 24. Surface: 0. Not built: 0.
 
 Gaps closed on 25/11/2026: reports (7, 33, 42), salary history (21), training in the employee profile (41), automatic reminders and follow-ups (43, 47), apprentice type (26), relieving and termination letter numbering (58), candidate-side offer decline (18), JD file on requisitions (3).
 
-Still surface level: document verification dashboard (24), automatic employee record (25), individual training plan with priorities (46), training effectiveness note only (48), work quality and target records (50), behaviour feedback form (51).
+Closed to Medium on 05/12/2026: pending documents (24), training plan (46), effectiveness review (48), targets (50), conduct ratings (51). Still surface level: automatic employee record (25).

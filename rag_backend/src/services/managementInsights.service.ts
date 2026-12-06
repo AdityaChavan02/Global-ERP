@@ -239,9 +239,9 @@ export async function getManagementInsights() {
         where: { status: { not: "EXITED" }, employmentType: { not: "CONTRACTOR_LABOR" } },
         select: { EMPNO: true, name: true, department: true },
     });
-    const docs = await prisma.employeeDocument.findMany({ where: { employeeId: { in: staff.map((s) => s.EMPNO) } }, select: { employeeId: true, documentType: true } });
+    const docs = await prisma.employeeDocument.findMany({ where: { employeeId: { in: staff.map((s) => s.EMPNO) } }, select: { employeeId: true, documentType: true, verification: true } });
     const have = new Map<string, Set<string>>();
-    for (const x of docs) { if (!have.has(x.employeeId)) have.set(x.employeeId, new Set()); have.get(x.employeeId)!.add(x.documentType); }
+    for (const x of docs) { if (x.verification === "REJECTED") continue; if (!have.has(x.employeeId)) have.set(x.employeeId, new Set()); have.get(x.employeeId)!.add(x.documentType); }
     const missing = staff
         .map((s) => ({ empNo: s.EMPNO, name: s.name, department: s.department ?? "-", missing: REQUIRED_DOCUMENTS.filter((k) => !have.get(s.EMPNO)?.has(k)).map((k) => DOC_LABEL[k]) }))
         .filter((s) => s.missing.length > 0);

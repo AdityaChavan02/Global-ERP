@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent } from "../ui/card";
+import { dayKey as iso } from "../../utils/financialYear";
 import { hrmsApi, Holiday, LeaveApplication, LEAVE_TYPE_LABELS } from "../../services/hrmsApi";
 
 const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -21,7 +22,7 @@ const KIND_CELL: Record<Exclude<DayKind, null>, string> = {
   pending: "text-emerald-700 ring-1 ring-inset ring-emerald-300",
 };
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+
 const dayName = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short" });
 const dayMon = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
 
@@ -58,7 +59,7 @@ export default function HolidayCalendarWidget({
 
   const holidayByDay = useMemo(() => {
     const m = new Map<string, string>();
-    for (const h of holidays) m.set(iso(new Date(h.date)), h.name);
+    for (const h of holidays) m.set(h.date.slice(0, 10), h.name);
     return m;
   }, [holidays]);
 

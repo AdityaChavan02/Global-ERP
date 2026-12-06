@@ -73,6 +73,18 @@ const clamp = (v: unknown) => {
 };
 const currentPeriod = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 7);
 
+/** The optional parts of a review. A person writes every one; none of them is computed or changes the score. */
+const words = (v: unknown) => String(v ?? "").trim().slice(0, 1000) || null;
+const reviewExtras = (b: Record<string, unknown>) => ({
+    discipline: clamp(b.discipline),
+    behaviour: clamp(b.behaviour),
+    target: words(b.target),
+    targetResult: ["MET", "PARTLY", "NOT_MET"].includes(String(b.targetResult)) ? String(b.targetResult) : null,
+    achieved: words(b.achieved),
+});
+const extrasOf = (r: { discipline: number | null; behaviour: number | null; target: string | null; targetResult: string | null; achieved: string | null }) =>
+    ({ discipline: r.discipline, behaviour: r.behaviour, target: r.target, targetResult: r.targetResult, achieved: r.achieved });
+
 export const saveReviewController = wrap(async (req, res) => {
     const reviewer = req.employee?.EMPNO;
     if (!reviewer) return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
@@ -87,7 +99,7 @@ export const saveReviewController = wrap(async (req, res) => {
     if (employeeId === reviewer || (team !== null && !team.includes(employeeId))) {
         return res.status(403).json({ success: false, message: "You can review people on your team only." });
     }
-    const data = { quality: quality!, ownership: ownership!, teamwork: teamwork!, initiative: initiative!, comment: String(b.comment ?? "").trim() || null };
+    const data = { quality: quality!, ownership: ownership!, teamwork: teamwork!, initiative: initiative!, comment: String(b.comment ?? "").trim() || null, ...reviewExtras(b) };
     const row = await prisma.performanceReview.upsert({
         where: { employeeId_period_reviewerEmpno: { employeeId, period, reviewerEmpno: reviewer } },
         create: { employeeId, period, reviewerEmpno: reviewer, ...data },
@@ -112,14 +124,14 @@ export const reviewHistoryController = wrap(async (req, res) => {
     }
     const rows = await prisma.performanceReview.findMany({ where: { employeeId: empNo }, orderBy: { updatedAt: "desc" }, take: 60 });
     const names = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: [...new Set(rows.map((r) => r.reviewerEmpno))] } }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name.trim()]));
-    return res.json({ success: true, data: rows.map((r) => ({ id: r.id, period: r.period, quality: r.quality, ownership: r.ownership, teamwork: r.teamwork, initiative: r.initiative, comment: r.comment, writtenOn: r.updatedAt, reviewer: names.get(r.reviewerEmpno) ?? r.reviewerEmpno })) });
+    return res.json({ success: true, data: rows.map((r) => ({ id: r.id, period: r.period, quality: r.quality, ownership: r.ownership, teamwork: r.teamwork, initiative: r.initiative, ...extrasOf(r), comment: r.comment, writtenOn: r.updatedAt, reviewer: names.get(r.reviewerEmpno) ?? r.reviewerEmpno })) });
 });
 
 /** Senior management: every review written about anyone, grouped by person on the screen. */
 export const allReviewsController = wrap(async (_req, res) => {
     const rows = await prisma.performanceReview.findMany({ orderBy: { updatedAt: "desc" }, take: 1000 });
     const people = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: [...new Set(rows.flatMap((r) => [r.employeeId, r.reviewerEmpno]))] } }, select: { EMPNO: true, name: true, designation: true, department: true } })).map((e) => [e.EMPNO, e]));
-    return res.json({ success: true, data: rows.map((r) => ({ id: r.id, empNo: r.employeeId, name: people.get(r.employeeId)?.name?.trim() ?? r.employeeId, department: people.get(r.employeeId)?.department ?? null, designation: people.get(r.employeeId)?.designation ?? null, period: r.period, quality: r.quality, ownership: r.ownership, teamwork: r.teamwork, initiative: r.initiative, comment: r.comment, writtenOn: r.updatedAt, reviewer: people.get(r.reviewerEmpno)?.name?.trim() ?? r.reviewerEmpno })) });
+    return res.json({ success: true, data: rows.map((r) => ({ id: r.id, empNo: r.employeeId, name: people.get(r.employeeId)?.name?.trim() ?? r.employeeId, department: people.get(r.employeeId)?.department ?? null, designation: people.get(r.employeeId)?.designation ?? null, period: r.period, quality: r.quality, ownership: r.ownership, teamwork: r.teamwork, initiative: r.initiative, ...extrasOf(r), comment: r.comment, writtenOn: r.updatedAt, reviewer: people.get(r.reviewerEmpno)?.name?.trim() ?? r.reviewerEmpno })) });
 });
 
 export const teamReviewsController = wrap(async (req, res) => {

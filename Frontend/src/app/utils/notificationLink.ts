@@ -53,6 +53,8 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
       return n.type === "induction_started" ? "/hrms/my-induction" : "/hrms/induction";
     case "IssuedItem":
       return "/hrms/employee-records";
+    case "EmployeeDocument":
+      return "/hrms/my-documents";
     case "Training":
       return "/hrms/my-trainings";
     case "SalaryProposal":

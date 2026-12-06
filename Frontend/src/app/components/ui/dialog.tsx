@@ -106,6 +106,7 @@ function DialogContent({
   resizeKey = "global-erp.dialog.width",
   defaultWidth = 420,
   minWidth = 360,
+  fullHeightFromLeft = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   centered?: boolean;
@@ -114,6 +115,8 @@ function DialogContent({
   resizeKey?: string;
   defaultWidth?: number;
   minWidth?: number;
+  /** Drawer that covers the whole screen height and slides in left to right. */
+  fullHeightFromLeft?: boolean;
 }) {
   const { width, dragHandleProps } = useHorizontalResize({ storageKey: resizeKey, defaultWidth, minWidth });
   const asDrawer = !centered;
@@ -122,7 +125,7 @@ function DialogContent({
 
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay centered={centered} elevated={elevated} />
+      <DialogOverlay centered={centered} elevated={elevated || fullHeightFromLeft} />
       <DialogPrimitive.Content
         ref={contentRef}
         data-slot="dialog-content"
@@ -133,8 +136,8 @@ function DialogContent({
                 boxShadow: "var(--shadow-drawer-left)",
                 // clear the 48px navbar; --shell-gap inset on the other three
                 // edges (matches AppShell's card gutter + the Copilot panel)
-                top: "calc(48px + var(--shell-gap, 2px))",
-                bottom: "var(--shell-gap, 2px)",
+                top: fullHeightFromLeft ? 0 : "calc(48px + var(--shell-gap, 2px))",
+                bottom: fullHeightFromLeft ? 0 : "var(--shell-gap, 2px)",
                 right: "var(--shell-gap, 2px)",
                 maxWidth: "calc(96vw - var(--shell-gap, 2px))",
                 ...(doResize ? { width } : null),
@@ -143,10 +146,12 @@ function DialogContent({
         }
         className={cn(
           "@container surface-glass border p-6 duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-          elevated ? "z-[210]" : "z-50",
+          elevated || fullHeightFromLeft ? "z-[210]" : "z-50",
           centered
             ? "fixed top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-card shadow-overlay data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:max-w-lg"
-            : "fixed flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-md data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+            : cn("fixed flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-md", fullHeightFromLeft
+                ? "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left"
+                : "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right"),
           !centered && !doResize && "w-[36rem]",
           className,
         )}

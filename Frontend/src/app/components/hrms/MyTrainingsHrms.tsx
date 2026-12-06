@@ -9,9 +9,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { notify } from "../ui/notify";
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { TrainingCalendar, RequestTraining } from "./TrainingExtras";
+import TrainingPlanSheet from "./TrainingPlanSheet";
+import { getCurrentUser } from "../../utils/auth";
 
 interface Mine {
-  id: string; status: string; completedAt: string | null; score: number | null; certificateNo: string | null; feedbackRating: number | null; feedbackComment: string | null;
+  id: string; status: string; completedAt: string | null; score: number | null; certificateNo: string | null; feedbackRating: number | null; feedbackComment: string | null; priority: string; dueDate: string | null; topics: string | null;
   training: { id: string; title: string; kind: string; description: string | null; trainer: string | null; vendor: string | null; link: string | null; venue: string | null; startDate: string | null; endDate: string | null; durationHours: number | null };
 }
 const LABEL: Record<string, string> = { ASSIGNED: "To do", ATTENDED: "Attended", COMPLETED: "Completed", NO_SHOW: "Missed" };
@@ -36,6 +38,8 @@ export default function MyTrainingsHrms() {
   };
   useEffect(() => { load(); }, []);
   useLiveRefresh(() => void load());
+  const [printing, setPrinting] = useState(false);
+  const empNo = getCurrentUser()?.employee_id;
   const open = rows.find((r) => r.id === openId) ?? null;
 
   const feedback = async (a: Mine) => {
@@ -59,6 +63,7 @@ export default function MyTrainingsHrms() {
       <div className="space-y-5">
         <div className="flex items-center justify-between">
           <p className="text-caption text-muted-foreground">{todo.length ? `${todo.length} training${todo.length === 1 ? "" : "s"} waiting for you. Open one to see everything about it.` : "You are up to date. Open a training to see its details."}</p>
+          {empNo && rows.length > 0 && <Button size="sm" variant="outline" onClick={() => setPrinting(true)}>My training plan</Button>}
         </div>
         {rows.length === 0 ? (
           <div className="rounded-card border border-dashed border-border p-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No trainings assigned to you yet."}</div>
@@ -71,11 +76,12 @@ export default function MyTrainingsHrms() {
                     <div className="text-label text-foreground truncate">{a.training.title}</div>
                     <div className="text-caption text-muted-foreground">{a.training.kind === "EXTERNAL" ? "Outside training" : "Internal training"}</div>
                   </div>
-                  <Badge variant={TONE[a.status] ?? "secondary"}>{LABEL[a.status] ?? a.status}</Badge>
+                  <span className="flex shrink-0 gap-1">{a.priority === "HIGH" && a.status === "ASSIGNED" && <Badge variant="critical">High</Badge>}<Badge variant={TONE[a.status] ?? "secondary"}>{LABEL[a.status] ?? a.status}</Badge></span>
                 </div>
                 <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><CalendarDays className="w-3 h-3" /> {when(a.training)}</span>
                   {a.training.durationHours ? <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> {a.training.durationHours} h</span> : null}
+                  {a.dueDate && a.status === "ASSIGNED" ? <span className="font-medium text-foreground">Complete by {formatDisplayDate(a.dueDate)}</span> : null}
                   {a.certificateNo ? <span className="inline-flex items-center gap-1 text-good"><Award className="w-3 h-3" /> Certificate</span> : null}
                 </div>
               </button>
@@ -85,6 +91,8 @@ export default function MyTrainingsHrms() {
         <RequestTraining />
         <TrainingCalendar />
       </div>
+
+      {printing && empNo && <TrainingPlanSheet empNo={empNo} onClose={() => setPrinting(false)} />}
 
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpenId(null)}>
         <DialogContent className="max-w-lg max-h-[88vh] overflow-y-auto">
@@ -99,6 +107,9 @@ export default function MyTrainingsHrms() {
                 {open.training.description && <p className="text-body text-foreground whitespace-pre-wrap">{open.training.description}</p>}
                 <dl className="grid grid-cols-2 gap-3">
                   <Detail label="When" value={when(open.training)} />
+                  <Detail label="Complete by" value={open.dueDate ? formatDisplayDate(open.dueDate) : null} />
+                  <Detail label="Priority" value={{ HIGH: "High", MEDIUM: "Medium", LOW: "Low" }[open.priority]} />
+                  <Detail label="Topics for you" value={open.topics} />
                   <Detail label="Length" value={open.training.durationHours ? `${open.training.durationHours} hours` : null} />
                   <Detail label="Trainer" value={open.training.trainer} />
                   <Detail label="Run by" value={open.training.vendor} />

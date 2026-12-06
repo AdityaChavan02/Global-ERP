@@ -2177,6 +2177,11 @@ model EmployeeDocument {
   // F6: set only on a copy fanned out from an HR broadcast (see HrDocument);
   // null for an employee's own personal self-service upload.
   sourceHrDocumentId String?                 @map("source_hr_document_id")
+  // Set by a person who checked the file: VERIFIED | REJECTED, null until then.
+  verification       String?
+  verifiedBy         String?                 @map("verified_by")
+  verifiedAt         DateTime?               @map("verified_at")
+  verifyNote         String?                 @map("verify_note")
   sourceHrDocument   HrDocument?             @relation(fields: [sourceHrDocumentId], references: [id], onDelete: SetNull)
 
   organizationId String       @default("default-org") @map("organization_id")
@@ -3688,6 +3693,11 @@ model PerformanceReview {
   ownership      Int
   teamwork       Int
   initiative     Int
+  discipline     Int?
+  behaviour      Int?
+  target         String?
+  targetResult   String?  @map("target_result") // MET | PARTLY | NOT_MET
+  achieved       String?
   comment        String?
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
@@ -4004,6 +4014,12 @@ model TrainingAssignment {
   feedbackRating     Int?      @map("feedback_rating")
   feedbackComment    String?   @map("feedback_comment")
   effectivenessNote  String?   @map("effectiveness_note")
+  priority           String    @default("MEDIUM") // HIGH | MEDIUM | LOW
+  dueDate            String?   @map("due_date") // YYYY-MM-DD
+  topics             String?
+  appliedRating      Int?      @map("applied_rating") // 1-5: is it being used on the job
+  effectivenessBy    String?   @map("effectiveness_by")
+  effectivenessAt    DateTime? @map("effectiveness_at")
   organizationId     String    @default("default-org") @map("organization_id")
 
   @@unique([trainingId, employeeId])
@@ -4218,8 +4234,20 @@ model Asset {
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
   deletedAt         DateTime? @map("deleted_at")
+  /// A part is an ordinary asset with a parent: machine > spindle > bearing, PC > memory.
+  parentId          String?   @map("parent_id")
+  parent            Asset?    @relation("AssetParts", fields: [parentId], references: [id], onDelete: SetNull)
+  parts             Asset[]   @relation("AssetParts")
+  placement         String    @default("IN_USE") // IN_USE | IN_STORE | IN_REPAIR | SCRAPPED
+  criticality       String? // A: work stops, B: work slows, C: can wait
+  spareOnHand       Boolean?  @map("spare_on_hand")
+  leadTimeDays      Int?      @map("lead_time_days")
+  standby           String?
   events            AssetEvent[]
+  files             AssetFile[]
+  breakdowns        AssetBreakdown[]
 
+  @@index([parentId])
   @@index([department])
   @@index([assignedTo])
   @@map("hr_assets")
@@ -4239,9 +4267,52 @@ model AssetEvent {
   note        String?
   byEmpno     String?  @map("by_empno")
   createdAt   DateTime @default(now()) @map("created_at")
+  machineId   String?  @map("machine_id")
 
   @@index([assetId])
+  @@index([machineId])
   @@map("hr_asset_events")
+}
+
+/// Invoices, warranty cards, photos and manuals kept with an asset or part. The file itself is stored encrypted.
+model AssetFile {
+  id          String    @id @default(uuid())
+  assetId     String    @map("asset_id")
+  asset       Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  kind        String    @default("INVOICE")
+  filename    String
+  storagePath String    @map("storage_path")
+  mimeType    String?   @map("mime_type")
+  size        Int       @default(0)
+  amount      Float?
+  docDate     String?   @map("doc_date")
+  note        String?
+  uploadedBy  String?   @map("uploaded_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([assetId])
+  @@map("hr_asset_files")
+}
+
+model AssetBreakdown {
+  id          String    @id @default(uuid())
+  assetId     String    @map("asset_id")
+  asset       Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  stoppedAt   DateTime  @map("stopped_at")
+  restoredAt  DateTime? @map("restored_at")
+  problem     String
+  cause       String?
+  action      String?
+  stoppedWork Boolean   @default(true) @map("stopped_work")
+  cost        Float?
+  performedBy String?   @map("performed_by")
+  reportedBy  String?   @map("reported_by")
+  closedBy    String?   @map("closed_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([assetId])
+  @@map("hr_asset_breakdowns")
 }
 
 /// Things that are used up (housekeeping and the like): tracked by quantity, not one by one.
@@ -4273,6 +4344,9 @@ model ConsumableMove {
   cost         Float?
   byEmpno      String?    @map("by_empno")
   createdAt    DateTime   @default(now()) @map("created_at")
+
+  /// The machine the stock was used on, when it was.
+  assetId String? @map("asset_id")
 
   @@index([consumableId])
   @@map("hr_consumable_moves")
