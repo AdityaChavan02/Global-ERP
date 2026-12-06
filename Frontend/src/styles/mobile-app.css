@@ -34,7 +34,7 @@
   [data-slot="popover-content"] { max-width: calc(100vw - 24px); }
 
   /* Full screens and detail views fade in slowly inside the main area. */
-  [data-slot="drawer-panel"], [data-slot="dialog-content"], [data-slot="sheet-content"] { animation: m-fade 320ms ease both !important; bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+  [data-slot="drawer-panel"], [data-slot="dialog-content"], [data-slot="sheet-content"] { animation: m-fade 320ms ease both !important; bottom: calc(76px + env(safe-area-inset-bottom)) !important; padding-bottom: 0 !important; }
   .m-app .m-page > * { animation: m-fade 280ms ease both; }
 
   /* Bottom bar: a floating pill of frosted glass. */
