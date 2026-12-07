@@ -12,7 +12,7 @@ try {
     $env:DATABASE_URL = Get-Setting "DIRECT_URL"
     $env:JWT_SECRET = Get-Setting "JWT_SECRET"
     $env:FIELD_KEY = Get-Setting "FIELD_KEY"
-    $out = $js | docker run --rm -i -e DATABASE_URL -e JWT_SECRET -e FIELD_KEY -e NODE_ENV=development -w /app globalerp-rag-backend:latest node -
+    $out = $js | docker run --rm -i -e DATABASE_URL -e JWT_SECRET -e FIELD_KEY -e NODE_ENV=development -w /app clusterhr-dev-rag-backend:latest node -
     if ($LASTEXITCODE -ne 0) { throw "It did not work; nothing was written." }
     $file = Join-Path $root "handover\SENIOR-STARTING-PINS.csv"
     $out | Out-File $file -Encoding utf8
