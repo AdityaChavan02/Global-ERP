@@ -109,8 +109,24 @@ router.post("/asset-register/read-invoice", ...guard, uploadDocumentMiddleware, 
     const file = (req as HrmsRequest & { file?: Express.Multer.File }).file;
     if (!file) throw new S.AssetError("Choose the invoice.");
     if (file.size > 10 * 1024 * 1024) throw new S.AssetError("Files up to 10 MB are accepted.");
-    const data = await readAssetInvoice(file.buffer, file.mimetype).catch(() => null);
-    res.json({ success: true, data: data ?? { name: null, category: null, vendorName: null, vendorGstin: null, invoiceNumber: null, purchaseDate: null, purchaseCost: null, serial: null, warrantyUntil: null, readWith: "none" } });
+    const browserText = typeof req.body?.browserText === "string" ? req.body.browserText : "";
+    const data = await readAssetInvoice(file.buffer, file.mimetype, browserText).catch(() => null);
+    if (!data) return res.json({ success: true, data: { name: null, category: null, vendorName: null, vendorGstin: null, invoiceNumber: null, purchaseDate: null, purchaseCost: null, serial: null, warrantyUntil: null, readWith: "none", warnings: [], readId: null } });
+    const { texts, ...proposed } = data;
+    // Kept so that the person's corrections become labelled examples; a failure to save it must not stop the reading.
+    const row = await prisma.assetInvoiceRead.create({ data: { byEmpno: w.empno, readWith: data.readWith, serverText: texts?.server ?? "", browserText: texts?.browser ?? "", proposed: proposed as object } }).catch(() => null);
+    res.json({ success: true, data: { ...proposed, readId: row?.id ?? null } });
+}));
+
+/** The person confirmed the form: what they ended up with is stored beside what was proposed. */
+router.post("/asset-register/reads/:id/confirm", ...guard, run(async (req, res, w) => {
+    const row = await prisma.assetInvoiceRead.findUnique({ where: { id: String(req.params.id) } });
+    if (!row || row.byEmpno !== w.empno) return res.status(404).json({ success: false, message: "Not found." });
+    const b = (req.body?.final ?? {}) as Record<string, unknown>;
+    const pick = (k: string) => (typeof b[k] === "string" || typeof b[k] === "number" ? String(b[k]).slice(0, 200) : null);
+    const final = Object.fromEntries(["name", "category", "vendorName", "vendorGstin", "invoiceNumber", "purchaseDate", "purchaseCost", "serial", "warrantyUntil"].map((k) => [k, pick(k)]));
+    await prisma.assetInvoiceRead.update({ where: { id: row.id }, data: { final, confirmedAt: new Date() } });
+    res.json({ success: true });
 }));
 
 router.post("/asset-register/items", ...guard, run(async (req, res, w) => {

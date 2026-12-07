@@ -1,2 +1,6 @@
 *.sh text eol=lf
 Dockerfile* text eol=lf
+
+# Model and engine files are served byte for byte; never convert their line endings.
+Frontend/public/ocr/* -text
+Frontend/src/vendor/* -text
