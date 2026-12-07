@@ -10,6 +10,8 @@ import { Combobox } from "../ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
+import { SplitView, PanelHeader, Tiles, Bar, Who } from "./ReviewKit";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 
 interface Cycle { id: string; name: string; fy: string; status: string; total: number; byStatus: Record<string, number> }
 interface Appr {
@@ -48,9 +50,9 @@ function ReviewDialog({ a, who, onClose, onDone }: { a: Appr | null; who: Who; o
   const skip = async () => { try { const r = await request<{ success: boolean }>(`/appraisals/${a.id}/skip-self`, { method: "POST", body: "{}" }); if (r.success) { onDone(); onClose(); } } catch { notify.error("Could not skip."); } };
   const canAct = a.waitingOnMe;
   return (
-    <Dialog open onOpenChange={(v) => !v && !busy && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{a.name}{a.designation ? ` · ${a.designation}` : ""}</DialogTitle></DialogHeader>
+    <div>
+      <PanelHeader title={a.name} sub={a.designation ?? undefined} onClose={() => !busy && onClose()} />
+      <div className="p-5">
         <div className="space-y-3">
           <div className="flex gap-2 items-center"><Badge variant={TONE[a.status]}>{STAGE[a.status]}</Badge><span className="text-caption text-muted-foreground">{a.department}</span></div>
           {a.selfText && <div className="rounded-field border border-border px-3 py-2 text-caption"><div className="text-muted-foreground">Self review: accomplishments</div><div className="text-foreground whitespace-pre-wrap mt-0.5">{a.selfText}</div></div>}
@@ -67,18 +69,18 @@ function ReviewDialog({ a, who, onClose, onDone }: { a: Appr | null; who: Who; o
             </div>
           )}
         </div>
-        <DialogFooter>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
           {who.isHr && a.status === "SELF" && <Button write variant="ghost" onClick={skip}>Skip self review</Button>}
           <Button variant="ghost" onClick={onClose} disabled={busy}>Close</Button>
           {canAct && <Button onClick={act} disabled={busy || (mine ? text.trim().length < 20 : !rating || (a.status !== "DIRECTOR" && !comment.trim()))}>{mine ? "Submit self review" : a.status === "DIRECTOR" ? "Make final decision" : "Save rating"}</Button>}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </div>
+    </div>
   );
 }
 
 /** mode "mine": the person own review, in My HR. mode "manage": the reviews waiting on this person for others (head, HR, finance, director). */
-export default function PerformanceHrms({ mode = "manage" }: { mode?: "mine" | "manage" }) {
+export default function PerformanceHrms({ mode = "manage", embedded = false }: { mode?: "mine" | "manage"; embedded?: boolean }) {
   const [cycles, setCycles] = useState<Cycle[]>([]);
   const [cycleId, setCycleId] = useState("");
   const [rows, setRows] = useState<Appr[]>([]);
@@ -110,62 +112,68 @@ export default function PerformanceHrms({ mode = "manage" }: { mode?: "mine" | "
   );
   const ratings = (a: Appr) => [a.hodRating && `Head ${a.hodRating}`, a.hrRating && `HR ${a.hrRating}`, a.finRating && `Finance ${a.finRating}`, a.directorRating && `Final ${a.directorRating}`].filter(Boolean) as string[];
   const showList = mode === "manage" && (who.isHr || who.isHead || who.isFinance || who.isDirector);
-  return (
-    <PageContainer title={mode === "mine" ? "My Performance Review" : "Performance Reviews"}>
-      <div className="mx-auto max-w-3xl space-y-4">
-        <section className="space-y-4 rounded-card border border-border bg-card p-4">
-          <label className="block space-y-1">
-            <span className="text-overline text-muted-foreground">Review year</span>
-            <select value={cycleId} onChange={(e) => setCycleId(e.target.value)} className="h-11 w-full rounded-field border border-border bg-input-background px-3 text-body text-foreground md:w-72">
-              {cycles.length === 0 && <option value="">No yearly cycle yet</option>}
-              {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-          {cycle && <div className="grid grid-cols-3 gap-2">{tile("People", cycle.total)}{tile("Complete", cycle.byStatus.CLOSED ?? 0)}{tile("Waiting for you", waiting.length)}</div>}
-          {canOpen && (
-            <details className="group rounded-field border border-border">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-label font-semibold text-foreground [&::-webkit-details-marker]:hidden">Start a new yearly cycle<Plus className="h-4 w-4 transition-transform group-open:rotate-45" /></summary>
-              <div className="flex flex-wrap items-center gap-2 border-t border-border p-3">
-                <Input aria-label="Year, for example 2026-27" className="w-32" placeholder="2026-27" value={fy} onChange={(e) => setFy(e.target.value)} />
-                <Button size="sm" onClick={openCycle}>Open cycle</Button>
-              </div>
-            </details>
-          )}
-        </section>
-
-        {mode === "mine" && own && own.status === "SELF" && <div className="flex items-center justify-between gap-3 rounded-card border border-primary/30 bg-primary/5 p-4"><div><div className="text-label text-foreground">Your self review is waiting</div><div className="text-caption text-muted-foreground">Write what you accomplished this year.</div></div><Button size="sm" onClick={() => setOpen(own)}>Write it</Button></div>}
-        {mode === "mine" && own && own.status === "CLOSED" && <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-card p-4"><div><div className="text-label text-foreground">Your annual review is complete</div><div className="text-caption text-muted-foreground">Final rating {own.directorRating} / 5</div></div><Button size="sm" variant="outline" onClick={() => setOpen(own)}>See result</Button></div>}
-
-        {showList && (
-          <>
-            <div className="grid grid-cols-2 gap-1 rounded-field border border-border bg-muted/40 p-1" role="tablist" aria-label="Which people">
-              {([["mine", `Waiting for me (${waiting.length})`], ["all", `Everyone (${others.length})`]] as const).map(([k, label]) => (
-                <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`min-h-10 rounded-field text-label font-semibold ${filter === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}</button>
-              ))}
+  const [search, setSearch] = useState("");
+  const [dept, setDept] = useState("ALL");
+  const [stage, setStage] = useState("ALL");
+  const depts = [...new Set(others.map((r) => r.department).filter(Boolean))].sort() as string[];
+  const q = search.trim().toLowerCase();
+  const listed = shown.filter((r) => (dept === "ALL" || r.department === dept) && (stage === "ALL" || r.status === stage) && (!q || `${r.name} ${r.department ?? ""} ${r.designation ?? ""}`.toLowerCase().includes(q)));
+  const body = (
+    <SplitView panel={open ? <ReviewDialog a={open} who={who} onClose={() => setOpen(null)} onDone={() => { load(); loadCycles(); }} /> : null}>
+      <section className="space-y-4 rounded-xl border border-border bg-card p-4">
+        <label className="block space-y-1">
+          <span className="text-caption font-medium text-muted-foreground">Review year</span>
+          <select value={cycleId} onChange={(e) => setCycleId(e.target.value)} className="h-11 w-full rounded-field border border-border bg-input-background px-3 text-body text-foreground md:w-72">
+            {cycles.length === 0 && <option value="">No yearly cycle yet</option>}
+            {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        {canOpen && (
+          <details className="group rounded-field border border-border">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-label font-semibold text-foreground [&::-webkit-details-marker]:hidden">Start a new yearly cycle<Plus className="h-4 w-4 transition-transform group-open:rotate-45" /></summary>
+            <div className="flex flex-wrap items-center gap-2 border-t border-border p-3">
+              <Input aria-label="Year, for example 2026-27" className="w-32" placeholder="2026-27" value={fy} onChange={(e) => setFy(e.target.value)} />
+              <Button size="sm" onClick={openCycle}>Open cycle</Button>
             </div>
-            {shown.length === 0 && <p className="rounded-card border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : filter === "mine" ? "Nothing is waiting for you." : "No appraisals in this year."}</p>}
-            <ul className="grid gap-2 md:grid-cols-2">
-              {shown.map((a) => (
-                <li key={a.id} className="flex flex-col gap-2 rounded-card border border-border bg-card p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="truncate text-body font-semibold text-foreground">{a.name}</div>
-                      <div className="truncate text-caption text-muted-foreground">{[a.department, a.designation].filter(Boolean).join(" · ")}</div>
-                    </div>
-                    <Badge variant={TONE[a.status]} className="shrink-0">{STAGE[a.status]}</Badge>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 flex-wrap gap-1.5">{ratings(a).map((t) => <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-[12px] text-foreground">{t}</span>)}{ratings(a).length === 0 && <span className="text-caption text-muted-foreground">No ratings yet</span>}</div>
-                    <Button size="sm" variant={a.waitingOnMe ? "default" : "outline"} onClick={() => setOpen(a)}>{a.waitingOnMe ? "Review" : "Open"}</Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
+          </details>
         )}
-        {((mode === "mine" && !own) || (mode === "manage" && !showList)) && <div className="rounded-card border border-dashed border-border p-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No review is open for you right now."}</div>}
-      </div>
-      <ReviewDialog a={open} who={who} onClose={() => setOpen(null)} onDone={() => { load(); loadCycles(); }} />
-    </PageContainer>
+      </section>
+      {cycle && <Tiles items={[{ label: "People in this cycle", value: cycle.total }, { label: "Complete", value: cycle.byStatus.CLOSED ?? 0, tone: "text-good" }, { label: "With the department head", value: cycle.byStatus.HOD ?? 0 }, { label: "Waiting for you", value: waiting.length, tone: waiting.length ? "text-warn" : "text-foreground" }]} />}
+
+      {mode === "mine" && own && own.status === "SELF" && <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4"><div><div className="text-label text-foreground">Your self review is waiting</div><div className="text-caption text-muted-foreground">Write what you accomplished this year.</div></div><Button size="sm" onClick={() => setOpen(own)}>Write it</Button></div>}
+      {mode === "mine" && own && own.status === "CLOSED" && <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"><div><div className="text-label text-foreground">Your annual review is complete</div><div className="text-caption text-muted-foreground">Final rating {own.directorRating} / 5</div></div><Button size="sm" variant="outline" onClick={() => setOpen(own)}>See result</Button></div>}
+
+      {showList && (
+        <>
+          <Bar search={search} onSearch={setSearch} placeholder="Search name, department or designation"
+            onClear={search || dept !== "ALL" || stage !== "ALL" ? () => { setSearch(""); setDept("ALL"); setStage("ALL"); } : undefined}
+            selects={[
+              { id: "who", label: "Show", value: filter, onChange: (v) => setFilter(v as "mine" | "all"), options: [{ value: "mine", label: `Waiting for me (${waiting.length})` }, { value: "all", label: `Everyone (${others.length})` }] },
+              { id: "dept", label: "Department", value: dept, onChange: setDept, options: [{ value: "ALL", label: "All departments" }, ...depts.map((d) => ({ value: d, label: d }))] },
+              { id: "stage", label: "Stage", value: stage, onChange: setStage, options: [{ value: "ALL", label: "Any stage" }, ...Object.entries(STAGE).map(([value, label]) => ({ value, label }))] },
+            ]} />
+          {listed.length === 0 ? <p className="rounded-xl border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : filter === "mine" ? "Nothing is waiting for you." : "No appraisals match."}</p> : (
+            <div className="overflow-x-auto rounded-xl border border-border bg-card">
+              <Table>
+                <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Department</TableHead><TableHead>Stage</TableHead><TableHead>Ratings</TableHead><TableHead className="w-24" /></TableRow></TableHeader>
+                <TableBody>
+                  {listed.map((a) => (
+                    <TableRow key={a.id} onClick={() => setOpen(a)} className={`cursor-pointer ${open?.id === a.id ? "bg-primary/5" : ""}`}>
+                      <TableCell><Who name={a.name} sub={a.designation} /></TableCell>
+                      <TableCell className="text-body text-foreground">{a.department || "-"}</TableCell>
+                      <TableCell><Badge variant={TONE[a.status]}>{STAGE[a.status]}</Badge></TableCell>
+                      <TableCell><div className="flex flex-wrap gap-1.5">{ratings(a).map((t) => <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-caption text-foreground">{t}</span>)}{ratings(a).length === 0 && <span className="text-caption text-muted-foreground">None yet</span>}</div></TableCell>
+                      <TableCell className="text-right"><Button size="sm" variant={a.waitingOnMe ? "default" : "outline"} onClick={(e) => { e.stopPropagation(); setOpen(a); }}>{a.waitingOnMe ? "Review" : "Open"}</Button></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </>
+      )}
+      {((mode === "mine" && !own) || (mode === "manage" && !showList)) && <div className="rounded-xl border border-dashed border-border p-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No review is open for you right now."}</div>}
+    </SplitView>
   );
+  return embedded ? body : <PageContainer title={mode === "mine" ? "My Performance Review" : "Performance Reviews"}>{body}</PageContainer>;
 }
