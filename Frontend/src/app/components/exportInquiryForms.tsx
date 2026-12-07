@@ -60,8 +60,8 @@ export const ExportInquiryForms: React.FC = () => {
     return (
       <div className="flex items-center justify-center min-h-screen bg-muted">
         <div className="bg-card rounded-lg shadow-lg p-8 text-center max-w-md">
-          <div className="text-crit text-5xl mb-4">⚠</div>
-          <h1 className="text-2xl font-bold text-foreground mb-2">Error</h1>
+          <div className="text-crit text-display mb-4">⚠</div>
+          <h1 className="text-page-title font-bold text-foreground mb-2">Error</h1>
           <p className="text-muted-foreground mb-6">{error}</p>
           <button
             onClick={() => navigate("/")}
@@ -79,7 +79,7 @@ export const ExportInquiryForms: React.FC = () => {
       <div className="flex items-center justify-center min-h-screen bg-muted">
         <div className="text-center">
           <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-          <p className="text-lg text-muted-foreground">Loading inquiry form...</p>
+          <p className="text-section text-muted-foreground">Loading inquiry form...</p>
         </div>
       </div>
     );
@@ -122,7 +122,7 @@ export const ExportInquiryForms: React.FC = () => {
         return (
           <div className="flex min-h-screen items-center justify-center bg-muted">
             <div className="max-w-md rounded-lg bg-card p-8 text-center shadow-lg">
-              <h1 className="mb-2 text-2xl font-bold text-foreground">Unsupported Inquiry Form</h1>
+              <h1 className="mb-2 text-page-title font-bold text-foreground">Unsupported Inquiry Form</h1>
               <p className="text-muted-foreground">This inquiry type is not mapped to an active vendor form. Please contact the export team.</p>
             </div>
           </div>

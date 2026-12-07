@@ -106,8 +106,8 @@ export default function PerformanceHrms({ mode = "manage", embedded = false }: {
   const cycle = cycles.find((c) => c.id === cycleId);
   const tile = (label: string, value: number) => (
     <div className="rounded-field bg-muted px-3 py-2.5 text-center">
-      <div className="text-xl font-semibold tabular-nums text-foreground">{value}</div>
-      <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-section font-semibold tabular-nums text-foreground">{value}</div>
+      <div className="text-caption uppercase tracking-wide text-muted-foreground">{label}</div>
     </div>
   );
   const ratings = (a: Appr) => [a.hodRating && `Head ${a.hodRating}`, a.hrRating && `HR ${a.hrRating}`, a.finRating && `Finance ${a.finRating}`, a.directorRating && `Final ${a.directorRating}`].filter(Boolean) as string[];

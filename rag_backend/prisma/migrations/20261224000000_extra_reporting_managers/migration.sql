@@ -1,0 +1,1 @@
+ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "reportingManagerIds" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

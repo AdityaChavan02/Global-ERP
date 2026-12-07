@@ -87,13 +87,13 @@ function DayCards({ records, loading, onRegularise }: { records: AttendanceRecor
         return (
           <li key={r.id} className="m-line flex min-h-24 items-center gap-1 py-4 pl-4 pr-1">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between text-[13px]">
+              <div className="flex items-center justify-between text-body">
                 <span className={`font-semibold ${tone}`}>{status}{r.penalty !== "NONE" ? ` · ${r.penalty.replace("_", " ").toLowerCase()} cut` : ""}</span>
                 <span className="font-medium text-foreground">{fmtDate(r.date)}</span>
               </div>
-              <div className="mt-4 flex items-center justify-between text-[14px]">
-                <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(r.punchIn)}</span>{r.inVia && <span className="ml-1 text-[11px] text-muted-foreground">{r.inVia}</span>}</span>
-                <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(r.punchOut)}</span>{r.outVia && <span className="ml-1 text-[11px] text-muted-foreground">{r.outVia}</span>}</span>
+              <div className="mt-4 flex items-center justify-between text-body">
+                <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(r.punchIn)}</span>{r.inVia && <span className="ml-1 text-caption text-muted-foreground">{r.inVia}</span>}</span>
+                <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(r.punchOut)}</span>{r.outVia && <span className="ml-1 text-caption text-muted-foreground">{r.outVia}</span>}</span>
               </div>
             </div>
             <RowActions moreActions={[{ kind: "custom", icon: PencilLine, label: "Regularise", onClick: () => onRegularise(r.date.slice(0, 10)) }]} />

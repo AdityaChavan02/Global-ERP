@@ -35,7 +35,7 @@ async function post(form: FormData) {
   if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.message ?? `Could not send (${res.status}).`);
 }
 
-function Avatar({ id, person, name, size = "h-9 w-9 text-[12px]" }: { id: string; person?: Person; name: string; size?: string }) {
+function Avatar({ id, person, name, size = "h-9 w-9 text-caption" }: { id: string; person?: Person; name: string; size?: string }) {
   return person?.photo
     ? <img src={person.photo} alt="" title={name} className={`${size} shrink-0 rounded-full object-cover`} />
     : <span translate="no" title={name} className={`${size} flex shrink-0 items-center justify-center rounded-full font-bold ${tint(id)}`}>{getUserInitials(name)}</span>;
@@ -199,7 +199,7 @@ function Chat() {
         <div className="min-w-0 flex-1 truncate text-label font-bold text-foreground md:text-section">Management team</div>
         <button type="button" onClick={() => setShowPeople((v) => !v)} aria-expanded={showPeople} className="flex shrink-0 items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 hover:bg-muted">
           <span className="flex -space-x-2">
-            {people.slice(0, 4).map((p) => <span key={p.empno} className="rounded-full ring-2 ring-card"><Avatar id={p.empno} person={p} name={p.name} size="h-7 w-7 text-[10px]" /></span>)}
+            {people.slice(0, 4).map((p) => <span key={p.empno} className="rounded-full ring-2 ring-card"><Avatar id={p.empno} person={p} name={p.name} size="h-7 w-7 text-caption" /></span>)}
           </span>
           <span className="flex items-center gap-1 text-caption font-semibold text-foreground"><Users className="h-3.5 w-3.5" aria-hidden />{people.length}</span>
         </button>
@@ -207,7 +207,7 @@ function Chat() {
           <div className="absolute right-2 top-full z-20 mt-1 max-h-[60vh] w-72 max-w-[calc(100%-1rem)] overflow-y-auto rounded-card border border-border bg-card py-1 shadow-overlay">
             {people.map((p) => (
               <div key={p.empno} className="flex items-center gap-2.5 px-3 py-2">
-                <Avatar id={p.empno} person={p} name={p.name} size="h-8 w-8 text-[11px]" />
+                <Avatar id={p.empno} person={p} name={p.name} size="h-8 w-8 text-caption" />
                 <span className="min-w-0" translate="no"><span className="block truncate text-label font-semibold text-foreground">{p.name}{p.empno === me ? " (you)" : ""}</span><span className="block truncate text-caption text-muted-foreground">{p.title}</span></span>
               </div>
             ))}
@@ -240,7 +240,7 @@ function Chat() {
                       </div>
                     )}
                     <div className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""} ${first ? "mt-3" : "mt-0.5"}`}>
-                      <div className="w-8 shrink-0">{lastOfGroup && <Avatar id={m.author} person={p} name={name} size="h-8 w-8 text-[11px]" />}</div>
+                      <div className="w-8 shrink-0">{lastOfGroup && <Avatar id={m.author} person={p} name={name} size="h-8 w-8 text-caption" />}</div>
                       <div className={`flex min-w-0 max-w-[78%] flex-col md:max-w-[60%] ${mine ? "items-end" : "items-start"}`}>
                         {first && (
                           <div className="mb-1 flex max-w-full items-baseline gap-2 px-1 text-caption">
@@ -288,7 +288,7 @@ function Chat() {
                 onPointerDown={(e) => { e.preventDefault(); choose(p); }}
                 className={`flex w-full items-center gap-2.5 px-3 py-2 text-left ${i === pick ? "bg-primary/10" : "hover:bg-muted"}`}
               >
-                <Avatar id={p.empno} person={p} name={p.name} size="h-8 w-8 text-[11px]" />
+                <Avatar id={p.empno} person={p} name={p.name} size="h-8 w-8 text-caption" />
                 <span className="min-w-0" translate="no"><span className="block truncate text-label font-semibold text-foreground">{p.name}</span><span className="block truncate text-caption text-muted-foreground">{p.title}</span></span>
               </button>
             ))}

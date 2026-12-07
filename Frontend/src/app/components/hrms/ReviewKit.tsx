@@ -31,7 +31,7 @@ export function Tiles({ items }: { items: { label: string; value: string | numbe
       {items.map((t) => (
         <div key={t.label} className="rounded-xl border border-border bg-card p-4">
           <div className="text-caption font-medium text-muted-foreground">{t.label}</div>
-          <div className={`mt-1.5 text-[32px] font-semibold leading-none tabular ${t.tone ?? "text-foreground"}`}>{t.value}</div>
+          <div className={`mt-1.5 text-display font-semibold leading-none tabular ${t.tone ?? "text-foreground"}`}>{t.value}</div>
           {t.hint && <div className="mt-1.5 text-caption text-muted-foreground">{t.hint}</div>}
         </div>
       ))}

@@ -1,4 +1,5 @@
 import { formatDisplayDate } from "../../utils/dateFormat";
+import { measured } from "../../utils/measured";
 import FlaggedPunches from "./FlaggedPunches";
 import { DownloadMenu } from "../ui/download-menu";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
@@ -94,7 +95,7 @@ function scoreVariant(score: number): "success" | "warning" | "critical" {
 /** Whether a time was punched on the office device or with the phone. */
 function Via({ by }: { by?: "Phone" | "Device" | null }) {
   if (!by) return null;
-  return <Badge variant={by === "Phone" ? "secondary" : "outline"} className="px-1 py-0 text-[10px] font-normal">{by}</Badge>;
+  return <Badge variant={by === "Phone" ? "secondary" : "outline"} className="px-1 py-0 text-caption font-normal">{by}</Badge>;
 }
 
 /** Punch-in status band, from the saved settings: on time or early is green, up to the grace period is green, after it is late (yellow), after the late cut-off is a major late (red). */
@@ -696,7 +697,7 @@ export default function AttendanceComplianceHrms() {
     setLoading(true);
     try {
       const res = await hrmsApi.getOrgAttendanceOverview(dateStr);
-      setOrgOverview(res.data ?? []);
+      setOrgOverview(measured(res.data ?? []));
     } catch {
       setOrgOverview([]);
     } finally {
@@ -901,8 +902,8 @@ export default function AttendanceComplianceHrms() {
         <div className="mt-2 grid grid-cols-3 gap-2 text-center">
           {([["Present", presentCount, "text-good"], ["Late", lateCount, "text-warn"], ["Not in", filtered.length - presentCount, "text-crit"]] as const).map(([label, n, tone]) => (
             <div key={label} className="m-card !py-2">
-              <div className={`text-[20px] font-bold tabular ${tone}`}>{n}</div>
-              <div className="text-[12px] text-muted-foreground">{label}</div>
+              <div className={`text-section font-bold tabular ${tone}`}>{n}</div>
+              <div className="text-caption text-muted-foreground">{label}</div>
             </div>
           ))}
         </div>
@@ -935,11 +936,11 @@ export default function AttendanceComplianceHrms() {
                 <li key={row.empNo}>
                   <button type="button" onClick={() => setSelected({ empNo: row.empNo, name: row.name })} className="m-card w-full text-left active:opacity-70">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-[14px] font-semibold">{row.name}</span>
-                      <span className={`shrink-0 text-[12.5px] font-semibold ${tone}`}>{status}</span>
+                      <span className="truncate text-body font-semibold">{row.name}</span>
+                      <span className={`shrink-0 text-caption font-semibold ${tone}`}>{status}</span>
                     </span>
-                    <span className="block truncate text-[12px] text-muted-foreground">{row.empNo} · {row.department ?? "General"}</span>
-                    <span className="mt-1 flex justify-between text-[13px]">
+                    <span className="block truncate text-caption text-muted-foreground">{row.empNo} · {row.department ?? "General"}</span>
+                    <span className="mt-1 flex justify-between text-body">
                       <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(row.punchInToday)}</span> <Via by={row.inViaToday} /></span>
                       <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(row.punchOutToday)}</span> <Via by={row.outViaToday} /></span>
                     </span>
@@ -976,7 +977,7 @@ export default function AttendanceComplianceHrms() {
           ] as const).map(([label, n, hint, tone]) => (
             <div key={label} className="rounded-xl border border-border bg-card p-5">
               <div className="text-caption font-medium text-muted-foreground">{label}</div>
-              <div className={`mt-2 text-[40px] font-semibold leading-none tabular ${tone}`}>{n}</div>
+              <div className={`mt-2 text-display font-semibold leading-none tabular ${tone}`}>{n}</div>
               <div className="mt-2 text-caption text-muted-foreground">{hint}</div>
             </div>
           ))}
@@ -985,7 +986,7 @@ export default function AttendanceComplianceHrms() {
           <div className="rounded-xl border border-border bg-card p-5 @3xl:col-span-2">
             <div className="mb-2 text-section font-semibold text-foreground">Today at a glance</div>
             <Donut
-              data={[{ name: "On time", value: Math.max(presentCount - lateCount, 0), tone: "green" }, { name: "Late", value: lateCount, tone: "amber" }, { name: "Not in", value: filtered.length - presentCount, tone: "rose" }].filter((d) => d.value > 0)}
+              data={[{ name: "On time", value: Math.max(presentCount - lateCount, 0), tone: "green" as const }, { name: "Late", value: lateCount, tone: "amber" as const }, { name: "Not in", value: filtered.length - presentCount, tone: "rose" as const }].filter((d) => d.value > 0)}
               center={{ value: String(filtered.length), label: "people" }}
               height={200}
             />

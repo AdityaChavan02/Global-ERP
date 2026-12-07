@@ -63,7 +63,7 @@ export default function SeniorLogins() {
       {given && (
         <div className="rounded-card border border-primary bg-primary/5 p-4">
           <div className="text-overline text-muted-foreground">One-time code for {given.email}</div>
-          <div className="my-1 font-mono text-3xl font-bold tracking-widest text-foreground">{given.code}</div>
+          <div className="my-1 font-mono text-display font-bold tracking-widest text-foreground">{given.code}</div>
           <div className="flex gap-2">
             <Button size="sm" onClick={() => navigator.clipboard.writeText(message).then(() => notify.success("Copied."))}>Copy message</Button>
             <Button size="sm" variant="outline" asChild><a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">Share on WhatsApp</a></Button>

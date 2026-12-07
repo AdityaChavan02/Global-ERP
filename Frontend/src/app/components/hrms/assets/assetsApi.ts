@@ -13,6 +13,7 @@ export interface Asset {
   spareOnHand: boolean | null; leadTimeDays: number | null; standby: string | null;
   parts?: { id: string; name: string; code: string; status: string }[];
 }
+export interface ReadInvoice { name: string | null; category: string | null; vendorName: string | null; vendorGstin: string | null; invoiceNumber: string | null; purchaseDate: string | null; purchaseCost: number | null; serial: string | null; warrantyUntil: string | null; readWith: "pdf-text" | "ocr" | "none" }
 export interface Part { id: string; parentId: string | null; code: string; name: string; category: string; status: Asset["status"]; criticality: string | null; warrantyUntil: string | null; serial: string | null; purchaseCost: number | null; gaps: string[] }
 export interface Breakdown { id: string; assetId: string; assetName: string; stoppedAt: string; restoredAt: string | null; problem: string; cause: string | null; action: string | null; stoppedWork: boolean; cost: number | null; performedBy: string | null; reportedByName: string | null }
 export interface AssetFile { id: string; assetId: string; assetName: string; kind: string; filename: string; amount: number | null; docDate: string | null; note: string | null; createdAt: string }
@@ -69,6 +70,14 @@ export const assetsApi = {
   breakdown: (id: string, body: object) => post<{ emergency: Emergency }>(`${item(id)}/breakdowns`, body),
   closeBreakdown: (id: string, body: object) => post(`/asset-register/breakdowns/${id}/close`, body),
   attention: () => request<Attention>("/asset-register/attention"),
+  /** Reads an invoice and proposes the details. Nothing is saved. */
+  readInvoice: async (file: File) => {
+    const send = () => { const form = new FormData(); form.append("file", file); return fetch(`${API_BASE}/asset-register/read-invoice`, { method: "POST", body: form, credentials: "same-origin" }); };
+    let res = await send();
+    if (res.status === 401 && (await refreshOnce())) res = await send();
+    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.message || e.error || "The invoice could not be read."); }
+    return (await res.json()).data as ReadInvoice;
+  },
   removeFile: (id: string) => request(`/asset-register/files/${id}`, { method: "DELETE" }),
   upload: async (id: string, file: File, fields: Record<string, string>) => {
     const send = () => {

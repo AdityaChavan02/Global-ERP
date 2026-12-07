@@ -34,9 +34,9 @@ export default function NotificationSwitch() {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
       <BellRing className="h-6 w-6 shrink-0 text-primary" aria-hidden />
-      <p className="min-w-0 flex-1 text-sm leading-snug text-foreground">{text[state]}</p>
+      <p className="min-w-0 flex-1 text-body leading-snug text-foreground">{text[state]}</p>
       {state === "off" && (
-        <button type="button" onClick={turnOn} className="h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground active:opacity-90">Allow</button>
+        <button type="button" onClick={turnOn} className="h-11 shrink-0 rounded-xl bg-primary px-4 text-body font-semibold text-primary-foreground active:opacity-90">Allow</button>
       )}
     </div>
   );

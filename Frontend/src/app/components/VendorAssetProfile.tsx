@@ -47,7 +47,7 @@ const initialsFromName = (name?: string) =>
 function InfoRow({ label, value, icon }: { label: string; value?: string | null; icon?: React.ReactNode }) {
     return (
         <div className="grid grid-cols-1 @md:grid-cols-3 gap-2 @md:gap-3 py-2 border-b border-border last:border-b-0">
-            <label className="text-sm font-medium text-muted-foreground col-span-1 flex items-center gap-2">
+            <label className="text-body font-medium text-muted-foreground col-span-1 flex items-center gap-2">
                 {icon}
                 {label}
             </label>
@@ -111,7 +111,7 @@ export default function VendorAssetProfile() {
                     <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-4">
                         <ClipboardList className="w-5 h-5" />
                     </div>
-                    <h2 className="text-2xl font-semibold mb-3" style={{ color: "#010073" }}>Loading vendor profile</h2>
+                    <h2 className="text-page-title font-semibold mb-3" style={{ color: "#010073" }}>Loading vendor profile</h2>
                     <p className="text-muted-foreground">Fetching vendor asset details from the backend.</p>
                 </div>
             </div>
@@ -125,7 +125,7 @@ export default function VendorAssetProfile() {
                     <div className="mx-auto w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-4">
                         <FileText className="w-5 h-5" />
                     </div>
-                    <h2 className="text-2xl font-semibold mb-3" style={{ color: "#010073" }}>Vendor Asset Profile Not Found</h2>
+                    <h2 className="text-page-title font-semibold mb-3" style={{ color: "#010073" }}>Vendor Asset Profile Not Found</h2>
                     <p className="text-muted-foreground mb-6">{error || "The vendor profile you're looking for doesn't exist."}</p>
                     <button
                         onClick={() => navigate("/admin-dashboard")}
@@ -164,20 +164,20 @@ export default function VendorAssetProfile() {
                     <div className="p-6 sm:p-8">
                         <div className="flex flex-col @3xl:flex-row @3xl:items-start @3xl:justify-between gap-6">
                             <div className="flex items-center gap-4">
-                                <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-primary-foreground text-2xl font-semibold shrink-0 shadow-lg shadow-primary/20" style={{ backgroundColor: "#010073" }}>
+                                <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-primary-foreground text-page-title font-semibold shrink-0 shadow-lg shadow-primary/20" style={{ backgroundColor: "#010073" }}>
                                     {initialsFromName(record.vendorName)}
                                 </div>
                                 <div>
-                                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-3">
+                                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-caption font-semibold mb-3">
                                         <ShieldCheck className="w-3.5 h-3.5" />
                                         {record.status || "Active"}
                                     </div>
-                                    <h1 className="text-3xl font-semibold text-foreground">{record.vendorName}</h1>
-                                    <p className="text-lg text-muted-foreground mt-1">Vendor asset profile</p>
+                                    <h1 className="text-display font-semibold text-foreground">{record.vendorName}</h1>
+                                    <p className="text-section text-muted-foreground mt-1">Vendor asset profile</p>
                                     <div className="flex flex-wrap items-center gap-2 mt-4">
-                                        <span className="px-3 py-1 rounded-full text-sm bg-muted text-foreground">{record.id}</span>
-                                        <span className="px-3 py-1 rounded-full text-sm bg-emerald-50 text-emerald-700">{assetCount} asset{assetCount === 1 ? "" : "s"}</span>
-                                        <span className="px-3 py-1 rounded-full text-sm bg-muted text-foreground">Submitted {formatDate(record.submittedAt)}</span>
+                                        <span className="px-3 py-1 rounded-full text-body bg-muted text-foreground">{record.id}</span>
+                                        <span className="px-3 py-1 rounded-full text-body bg-emerald-50 text-emerald-700">{assetCount} asset{assetCount === 1 ? "" : "s"}</span>
+                                        <span className="px-3 py-1 rounded-full text-body bg-muted text-foreground">Submitted {formatDate(record.submittedAt)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -187,7 +187,7 @@ export default function VendorAssetProfile() {
 
                 <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6">
                     <div className="bg-card rounded-2xl shadow-lg border border-border p-6">
-                        <h2 className="text-xl font-semibold mb-6 pb-3 border-b border-border" style={{ color: "#010073" }}>
+                        <h2 className="text-section font-semibold mb-6 pb-3 border-b border-border" style={{ color: "#010073" }}>
                             Vendor Information
                         </h2>
                         <div className="space-y-1">
@@ -201,29 +201,29 @@ export default function VendorAssetProfile() {
                     </div>
 
                     <div className="bg-card rounded-2xl shadow-lg border border-border p-6">
-                        <h2 className="text-xl font-semibold mb-6 pb-3 border-b border-border" style={{ color: "#010073" }}>
+                        <h2 className="text-section font-semibold mb-6 pb-3 border-b border-border" style={{ color: "#010073" }}>
                             Asset Summary
                         </h2>
                         <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
                             <div className="rounded-xl bg-muted border border-border p-4">
-                                <div className="text-muted-foreground text-sm">Total Assets</div>
-                                <div className="mt-2 text-3xl font-semibold text-foreground">{assetCount}</div>
+                                <div className="text-muted-foreground text-body">Total Assets</div>
+                                <div className="mt-2 text-display font-semibold text-foreground">{assetCount}</div>
                             </div>
                             <div className="rounded-xl bg-muted border border-border p-4">
-                                <div className="text-muted-foreground text-sm">Current Status</div>
-                                <div className="mt-2 inline-flex px-3 py-1 rounded-full text-sm font-medium bg-primary/10 text-primary">{record.status}</div>
+                                <div className="text-muted-foreground text-body">Current Status</div>
+                                <div className="mt-2 inline-flex px-3 py-1 rounded-full text-body font-medium bg-primary/10 text-primary">{record.status}</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <div className="bg-card rounded-2xl shadow-lg border border-border p-6">
-                    <h2 className="text-xl font-semibold mb-4 pb-3 border-b border-border" style={{ color: "#010073" }}>
+                    <h2 className="text-section font-semibold mb-4 pb-3 border-b border-border" style={{ color: "#010073" }}>
                         Assigned Vendor Assets
                     </h2>
                     <div className="space-y-4">
                         {record.assets.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
+                            <div className="rounded-xl border border-dashed border-border bg-muted p-6 text-body text-muted-foreground">
                                 No assets assigned to this vendor.
                             </div>
                         ) : (
@@ -231,16 +231,16 @@ export default function VendorAssetProfile() {
                                 <div key={asset.id} className="rounded-2xl border border-border bg-gradient-to-br from-white to-muted p-5 shadow-sm">
                                     <div className="flex items-start justify-between gap-4 mb-4">
                                         <div>
-                                            <div className="text-sm font-semibold text-primary">Asset {index + 1}</div>
-                                            <div className="text-lg font-semibold text-foreground mt-1">{asset.assetName}</div>
+                                            <div className="text-body font-semibold text-primary">Asset {index + 1}</div>
+                                            <div className="text-section font-semibold text-foreground mt-1">{asset.assetName}</div>
                                         </div>
-                                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-card border border-border text-foreground">
+                                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-caption font-semibold bg-card border border-border text-foreground">
                                             <Tag className="w-3.5 h-3.5" />
                                             {asset.assetType || "Asset"}
                                         </span>
                                     </div>
 
-                                    <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 text-sm">
+                                    <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 text-body">
                                         <div className="rounded-lg bg-card border border-border p-4">
                                             <div className="text-muted-foreground">Asset ID</div>
                                             <div className="mt-1 text-foreground font-medium">{asset.assetId || "Not available"}</div>

@@ -324,3 +324,19 @@ export const refreshUserToken = async (req: Request, res: Response) => {
 
     return res.status(200).json({ message: "Token refreshed and rotated" });
 };
+/** A person sets (or clears) their own profile photo. It is kept on their employee record, so it shows everywhere the person does. */
+export const setMyPhoto = async (req: AuthRequest, res: Response) => {
+    try {
+        if (!req.user?.id) return res.status(401).json({ message: "Authentication required" });
+        const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { employee_id: true } });
+        if (!user?.employee_id) return res.status(400).json({ message: "This sign-in has no employee record to put a photo on." });
+        const photo = req.body?.photo;
+        if (photo !== null && !(typeof photo === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo) && photo.length <= 400_000)) {
+            return res.status(400).json({ message: "Choose a JPG, PNG or WebP picture." });
+        }
+        await prisma.employee.update({ where: { EMPNO: user.employee_id }, data: { photoDataUrl: photo } });
+        return res.json({ photo });
+    } catch {
+        return res.status(500).json({ message: "Could not save the photo." });
+    }
+};

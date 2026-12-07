@@ -170,7 +170,7 @@ export default function SalaryDecisionsHrms() {
             {rows.length === 0 && <li className="rounded-card border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No salary decisions."}</li>}
             {rows.map((p) => {
               const headOnly = who.isHead && !who.isHr && !who.isDirector && !who.isFinance;
-              const stat = (label: string, value: React.ReactNode) => <div className="min-w-0"><div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div><div className="text-body font-medium text-foreground">{value}</div></div>;
+              const stat = (label: string, value: React.ReactNode) => <div className="min-w-0"><div className="text-caption uppercase tracking-wide text-muted-foreground">{label}</div><div className="text-body font-medium text-foreground">{value}</div></div>;
               return (
                 <li key={p.id} className="rounded-card border border-border bg-card p-4 shadow-sm">
                   <div className="flex items-start justify-between gap-2">

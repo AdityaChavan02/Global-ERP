@@ -637,7 +637,7 @@ export default function FinanceTravelClaims() {
                           className="p-3 hover:bg-good-soft cursor-pointer transition-colors flex items-center justify-between group"
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-pill bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs font-mono">
+                            <div className="w-8 h-8 rounded-pill bg-primary text-primary-foreground flex items-center justify-center font-bold text-caption font-mono">
                               {emp.employeeName.substring(0, 2).toUpperCase()}
                             </div>
                             <div>

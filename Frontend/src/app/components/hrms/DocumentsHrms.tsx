@@ -164,10 +164,10 @@ function MyDocumentsSection() {
                   <button type="button" onClick={() => setViewAt(i)} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 text-left active:opacity-70">
                     <FileText className="h-6 w-6 shrink-0 text-primary" />
                     <span className="min-w-0">
-                      <span className="block truncate text-[15px] font-medium text-foreground">{d.filename}</span>
-                      <span className="block truncate text-[13px] text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.documentType]} · {fmtDate(d.createdAt)}</span>
-                      {d.verification === "VERIFIED" && <span className="block text-[13px] text-good">Verified</span>}
-                      {d.verification === "REJECTED" && <span className="block text-[13px] text-destructive">Rejected: {d.verifyNote}. Please upload it again.</span>}
+                      <span className="block truncate text-body font-medium text-foreground">{d.filename}</span>
+                      <span className="block truncate text-body text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.documentType]} · {fmtDate(d.createdAt)}</span>
+                      {d.verification === "VERIFIED" && <span className="block text-body text-good">Verified</span>}
+                      {d.verification === "REJECTED" && <span className="block text-body text-destructive">Rejected: {d.verifyNote}. Please upload it again.</span>}
                     </span>
                   </button>
                   <RowActions moreActions={[

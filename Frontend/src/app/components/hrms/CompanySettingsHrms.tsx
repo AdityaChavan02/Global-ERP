@@ -1065,9 +1065,9 @@ export function ContractorsTab() {
                 </div>
                 {c.phone && <ContactLinks phone={c.phone} />}
                 <dl className="mt-3 grid grid-cols-3 gap-x-3 border-t border-border pt-3 text-caption">
-                  <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Per man-day</dt><dd className="font-semibold tabular-nums text-foreground">{c.ratePerManDay}</dd></div>
-                  <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">OT per hour</dt><dd className="font-semibold tabular-nums text-foreground">{c.otRatePerHour}</dd></div>
-                  <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Employees</dt><dd className="font-semibold tabular-nums text-foreground">{c._count?.employees ?? 0}</dd></div>
+                  <div><dt className="text-caption uppercase tracking-wide text-muted-foreground">Per man-day</dt><dd className="font-semibold tabular-nums text-foreground">{c.ratePerManDay}</dd></div>
+                  <div><dt className="text-caption uppercase tracking-wide text-muted-foreground">OT per hour</dt><dd className="font-semibold tabular-nums text-foreground">{c.otRatePerHour}</dd></div>
+                  <div><dt className="text-caption uppercase tracking-wide text-muted-foreground">Employees</dt><dd className="font-semibold tabular-nums text-foreground">{c._count?.employees ?? 0}</dd></div>
                 </dl>
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <Button write size="sm" variant="outline" onClick={() => { setEditing(c); setDialogOpen(true); }}><Pencil className="w-3.5 h-3.5" /> Edit</Button>

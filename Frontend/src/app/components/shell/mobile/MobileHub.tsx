@@ -25,15 +25,15 @@ export default function MobileHub() {
   const opened = grouped ? filled.find((s) => s.label === params.get("group")) : undefined;
   const shown = grouped ? (opened ? [opened] : []) : filled;
 
-  const row = "flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-left text-[15px] text-foreground active:bg-accent";
+  const row = "flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-left text-body text-foreground active:bg-accent";
   return (
     <div className={wide ? "mx-auto max-w-5xl space-y-6 px-8 py-8" : "mx-auto max-w-xl space-y-5 px-4 py-4"}>
       {tab.account && !opened && (
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground">{getUserInitials(user?.name)}</div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-body font-semibold text-primary-foreground">{getUserInitials(user?.name)}</div>
           <div className="min-w-0">
-            <div className="truncate text-lg font-semibold text-foreground">{user?.name ?? "My account"}</div>
-            <div className="truncate text-sm text-muted-foreground">{user?.email}</div>
+            <div className="truncate text-section font-semibold text-foreground">{user?.name ?? "My account"}</div>
+            <div className="truncate text-body text-muted-foreground">{user?.email}</div>
           </div>
         </div>
       )}
@@ -41,8 +41,8 @@ export default function MobileHub() {
         <Link to="/hrms/my-punch" className="flex min-h-20 items-center gap-4 rounded-2xl bg-primary px-5 text-primary-foreground active:opacity-90">
           <Fingerprint className="h-9 w-9 shrink-0" aria-hidden />
           <span className="flex-1">
-            <span className="block text-lg font-semibold">Punch in or out</span>
-            <span className="block text-sm opacity-80">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
+            <span className="block text-section font-semibold">Punch in or out</span>
+            <span className="block text-body opacity-80">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
           </span>
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>
@@ -56,8 +56,8 @@ export default function MobileHub() {
             return (
               <Link key={section.label} to={`/menu/${tab.id}?group=${encodeURIComponent(section.label!)}`} className="m-group" style={{ animationDelay: `${i * 45}ms` }}>
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><GroupIcon className="h-6 w-6" aria-hidden /></span>
-                <span className="mt-3 block text-[15px] font-semibold leading-tight text-foreground">{section.label}</span>
-                <span className="block text-xs text-muted-foreground">{section.items.length} {section.items.length === 1 ? "page" : "pages"}</span>
+                <span className="mt-3 block text-body font-semibold leading-tight text-foreground">{section.label}</span>
+                <span className="block text-caption text-muted-foreground">{section.items.length} {section.items.length === 1 ? "page" : "pages"}</span>
               </Link>
             );
           })}
@@ -65,7 +65,7 @@ export default function MobileHub() {
       )}
       {shown.map((section, i) => (
         <section key={section.label ?? i}>
-          {section.label && !opened && <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{section.label}</h2>}
+          {section.label && !opened && <h2 className="mb-2 text-body font-semibold text-muted-foreground">{section.label}</h2>}
           <div className={wide ? "grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3" : "grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5"}>
             {section.items.map((item, j) => (
               <Link key={item.id} to={item.path} className={wide ? "flex min-h-28 flex-col items-center gap-2 rounded-card border border-border bg-card px-3 py-4 text-center text-body text-foreground transition-colors hover:border-primary hover:bg-muted" : "m-tile"} style={{ animationDelay: `${Math.min(j, 11) * 25}ms` }}>

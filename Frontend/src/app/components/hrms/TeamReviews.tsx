@@ -79,9 +79,9 @@ export function Trend({ reviews }: { reviews: WrittenReview[] }) {
         <div className="flex h-20 items-end gap-1.5" role="img" aria-label={rows.map((r) => `${monthName(r.period)} ${average(r).toFixed(1)}`).join(", ")}>
           {rows.map((r) => (
             <div key={r.id} className="flex h-full min-w-0 max-w-10 flex-1 flex-col items-center justify-end" title={`${monthName(r.period)}: ${average(r).toFixed(1)} / 5`}>
-              <span className="text-[10px] tabular-nums text-muted-foreground">{average(r).toFixed(1)}</span>
+              <span className="text-caption tabular-nums text-muted-foreground">{average(r).toFixed(1)}</span>
               <div className="w-full rounded-t bg-primary" style={{ height: `${(average(r) / 5) * 60}%` }} />
-              <span className="text-[10px] text-muted-foreground">{new Date(`${r.period}-01T12:00:00`).toLocaleDateString("en-GB", { month: "short" })}</span>
+              <span className="text-caption text-muted-foreground">{new Date(`${r.period}-01T12:00:00`).toLocaleDateString("en-GB", { month: "short" })}</span>
             </div>
           ))}
         </div>
@@ -143,13 +143,13 @@ function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamRevi
         {CRITERIA.map((c, i) => (
           <div key={c.key} className={`flex items-center justify-between gap-3 py-3.5 ${i ? "border-t border-border" : ""}`}>
             <div className="min-w-0">
-              <div className="whitespace-nowrap text-[16px] font-semibold leading-tight text-foreground">{c.label}</div>
-              <div className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{c.hint}</div>
+              <div className="whitespace-nowrap text-section font-semibold leading-tight text-foreground">{c.label}</div>
+              <div className="mt-0.5 text-caption leading-snug text-muted-foreground">{c.hint}</div>
             </div>
             <Rating label={c.label} value={vals[c.key]} onPick={(n) => setVals((p) => ({ ...p, [c.key]: n }))} />
           </div>
         ))}
-        <p className="flex justify-between border-t border-border py-2 text-[11px] text-muted-foreground"><span>1 low</span><span>5 high</span></p>
+        <p className="flex justify-between border-t border-border py-2 text-caption text-muted-foreground"><span>1 low</span><span>5 high</span></p>
       </section>
 
       <section className="rounded-card border border-border bg-card px-4">
@@ -158,7 +158,7 @@ function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamRevi
           <div key={c.key} className={`flex items-center justify-between gap-3 py-3 ${i ? "border-t border-border" : ""}`}>
             <div className="min-w-0">
               <div className="text-body font-semibold text-foreground">{c.label}</div>
-              <div className="text-[12px] leading-snug text-muted-foreground">{c.hint}</div>
+              <div className="text-caption leading-snug text-muted-foreground">{c.hint}</div>
             </div>
             <Rating label={c.label} value={more[c.key]} onPick={(n) => put(c.key, more[c.key] === n ? 0 : n)} />
           </div>

@@ -134,9 +134,9 @@ export function Stat({ label, value, format, delta, goodWhen = "down", hint, ton
     <div className="viz-in relative overflow-hidden rounded-2xl border border-border bg-card p-4" style={{ animationDelay: `${delay}ms` }}>
       <span className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${c.from}, ${c.to})` }} />
       <div className="text-overline text-muted-foreground">{label}</div>
-      <div className="mt-1.5 text-[26px] font-bold leading-none tabular text-foreground"><Num value={value} format={format} /></div>
+      <div className="mt-1.5 text-display font-semibold leading-none tabular text-foreground"><Num value={value} format={format} /></div>
       {delta != null && delta !== 0 && (
-        <div className="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: better ? TONE.green.soft : TONE.amber.soft, color: better ? TONE.green.text : TONE.amber.text }}>
+        <div className="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-semibold" style={{ background: better ? TONE.green.soft : TONE.amber.soft, color: better ? TONE.green.text : TONE.amber.text }}>
           {delta > 0 ? "▲" : "▼"} {Math.abs(delta)}%<span className="font-normal opacity-80">vs last month</span>
         </div>
       )}
@@ -183,7 +183,7 @@ export function Ring({ percent, tone = "indigo", label, size = 120 }: { percent:
         <circle cx="50" cy="50" r={r} fill="none" stroke={TONE.slate.soft} strokeWidth="10" />
         <circle className="viz-ring" cx="50" cy="50" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="10" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={circ * (1 - p / 100)} transform="rotate(-90 50 50)" style={{ ["--circ" as string]: circ }} />
       </svg>
-      <div className="absolute text-center"><div className="text-[22px] font-bold leading-none tabular text-foreground"><Num value={p} />%</div>{label && <div className="mt-1 text-[10px] text-muted-foreground">{label}</div>}</div>
+      <div className="absolute text-center"><div className="text-section font-bold leading-none tabular text-foreground"><Num value={p} />%</div>{label && <div className="mt-1 text-caption text-muted-foreground">{label}</div>}</div>
     </div>
   );
 }
@@ -201,7 +201,7 @@ export function Donut({ data, format, center, height = 200 }: { data: { name: st
           </Pie>
         </PieChart>
       </ResponsiveContainer>
-      {center && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><div className="text-[20px] font-bold tabular text-foreground">{center.value}</div><div className="text-[10px] text-muted-foreground">{center.label}</div></div>}
+      {center && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><div className="text-section font-bold tabular text-foreground">{center.value}</div><div className="text-caption text-muted-foreground">{center.label}</div></div>}
       <ul className="sr-only">{data.map((d) => <li key={d.name}>{d.name}: {format ? format(d.value) : d.value}</li>)}</ul>
     </div>
   );

@@ -227,6 +227,8 @@ export function EmployeeEditDrawer({
                           note={(data as any).reportingManagerId ? null : data.reportingManager}
                           value={(data as any).reportingManagerId ?? ""}
                           onChange={(v) => setData((p) => ({ ...p, reportingManagerId: v, ...(v ? {} : { reportingManager: "" }) } as any))}
+                          values={((data as any).reportingManagerIds?.length ? (data as any).reportingManagerIds : (data as any).reportingManagerId ? [(data as any).reportingManagerId] : []) as string[]}
+                          onChangeMany={(ids) => setData((p) => ({ ...p, reportingManagerIds: ids, reportingManagerId: ids[0] ?? "", ...(ids.length ? {} : { reportingManager: "" }) } as any))}
                           people={people}
                         />
                       )}

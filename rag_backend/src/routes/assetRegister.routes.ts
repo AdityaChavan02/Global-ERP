@@ -5,6 +5,8 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, loadEmployeeContext, HrmsRequest } from "../middleware/rbac";
 import { grantsFor } from "../utils/areaAccess";
 import { AuditService } from "../services/audit.service";
+import { uploadDocumentMiddleware } from "../middleware/documentUpload";
+import { readAssetInvoice } from "../services/assetInvoiceRead.service";
 import * as S from "../services/assetRegister.service";
 import * as P from "../services/assetParts.service";
 import { Who, same, maySee } from "../services/assetParts.service";
@@ -99,6 +101,16 @@ router.get("/asset-register/items/:id/label", ...guard, run(async (req, res, w) 
     if (!a || !(await P.maySeeAsset(w, a))) return res.status(404).json({ success: false, message: "Asset not found." });
     const content = a.barcode || a.code;
     res.json({ success: true, code: a.code, name: a.name, qr: await QRCode.toDataURL(content, { margin: 1, width: 360 }) });
+}));
+
+/** Reads an invoice and proposes the asset's details. Nothing is saved here; the person confirms the filled form. */
+router.post("/asset-register/read-invoice", ...guard, uploadDocumentMiddleware, run(async (req, res, w) => {
+    if (!w.manage) return no(res, "Only someone who manages assets can add assets.");
+    const file = (req as HrmsRequest & { file?: Express.Multer.File }).file;
+    if (!file) throw new S.AssetError("Choose the invoice.");
+    if (file.size > 10 * 1024 * 1024) throw new S.AssetError("Files up to 10 MB are accepted.");
+    const data = await readAssetInvoice(file.buffer, file.mimetype).catch(() => null);
+    res.json({ success: true, data: data ?? { name: null, category: null, vendorName: null, vendorGstin: null, invoiceNumber: null, purchaseDate: null, purchaseCost: null, serial: null, warrantyUntil: null, readWith: "none" } });
 }));
 
 router.post("/asset-register/items", ...guard, run(async (req, res, w) => {

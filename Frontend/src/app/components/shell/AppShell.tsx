@@ -100,7 +100,7 @@ function AppShellInner() {
   // The left nav panel follows the user's own choice; a drawer no longer
   // folds it (the reservation already narrows the centre area).
   // Chat is one conversation: it has no side panel and takes the whole width.
-  const panelOpen = userPanelOpen && location.pathname !== "/chat" && location.pathname !== "/hrms/asset-register";
+  const panelOpen = userPanelOpen && location.pathname !== "/chat";
 
   return (
     <div className="m-app h-[100dvh] w-full flex flex-col overflow-hidden bg-background">

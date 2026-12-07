@@ -1059,7 +1059,7 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
           flex w-full items-center justify-between gap-1.5 rounded border
           ${open ? "border-primary ring-1 ring-primary/30" : "border-border"}
           bg-card text-left transition-colors hover:border-primary/90
-          ${compact ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"}
+          ${compact ? "px-2 py-1 text-caption" : "px-3 py-2 text-body"}
           ${className}
         `}
       >
@@ -1093,11 +1093,11 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
           {/* Header & Search */}
           <div className="bg-primary px-3.5 py-2.5 flex flex-col gap-2 shrink-0">
             <div className="flex items-center justify-between text-primary-foreground">
-              <span className="text-xs font-bold uppercase tracking-wider">Select Currency</span>
+              <span className="text-caption font-bold uppercase tracking-wider">Select Currency</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-primary-foreground/60 hover:text-primary-foreground text-lg leading-none font-bold"
+                className="text-primary-foreground/60 hover:text-primary-foreground text-section leading-none font-bold"
               >
                 ×
               </button>
@@ -1108,7 +1108,7 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by code, name, or country..."
               autoFocus
-              className="w-full px-3 py-1.5 rounded-lg border-0 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full px-3 py-1.5 rounded-lg border-0 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
           </div>
 
@@ -1122,7 +1122,7 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
           {/* Items Container */}
           <div className="flex-1 overflow-y-auto max-h-[250px]">
             {filtered.length === 0 ? (
-              <div className="p-4 text-center text-sm text-muted-foreground">No currencies found</div>
+              <div className="p-4 text-center text-body text-muted-foreground">No currencies found</div>
             ) : (
               filtered.map((curr) => {
                 const isSelected = value === curr.code;
@@ -1133,7 +1133,7 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
                     onClick={() => select(curr)}
                     className={`
                       w-full text-left px-4 py-2 border-b border-border last:border-0
-                      transition-colors flex items-center justify-between gap-2 text-xs
+                      transition-colors flex items-center justify-between gap-2 text-caption
                       ${isSelected ? "bg-primary/5 border-l-4 border-l-primary" : "hover:bg-blue-50 border-l-4 border-l-transparent"}
                     `}
                   >

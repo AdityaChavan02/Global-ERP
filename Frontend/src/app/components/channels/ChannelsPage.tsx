@@ -553,7 +553,7 @@ function CreateChannelDialog({
               <div className="flex gap-1">
                 {CHANNEL_ICONS.map((ic) => (
                   <button key={ic} onClick={() => setIcon(ic)}
-                    className={`w-7 h-7 rounded-field text-sm ${icon === ic ? "bg-primary/10 ring-1 ring-primary" : "hover:bg-muted"}`}>{ic}</button>
+                    className={`w-7 h-7 rounded-field text-body ${icon === ic ? "bg-primary/10 ring-1 ring-primary" : "hover:bg-muted"}`}>{ic}</button>
                 ))}
               </div>
             </div>

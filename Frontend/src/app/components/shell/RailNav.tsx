@@ -30,7 +30,7 @@ function RailButton({
       className="group relative w-full flex flex-col items-center gap-0.5 pt-1.5 pb-1"
     >
       {space.id === "chat" && unread > 0 && (
-        <span aria-label={`${unread} unread`} className="absolute right-1 top-0.5 z-10 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-crit px-1 text-[11px] font-bold !text-white">{unreadLabel(unread)}</span>
+        <span aria-label={`${unread} unread`} className="absolute right-1 top-0.5 z-10 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-crit px-1 text-caption font-bold !text-white">{unreadLabel(unread)}</span>
       )}
       {/* bottom edge rule: grows across on hover, stays for the active item */}
       <span

@@ -32,7 +32,7 @@ function Tile({ label, value, sub, tone = "indigo", icon: Icon, delay = 0, onOpe
     <button type="button" onClick={onOpen} style={{ animationDelay: `${delay}ms` }}
       className={`viz-in group relative flex h-full flex-col justify-start overflow-hidden rounded-xl border border-border bg-card p-4 text-left shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition-all hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}>
       <span className="flex items-start justify-between gap-2">
-        <span className="text-[30px] font-bold leading-none tabular text-foreground"><Num value={value} /></span>
+        <span className="text-display font-semibold leading-none tabular text-foreground"><Num value={value} /></span>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: c.soft, color: c.solid }}><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
       </span>
       <span className="mt-2 block text-label font-semibold text-foreground">{label}</span>

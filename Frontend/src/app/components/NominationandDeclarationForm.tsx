@@ -201,7 +201,7 @@ export default function EPFForm2() {
         <div className="w-[820px] flex justify-end no-print mt-5">
           <button
             onClick={handlePrint}
-            className="bg-crit hover:bg-crit text-primary-foreground font-bold px-6 py-2.5 rounded text-sm tracking-wide transition-colors"
+            className="bg-crit hover:bg-crit text-primary-foreground font-bold px-6 py-2.5 rounded text-body tracking-wide transition-colors"
           >
             Download PDF
           </button>

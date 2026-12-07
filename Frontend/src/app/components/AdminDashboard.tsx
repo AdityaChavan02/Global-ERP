@@ -650,7 +650,7 @@ export default function AdminDashboard({
               <button
                 key={item.id}
                 onClick={() => setTab(item.id as AdminDashboardTab)}
-                className={`px-4 py-2 rounded-field text-sm font-medium border transition-colors ${tab === item.id ? "bg-primary/5 text-primary border-primary/30" : "bg-card text-foreground border-border hover:border-primary/40"}`}
+                className={`px-4 py-2 rounded-field text-body font-medium border transition-colors ${tab === item.id ? "bg-primary/5 text-primary border-primary/30" : "bg-card text-foreground border-border hover:border-primary/40"}`}
               >
                 {item.label}
               </button>
@@ -670,13 +670,13 @@ export default function AdminDashboard({
               <div className="inline-flex rounded-card border border-border bg-card p-1 w-fit">
                 <button
                   onClick={() => setAssetView("it")}
-                  className={`px-4 py-2 rounded-field text-sm font-medium transition-colors ${assetView === "it" ? "bg-primary/5 text-primary" : "text-foreground hover:bg-muted"}`}
+                  className={`px-4 py-2 rounded-field text-body font-medium transition-colors ${assetView === "it" ? "bg-primary/5 text-primary" : "text-foreground hover:bg-muted"}`}
                 >
                   IT Assets
                 </button>
                 <button
                   onClick={() => setAssetView("vendor")}
-                  className={`px-4 py-2 rounded-field text-sm font-medium transition-colors ${assetView === "vendor" ? "bg-primary/5 text-primary" : "text-foreground hover:bg-muted"}`}
+                  className={`px-4 py-2 rounded-field text-body font-medium transition-colors ${assetView === "vendor" ? "bg-primary/5 text-primary" : "text-foreground hover:bg-muted"}`}
                 >
                   Vendor Assets
                 </button>
@@ -691,12 +691,12 @@ export default function AdminDashboard({
                     value={assetView === "it" ? itAssetSearch : vendorAssetSearch}
                     onChange={(e) => (assetView === "it" ? setItAssetSearch(e.target.value) : setVendorAssetSearch(e.target.value))}
                     placeholder={assetView === "it" ? "Enter employee no." : "Enter asset name or serial"}
-                    className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
+                    className="w-full px-3 py-2 border border-border rounded-field text-body focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
                   />
                 </div>
                 <WriteButton
                   onClick={() => navigate("/asset-management")}
-                  className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-field hover:bg-primary transition-colors"
+                  className="px-4 py-2 bg-primary text-primary-foreground text-body font-medium rounded-field hover:bg-primary transition-colors"
                 >
                   + Add Asset Record
                 </WriteButton>
@@ -725,7 +725,7 @@ export default function AdminDashboard({
                       else setVendorAssetPage(Math.max(0, vendorAssetPage - 1));
                     }}
                     disabled={assetView === 'it' ? itAssetPage === 0 : vendorAssetPage === 0}
-                    className="px-3 py-1 rounded-field border text-sm bg-card disabled:opacity-50"
+                    className="px-3 py-1 rounded-field border text-body bg-card disabled:opacity-50"
                   >Prev</button>
                   <button
                     onClick={() => {
@@ -733,7 +733,7 @@ export default function AdminDashboard({
                       else setVendorAssetPage(vendorAssetPage + 1);
                     }}
                     disabled={assetView === 'it' ? (itAssetTotal !== null && (itAssetPage + 1) * itAssetLimit >= (itAssetTotal ?? 0)) : (vendorAssetTotal !== null && (vendorAssetPage + 1) * vendorAssetLimit >= (vendorAssetTotal ?? 0))}
-                    className="px-3 py-1 rounded-field border text-sm bg-card disabled:opacity-50"
+                    className="px-3 py-1 rounded-field border text-body bg-card disabled:opacity-50"
                   >Next</button>
                 </div>
               </div>
@@ -742,7 +742,7 @@ export default function AdminDashboard({
             <div className="bg-card border border-border rounded-card overflow-hidden">
               <div className="px-4 py-4 border-b border-border flex items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-primary">
+                  <h3 className="text-body font-semibold text-primary">
                     {assetView === "it" ? "IT Asset Assigned Details" : "Vendor / Appliance Details"}
                   </h3>
                   <p className="text-caption text-muted-foreground mt-1">
@@ -757,7 +757,7 @@ export default function AdminDashboard({
               </div>
               <div className="overflow-x-auto min-w-0">
                 {assetView === "it" ? (
-                  <table className="w-full text-sm">
+                  <table className="w-full text-body">
                     <thead className="bg-muted">
                       <tr>
                         <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee No.</th>
@@ -771,7 +771,7 @@ export default function AdminDashboard({
                     <tbody className="divide-y divide-border">
                       {filteredEmployeeAssetRows.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">No IT asset assignments yet</td>
+                          <td colSpan={6} className="px-4 py-8 text-center text-body text-muted-foreground">No IT asset assignments yet</td>
                         </tr>
                       ) : (
                         filteredEmployeeAssetRows.map((row) => (
@@ -792,7 +792,7 @@ export default function AdminDashboard({
                     </tbody>
                   </table>
                 ) : (
-                  <table className="w-full text-sm">
+                  <table className="w-full text-body">
                     <thead className="bg-muted">
                       <tr>
                         <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Vendor</th>
@@ -805,7 +805,7 @@ export default function AdminDashboard({
                     <tbody className="divide-y divide-border">
                       {filteredVendorAssetRows.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="px-4 py-8 text-center text-sm text-muted-foreground">No vendor appliance records yet</td>
+                          <td colSpan={5} className="px-4 py-8 text-center text-body text-muted-foreground">No vendor appliance records yet</td>
                         </tr>
                       ) : (
                         filteredVendorAssetRows.map((row) => (
@@ -926,17 +926,17 @@ export default function AdminDashboard({
             <div className={phone ? "" : "flex min-h-[calc(100dvh-14rem)] flex-col bg-card border border-border rounded-field overflow-hidden"}>
               {phone && (
                 <ul className="space-y-2">
-                  {masterLoading && <li className="py-8 text-center text-sm text-muted-foreground">Loading employees...</li>}
-                  {!masterLoading && filteredMasterData.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">No employees to show.</li>}
+                  {masterLoading && <li className="py-8 text-center text-body text-muted-foreground">Loading employees...</li>}
+                  {!masterLoading && filteredMasterData.length === 0 && <li className="py-8 text-center text-body text-muted-foreground">No employees to show.</li>}
                   {!masterLoading && filteredMasterData.map((record) => (
                     <li key={record.id} className="flex items-center gap-2 rounded-2xl bg-card pr-1 shadow-sm">
                       <button type="button" onClick={() => openProfile(record.id)} className="min-w-0 flex-1 px-4 py-3 text-left active:opacity-70">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span className="truncate text-[15px] font-semibold text-foreground">{record.form.name || "N/A"}</span>
-                          <span className="shrink-0 text-[12px] text-muted-foreground tabular">{record.form.employeeNumber || record.id}</span>
+                          <span className="truncate text-body font-semibold text-foreground">{record.form.name || "N/A"}</span>
+                          <span className="shrink-0 text-caption text-muted-foreground tabular">{record.form.employeeNumber || record.id}</span>
                         </span>
-                        <span className="block truncate text-[13px] text-muted-foreground">{[record.form.designation, record.form.department].filter(Boolean).join(" · ") || "-"}</span>
-                        {managerName(record.form) !== "-" && <span className="block truncate text-[12px] text-muted-foreground">Reports to {managerName(record.form)}</span>}
+                        <span className="block truncate text-body text-muted-foreground">{[record.form.designation, record.form.department].filter(Boolean).join(" · ") || "-"}</span>
+                        {managerName(record.form) !== "-" && <span className="block truncate text-caption text-muted-foreground">Reports to {managerName(record.form)}</span>}
                       </button>
                       {showMasterActions && <RowActions moreActions={masterActions(record)} />}
                     </li>
@@ -944,7 +944,7 @@ export default function AdminDashboard({
                 </ul>
               )}
               <div className={phone ? "hidden" : "min-w-0 flex-1 overflow-x-auto"}>
-                <table className="w-full text-sm">
+                <table className="w-full text-body">
                   <thead className="bg-muted">
                     <tr>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">S.No</th>
@@ -959,13 +959,13 @@ export default function AdminDashboard({
                   <tbody className="divide-y divide-border">
                     {masterLoading ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-8 text-center text-body text-muted-foreground">
                           Loading employees...
                         </td>
                       </tr>
                     ) : filteredMasterData.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-8 text-center text-body text-muted-foreground">
                           {masterData.length === 0 ? "No employees saved yet" : "No employees match these filters"}
                         </td>
                       </tr>

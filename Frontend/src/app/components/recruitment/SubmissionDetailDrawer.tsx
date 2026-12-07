@@ -86,7 +86,7 @@ function HrReviewBlock({ submission }: { submission: SubmissionDetail }) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid grid-cols-1 gap-0.5 border-b border-border/60 px-3 py-2.5 last:border-0 sm:grid-cols-[10rem_1fr] sm:gap-3">
-      <span className="text-[12px] text-muted-foreground sm:text-caption">{label}</span>
+      <span className="text-caption text-muted-foreground sm:text-caption">{label}</span>
       <span className="text-body text-foreground whitespace-pre-wrap break-words sm:text-caption">{value}</span>
     </div>
   );

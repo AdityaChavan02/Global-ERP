@@ -306,8 +306,8 @@ export default function TrainingHrms() {
                       <Badge variant={STATUS_TONE[t.status] ?? "secondary"} className="shrink-0">{t.status.charAt(0) + t.status.slice(1).toLowerCase()}</Badge>
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 text-caption">
-                      <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">When</dt><dd className="text-body text-foreground">{formatDisplayDate(t.startDate) || "Not set"}{t.endDate && t.endDate !== t.startDate ? ` to ${formatDisplayDate(t.endDate)}` : ""}</dd></div>
-                      <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Trainer</dt><dd className="text-body text-foreground break-words">{t.trainer || t.vendor || "Not set"}</dd></div>
+                      <div><dt className="text-caption uppercase tracking-wide text-muted-foreground">When</dt><dd className="text-body text-foreground">{formatDisplayDate(t.startDate) || "Not set"}{t.endDate && t.endDate !== t.startDate ? ` to ${formatDisplayDate(t.endDate)}` : ""}</dd></div>
+                      <div><dt className="text-caption uppercase tracking-wide text-muted-foreground">Trainer</dt><dd className="text-body text-foreground break-words">{t.trainer || t.vendor || "Not set"}</dd></div>
                     </dl>
                     <div className="mt-3">
                       <div className="flex justify-between text-caption"><span className="text-muted-foreground">People</span><span className="font-medium text-foreground">{t.completed} of {t.assigned} done</span></div>

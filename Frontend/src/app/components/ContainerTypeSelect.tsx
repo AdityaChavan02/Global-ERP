@@ -169,7 +169,7 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
           flex min-h-10 w-full items-center justify-between gap-2 rounded border
           ${open ? "border-primary ring-1 ring-primary/30" : "border-border"}
           bg-card text-left transition-colors hover:border-primary/90
-          ${compact ? "px-3 py-2 text-sm" : "px-4 py-2.5 text-sm"}
+          ${compact ? "px-3 py-2 text-body" : "px-4 py-2.5 text-body"}
           ${className}
         `}
       >
@@ -209,11 +209,11 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
         >
           {/* Header */}
           <div className="sticky top-0 z-10 flex items-center justify-between bg-primary px-4 py-2.5 text-primary-foreground rounded-t-xl">
-            <span className="text-xs font-bold uppercase tracking-widest">Select Container Type</span>
+            <span className="text-caption font-bold uppercase tracking-widest">Select Container Type</span>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="text-primary-foreground/60 hover:text-primary-foreground text-lg leading-none"
+              className="text-primary-foreground/60 hover:text-primary-foreground text-section leading-none"
             >
               ×
             </button>
@@ -273,7 +273,7 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
                             )}
                           </div>
                           <div
-                            className={`mt-0.5 text-xs font-semibold leading-tight
+                            className={`mt-0.5 text-caption font-semibold leading-tight
                               ${isSelected ? "text-primary" : "text-foreground group-hover:text-primary/90"}`}
                           >
                             {spec.type}

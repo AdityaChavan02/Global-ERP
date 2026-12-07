@@ -74,7 +74,7 @@ export default function MyHolidays() {
             {financialYearMonths(year).map(({ y, m }) => (
               <section key={`${y}-${m}`} className="min-w-0 rounded-card border border-border bg-card p-1 @2xl:p-2.5">
                 <h2 className="mb-1 text-center text-caption font-semibold text-foreground">{monthTitle(y, m)}</h2>
-                <div className="grid grid-cols-7 text-center text-[10px] leading-[18px] tabular-nums @2xl:text-[12px] @2xl:leading-[22px]">
+                <div className="grid grid-cols-7 text-center text-caption leading-[18px] tabular-nums @2xl:text-[12px] @2xl:leading-[22px]">
                   {WEEKDAYS.map((w, i) => <div key={i} className="text-muted-foreground">{w}</div>)}
                   {Array.from({ length: new Date(y, m, 1).getDay() }, (_, i) => <div key={`b${i}`} />)}
                   {Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => {

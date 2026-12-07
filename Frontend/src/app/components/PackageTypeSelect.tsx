@@ -188,7 +188,7 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
         className={`
           flex w-full items-center justify-between gap-1 rounded-lg border
           ${open ? "border-primary ring-2 ring-primary/20" : "border-border"}
-          bg-card text-left px-3 py-2 text-sm transition-colors hover:border-primary/90
+          bg-card text-left px-3 py-2 text-body transition-colors hover:border-primary/90
           ${className}
         `}
       >
@@ -222,8 +222,8 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
           {/* Header + Search */}
           <div className="sticky top-0 z-10 bg-primary px-4 py-2.5 text-primary-foreground rounded-t-xl shrink-0">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-widest">Select Package Type</span>
-              <button type="button" onClick={() => setOpen(false)} className="text-primary-foreground/60 hover:text-primary-foreground text-lg leading-none font-bold">×</button>
+              <span className="text-caption font-bold uppercase tracking-widest">Select Package Type</span>
+              <button type="button" onClick={() => setOpen(false)} className="text-primary-foreground/60 hover:text-primary-foreground text-section leading-none font-bold">×</button>
             </div>
             <div className="relative">
               <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-primary-foreground/50"
@@ -236,7 +236,7 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search package type..."
-                className="w-full rounded-lg bg-card/15 pl-8 pr-3 py-1.5 text-xs text-primary-foreground placeholder-white/50
+                className="w-full rounded-lg bg-card/15 pl-8 pr-3 py-1.5 text-caption text-primary-foreground placeholder-white/50
                            border border-card/20 focus:outline-none focus:border-card/50"
                 autoComplete="off"
                 spellCheck={false}
@@ -247,7 +247,7 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
           {/* Scrollable list */}
           <div className="overflow-y-auto flex-1 max-h-[300px]">
             {filtered.length === 0 ? (
-              <div className="px-4 py-6 text-center text-sm text-muted-foreground/70">
+              <div className="px-4 py-6 text-center text-body text-muted-foreground/70">
                 No package types match "{search}"
               </div>
             ) : (
@@ -285,7 +285,7 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
                           `}
                         >
                           <span
-                            className={`text-sm leading-snug flex-1
+                            className={`text-body leading-snug flex-1
                               ${isSelected ? "text-primary font-semibold" : "text-foreground group-hover:text-primary/90"}`}
                           >
                             {spec.name}

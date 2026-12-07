@@ -454,7 +454,7 @@ export default function FinanceTravelAnalytics() {
                   {trendTimeframe === "CUSTOM" && (
                     <div className="flex items-center gap-1.5 bg-muted p-1 rounded-field border border-border">
                       <DatePicker value={customStartDate || null} onChange={(v) => setCustomStartDate(v ?? "")} size="sm" className="w-36 font-mono" />
-                      <span className="text-muted-foreground/70 font-bold text-xs">to</span>
+                      <span className="text-muted-foreground/70 font-bold text-caption">to</span>
                       <DatePicker value={customEndDate || null} onChange={(v) => setCustomEndDate(v ?? "")} size="sm" className="w-36 font-mono" />
                     </div>
                   )}

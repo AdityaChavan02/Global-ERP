@@ -192,8 +192,8 @@ export default function SalaryAndPayslips() {
                   {!payslipsLoading && payslips.map((p) => (
                     <li key={p.id} className="flex items-center gap-2">
                       <button type="button" disabled={busyId === p.id} onClick={() => openPayslip(p)} className="flex min-h-16 min-w-0 flex-1 items-center justify-between gap-3 text-left active:opacity-70">
-                        <span className="text-[15px] font-medium text-foreground">{formatPayMonth(p.payMonth, p.payYear)}</span>
-                        <span className="text-[16px] font-semibold text-foreground">{inr(p.netPayable)}</span>
+                        <span className="text-body font-medium text-foreground">{formatPayMonth(p.payMonth, p.payYear)}</span>
+                        <span className="text-section font-semibold text-foreground">{inr(p.netPayable)}</span>
                       </button>
                       <RowActions moreActions={[
                         { kind: "view", label: "Preview", onClick: () => openPayslip(p) },
