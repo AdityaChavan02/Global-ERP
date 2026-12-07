@@ -9,7 +9,7 @@ import { uploadToStorage, resolveInside, LOCAL_STORAGE_ROOT, documentsBucket } f
 import { openFile } from "../config/fileVault";
 import * as S from "../services/assetRegister.service";
 import * as P from "../services/assetParts.service";
-import { guard, run, no, audit, find, names } from "./assetRegister.routes";
+import { guard, run, no, audit, find, names, mayLook } from "./assetRegister.routes";
 
 /**
  * What is inside a machine (or a PC), what broke, what it has cost and the papers for it. Who may do what follows the
@@ -57,7 +57,11 @@ router.get("/asset-register/items/:id/machine", ...guard, run(async (req, res, w
         prisma.consumableMove.findMany({ where: { assetId: { in: ids }, type: "OUT" }, orderBy: { createdAt: "desc" }, take: 50, include: { consumable: { select: { name: true, unit: true, unitCost: true } } } }),
     ]);
     const nameOf = new Map([a, ...inside].map((x) => [x.id, x.name]));
-    const by = await names(breakdowns.flatMap((b) => [b.reportedBy, b.closedBy]));
+    // The whole life of this asset and of everything fitted in it, newest first, and the parts that were taken out for good.
+    const lifeEvents = await prisma.assetEvent.findMany({ where: { OR: [{ assetId: { in: ids } }, { machineId: a.id }] }, orderBy: { createdAt: "desc" }, take: 300 });
+    const outNotes = await prisma.assetEvent.findMany({ where: { type: "PART_REMOVED", assetId: { not: a.id }, OR: ids.map((id) => ({ note: { contains: `(${[a, ...inside].find((x) => x.id === id)!.code})` } })) }, orderBy: { createdAt: "desc" }, take: 100 });
+    const retiredAssets = outNotes.length ? await prisma.asset.findMany({ where: { id: { in: [...new Set(outNotes.map((e) => e.assetId))] }, deletedAt: null }, include: { files: { where: { deletedAt: null }, select: { id: true } } } }) : [];
+    const by = await names([...breakdowns.flatMap((b) => [b.reportedBy, b.closedBy]), ...lifeEvents.map((e) => e.byEmpno)]);
     const today = S.today();
     const eventDay = (e: { doneOn: string | null; createdAt: Date }) => e.doneOn ?? e.createdAt.toISOString().slice(0, 10);
     const sum = (rows: { cost: number | null }[]) => rows.reduce((s, e) => s + (e.cost ?? 0), 0);
@@ -74,6 +78,26 @@ router.get("/asset-register/items/:id/machine", ...guard, run(async (req, res, w
             warrantyUntil: x.warrantyUntil, serial: (x.details as Record<string, string>)?.["Serial number"] ?? null,
             purchaseCost: money ? x.purchaseCost : null, gaps: P.readinessGaps(x),
         })),
+        history: lifeEvents.map((e) => ({ id: e.id, type: e.type, assetId: e.assetId, assetName: nameOf.get(e.assetId) ?? "", doneOn: e.doneOn, cost: money ? e.cost : null, performedBy: e.performedBy, note: e.note, byName: e.byEmpno ? by.get(e.byEmpno) ?? e.byEmpno : null, createdAt: e.createdAt })),
+        // What each part inside has cost and how often it has stopped: one line per part, for the page's collapsible list.
+        partStats: inside.map((x) => {
+            const own = breakdowns.filter((b) => b.assetId === x.id);
+            const spentOn = events.filter((e) => e.assetId === x.id).reduce((t, e) => t + (e.cost ?? 0), 0);
+            return {
+                id: x.id, vendorName: x.vendorName, purchaseDate: x.purchaseDate, fittedOn: x.issueDate, serial: (x.details as Record<string, string>)?.["Serial number"] ?? null,
+                stops: own.length, hoursDown: Math.round(own.reduce((t, b) => t + ((b.restoredAt ?? new Date()).getTime() - b.stoppedAt.getTime()) / 3_600_000, 0) * 10) / 10,
+                spent: money ? spentOn : null, invoices: money ? files.filter((f) => f.assetId === x.id).length : 0,
+                lastWork: lifeEvents.find((e) => e.assetId === x.id && ["MAINTENANCE", "REPAIR", "FITTED_IN"].includes(e.type))?.doneOn ?? null,
+            };
+        }),
+        retired: retiredAssets.map((r) => {
+            const out = outNotes.find((e) => e.assetId === r.id);
+            return { id: r.id, code: r.code, name: r.name, vendorName: r.vendorName, purchaseDate: r.purchaseDate, purchaseCost: money ? r.purchaseCost : null, placement: r.placement, removedOn: out?.doneOn ?? null, why: out?.note ?? null, invoices: money ? r.files.length : 0 };
+        }),
+        monthly: money ? Array.from({ length: 12 }, (_, i) => {
+            const month = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 12 + i, 1)).toISOString().slice(0, 7);
+            return { month, cost: events.filter((e) => eventDay(e).slice(0, 7) === month).reduce((t, e) => t + (e.cost ?? 0), 0) };
+        }) : null,
         breakdowns: breakdowns.map((b) => ({ ...b, cost: money ? b.cost : null, assetName: nameOf.get(b.assetId) ?? "", reportedByName: b.reportedBy ? by.get(b.reportedBy) ?? b.reportedBy : null })),
         downtime: P.downtime(breakdowns),
         gaps: P.readinessGaps(a),
@@ -309,6 +333,88 @@ router.get("/asset-register/attention", ...guard, run(async (_req, res, w) => {
         low: low.map((c) => ({ id: c.id, name: c.name, stock: c.stock, unit: c.unit })),
         months: money ? months : null,
     });
+}));
+
+/** The Asset Master: one line for each asset with who looks after it, its condition and how long it has been down. */
+router.get("/asset-register/master", ...guard, run(async (_req, res, w) => {
+    if (!mayLook(w)) return no(res);
+    const rows = await prisma.asset.findMany({ where: { deletedAt: null }, orderBy: { code: "asc" } });
+    const byId = new Map(rows.map((a) => [a.id, a]));
+    const seen = rows.filter((a) => P.maySee(w, P.topOf(a, byId)));
+    const ids = seen.map((a) => a.id);
+    const [open, spend] = await Promise.all([
+        prisma.assetBreakdown.findMany({ where: { assetId: { in: ids }, restoredAt: null }, select: { assetId: true, stoppedAt: true, problem: true, stoppedWork: true }, orderBy: { stoppedAt: "asc" } }),
+        prisma.assetEvent.findMany({ where: { type: { in: P.SPEND }, cost: { not: null }, OR: [{ assetId: { in: ids } }, { machineId: { in: ids } }] }, select: { assetId: true, machineId: true, cost: true, doneOn: true, createdAt: true } }),
+    ]);
+    const who = await names(seen.flatMap((a) => [a.inchargeEmpno, a.assignedTo]));
+    const year = P.yearStart(S.today());
+    const dayOf = (e: { doneOn: string | null; createdAt: Date }) => e.doneOn ?? e.createdAt.toISOString().slice(0, 10);
+    // An asset is down if it, or something fitted in it, has stopped.
+    const family = (a: Asset) => [a.id, ...P.descendants(a.id, seen).map((x) => x.id)];
+    const data = seen.map((a) => {
+        const fam = new Set(family(a));
+        const stops = open.filter((b) => fam.has(b.assetId) && b.stoppedWork);
+        const first = stops[0];
+        const money = P.maySeeMoney(w, P.topOf(a, byId));
+        const mine = spend.filter((e) => e.assetId === a.id || e.machineId === a.id);
+        const holder = a.inchargeEmpno ?? a.assignedTo;
+        return {
+            id: a.id, code: a.code, name: a.name, category: a.category, department: a.department, parentId: a.parentId, placement: a.placement, criticality: a.criticality,
+            status: a.status, assignedTo: a.assignedTo, assignedName: a.assignedTo ? who.get(a.assignedTo) ?? a.assignedTo : null,
+            incharge: holder ? { empno: holder, name: who.get(holder) ?? holder, explicit: !!a.inchargeEmpno } : null,
+            downSince: first?.stoppedAt ?? null, downWhat: first ? (first.assetId === a.id ? first.problem : `${byId.get(first.assetId)?.name ?? "A part"}: ${first.problem}`) : null,
+            lastMaintenanceOn: a.lastMaintenanceOn, nextMaintenanceOn: a.nextMaintenanceOn, warrantyUntil: a.warrantyUntil, purchaseDate: a.purchaseDate, vendorName: a.vendorName,
+            parts: rows.filter((x) => x.parentId === a.id).length,
+            purchaseCost: money ? a.purchaseCost : null, spent: money ? mine.reduce((t, e) => t + (e.cost ?? 0), 0) : null, spentYear: money ? mine.filter((e) => dayOf(e) >= year).reduce((t, e) => t + (e.cost ?? 0), 0) : null,
+        };
+    });
+    res.json({ success: true, data, money: w.manage || w.senior || w.head });
+}));
+
+/**
+ * One simple way to record work on an asset, for whoever looks after it: a manager, the department head, or the person it
+ * is with. Say what happened and what state it is in now; the page keeps the rest (down time, schedule, history).
+ */
+router.post("/asset-register/items/:id/log", ...guard, run(async (req, res, w) => {
+    const a = await find(String(req.params.id));
+    if (!a) return missing(res);
+    const root = await P.rootOf(a);
+    const holder = a.assignedTo === w.empno || root.assignedTo === w.empno;
+    if (!(P.mayWork(w, root) || holder)) return no(res, "Only the person it is with, the department head or someone who manages assets can log work on it.");
+    const what = str(req.body?.what);
+    if (!what) throw new S.AssetError("Say what happened or what was done.");
+    const outcome = String(req.body?.outcome ?? "DONE");
+    if (!["DONE", "UNDER", "DOWN"].includes(outcome)) throw new S.AssetError("Say whether it is running, under maintenance or down.");
+    const cost = amount(req.body?.cost);
+    if (cost !== null && !holder && !P.maySeeMoney(w, root)) throw new S.AssetError("You cannot enter costs here.");
+    const performedBy = str(req.body?.performedBy, 120);
+    const doneOn = DAY.test(String(req.body?.doneOn ?? "")) && String(req.body.doneOn) <= S.today() ? String(req.body.doneOn) : S.today();
+    const openOne = await prisma.assetBreakdown.findFirst({ where: { assetId: a.id, restoredAt: null } });
+    const machineId = root.id;
+    await prisma.$transaction(async (tx) => {
+        if (outcome === "DONE") {
+            if (openOne) {
+                await tx.assetBreakdown.update({ where: { id: openOne.id }, data: { restoredAt: new Date(), action: what, cause: str(req.body?.cause), cost, performedBy, closedBy: w.empno } });
+                await tx.asset.update({ where: { id: a.id }, data: { status: "HEALTHY", events: { create: { type: "REPAIR", machineId, doneOn, cost, performedBy, byEmpno: w.empno, note: [str(req.body?.cause), what].filter(Boolean).join(" - ") } } } });
+            } else {
+                const days = a.maintenanceDays;
+                await tx.asset.update({
+                    where: { id: a.id },
+                    data: { status: "HEALTHY", lastMaintenanceOn: !a.lastMaintenanceOn || doneOn >= a.lastMaintenanceOn ? doneOn : a.lastMaintenanceOn, nextMaintenanceOn: days ? S.addDays(doneOn, days) : a.nextMaintenanceOn, events: { create: { type: "MAINTENANCE", machineId, doneOn, cost, performedBy, byEmpno: w.empno, note: what } } },
+                });
+            }
+        } else {
+            if (!openOne) await tx.assetBreakdown.create({ data: { assetId: a.id, problem: what, stoppedAt: new Date(), stoppedWork: true, reportedBy: w.empno } });
+            await tx.asset.update({ where: { id: a.id }, data: { status: outcome === "UNDER" ? "UNDER_MAINTENANCE" : "NOT_HEALTHY", events: { create: { type: openOne ? "STATUS" : "BREAKDOWN", machineId, doneOn, cost, performedBy, byEmpno: w.empno, note: `${outcome === "UNDER" ? "Under maintenance" : "Not working"}: ${what}` } } } });
+        }
+    });
+    if (outcome !== "DONE" && !openOne) {
+        const critical = a.criticality === "A" || root.criticality === "A";
+        const to = [...(await S.assetManagers()), ...(await S.departmentHeadsOf(root.department))].filter((x) => x !== w.empno);
+        await S.tell(to, "asset_breakdown", `${outcome === "UNDER" ? "Under maintenance" : "Stopped"}${critical ? " (critical)" : ""}: ${a.name}`, `${a.code}. ${what}`, a.id, `breakdown-log:${a.id}:${Date.now()}`, true);
+    }
+    await audit(req, "Logged work on an asset", a.id, { outcome, cost });
+    res.status(201).json({ success: true });
 }));
 
 export default router;

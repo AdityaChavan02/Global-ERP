@@ -5,7 +5,8 @@ export interface Category { key: string; label: string; fields: string[] }
 export interface Meta { categories: Category[]; departments: string[]; me: { manage: boolean; senior: boolean; head: boolean; department: string | null } }
 export interface Asset {
   id: string; code: string; barcode: string | null; name: string; category: string; department: string | null; assignedTo: string | null; assignedName?: string | null;
-  status: "HEALTHY" | "NOT_HEALTHY" | "MAINTENANCE_REQUIRED"; purchaseDate: string | null; issueDate: string | null; returnDate: string | null; details: Record<string, string>;
+  inchargeEmpno?: string | null;
+  status: "HEALTHY" | "NOT_HEALTHY" | "MAINTENANCE_REQUIRED" | "UNDER_MAINTENANCE"; purchaseDate: string | null; issueDate: string | null; returnDate: string | null; details: Record<string, string>;
   sourceType: string; vendorName: string | null; vendorContact: string | null; orderRef: string | null; purchaseCost: number | null; warrantyUntil: string | null;
   serviceContact: string | null; servicePhone: string | null; maintenanceDays: number | null; lastMaintenanceOn: string | null; nextMaintenanceOn: string | null;
   maintenanceCost: number | null; lifeYears: number | null; replacementCost: number | null;
@@ -23,7 +24,17 @@ export interface Machine {
   parts: Part[]; breakdowns: Breakdown[]; downtime: { count: number; hours: number; daysBetween: number | null }; gaps: string[];
   spares: { id: string; code: string; name: string }[]; files: AssetFile[];
   used: { id: string; name: string; unit: string; quantity: number; on: string; value: number | null }[];
+  history: HistoryLine[]; partStats: PartStat[]; retired: Retired[]; monthly: { month: string; cost: number }[] | null;
   money: { price: number | null; partsInside: number; spent: number; thisYear: number; lastYear: number; next12: number; coming: CostLine[]; invoiced: number; replacement: number | null; replaceWorthALook: boolean } | null;
+}
+export interface HistoryLine { id: string; type: string; assetId: string; assetName: string; doneOn: string | null; cost: number | null; performedBy: string | null; note: string | null; byName: string | null; createdAt: string }
+export interface PartStat { id: string; vendorName: string | null; purchaseDate: string | null; fittedOn: string | null; serial: string | null; stops: number; hoursDown: number; spent: number | null; invoices: number; lastWork: string | null }
+export interface Retired { id: string; code: string; name: string; vendorName: string | null; purchaseDate: string | null; purchaseCost: number | null; placement: Asset["placement"]; removedOn: string | null; why: string | null; invoices: number }
+export interface MasterRow {
+  id: string; code: string; name: string; category: string; department: string | null; parentId: string | null; placement: Asset["placement"]; criticality: string | null; status: Asset["status"];
+  assignedTo: string | null; assignedName: string | null; incharge: { empno: string; name: string; explicit: boolean } | null; downSince: string | null; downWhat: string | null;
+  lastMaintenanceOn: string | null; nextMaintenanceOn: string | null; warrantyUntil: string | null; purchaseDate: string | null; vendorName: string | null; parts: number;
+  purchaseCost: number | null; spent: number | null; spentYear: number | null;
 }
 export interface Emergency { spares: { id: string; code: string; name: string }[]; contact: string | null; vendor: string | null; warrantyUntil: string | null; standby: string | null; leadTimeDays: number | null }
 export interface LoosePart { id: string; code: string; name: string; department: string | null; placement: Asset["placement"] }
@@ -69,6 +80,8 @@ export const assetsApi = {
   placement: (id: string, placement: Asset["placement"]) => post(`${item(id)}/placement`, { placement }),
   breakdown: (id: string, body: object) => post<{ emergency: Emergency }>(`${item(id)}/breakdowns`, body),
   closeBreakdown: (id: string, body: object) => post(`/asset-register/breakdowns/${id}/close`, body),
+  master: () => request<{ data: MasterRow[]; money: boolean }>("/asset-register/master"),
+  log: (id: string, body: object) => post(`${item(id)}/log`, body),
   attention: () => request<Attention>("/asset-register/attention"),
   /** Reads an invoice and proposes the details. Nothing is saved. */
   readInvoice: async (file: File) => {
@@ -106,9 +119,17 @@ export const CRITICALITY: Record<string, { label: string; variant: "critical" | 
 };
 export const PLACEMENT: Record<string, string> = { IN_USE: "In use", IN_STORE: "In store", IN_REPAIR: "Out for repair", SCRAPPED: "Scrapped" };
 
-export const STATUS_LABEL: Record<string, string> = { HEALTHY: "Healthy", NOT_HEALTHY: "Not healthy", MAINTENANCE_REQUIRED: "Requires maintenance" };
-export const STATUS_VARIANT: Record<string, "success" | "critical" | "warning"> = { HEALTHY: "success", NOT_HEALTHY: "critical", MAINTENANCE_REQUIRED: "warning" };
+export const STATUS_LABEL: Record<string, string> = { HEALTHY: "Healthy", NOT_HEALTHY: "Not healthy", MAINTENANCE_REQUIRED: "Needs maintenance", UNDER_MAINTENANCE: "Under maintenance" };
+export const STATUS_VARIANT: Record<string, "success" | "critical" | "warning"> = { HEALTHY: "success", NOT_HEALTHY: "critical", MAINTENANCE_REQUIRED: "warning", UNDER_MAINTENANCE: "warning" };
 export const day = (d?: string | null) => formatDisplayDate(d) || "—";
 export const rupees = (n?: number | null) => (n == null ? "—" : `₹${Math.round(n).toLocaleString("en-IN")}`);
 export const todayKey = () => new Date().toLocaleDateString("en-CA");
 export const isDue = (a: Asset) => !!a.nextMaintenanceOn && a.nextMaintenanceOn <= new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA");
+
+/** "3 d 4 h", "5 h 10 m": how long something has been stopped, counted from when it stopped. */
+export const downFor = (since: string | null, now = Date.now()) => {
+  if (!since) return "";
+  const mins = Math.max(0, Math.round((now - Date.parse(since)) / 60_000));
+  const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+  return d ? `${d} d ${h} h` : h ? `${h} h ${m} m` : `${m} m`;
+};

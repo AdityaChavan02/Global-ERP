@@ -41,7 +41,7 @@ function Filter({ meta, q, setQ, dept, setDept, extra }: { meta: Meta; q: string
 
 const holder = (a: Asset) => (a.assignedName ? `With ${a.assignedName}` : a.placement !== "IN_USE" ? PLACEMENT[a.placement] : "Company");
 const statusCell = (a: Asset) => <Badge variant={STATUS_VARIANT[a.status]}>{STATUS_LABEL[a.status]}</Badge>;
-const healthData = (rows: Asset[]) => ["HEALTHY", "MAINTENANCE_REQUIRED", "NOT_HEALTHY"].map((s) => ({ name: STATUS_LABEL[s], value: rows.filter((a) => a.status === s).length, tone: (s === "HEALTHY" ? "green" : s === "NOT_HEALTHY" ? "rose" : "amber") as "green" | "rose" | "amber" })).filter((d) => d.value);
+const healthData = (rows: Asset[]) => ["HEALTHY", "MAINTENANCE_REQUIRED", "UNDER_MAINTENANCE", "NOT_HEALTHY"].map((s) => ({ name: STATUS_LABEL[s], value: rows.filter((a) => a.status === s).length, tone: (s === "HEALTHY" ? "green" : s === "NOT_HEALTHY" ? "rose" : "amber") as "green" | "rose" | "amber" })).filter((d) => d.value);
 
 /** The numbers first, as on the HR Dashboard; managers only. */
 export function AssetDashboard({ rows, meta, onOpen, version }: { rows: Asset[]; meta: Meta; onOpen: (id: string) => void; version: number }) {
