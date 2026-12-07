@@ -2,6 +2,7 @@ import { Response } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
 import { NotificationService } from "../services/notification.service";
+import { notManagement } from "../utils/analyticsStaff";
 import { hrWho, sameDept, txt, dayKey, addDays, todayKey } from "../utils/hrAccess";
 
 /**
@@ -50,8 +51,9 @@ export const listInductions = async (req: HrmsRequest, res: Response) => {
     if (!w.canRead && !w.isDirector) data = data.filter((d) => sameDept(d.department, w.department));
     let waiting: { employeeId: string; name: string; department: string | null; joined: string }[] = [];
     if (w.isHr) {
+        // Senior management does not go through an induction, so they are never listed as waiting for one.
         const since = new Date(Date.now() - 60 * 86400000);
-        const joiners = await prisma.employee.findMany({ where: { deletedAt: null, exitDate: null, contractorId: null, dateOfJoining: { gte: since } }, select: { EMPNO: true, name: true, department: true, dateOfJoining: true } });
+        const joiners = await prisma.employee.findMany({ where: { deletedAt: null, exitDate: null, contractorId: null, dateOfJoining: { gte: since }, AND: notManagement }, select: { EMPNO: true, name: true, department: true, dateOfJoining: true } });
         const have = new Set(rows.map((r) => r.employeeId));
         waiting = joiners.filter((j) => !have.has(j.EMPNO)).map((j) => ({ employeeId: j.EMPNO, name: j.name.trim(), department: j.department, joined: j.dateOfJoining ? j.dateOfJoining.toISOString().slice(0, 10) : "" }));
     }
