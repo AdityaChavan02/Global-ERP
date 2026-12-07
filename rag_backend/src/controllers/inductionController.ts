@@ -12,12 +12,12 @@ import { hrWho, sameDept, txt, dayKey, addDays, todayKey } from "../utils/hrAcce
 const OWNERS = ["HR", "HOD", "EMPLOYEE", "IT"];
 
 export const listTemplate = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "induction");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR edits the checklist." });
     return res.json({ success: true, data: await prisma.inductionTemplate.findMany({ orderBy: { sort: "asc" } }) });
 };
 export const saveTemplateItem = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "induction");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR edits the checklist." });
     const title = txt(req.body?.title, 200);
     if (!title) return res.status(400).json({ success: false, message: "Write the checklist item." });
@@ -29,7 +29,7 @@ export const saveTemplateItem = async (req: HrmsRequest, res: Response) => {
     return res.status(201).json({ success: true, item: await prisma.inductionTemplate.create({ data: { ...data, sort: (last?.sort ?? 0) + 1 } }) });
 };
 export const deleteTemplateItem = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "induction");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR edits the checklist." });
     await prisma.inductionTemplate.delete({ where: { id: String(req.params.id) } }).catch(() => undefined);
     return res.json({ success: true });
@@ -37,8 +37,8 @@ export const deleteTemplateItem = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/induction - HR: everyone's inductions with progress, and new joiners still without one. */
 export const listInductions = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
-    if (!w.isHr && !w.isHead && !w.isDirector) return res.status(403).json({ success: false, message: "Not allowed." });
+    const w = await hrWho(req, "induction");
+    if (!w.canRead && !w.isHead && !w.isDirector) return res.status(403).json({ success: false, message: "Not allowed." });
     const rows = await prisma.induction.findMany({ include: { tasks: true }, orderBy: { createdAt: "desc" }, take: 300 });
     const emps = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: rows.map((r) => r.employeeId) } }, select: { EMPNO: true, name: true, department: true, designation: true } })).map((e) => [e.EMPNO, e]));
     const today = todayKey();
@@ -47,7 +47,7 @@ export const listInductions = async (req: HrmsRequest, res: Response) => {
         designation: emps.get(r.employeeId)?.designation ?? null, startDate: r.startDate, status: r.status, total: r.tasks.length, done: r.tasks.filter((t) => t.doneAt).length,
         overdue: r.tasks.filter((t) => !t.doneAt && t.dueDate && t.dueDate < today).length,
     }));
-    if (!w.isHr && !w.isDirector) data = data.filter((d) => sameDept(d.department, w.department));
+    if (!w.canRead && !w.isDirector) data = data.filter((d) => sameDept(d.department, w.department));
     let waiting: { employeeId: string; name: string; department: string | null; joined: string }[] = [];
     if (w.isHr) {
         const since = new Date(Date.now() - 60 * 86400000);
@@ -60,7 +60,7 @@ export const listInductions = async (req: HrmsRequest, res: Response) => {
 
 /** POST /api/induction/start { employeeId, startDate? } */
 export const startInduction = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "induction");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR starts an induction." });
     const empId = String(req.body?.employeeId ?? "");
     const emp = await prisma.employee.findUnique({ where: { EMPNO: empId }, select: { EMPNO: true, name: true, department: true, deletedAt: true } });
@@ -79,11 +79,11 @@ export const startInduction = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/induction/of/:empNo - HR, the person's department head, or the person themselves. */
 export const getInduction = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "induction");
     const empNo = String(req.params.empNo);
     const emp = await prisma.employee.findUnique({ where: { EMPNO: empNo }, select: { name: true, department: true } });
     if (!emp) return res.status(404).json({ success: false, message: "Not found." });
-    const allowed = w.isHr || w.isDirector || w.empno === empNo || (w.isHead && sameDept(w.department, emp.department));
+    const allowed = w.canRead || w.isDirector || w.empno === empNo || (w.isHead && sameDept(w.department, emp.department));
     if (!allowed) return res.status(403).json({ success: false, message: "Not allowed." });
     const ind = await prisma.induction.findUnique({ where: { employeeId: empNo }, include: { tasks: { orderBy: { sort: "asc" } } } });
     return res.json({ success: true, name: emp.name.trim(), induction: ind, canTick: { hr: w.isHr, hod: w.isHead && sameDept(w.department, emp.department), employee: w.empno === empNo } });
@@ -91,7 +91,7 @@ export const getInduction = async (req: HrmsRequest, res: Response) => {
 
 /** PATCH /api/induction/tasks/:id { done, remarks? } - the owner of the item (HR can tick any). */
 export const tickTask = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "induction");
     const t = await prisma.inductionTask.findUnique({ where: { id: String(req.params.id) }, include: { induction: true } });
     if (!t) return res.status(404).json({ success: false, message: "Not found." });
     const emp = await prisma.employee.findUnique({ where: { EMPNO: t.induction.employeeId }, select: { department: true } });

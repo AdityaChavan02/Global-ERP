@@ -106,7 +106,7 @@ function punchStatus(minutesFromShiftStart: number, shift: { start: string; grac
     return { variant: "success", label: minutesFromShiftStart === 0 ? "On Time" : `${Math.abs(minutesFromShiftStart)}m Early` };
   }
   if (minutesFromShiftStart <= grace) {
-    return { variant: "success", label: `${minutesFromShiftStart}m (Grace)` };
+    return { variant: "success", label: "On Time" };
   }
   if (minutesFromShiftStart <= cutoff) {
     return { variant: "warning", label: `${minutesFromShiftStart}m Late` };
@@ -1006,13 +1006,13 @@ export default function AttendanceComplianceHrms() {
         </div>
 
         {/* Main Attendance Table Card */}
-        <Card className="border-border">
-          <CardContent className="pt-6">
+        <Card className="border-border shadow-none hover:shadow-none">
+          <CardContent className="p-5">
+            <div className="mb-3 text-section font-semibold text-foreground">Daily Attendance</div>
             {/* Header controls bar */}
             <div className="flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-4 mb-4">
               {/* Left side: Search bar first, then Department & Status filters, then Export */}
               <div className="flex flex-wrap items-center gap-2">
-                <div className="text-section font-semibold text-foreground mr-1">Daily Attendance</div>
                 <div className="relative w-64">
                   <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -1091,7 +1091,7 @@ export default function AttendanceComplianceHrms() {
             </div>
 
             {/* Table with Bifurcation Rows */}
-            <div className="overflow-x-auto min-w-0 border rounded-field">
+            <div className="min-w-0 overflow-x-auto rounded-xl border border-border">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/30">

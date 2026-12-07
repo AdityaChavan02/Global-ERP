@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import prisma from "../prisma/client";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { getAccessTier } from "../middleware/accessScope";
+import { actsAsHr, canReadModule } from "../utils/hrAccess";
 import { PolicyConfigService } from "../services/policyConfig.service";
 import { NotificationService } from "../services/notification.service";
 import { issueLetter, LETTER_SERIES } from "../services/letterNumber.service";
@@ -26,7 +27,7 @@ const KINDS = ["NEW_HIRE", "REVISION", "PROMOTION"];
 const int = (v: unknown) => { const n = Math.round(Number(String(v ?? "").replace(/[^\d.]/g, ""))); return Number.isFinite(n) && n > 0 && n < 1e9 ? n : null; };
 const text = (v: unknown, max = 1000) => { const t = String(v ?? "").trim().slice(0, max); return t || null; };
 
-type Who = { empno: string; name: string; department: string | null; isHr: boolean; isDirector: boolean; isFinance: boolean; isHead: boolean };
+type Who = { empno: string; name: string; department: string | null; isHr: boolean; canRead: boolean; isDirector: boolean; isFinance: boolean; isHead: boolean };
 async function whoAmI(req: HrmsRequest): Promise<Who> {
     const empno = me(req);
     const emp = empno ? await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { name: true, department: true } }) : null;
@@ -35,7 +36,7 @@ async function whoAmI(req: HrmsRequest): Promise<Who> {
     const senior = getAccessTier(req) === "SENIOR" || u?.is_ceo === true || u?.role === Role.MANAGEMENT || u?.role === ("DIRECTOR" as Role);
     return {
         empno, name: emp?.name?.trim() ?? empno, department: emp?.department ?? null,
-        isHr: isHrDepartmentUser(req), isDirector: !!senior, isFinance: !!empno && empno === financeEmp,
+        isHr: await actsAsHr(req, "salary_decisions"), canRead: await canReadModule(req, "salary_decisions"), isDirector: !!senior, isFinance: !!empno && empno === financeEmp,
         isHead: !!u && (u.role === Role.TEAM_LEADER || u.role === Role.SENIOR_MANAGER) && !!emp?.department,
     };
 }
@@ -65,7 +66,7 @@ const hrIds = async () => (await usersHolding("salary_decisions", "edit")).map((
 /** GET /api/salary-proposals */
 export const listProposals = async (req: HrmsRequest, res: Response) => {
     const who = await whoAmI(req);
-    if (!who.isHr && !who.isDirector && !who.isFinance && !who.isHead) return res.status(403).json({ success: false, message: "You do not have access to salary decisions." });
+    if (!who.canRead && !who.isDirector && !who.isFinance && !who.isHead) return res.status(403).json({ success: false, message: "You do not have access to salary decisions." });
     const where: Record<string, unknown> = {};
     if (who.isHead && !who.isHr && !who.isDirector && !who.isFinance) where.department = { equals: who.department, mode: "insensitive" };
     if (who.isFinance && !who.isHr && !who.isDirector) where.status = { in: ["PENDING_FINANCE", "FIXED", "REJECTED"] };

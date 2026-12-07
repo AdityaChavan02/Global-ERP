@@ -24,8 +24,8 @@ const deny = (res: Response, msg = "Only HR and senior management can open these
 
 /** GET /api/hr-reports/vacancies - per department: what was asked for, what is with HR, in recruitment, filled and still open. */
 export const vacancyReport = async (req: HrmsRequest, res: Response) => {
-    const who = await hrWho(req);
-    if (!who.isHr && !who.isDirector) return deny(res);
+    const who = await hrWho(req, "hr_reports");
+    if (!who.canRead && !who.isDirector) return deny(res);
     const reqs = await prisma.manpowerRequisition.findMany({ orderBy: { raisedAt: "asc" } });
     const roleIds = reqs.map((r) => r.roleId).filter(Boolean) as string[];
     const hired = roleIds.length ? await prisma.recruitmentCandidate.groupBy({ by: ["roleId"], where: { roleId: { in: roleIds }, stage: "Hired" }, _count: true }) : [];
@@ -57,8 +57,8 @@ export const vacancyReport = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/hr-reports/summary - the numbers a director or HR head looks at first. */
 export const hrSummary = async (req: HrmsRequest, res: Response) => {
-    const who = await hrWho(req);
-    if (!who.isHr && !who.isDirector) return deny(res);
+    const who = await hrWho(req, "hr_reports");
+    if (!who.canRead && !who.isDirector) return deny(res);
     const today = todayKey();
     const [emps, reqs, roles, cands, proposals, trainings, assignments, inductions, items, compliance, cycles] = await Promise.all([
         prisma.employee.findMany({ where: { status: "ACTIVE" }, select: { department: true, employmentType: true } }),
@@ -93,8 +93,8 @@ export const hrSummary = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/hr-reports/training-effectiveness?year=2026-27 - per training and per department. */
 export const trainingEffectiveness = async (req: HrmsRequest, res: Response) => {
-    const who = await hrWho(req);
-    if (!who.isHr && !who.isDirector) return deny(res);
+    const who = await hrWho(req, "hr_reports");
+    if (!who.canRead && !who.isDirector) return deny(res);
     const year = /^\d{4}-\d{2}$/.test(String(req.query.year ?? "")) ? String(req.query.year) : planYearOf(todayKey());
     const trainings = await prisma.training.findMany({ where: { planYear: year }, include: { assignments: true }, orderBy: { startDate: "asc" } });
     const empIds = [...new Set(trainings.flatMap((t) => t.assignments.map((a) => a.employeeId)))];
@@ -126,9 +126,9 @@ export const trainingEffectiveness = async (req: HrmsRequest, res: Response) => 
 
 /** GET /api/hr-reports/training-of/:empNo - one person's training history. HR, senior management or the person. */
 export const trainingOf = async (req: HrmsRequest, res: Response) => {
-    const who = await hrWho(req);
+    const who = await hrWho(req, "hr_reports");
     const empNo = String(req.params.empNo);
-    if (!who.isHr && !who.isDirector && who.empno !== empNo && !isHeadOf(req, empNo)) return deny(res, "You can only see your own training history.");
+    if (!who.canRead && !who.isDirector && who.empno !== empNo && !isHeadOf(req, empNo)) return deny(res, "You can only see your own training history.");
     const rows = await prisma.trainingAssignment.findMany({ where: { employeeId: empNo }, include: { training: true }, orderBy: { assignedAt: "desc" } });
     const data = rows.map((a) => ({
         id: a.id, title: a.training.title, kind: a.training.kind, trainer: a.training.trainer ?? a.training.vendor ?? "", startDate: a.training.startDate, endDate: a.training.endDate,
@@ -140,7 +140,7 @@ export const trainingOf = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/hr-reports/salary-history - every fixed salary decision. Finance and the director only. */
 export const salaryHistoryAll = async (req: HrmsRequest, res: Response) => {
-    const who = await hrWho(req);
+    const who = await hrWho(req, "hr_reports");
     if (!who.isFinance && !who.isDirector) return deny(res, "Only finance and the director can see salary history.");
     const rows = await prisma.salaryProposal.findMany({ where: { status: "FIXED", employeeId: { not: null } }, orderBy: { financeAt: "desc" }, take: 2000 });
     const data = rows.map((r) => ({
@@ -154,7 +154,7 @@ export const salaryHistoryAll = async (req: HrmsRequest, res: Response) => {
 
 /** POST /api/hr-reports/letters/issue  { series: "RELIEVING" | "TERMINATION", employeeId, name } - numbers the letter once per person. */
 export const issueExitLetter = async (req: HrmsRequest, res: Response) => {
-    const who = await hrWho(req);
+    const who = await hrWho(req, "hr_reports");
     if (!who.isHr) return deny(res, "Only HR can issue letters.");
     const series = String(req.body?.series ?? "").toUpperCase();
     if (series !== "RELIEVING" && series !== "TERMINATION") return res.status(400).json({ success: false, message: "Choose relieving or termination." });
@@ -170,8 +170,8 @@ export const issueExitLetter = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/hr-reports/letters - the register of numbered letters. */
 export const letterRegister = async (req: HrmsRequest, res: Response) => {
-    const who = await hrWho(req);
-    if (!who.isHr && !who.isDirector) return deny(res);
+    const who = await hrWho(req, "hr_reports");
+    if (!who.canRead && !who.isDirector) return deny(res);
     const series = String(req.query.series ?? "");
     const rows = await prisma.hrLetter.findMany({ where: series ? { series } : {}, orderBy: { issuedAt: "desc" }, take: 500 });
     if (req.query.format === "csv") return sendCsv(res, "letter-register", ["Letter no.", "Kind", "Person", "Issued on"], rows.map((r) => [r.letterNo, r.series, r.subjectName, r.issuedAt.toISOString().slice(0, 10)]));
