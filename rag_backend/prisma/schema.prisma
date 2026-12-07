@@ -4279,6 +4279,21 @@ model AssetEvent {
 }
 
 /// Invoices, warranty cards, photos and manuals kept with an asset or part. The file itself is stored encrypted.
+/// What the invoice reader proposed and what the person finally confirmed: labelled examples for later training of the reader.
+model AssetInvoiceRead {
+  id          String    @id @default(uuid())
+  createdAt   DateTime  @default(now()) @map("created_at")
+  byEmpno     String?   @map("by_empno")
+  readWith    String    @map("read_with")
+  serverText  String    @default("") @map("server_text")
+  browserText String    @default("") @map("browser_text")
+  proposed    Json
+  final       Json?
+  confirmedAt DateTime? @map("confirmed_at")
+
+  @@map("hr_asset_invoice_reads")
+}
+
 model AssetFile {
   id          String    @id @default(uuid())
   assetId     String    @map("asset_id")

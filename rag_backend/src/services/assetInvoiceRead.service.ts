@@ -1,5 +1,6 @@
 import os from "os";
 import { createWorker } from "tesseract.js";
+import { findGstin, gstinValid, totalsOf, warningsFor } from "./invoiceChecks.service";
 
 /**
  * Reads a purchase invoice and proposes the asset's details, so nobody types them. It only proposes: the person
@@ -10,6 +11,10 @@ import { createWorker } from "tesseract.js";
 export interface ReadInvoice {
     name: string | null; category: string | null; vendorName: string | null; vendorGstin: string | null; invoiceNumber: string | null;
     purchaseDate: string | null; purchaseCost: number | null; serial: string | null; warrantyUntil: string | null; readWith: "pdf-text" | "ocr" | "none";
+    /** Things the checks found wrong or doubtful; empty when all looks right. */
+    warnings: string[];
+    /** Text of the two readers, kept (with the person's final answer) as labelled examples for later training. */
+    texts?: { server: string; browser: string };
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -40,11 +45,11 @@ const KINDS: [RegExp, string][] = [
 ];
 
 /** Pure: turns the words on an invoice into the proposed fields. */
-export function parseInvoiceText(text: string): Omit<ReadInvoice, "readWith"> {
+export function parseInvoiceText(text: string): Omit<ReadInvoice, "readWith" | "warnings" | "texts"> {
     const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
     const flat = lines.join("\n");
 
-    const gstin = flat.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/)?.[0] ?? null;
+    const gstin = findGstin(flat);
 
     const invoiceNumber = [...flat.matchAll(/(?:invoice|inv|bill)[ 	]*(?:no|number|#|num)?\.?[ 	]*[:\-#]?[ 	]*([A-Z0-9][A-Z0-9/\-]{2,24})/gi)].map((m) => m[1]).find((v) => /\d/.test(v)) ?? null;
 
@@ -101,9 +106,29 @@ async function textOf(buffer: Buffer, mime: string): Promise<{ text: string; how
     } finally { await worker.terminate().catch(() => undefined); }
 }
 
-export async function readAssetInvoice(buffer: Buffer, mime: string): Promise<ReadInvoice> {
-    const { text, how } = await textOf(buffer, mime);
-    const found = parseInvoiceText(text);
+type Fields = Omit<ReadInvoice, "readWith" | "warnings" | "texts">;
+
+/** How trustworthy one reading looks: a GSTIN that passes its check and tax lines that add up count most. */
+function score(f: Fields, text: string): number {
+    const t = totalsOf(text);
+    return (gstinValid(f.vendorGstin) ? 3 : 0) + (t.adds === true ? 3 : t.adds === false ? -2 : 0) + (f.invoiceNumber ? 1 : 0) + (f.purchaseDate ? 1 : 0) + (f.purchaseCost ? 1 : 0) + (f.name ? 1 : 0) + (f.vendorName ? 1 : 0);
+}
+
+/** Two readings of the same invoice (our server's and the one done in the person's browser): the better one leads, the other fills the gaps. */
+export function mergeReadings(a: { f: Fields; text: string }, b: { f: Fields; text: string }): Fields {
+    const [best, other] = score(b.f, b.text) > score(a.f, a.text) ? [b, a] : [a, b];
+    const out = { ...best.f };
+    for (const k of Object.keys(out) as (keyof Fields)[]) if (out[k] == null && other.f[k] != null) (out as Record<string, unknown>)[k] = other.f[k];
+    if (!gstinValid(out.vendorGstin) && gstinValid(other.f.vendorGstin)) out.vendorGstin = other.f.vendorGstin;
+    return out;
+}
+
+export async function readAssetInvoice(buffer: Buffer, mime: string, browserText = ""): Promise<ReadInvoice> {
+    const { text: serverText, how } = await textOf(buffer, mime);
+    const extra = browserText.slice(0, 20_000);
+    const text = serverText || extra;
+    let found: Fields = parseInvoiceText(serverText);
+    if (extra.trim().length > 20) found = serverText.trim() ? mergeReadings({ f: found, text: serverText }, { f: parseInvoiceText(extra), text: extra }) : parseInvoiceText(extra);
     // Outside AI is off unless the organisation opted in (plan §2.5); then it only fills what the local reading missed.
     if (process.env.ALLOW_EXTERNAL_AI === "true" && process.env.OPENROUTER_API_KEY && (!found.purchaseCost || !found.invoiceNumber || !found.name)) {
         try {
@@ -112,5 +137,6 @@ export async function readAssetInvoice(buffer: Buffer, mime: string): Promise<Re
             found.purchaseCost ??= x.amount; found.invoiceNumber ??= x.invoiceNumber; found.purchaseDate ??= x.date; found.name ??= x.particulars?.slice(0, 80) ?? null;
         } catch { /* the local reading stands */ }
     }
-    return { ...found, readWith: how };
+    const readWith = how === "none" && extra.trim().length > 20 ? "ocr" : how;
+    return { ...found, readWith, warnings: warningsFor(found, text), texts: { server: serverText.slice(0, 20_000), browser: extra } };
 }

@@ -11,10 +11,14 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
-    alias: {
+    alias: [
       // Alias @ to the src directory
-      '@': path.resolve(__dirname, './src'),
-    },
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+      // The published js-clipper file has non-UTF-8 bytes that the bundler refuses; this is the same code re-encoded (Boost licence).
+      { find: /^js-clipper$/, replacement: path.resolve(__dirname, './src/vendor/js-clipper.js') },
+      // The CPU-only build of the ONNX engine (15 MB) instead of the default one that also carries GPU code (30 MB).
+      { find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' },
+    ],
   },
   server: {
     host: '0.0.0.0', // Expose to the Docker network

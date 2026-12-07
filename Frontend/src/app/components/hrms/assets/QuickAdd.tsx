@@ -55,6 +55,7 @@ export function QuickAdd({ meta, onClose, onSaved, onByHand }: { meta: Meta; onC
         purchaseDate: f.purchaseDate ?? "", purchaseCost: f.purchaseCost ?? "", warrantyUntil: f.warrantyUntil ?? "", status: "HEALTHY", details,
       };
       const made = (await assetsApi.create(body)).data;
+      void assetsApi.confirmRead(read?.readId ?? null, { name: f.name, category: f.category, vendorName: f.vendorName, vendorGstin: read?.vendorGstin, invoiceNumber: f.invoiceNumber, purchaseDate: f.purchaseDate, purchaseCost: f.purchaseCost, serial: f.serial, warrantyUntil: f.warrantyUntil });
       const dept = people.find((p) => p.empNo === who)?.department;
       if (who) await assetsApi.assign(made.id, { employeeId: who, date: todayKey() });
       void dept;
@@ -92,7 +93,7 @@ export function QuickAdd({ meta, onClose, onSaved, onByHand }: { meta: Meta; onC
           <div className="flex flex-col items-center gap-3 py-12 text-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="text-body font-semibold text-foreground">Reading the invoice...</p>
-            <p className="text-caption text-muted-foreground">This takes a few seconds. The invoice stays on our own server.</p>
+            <p className="text-caption text-muted-foreground">This takes a few seconds, a little longer the first time. The invoice is read on your device and on our own server, nowhere else.</p>
           </div>
         )}
 
@@ -102,6 +103,11 @@ export function QuickAdd({ meta, onClose, onSaved, onByHand }: { meta: Meta; onC
               {read && read.readWith !== "none" ? <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <FileText className="mt-0.5 h-4 w-4 shrink-0 text-warn" />}
               <span>{read && read.readWith !== "none" ? "Filled in from the invoice. Please check each box before saving." : "The invoice could not be read, so type the details. It will still be filed with the asset."}</span>
             </div>
+            {!!read?.warnings?.length && (
+              <ul className="space-y-1 rounded-field bg-warn-soft p-3 text-caption text-foreground">
+                {read.warnings.map((w) => <li key={w} className="flex gap-2"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-warn" />{w}</li>)}
+              </ul>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="What is it" wide><Input value={f.name ?? ""} onChange={(e) => set("name")(e.target.value)} /></Field>
               <Field label="Kind"><Pick value={f.category} onChange={set("category")} options={meta.categories.map((c) => ({ value: c.key, label: c.label }))} placeholder="Kind" /></Field>
