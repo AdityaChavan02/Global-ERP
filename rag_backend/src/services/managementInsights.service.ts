@@ -1,4 +1,5 @@
 import prisma from "../prisma/client";
+import { measuredStaff, measuredStaffSql } from "../utils/analyticsStaff";
 import { PolicyConfigService } from "./policyConfig.service";
 import { computePerformance } from "./performanceScore.service";
 
@@ -103,11 +104,11 @@ export async function getManagementInsights() {
     const ninetyDaysAgo = istDayStart(y, m, d - 90);
 
     const [headcount, byDept, todayRows, monthByDept, payrollRows, contractors, graceByMonth, lateTrend] = await Promise.all([
-        prisma.employee.groupBy({ by: ["employmentType"], where: { status: { not: "EXITED" } }, _count: true }),
-        prisma.employee.groupBy({ by: ["department"], where: { status: { not: "EXITED" } }, _count: true }),
+        prisma.employee.groupBy({ by: ["employmentType"], where: measuredStaff, _count: true }),
+        prisma.employee.groupBy({ by: ["department"], where: measuredStaff, _count: true }),
         prisma.$queryRaw<{ present: bigint; late: bigint }[]>`
-            select count(*) filter (where punch_in is not null) as present, count(*) filter (where is_late) as late
-            from hr_attendance_records where date >= ${today} and date < ${tomorrow}`,
+            select count(*) filter (where a.punch_in is not null) as present, count(*) filter (where a.is_late) as late
+            from hr_attendance_records a join "Employee" e on e."EMPNO" = a.employee_id where a.date >= ${today} and a.date < ${tomorrow} and ${measuredStaffSql}`,
         prisma.$queryRaw<{ department: string | null; present_days: bigint; late: bigint; penalised: bigint; avg_hours: number | null }[]>`
             select e.department,
                    count(*) filter (where a.punch_in is not null) as present_days,
@@ -115,7 +116,7 @@ export async function getManagementInsights() {
                    count(*) filter (where a.penalty::text <> 'NONE') as penalised,
                    avg(a.hours_worked) as avg_hours
             from hr_attendance_records a join "Employee" e on e."EMPNO" = a.employee_id
-            where a.date >= ${monthStart} and a.date < ${nextMonth} and e."employmentType"::text <> 'CONTRACTOR_LABOR'
+            where a.date >= ${monthStart} and a.date < ${nextMonth} and e."employmentType"::text <> 'CONTRACTOR_LABOR' and ${measuredStaffSql}
             group by e.department order by e.department`,
         prisma.$queryRaw<{ pay_year: number; pay_month: number; people: bigint; gross: number; net: number; lop: number }[]>`
             select "payYear" as pay_year, "payMonth" as pay_month, count(*) as people,
@@ -130,7 +131,7 @@ export async function getManagementInsights() {
             select to_char(a.date + interval '5 hours 30 minutes', 'YYYY-MM') as ym,
                    count(*) filter (where a.punch_in is not null) as present, count(*) filter (where a.is_late) as late
             from hr_attendance_records a join "Employee" e on e."EMPNO" = a.employee_id
-            where a.date >= ${startOfMonthsAgo(nowIst, 11)} and a.date < ${nextMonth} and e."employmentType"::text <> 'CONTRACTOR_LABOR'
+            where a.date >= ${startOfMonthsAgo(nowIst, 11)} and a.date < ${nextMonth} and e."employmentType"::text <> 'CONTRACTOR_LABOR' and ${measuredStaffSql}
             group by 1 order by 1`,
     ]);
 
@@ -236,7 +237,7 @@ export async function getManagementInsights() {
 
     // ---- documents and onboarding ----
     const staff = await prisma.employee.findMany({
-        where: { status: { not: "EXITED" }, employmentType: { not: "CONTRACTOR_LABOR" } },
+        where: { ...measuredStaff, employmentType: { not: "CONTRACTOR_LABOR" } },
         select: { EMPNO: true, name: true, department: true },
     });
     const docs = await prisma.employeeDocument.findMany({ where: { employeeId: { in: staff.map((s) => s.EMPNO) } }, select: { employeeId: true, documentType: true, verification: true } });
@@ -346,7 +347,7 @@ export async function getDepartmentDetail(department: string) {
     const monthStart = istDayStart(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), 1);
     const nextMonth = istDayStart(nowIst.getUTCFullYear(), nowIst.getUTCMonth() + 1, 1);
     const emps = await prisma.employee.findMany({
-        where: { department: { equals: department, mode: "insensitive" }, status: { not: "EXITED" }, employmentType: { not: "CONTRACTOR_LABOR" } },
+        where: { department: { equals: department, mode: "insensitive" }, ...measuredStaff, employmentType: { not: "CONTRACTOR_LABOR" } },
         select: { EMPNO: true, name: true, designation: true },
     });
     const ids = emps.map((e) => e.EMPNO);

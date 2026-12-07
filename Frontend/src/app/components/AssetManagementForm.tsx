@@ -113,7 +113,7 @@ export default function AssetManagementForm() {
               <button onClick={goBack} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors" title="Back">
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <h2 className="text-lg font-semibold text-primary">Asset Management Form</h2>
+              <h2 className="text-section font-semibold text-primary">Asset Management Form</h2>
             </div>
             <button onClick={goBack} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
           </div>
@@ -122,14 +122,14 @@ export default function AssetManagementForm() {
             <button
               type="button"
               onClick={() => setAssetFormTab("Vendor Appliance")}
-              className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors border ${assetFormTab === "Vendor Appliance" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
+              className={`flex-1 py-2 text-body font-medium rounded-lg transition-colors border ${assetFormTab === "Vendor Appliance" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
             >
               Vendor Appliance
             </button>
             <button
               type="button"
               onClick={() => setAssetFormTab("Asset Issuance")}
-              className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors border ${assetFormTab === "Asset Issuance" ? "bg-brand-2 text-primary-foreground border-brand-2" : "bg-card text-foreground border-border hover:bg-muted"}`}
+              className={`flex-1 py-2 text-body font-medium rounded-lg transition-colors border ${assetFormTab === "Asset Issuance" ? "bg-brand-2 text-primary-foreground border-brand-2" : "bg-card text-foreground border-border hover:bg-muted"}`}
             >
               Asset Issuance
             </button>
@@ -215,10 +215,10 @@ export default function AssetManagementForm() {
               <>
                 {/* Employee Details Section */}
                 <div className="bg-muted border border-border rounded-lg p-4 space-y-4">
-                  <h3 className="text-sm font-semibold text-primary mb-3">Employee Details</h3>
+                  <h3 className="text-body font-semibold text-primary mb-3">Employee Details</h3>
                   <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">Employee No.</label>
+                      <label className="block text-body font-medium text-foreground mb-1.5">Employee No.</label>
                       <div className="relative">
                         <input
                           type="text"
@@ -229,7 +229,7 @@ export default function AssetManagementForm() {
                             setItAssetFormData(prev => ({ ...prev, employeeId: val }));
                             lookupEmployee(val);
                           }}
-                          className={`w-full px-3 py-2 pr-9 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-sm transition-colors ${
+                          className={`w-full px-3 py-2 pr-9 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-body transition-colors ${
                             empLookup.status === 'found'
                               ? 'border-green-400 focus:ring-green-400'
                               : empLookup.status === 'not_found' || empLookup.status === 'error'
@@ -249,7 +249,7 @@ export default function AssetManagementForm() {
                         )}
                       </div>
                       {empLookup.status !== 'idle' && empLookup.status !== 'loading' && (
-                        <p className={`mt-1 text-xs font-medium ${
+                        <p className={`mt-1 text-caption font-medium ${
                           empLookup.status === 'found' ? 'text-green-600' : 'text-red-500'
                         }`}>
                           {empLookup.message}
@@ -257,12 +257,12 @@ export default function AssetManagementForm() {
                       )}
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">Employee Name <span className="text-xs text-muted-foreground/70">(auto-filled)</span></label>
+                      <label className="block text-body font-medium text-foreground mb-1.5">Employee Name <span className="text-caption text-muted-foreground/70">(auto-filled)</span></label>
                       <input
                         type="text"
                         readOnly
                         value={itAssetFormData.employeeName}
-                        className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-muted text-muted-foreground cursor-not-allowed"
+                        className="w-full px-3 py-2 border border-border rounded-lg text-body bg-muted text-muted-foreground cursor-not-allowed"
                         placeholder="Will auto-fill when Employee No. is found"
                       />
                     </div>
@@ -272,7 +272,7 @@ export default function AssetManagementForm() {
                 {/* IT Assets Section */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-primary">IT Assets to Assign</h3>
+                    <h3 className="text-body font-semibold text-primary">IT Assets to Assign</h3>
                     <button
                       type="button"
                       onClick={() => {
@@ -281,7 +281,7 @@ export default function AssetManagementForm() {
                           assets: [...itAssetFormData.assets, { assetName: "", serialNumber: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }]
                         });
                       }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-primary-foreground transition-colors hover:opacity-90"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-caption font-medium text-primary-foreground transition-colors hover:opacity-90"
                       style={{ backgroundColor: "#0dc74b" }}
                     >
                       <Plus className="w-4 h-4" />
@@ -293,7 +293,7 @@ export default function AssetManagementForm() {
                     {itAssetFormData.assets.map((asset, index) => (
                       <div key={index} className="bg-card border border-border hover:border-primary/90/40 transition-all duration-300 rounded-lg p-4 relative shadow-sm hover:shadow-md">
                         <div className="flex items-center justify-between mb-3">
-                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">IT Asset {index + 1}</span>
+                          <span className="text-caption font-semibold text-muted-foreground uppercase tracking-wide">IT Asset {index + 1}</span>
                           {itAssetFormData.assets.length > 1 && (
                             <button
                               type="button"
@@ -312,7 +312,7 @@ export default function AssetManagementForm() {
                         </div>
                         <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Asset Name</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Asset Name</label>
                             <select
                               required
                               value={asset.assetName}
@@ -321,7 +321,7 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].assetName = e.target.value;
                                 setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body bg-card"
                             >
                               <option value="">Select an asset</option>
                               <option value="Laptop">Laptop</option>
@@ -344,7 +344,7 @@ export default function AssetManagementForm() {
                             </select>
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Serial Number</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Serial Number</label>
                             <input
                               type="text"
                               required
@@ -354,12 +354,12 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].serialNumber = e.target.value;
                                 setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm placeholder:text-muted-foreground"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body placeholder:text-muted-foreground"
                               placeholder="Enter serial number"
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Model Name (Optional)</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Model Name (Optional)</label>
                             <input
                               type="text"
                               value={asset.modelName}
@@ -368,7 +368,7 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].modelName = e.target.value;
                                 setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm placeholder:text-muted-foreground"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body placeholder:text-muted-foreground"
                               placeholder="e.g. Dell Latitude 5420, HP ProBook"
                             />
                           </div>
@@ -376,7 +376,7 @@ export default function AssetManagementForm() {
 
                         {asset.assetName === "Laptop" && (
                           <div className="mt-4 p-4 border border-amber-200 bg-amber-50 rounded-lg">
-                            <h4 className="text-sm font-semibold text-foreground mb-3">Software Requirements</h4>
+                            <h4 className="text-body font-semibold text-foreground mb-3">Software Requirements</h4>
                             <div className="grid grid-cols-1 gap-4">
                               {[
                                 { key: 'msOffice', label: 'MS Office' },
@@ -385,7 +385,7 @@ export default function AssetManagementForm() {
                                 { key: 'revit', label: 'Revit' }
                               ].map((sw) => (
                                 <div key={sw.key} className="flex flex-col gap-2">
-                                  <label className="flex items-center gap-2 text-sm text-foreground font-medium cursor-pointer w-max">
+                                  <label className="flex items-center gap-2 text-body text-foreground font-medium cursor-pointer w-max">
                                     <input
                                       type="checkbox"
                                       checked={asset.software?.[sw.key]?.selected || false}
@@ -412,7 +412,7 @@ export default function AssetManagementForm() {
                                           updatedAssets[index].software![sw.key].productKey = e.target.value;
                                           setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                                         }}
-                                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
+                                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body bg-card"
                                       />
                                       <DateInput
                                         value={asset.software[sw.key].expiryDate}
@@ -421,7 +421,7 @@ export default function AssetManagementForm() {
                                           updatedAssets[index].software![sw.key].expiryDate = e.target.value;
                                           setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                                         }}
-                                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
+                                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body bg-card"
                                       />
                                     </div>
                                   )}
@@ -433,7 +433,7 @@ export default function AssetManagementForm() {
 
                         <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 mt-4">
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Asset ID</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Asset ID</label>
                             <input
                               type="text"
                               required
@@ -443,12 +443,12 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].assetId = e.target.value;
                                 setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                               placeholder="Enter unique asset ID"
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Date Assigned</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Date Assigned</label>
                             <DateInput
                               required
                               value={asset.dateAssigned}
@@ -457,11 +457,11 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].dateAssigned = e.target.value;
                                 setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Warranty Date</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Warranty Date</label>
                             <DateInput
                               required
                               value={asset.dateExpires}
@@ -470,12 +470,12 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].dateExpires = e.target.value;
                                 setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                             />
                           </div>
                         </div>
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-foreground mb-1.5">Description (Optional)</label>
+                          <label className="block text-body font-medium text-foreground mb-1.5">Description (Optional)</label>
                           <textarea
                             value={asset.description}
                             onChange={(e) => {
@@ -484,7 +484,7 @@ export default function AssetManagementForm() {
                               setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                             }}
                             rows={3}
-                            className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm resize-none"
+                            className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body resize-none"
                             placeholder="Add any additional notes about this asset"
                           />
                         </div>
@@ -499,35 +499,35 @@ export default function AssetManagementForm() {
               <>
                 {/* Vendor Details Section */}
                 <div className="bg-muted border border-border rounded-lg p-4 space-y-4">
-                  <h3 className="text-sm font-semibold text-primary mb-3">Vendor Details</h3>
+                  <h3 className="text-body font-semibold text-primary mb-3">Vendor Details</h3>
                   <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Name</label>
+                      <label className="block text-body font-medium text-foreground mb-1.5">Vendor Name</label>
                       <input
                         type="text"
                         value={generalAssetFormData.vendorName}
                         onChange={(e) => setGeneralAssetFormData({ ...generalAssetFormData, vendorName: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                         placeholder="Enter vendor name"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Phone</label>
+                      <label className="block text-body font-medium text-foreground mb-1.5">Vendor Phone</label>
                       <input
                         type="text"
                         value={generalAssetFormData.vendorPhone}
                         onChange={(e) => setGeneralAssetFormData({ ...generalAssetFormData, vendorPhone: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                         placeholder="Enter vendor phone"
                       />
                     </div>
                     <div className="@lg:col-span-2">
-                      <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Address</label>
+                      <label className="block text-body font-medium text-foreground mb-1.5">Vendor Address</label>
                       <textarea
                         value={generalAssetFormData.vendorAddress}
                         onChange={(e) => setGeneralAssetFormData({ ...generalAssetFormData, vendorAddress: e.target.value })}
                         rows={3}
-                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm resize-none placeholder:text-muted-foreground"
+                        className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body resize-none placeholder:text-muted-foreground"
                         placeholder="Enter vendor office address..."
                       />
                     </div>
@@ -537,7 +537,7 @@ export default function AssetManagementForm() {
                 {/* General Assets Section */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-primary">Appliance Details</h3>
+                    <h3 className="text-body font-semibold text-primary">Appliance Details</h3>
                     <button
                       type="button"
                       onClick={() => {
@@ -546,7 +546,7 @@ export default function AssetManagementForm() {
                           assets: [...generalAssetFormData.assets, { assetType: "", assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", maintenanceDate: "", description: "" }]
                         });
                       }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-primary-foreground transition-colors hover:opacity-90"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-caption font-medium text-primary-foreground transition-colors hover:opacity-90"
                       style={{ backgroundColor: "#0dc74b" }}
                     >
                       <Plus className="w-4 h-4" />
@@ -558,7 +558,7 @@ export default function AssetManagementForm() {
                     {generalAssetFormData.assets.map((asset, index) => (
                       <div key={index} className="bg-card border border-border hover:border-brand-2/90/40 transition-all duration-300 rounded-lg p-4 relative shadow-sm hover:shadow-md">
                         <div className="flex items-center justify-between mb-3">
-                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Asset {index + 1}</span>
+                          <span className="text-caption font-semibold text-muted-foreground uppercase tracking-wide">Asset {index + 1}</span>
                           {generalAssetFormData.assets.length > 1 && (
                             <button
                               type="button"
@@ -577,7 +577,7 @@ export default function AssetManagementForm() {
                         </div>
 
                         <div className="mb-4">
-                          <label className="block text-sm font-medium text-foreground mb-1.5">Asset Type</label>
+                          <label className="block text-body font-medium text-foreground mb-1.5">Asset Type</label>
                           <select
                             required
                             value={asset.assetType}
@@ -586,7 +586,7 @@ export default function AssetManagementForm() {
                               updatedAssets[index].assetType = e.target.value;
                               setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                             }}
-                            className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
+                            className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body bg-card"
                           >
                             <option value="">Select Asset Type</option>
                             <option value="Appliance">Appliance</option>
@@ -609,7 +609,7 @@ export default function AssetManagementForm() {
 
                         <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Asset Name</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Asset Name</label>
                             <input
                               type="text"
                               required
@@ -619,12 +619,12 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].assetName = e.target.value;
                                 setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                               placeholder="Enter asset name"
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Model Name (Optional)</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Model Name (Optional)</label>
                             <input
                               type="text"
                               value={asset.modelName}
@@ -633,7 +633,7 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].modelName = e.target.value;
                                 setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm placeholder:text-muted-foreground"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body placeholder:text-muted-foreground"
                               placeholder="e.g. Godrej AC, Samsung Fridge"
                             />
                           </div>
@@ -641,7 +641,7 @@ export default function AssetManagementForm() {
 
                         <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 mt-4">
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Asset ID</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Asset ID</label>
                             <input
                               type="text"
                               required
@@ -651,12 +651,12 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].assetId = e.target.value;
                                 setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                               placeholder="Enter unique asset ID"
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Date Assigned</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Date Assigned</label>
                             <DateInput
                               required
                               value={asset.dateAssigned}
@@ -665,11 +665,11 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].dateAssigned = e.target.value;
                                 setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Warranty Date</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Warranty Date</label>
                             <DateInput
                               required
                               value={asset.dateExpires}
@@ -678,11 +678,11 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].dateExpires = e.target.value;
                                 setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Maintenance Date</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Maintenance Date</label>
                             <DateInput
                               value={asset.maintenanceDate}
                               onChange={(e) => {
@@ -690,12 +690,12 @@ export default function AssetManagementForm() {
                                 updatedAssets[index].maintenanceDate = e.target.value;
                                 setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                             />
                           </div>
                         </div>
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-foreground mb-1.5">Description (Optional)</label>
+                          <label className="block text-body font-medium text-foreground mb-1.5">Description (Optional)</label>
                           <textarea
                             value={asset.description}
                             onChange={(e) => {
@@ -704,7 +704,7 @@ export default function AssetManagementForm() {
                               setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                             }}
                             rows={3}
-                            className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm resize-none"
+                            className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body resize-none"
                             placeholder="Add any additional notes about this asset"
                           />
                         </div>
@@ -719,14 +719,14 @@ export default function AssetManagementForm() {
               <button
                 type="button"
                 onClick={goBack}
-                className="flex-1 px-4 py-2.5 border border-primary rounded-lg text-sm font-medium text-primary hover:bg-blue-50 transition-colors"
+                className="flex-1 px-4 py-2.5 border border-primary rounded-lg text-body font-medium text-primary hover:bg-blue-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={assetFormTab === "Asset Issuance" && empLookup.status !== 'found'}
-                className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2.5 rounded-lg text-body font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ backgroundColor: "#010073" }}
                 title={assetFormTab === "Asset Issuance" && empLookup.status !== 'found' ? 'Enter a valid Employee No. first' : undefined}
               >

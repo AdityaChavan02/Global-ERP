@@ -208,7 +208,15 @@ export default function PhonePunchHrms() {
   };
 
   // Away-from-office In: follow the position (page open) until they are about 50 m away, then tell the server once.
-  const [anchor, setAnchor] = useState<{ lat: number; lng: number } | null>(null);
+  // Kept on the phone, so closing and reopening the page resumes counting instead of forgetting where they stopped.
+  const ANCHOR_KEY = "phonePunchAnchor";
+  const [anchor, setAnchorState] = useState<{ lat: number; lng: number } | null>(() => {
+    try { const a = JSON.parse(localStorage.getItem(ANCHOR_KEY) ?? "null"); return a && Date.now() - a.at < 12 * 3_600_000 ? { lat: a.lat, lng: a.lng } : null; } catch { return null; }
+  });
+  const setAnchor = (a: { lat: number; lng: number } | null) => {
+    setAnchorState(a);
+    try { if (a) localStorage.setItem(ANCHOR_KEY, JSON.stringify({ ...a, at: Date.now() })); else localStorage.removeItem(ANCHOR_KEY); } catch { /* storage off: counting still works while the page stays open */ }
+  };
   useEffect(() => {
     if (!anchor) return;
     let done = false;
@@ -219,7 +227,11 @@ export default function PhonePunchHrms() {
     let lock: { release: () => Promise<void> } | null = null;
     (navigator as unknown as { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen").then((l) => { lock = l; }).catch(() => undefined);
     const stopWatching = watchPlace((p) => { const d = metersBetween(anchor.lat, anchor.lng, p.lat, p.lng); if (d > 50 && p.accuracy <= 100) finish("LEFT", d, p.accuracy); }, () => finish("LOST"));
-    return () => { done = true; stopWatching(); void lock?.release().catch(() => undefined); };
+    // Returning to the page: one fresh reading settles it at once if they have already walked away.
+    const back = () => { if (document.visibilityState === "visible") void getPlace().then((p) => { const d = metersBetween(anchor.lat, anchor.lng, p.lat, p.lng); if (d > 50 && p.accuracy <= 100) finish("LEFT", d, p.accuracy); }).catch(() => undefined); };
+    document.addEventListener("visibilitychange", back);
+    back();
+    return () => { done = true; document.removeEventListener("visibilitychange", back); stopWatching(); void lock?.release().catch(() => undefined); };
   }, [anchor]);
 
   // In already and not out yet: Out is the likely next step, so it is picked ready.
@@ -254,7 +266,7 @@ export default function PhonePunchHrms() {
 
         {mine && mine.companyEnabled && mine.enabled && mine.consented && !mine.enrolled && !busy && (
           <Panel icon={<Camera className="w-5 h-5 text-primary" />} title="Set up your face (once)">
-            <ul className="space-y-1 text-lg text-foreground">
+            <ul className="space-y-1 text-section text-foreground">
               <li className="font-semibold">Take off your spectacles.</li>
               <li>Remove mask and cap.</li>
               <li>Stand in good light, phone at eye level.</li>
@@ -282,28 +294,28 @@ export default function PhonePunchHrms() {
             )}
             {(inAt || outAt) && (
               <div className="grid grid-cols-2 gap-2 text-center">
-                <div className="rounded-field bg-muted p-2"><div className="text-caption text-muted-foreground">Today in</div><div className="text-lg font-semibold tabular text-foreground">{clock(inAt)}</div></div>
-                <div className="rounded-field bg-muted p-2"><div className="text-caption text-muted-foreground">Today out</div><div className="text-lg font-semibold tabular text-foreground">{clock(outAt)}</div></div>
+                <div className="rounded-field bg-muted p-2"><div className="text-caption text-muted-foreground">Today in</div><div className="text-section font-semibold tabular text-foreground">{clock(inAt)}</div></div>
+                <div className="rounded-field bg-muted p-2"><div className="text-caption text-muted-foreground">Today out</div><div className="text-section font-semibold tabular text-foreground">{clock(outAt)}</div></div>
               </div>
             )}
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="In or out">
               {(["IN", "OUT"] as const).map((d) => (
                 <button key={d} type="button" role="radio" aria-checked={direction === d} onClick={() => setDirection(d)}
-                  className={`h-14 rounded-field border-2 text-lg font-semibold ${direction === d ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"}`}>
+                  className={`h-14 rounded-field border-2 text-section font-semibold ${direction === d ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"}`}>
                   {d === "IN" ? "In" : "Out"}
                 </button>
               ))}
             </div>
-            <Button size="lg" className="w-full h-14 text-lg" onClick={punch} disabled={!place || !direction || (needsNote && note.trim().length < 3)}>
+            <Button size="lg" className="w-full h-14 text-section" onClick={punch} disabled={!place || !direction || (needsNote && note.trim().length < 3)}>
               {direction === "IN" ? "Punch In" : direction === "OUT" ? "Punch Out" : "Choose In or Out"}
             </Button>
           </Panel>
         )}
 
         <div className={!busy ? "hidden" : lamp ? "fixed inset-0 z-[300] flex flex-col justify-center gap-3 bg-white p-4 text-black" : "rounded-card border border-border bg-card p-3 space-y-3"}>
-          <p className={`text-center text-lg font-medium ${lamp ? "text-black" : "text-foreground"}`}>{step}</p>
+          <p className={`text-center text-section font-medium ${lamp ? "text-black" : "text-foreground"}`}>{step}</p>
           <div className="flex min-h-24 items-center justify-center gap-3" aria-live="polite">
-            <p className={`rounded-field px-3 py-2 text-center text-xl font-semibold ${showing ? "bg-primary text-primary-foreground" : PILL[hint.tone]}`}>
+            <p className={`rounded-field px-3 py-2 text-center text-section font-semibold ${showing ? "bg-primary text-primary-foreground" : PILL[hint.tone]}`}>
               {showing ? "Watch, then do the same" : hint.text}
             </p>
           </div>
@@ -314,7 +326,7 @@ export default function PhonePunchHrms() {
             {showing && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white">
                 <FaceDemo action={action} className="h-44 w-44" />
-                <p className="px-3 text-center text-xl font-semibold text-black">{action === "straight" ? "Look straight" : CHALLENGE_TEXT[action]}</p>
+                <p className="px-3 text-center text-section font-semibold text-black">{action === "straight" ? "Look straight" : CHALLENGE_TEXT[action]}</p>
               </div>
             )}
           </div>

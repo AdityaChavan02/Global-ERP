@@ -29,7 +29,7 @@ export default function PasswordCodeButton({ empNo, name }: { empNo: string; nam
       <Dialog open={code !== null} onOpenChange={(o) => !o && setCode(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>Code for {name}</DialogTitle></DialogHeader>
-          <p className="text-center font-mono text-3xl tracking-[0.3em] text-foreground">{code}</p>
+          <p className="text-center font-mono text-display tracking-[0.3em] text-foreground">{code}</p>
           <p className="text-body text-muted-foreground">
             Make sure it is really them, then tell them. On the sign-in page they press <b>Forgot password</b>, enter their email, then this code, and choose a new password. It works once, for 15 minutes.
           </p>

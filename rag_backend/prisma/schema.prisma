@@ -607,6 +607,8 @@ model Employee {
   // must use reportingManagerId below, not this field.
   reportingManager       String?
   reportingManagerId     String?
+  /// Everyone this person reports to (senior management can be several). reportingManagerId is the first of them.
+  reportingManagerIds    String[]       @default([])
   manager                Employee?      @relation("EmployeeManager", fields: [reportingManagerId], references: [EMPNO], onDelete: SetNull)
   directReports          Employee[]     @relation("EmployeeManager")
   department             String?

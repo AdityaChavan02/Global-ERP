@@ -45,7 +45,7 @@ function GraceCard({ label, w }: { label: string; w: GraceWindow }) {
   return (
     <div className="rounded-field border border-border p-4">
       <div className="text-overline text-muted-foreground">{label}</div>
-      <div className="mt-1 text-3xl font-bold tabular text-foreground">{inr(w.total)}</div>
+      <div className="mt-1 text-display font-bold tabular text-foreground">{inr(w.total)}</div>
       <div className="text-caption text-muted-foreground mt-2">
         {inr(w.policy)} late and short days with no deduction ({Math.round(w.lateMinutes / 60)} h late in total) + {inr(w.corrections)} from HR corrections
       </div>

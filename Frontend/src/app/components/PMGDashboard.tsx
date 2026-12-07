@@ -1782,7 +1782,7 @@ const generatePresentation = async () => {
                                         <Clock className="w-5 h-5 text-crit" /> Overdue Deliverables Backlog
                                         <span className="ml-2 px-2.5 py-0.5 bg-crit-soft text-crit rounded-full text-caption font-bold">{overdueItems.length} Overdue</span>
                                       </h2>
-                                      <p className="text-xs text-crit mt-0.5">Auto-generated from deliverables past deadline that are not yet Approved/Issued</p>
+                                      <p className="text-caption text-crit mt-0.5">Auto-generated from deliverables past deadline that are not yet Approved/Issued</p>
                                     </div>
                                   </div>
                                   <div className="overflow-x-auto min-w-0">
@@ -2303,7 +2303,7 @@ const generatePresentation = async () => {
 
               <div className="max-h-[60vh] overflow-y-auto">
                 {filtered.length === 0 ? (
-                  <div className="text-center py-12 text-sm text-muted-foreground font-medium">
+                  <div className="text-center py-12 text-body text-muted-foreground font-medium">
                     No deliverables found for this department on this project.
                   </div>
                 ) : (

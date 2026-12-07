@@ -448,11 +448,11 @@ export default function ReimbursementHrms() {
               {!loadingMine && mine.map((r) => (
                 <li key={r.id} className="py-2.5 cursor-pointer" onClick={(e) => openFromRow(e, r)}>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[14px] font-medium">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</span>
-                    <span className="text-[15px] font-semibold tabular">{fmtRupee(r.amount)}</span>
+                    <span className="truncate text-body font-medium">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</span>
+                    <span className="text-body font-semibold tabular">{fmtRupee(r.amount)}</span>
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2">
-                    <span className="text-[12.5px] text-muted-foreground">{fmt(r.createdAt)}</span>
+                    <span className="text-caption text-muted-foreground">{fmt(r.createdAt)}</span>
                     <span className="flex items-center gap-1">
                       <Badge variant={STATUS_VARIANTS[r.status]}>{r.status.replace("_", " ")}</Badge>
                       {r.status === "PENDING_APPROVAL" && <ReminderButton entityType="Reimbursement" entityId={r.id} title={`Reimbursement: ${fmtRupee(r.amount)}`} />}

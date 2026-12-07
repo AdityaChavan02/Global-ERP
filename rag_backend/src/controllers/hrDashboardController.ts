@@ -1,4 +1,5 @@
 import { leaveLabel } from "../utils/leaveLabel";
+import { notManagement } from "../utils/analyticsStaff";
 import { Response } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
@@ -40,7 +41,7 @@ async function load() {
     const monthStart = `${today.slice(0, 8)}01`;
     const dayStart = istDay(today), dayEnd = istDay(addDays(today, 1));
     const [emps, attendance, onLeaveApps, pendingLeave, pendingReg, pendingLate, reqs, grievances, roles, cands, trainings, inductions, issued, cycle, nonCompliance] = await Promise.all([
-        prisma.employee.findMany({ where: { deletedAt: null }, select: { EMPNO: true, name: true, department: true, designation: true, status: true, employmentType: true, dateOfJoining: true, exitDate: true, probationEndDate: true, dateOfBirth: true } }),
+        prisma.employee.findMany({ where: { deletedAt: null, AND: notManagement }, select: { EMPNO: true, name: true, department: true, designation: true, status: true, employmentType: true, dateOfJoining: true, exitDate: true, probationEndDate: true, dateOfBirth: true } }),
         prisma.attendanceRecord.findMany({ where: { date: dayStart }, select: { employeeId: true, punchIn: true, isLate: true, isShortHours: true } }),
         prisma.leaveApplication.findMany({ where: { status: "APPROVED", startDate: { lt: dayEnd }, endDate: { gte: dayStart } }, select: { employeeId: true, leaveType: true, halfDay: true, startDate: true, endDate: true } }),
         prisma.leaveApplication.findMany({ where: { status: "PENDING" }, select: { id: true, employeeId: true, leaveType: true, startDate: true, endDate: true, halfDay: true, appliedAt: true }, orderBy: { appliedAt: "asc" } }),
@@ -56,7 +57,10 @@ async function load() {
         prisma.reviewCycle.findFirst({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { appraisals: { select: { id: true, employeeId: true, status: true } } } }),
         prisma.complianceLog.count({ where: { logDate: { gte: addDays(today, -30) } } }),
     ]);
-    return { today, monthStart, emps, attendance, onLeaveApps, pendingLeave, pendingReg, pendingLate, reqs, grievances, roles, cands, trainings, inductions, issued, cycle, nonCompliance };
+    // Only measured staff: other people's punches and leave are not counted.
+    const ids = new Set(emps.map((e) => e.EMPNO));
+    const mine = <T extends { employeeId: string }>(l: T[]) => l.filter((x) => ids.has(x.employeeId));
+    return { today, monthStart, emps, attendance: mine(attendance), onLeaveApps: mine(onLeaveApps), pendingLeave: mine(pendingLeave), pendingReg: mine(pendingReg), pendingLate: mine(pendingLate), reqs, grievances: mine(grievances), roles, cands, trainings, inductions: mine(inductions), issued: mine(issued), cycle, nonCompliance };
 }
 type Snap = Awaited<ReturnType<typeof load>>;
 

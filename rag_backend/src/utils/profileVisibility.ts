@@ -34,7 +34,7 @@ export async function seesPrivateDetails(req: HrmsRequest, targetEmpno?: string)
 const ORDINARY_FIELDS = [
     "EMPNO", "name", "designation", "department", "dateOfJoining", "status", "employmentType", "photoDataUrl", "employeeClass",
     "customShiftStart", "customShiftEnd", "workMode", "contractorId", "presentEmail", "presentMobile", "dateOfBirth", "gender",
-    "reportingManagerId", "bloodGroup", "emergencyContactPerson", "emergencyMobile", "emergencyAddress", "createdAt", "updatedAt",
+    "reportingManagerId", "reportingManagerIds", "bloodGroup", "emergencyContactPerson", "emergencyMobile", "emergencyAddress", "createdAt", "updatedAt",
 ] as const;
 
 export function ordinaryOnly<T extends object>(employee: T): Record<string, unknown> {

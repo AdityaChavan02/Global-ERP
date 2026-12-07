@@ -16,6 +16,7 @@ import {
   HR_MANAGEMENT_GROUPS,
   myHrSections,
   DIRECTOR_ITEMS,
+  ASSET_ITEMS,
   isDirectorUser,
   visibleItems,
   NavItem,
@@ -61,7 +62,7 @@ const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) =>
 // Assets has its own button on the rail, under HR, so it is left out of the panel lists. The phone menus still use the lists.
 const ASSETS_PATH = "/hrms/asset-register";
 const withoutAssets = (items: NavItem[]) => items.filter((i) => i.path !== ASSETS_PATH);
-const assetsSpace = (item: NavItem): ShellSpace => ({ id: "assets", label: "Assets", Icon: AssetsIcon, color: SPACE_COLORS.hr, match: (p) => p.startsWith(ASSETS_PATH), sections: [{ items: [item] }] });
+const assetsSpace = (user: CurrentUser | null): ShellSpace => ({ id: "assets", label: "Assets", Icon: AssetsIcon, color: SPACE_COLORS.hr, match: (p) => p.startsWith(ASSETS_PATH), sections: [{ items: visibleItems(ASSET_ITEMS, user) }] });
 
 export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   const department = visibleItems(DEPARTMENT_ITEMS, user);
@@ -91,8 +92,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       match: (p) => p !== "/chat" && !p.startsWith(ASSETS_PATH),
       sections: [{ items: withoutAssets(visibleItems(DIRECTOR_ITEMS, user)) }],
     });
-    const owned = visibleItems(DIRECTOR_ITEMS, user).find((i) => i.path === ASSETS_PATH);
-    if (owned) spaces.push(assetsSpace(owned));
+    if (visibleItems(ASSET_ITEMS, user).length) spaces.push(assetsSpace(user));
     return spaces;
   }
 
@@ -140,8 +140,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     });
   }
 
-  const assets = HR_MANAGEMENT_GROUPS.flatMap((g) => visibleItems(g.items, user)).find((i) => i.path === ASSETS_PATH);
-  if (assets) spaces.push(assetsSpace(assets));
+  if (visibleItems(ASSET_ITEMS, user).length) spaces.push(assetsSpace(user));
 
   spaces.push({
     id: "personal",

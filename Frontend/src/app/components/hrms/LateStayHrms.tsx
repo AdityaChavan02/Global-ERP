@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { measured } from "../../utils/measured";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { SentActions } from "../ui/sent-actions";
 import { Check, X } from "lucide-react";
@@ -167,7 +168,8 @@ function Manage({ all, onChanged }: { all: Row[]; onChanged: () => void }) {
   const count = (st: Row["status"]) => rows.filter((r) => r.status === st).length;
   const approvedMin = rows.filter((r) => r.status === "APPROVED").reduce((t, r) => t + (r.graceMinutes || 0), 0);
   const byDept = new Map<string, { pending: number; approved: number; declined: number }>();
-  for (const r of rows) {
+  const counted = measured(rows);
+  for (const r of counted) {
     const d = r.department || "No department";
     const x = byDept.get(d) ?? { pending: 0, approved: 0, declined: 0 };
     if (r.status === "PENDING") x.pending++; else if (r.status === "APPROVED") x.approved++; else x.declined++;
@@ -175,7 +177,7 @@ function Manage({ all, onChanged }: { all: Row[]; onChanged: () => void }) {
   }
   const deptData = [...byDept].map(([name, v]) => ({ name, ...v, total: v.pending + v.approved + v.declined })).sort((a, b) => b.total - a.total).slice(0, 8);
   const byPerson = new Map<string, number>();
-  for (const r of rows) byPerson.set(r.employeeName ?? r.employeeId, (byPerson.get(r.employeeName ?? r.employeeId) ?? 0) + 1);
+  for (const r of counted) byPerson.set(r.employeeName ?? r.employeeId, (byPerson.get(r.employeeName ?? r.employeeId) ?? 0) + 1);
   const topPeople = [...byPerson].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n).slice(0, 6);
   return (
     <>

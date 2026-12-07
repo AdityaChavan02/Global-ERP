@@ -2,6 +2,8 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { ExternalLink, AlertTriangle, ArrowDownLeft, ArrowUpRight, MapPin, Clock, ChevronRight, Fingerprint, Hourglass, ShieldAlert, Footprints, CircleSlash, type LucideIcon } from "lucide-react";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { usePeople } from "../../utils/reportingManager";
+import { isMeasured } from "../../utils/measured";
+import { Bars, Donut, Trend } from "../charts/kit";
 import { TableToolbar } from "../ui/table-toolbar";
 import PageContainer from "../shell/PageContainer";
 import SpotMap from "../ui/spot-map";
@@ -109,6 +111,24 @@ export default function PunchPlacesHrms() {
     { id: "outside", label: "Outside visits", count: base.filter(matches.outside).length, icon: Footprints, chip: "bg-good-soft text-good" },
     { id: "failed", label: "Did not finish", count: tries.length, icon: CircleSlash, chip: "bg-muted text-muted-foreground" },
   ];
+  // Numbers about the period: only real departments (senior management is not measured), whatever the tiles or search show.
+  const counted = base.filter((p) => isMeasured(deptOf.get(p.employee_id)));
+  const countedVisits = counted.map((p) => visitOf.get(p.id)).filter((v): v is Visit => !!v);
+  const closed = countedVisits.filter((v) => v.minutes !== null && v.minutes >= 0);
+  const outMin = closed.reduce((t, v) => t + (v.minutes ?? 0), 0);
+  const longest = closed.reduce((m, v) => Math.max(m, v.minutes ?? 0), 0);
+  const roll = (key: (p: Punch, v: Visit) => string) => {
+    const m = new Map<string, number>();
+    for (const p of counted) { const v = visitOf.get(p.id); if (v && v.minutes !== null && v.minutes >= 0) m.set(key(p, v), (m.get(key(p, v)) ?? 0) + v.minutes); }
+    return [...m].map(([name, minutes]) => ({ name, hours: Math.round((minutes / 60) * 10) / 10 })).sort((a, b) => b.hours - a.hours).slice(0, 8);
+  };
+  const hoursByDept = roll((p) => deptOf.get(p.employee_id) || "No department");
+  const hoursByPerson = roll((p) => p.name);
+  const perDay = new Map<string, number>();
+  for (const p of counted) perDay.set(dayOf(p.at), (perDay.get(dayOf(p.at)) ?? 0) + 1);
+  const dayData = [...perDay].sort(([a], [b]) => a.localeCompare(b)).slice(-14).map(([d, n]) => ({ day: new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }), punches: n }));
+  const resultData = Object.entries(STATE).map(([k, name]) => ({ name, value: counted.filter((p) => p.result === k).length, tone: (k === "FLAGGED" ? "amber" : k === "DECLINED" ? "rose" : "green") as "amber" | "rose" | "green" })).filter((d) => d.value > 0);
+  const peopleOut = new Set(countedVisits.map((v) => v.empNo)).size;
   const groups = new Map<string, { title: string; items: Punch[] }>();
   for (const p of shown) {
     const k = groupBy === "day" ? dayOf(p.at) : p.employee_id;
@@ -129,13 +149,49 @@ export default function PunchPlacesHrms() {
               <button key={t.id} type="button" aria-pressed={view === t.id} onClick={() => setView(t.id)}
                 className={`last:col-span-2 sm:last:col-span-1 rounded-xl border bg-card p-4 text-left shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition-all hover:shadow-md active:scale-[0.99] ${view === t.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
                 <span className="flex items-start justify-between gap-2">
-                  <span className="text-[30px] font-semibold leading-none tabular text-foreground">{t.count}</span>
+                  <span className="text-section font-semibold leading-none tabular text-foreground">{t.count}</span>
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${t.chip}`}><t.icon className="h-[18px] w-[18px]" aria-hidden /></span>
                 </span>
                 <span className="mt-2 block text-label font-semibold text-foreground">{t.label}</span>
               </button>
             ))}
           </div>
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {([
+              ["Time outside", outMin ? spent(outMin) : "0 h 00 m", `across ${closed.length} visit${closed.length === 1 ? "" : "s"}`],
+              ["Average visit", closed.length ? spent(Math.round(outMin / closed.length)) : "-", "per outside visit"],
+              ["Longest stay", longest ? spent(longest) : "-", "at one place"],
+              ["People out", String(peopleOut), "made an outside visit"],
+              ["Not closed", String(countedVisits.length - closed.length), "no leaving time yet"],
+            ] as const).map(([label, value, hint]) => (
+              <div key={label} className="rounded-card border border-border bg-card p-3">
+                <div className="text-caption text-muted-foreground">{label}</div>
+                <div className="mt-1 text-section font-semibold tabular text-foreground">{value}</div>
+                <div className="text-caption text-muted-foreground">{hint}</div>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-3">
+            <div className="rounded-card border border-border bg-card p-4">
+              <div className="mb-1 text-label text-foreground">Hours outside, by department</div>
+              {hoursByDept.length === 0 ? <p className="py-6 text-center text-caption text-muted-foreground">No finished visits yet.</p> : <Bars data={hoursByDept} xKey="name" series={[{ key: "hours", name: "Hours", tone: "teal" }]} format={(v) => `${v} h`} layout="vertical" yWidth={110} height={Math.max(160, hoursByDept.length * 30)} />}
+            </div>
+            <div className="rounded-card border border-border bg-card p-4">
+              <div className="mb-1 text-label text-foreground">Most time outside, by person</div>
+              {hoursByPerson.length === 0 ? <p className="py-6 text-center text-caption text-muted-foreground">No finished visits yet.</p> : <Bars data={hoursByPerson} xKey="name" series={[{ key: "hours", name: "Hours", tone: "indigo" }]} format={(v) => `${v} h`} layout="vertical" yWidth={110} height={Math.max(160, hoursByPerson.length * 30)} />}
+            </div>
+            <div className="rounded-card border border-border bg-card p-4">
+              <div className="mb-1 text-label text-foreground">Punches by result</div>
+              {resultData.length === 0 ? <p className="py-6 text-center text-caption text-muted-foreground">No punches.</p> : <Donut data={resultData} center={{ value: String(counted.length), label: "punches" }} height={160} />}
+            </div>
+          </div>
+          {dayData.length > 1 && (
+            <div className="rounded-card border border-border bg-card p-4">
+              <div className="mb-1 text-label text-foreground">Punches by day</div>
+              <Trend data={dayData} xKey="day" series={[{ key: "punches", name: "Punches", tone: "indigo" }]} height={150} />
+            </div>
+          )}
 
           <TableToolbar
             search={search}
@@ -163,7 +219,7 @@ export default function PunchPlacesHrms() {
                     {a.kind === "FAIL"
                       ? <p className="text-caption text-foreground break-words"><span className="font-semibold">The system reported a problem{a.step ? ` (${a.step})` : ""}:</span> {a.message}</p>
                       : <p className="text-caption text-foreground">Opened phone punch and no punch followed. No error was reported.</p>}
-                    {a.device && <p className="mt-1 truncate text-[11px] text-muted-foreground" title={a.device}>{a.device}</p>}
+                    {a.device && <p className="mt-1 truncate text-caption text-muted-foreground" title={a.device}>{a.device}</p>}
                   </li>
                 ))}
               </ul>
@@ -213,7 +269,7 @@ export default function PunchPlacesHrms() {
                             <TableCell className="whitespace-nowrap">
                               <span className="flex items-center gap-1.5">
                                 {p.proof?.direction && (
-                                  <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${out ? "bg-muted text-foreground" : "bg-primary/10 text-primary"}`}>
+                                  <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-caption font-semibold ${out ? "bg-muted text-foreground" : "bg-primary/10 text-primary"}`}>
                                     {out ? <ArrowUpRight className="size-3" /> : <ArrowDownLeft className="size-3" />}{out ? "Out" : "In"}
                                   </span>
                                 )}
@@ -233,7 +289,7 @@ export default function PunchPlacesHrms() {
                                 </span>
                               ) : <span className="text-muted-foreground">-</span>}
                             </TableCell>
-                            <TableCell><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${TONE[p.result] ?? "bg-muted text-foreground"}`}>{STATE[p.result] ?? p.result}</span></TableCell>
+                            <TableCell><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-medium ${TONE[p.result] ?? "bg-muted text-foreground"}`}>{STATE[p.result] ?? p.result}</span></TableCell>
                             <TableCell className="min-w-[200px] max-w-[300px] text-caption text-muted-foreground">
                               {p.proof?.note && <span className="block break-words text-foreground" translate="no">{p.proof.note}</span>}
                               {v?.outAt && <span className="block">{v.back === "IN" ? "Next punch" : v.back === "LEFT" ? "Left the place" : v.back === "LOST" ? "Location went off" : "Out"} {clock(v.outAt)} ({v.outBy})</span>}

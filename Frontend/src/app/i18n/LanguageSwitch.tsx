@@ -26,7 +26,7 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
             aria-checked={lang === l.id}
             title={l.name}
             onClick={() => choose(l.id)}
-            className={`h-7 min-w-9 rounded-full px-2 text-[12px] font-bold transition-colors ${lang === l.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            className={`h-7 min-w-9 rounded-full px-2 text-caption font-bold transition-colors ${lang === l.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
           >
             {l.short}
           </button>

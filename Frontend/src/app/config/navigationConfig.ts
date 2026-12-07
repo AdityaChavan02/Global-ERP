@@ -95,6 +95,15 @@ const always = () => true;
 /** Assets: whoever Access & Roles gives the Assets module. */
 const seesAssets = (u: CurrentUser | null) => hasArea(u, "assets");
 
+/** The Assets space has its own sidebar. Whoever holds the Assets module sees all of it; employees see theirs under My HR. */
+export const ASSET_ITEMS: NavItem[] = [
+  { id: "as-dashboard", label: "Asset Dashboard", path: "/hrms/asset-register", icon: RiDashboard3Fill, visible: seesAssets },
+  { id: "as-company", label: "Company Assets", path: "/hrms/asset-register/company", icon: RiComputerFill, visible: seesAssets },
+  { id: "as-employee", label: "Employee Assets", path: "/hrms/asset-register/employees", icon: RiTeamFill, visible: seesAssets },
+  { id: "as-maintenance", label: "Maintenance Schedule", path: "/hrms/asset-register/maintenance", icon: RiToolsFill, visible: seesAssets },
+  { id: "as-consumables", label: "Consumables", path: "/hrms/asset-register/consumables", icon: RiStackFill, visible: seesAssets },
+];
+
 // Top-level items: the employee's own work, shown flat and first.
 export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: RiDashboardHorizontalFill, visible: always },

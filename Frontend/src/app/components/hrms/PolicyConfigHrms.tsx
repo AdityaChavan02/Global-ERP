@@ -278,7 +278,7 @@ export default function PolicyConfigHrms() {
       )}
 
       <div className="grid gap-6 @3xl:grid-cols-[230px_1fr] items-start">
-        <select aria-label="Section" value={activeSection} onChange={(e) => setActiveSection(e.target.value)} className="h-12 w-full rounded-field border border-border bg-card px-3 text-base font-medium text-foreground md:hidden">
+        <select aria-label="Section" value={activeSection} onChange={(e) => setActiveSection(e.target.value)} className="h-12 w-full rounded-field border border-border bg-card px-3 text-body font-medium text-foreground md:hidden">
           <option value="holidays">Holiday Calendar</option>
           <option value="dept-emails">Department Emails</option>
           <option value="phone-punch">Phone Punch</option>

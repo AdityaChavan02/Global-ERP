@@ -1,6 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronsUpDown } from "lucide-react";
 
 import { Combobox } from "../ui/combobox";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
 import { suggestManager, managerChoices, levelOf, type Person } from "../../utils/reportingManager";
 
 /**
@@ -14,6 +17,8 @@ export function ManagerSelect({
   note,
   value,
   onChange,
+  values,
+  onChangeMany,
   people,
 }: {
   empNo?: string;
@@ -23,8 +28,12 @@ export function ManagerSelect({
   note?: string | null;
   value: string;
   onChange: (empNo: string) => void;
+  /** Everyone chosen, for people who report to senior management (one or several). */
+  values?: string[];
+  onChangeMany?: (empNos: string[]) => void;
   people: Person[];
 }) {
+  const [query, setQuery] = useState("");
   // Their level comes from the people list when they are in it (record and login role), else from the form.
   const myLevel = (empNo && people.find((p) => p.empNo === empNo)?.level) || levelOf(level);
   // The parent hides the old typed name once a manager is chosen. Keep it, or the suggestion changes the moment it is
@@ -37,11 +46,6 @@ export function ManagerSelect({
   const doneFor = useRef("");
   // Senior management have no employee record to point at, so a manager (or one of them) reports to "senior management" as a group.
   const toSenior = myLevel !== "JUNIOR";
-
-  // A manager's old stored manager (a person, or typed text such as "Rajesh Chavan MD") is cleared: they report to senior management.
-  useEffect(() => {
-    if (toSenior && people.length && (value || note)) onChange("");
-  }, [toSenior, people.length, value, note]);
 
   useEffect(() => {
     if (toSenior || touched.current || !people.length) return;
@@ -67,10 +71,41 @@ export function ManagerSelect({
   ];
 
   if (toSenior) {
+    // A manager, or senior management, reports to one or more of senior management.
+    const chosen = values ?? (value ? [value] : []);
+    const pool = managerChoices({ empNo, level: myLevel }, people).sort((a, b) => a.name.localeCompare(b.name));
+    const nameOf = (id: string) => people.find((p) => p.empNo === id)?.name ?? id;
+    const text = !chosen.length ? "Choose one or more" : chosen.length === 1 ? nameOf(chosen[0]) : `${nameOf(chosen[0])} and ${chosen.length - 1} other${chosen.length > 2 ? "s" : ""}`;
+    const toggle = (id: string) => onChangeMany?.(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
+    const q = query.trim().toLowerCase();
     return (
       <div>
-        <div className="flex h-9 items-center rounded-field border border-input bg-muted px-3 text-body text-foreground">Senior management</div>
-        <p className="mt-1 text-caption text-muted-foreground">Managers report to senior management, who have no employee number, so nobody is picked here.</p>
+        <Popover onOpenChange={(o) => !o && setQuery("")}>
+          <PopoverTrigger asChild>
+            <button type="button" aria-label="Reporting managers" className="flex h-9 w-full items-center justify-between gap-2 rounded-field border border-input bg-input-background px-3 text-body outline-none">
+              <span className={`truncate ${chosen.length ? "" : "text-muted-foreground"}`}>{text}</span>
+              <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-[16rem] p-0">
+            <Command shouldFilter={false}>
+              <CommandInput placeholder="Search senior management..." value={query} onValueChange={setQuery} />
+              <CommandList>
+                <CommandEmpty>No match.</CommandEmpty>
+                <CommandGroup>
+                  {pool.filter((p) => !q || `${p.name} ${p.empNo}`.toLowerCase().includes(q)).map((p) => (
+                    <CommandItem key={p.empNo} value={p.empNo} onSelect={() => toggle(p.empNo)}>
+                      <Check className={`h-4 w-4 ${chosen.includes(p.empNo) ? "opacity-100" : "opacity-0"}`} />
+                      <span className="truncate">{p.name}</span>
+                      <span className="ml-auto text-caption text-muted-foreground">{p.empNo}</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+        <p className="mt-1 text-caption text-muted-foreground">Pick one or more from senior management. The first one picked is the main manager for approvals.</p>
       </div>
     );
   }

@@ -122,12 +122,12 @@ export default function AdvancesHrms() {
 
       <div className="mb-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:gap-6">
         <div className="rounded-card border border-border bg-card px-3 py-2.5 md:border-0 md:bg-transparent md:p-0">
-          <div className="text-[11px] uppercase tracking-wide text-muted-foreground md:hidden">Given this month</div>
+          <div className="text-caption uppercase tracking-wide text-muted-foreground md:hidden">Given this month</div>
           <span className="hidden text-muted-foreground md:inline">Total given this month: </span>
           <span className="font-mono text-section font-bold md:text-body">{money(total)}</span>
         </div>
         <div className="rounded-card border border-border bg-card px-3 py-2.5 md:border-0 md:bg-transparent md:p-0">
-          <div className="text-[11px] uppercase tracking-wide text-muted-foreground md:hidden">With an advance</div>
+          <div className="text-caption uppercase tracking-wide text-muted-foreground md:hidden">With an advance</div>
           <span className="hidden text-muted-foreground md:inline">Employees with an advance: </span>
           <span className="font-mono text-section font-bold md:text-body">{withAdvance}</span>
         </div>
@@ -154,20 +154,20 @@ export default function AdvancesHrms() {
                   <div className="truncate text-caption text-muted-foreground">{[r.department, r.designation].filter(Boolean).join(" · ") || r.empNo}</div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Left to repay</div>
+                  <div className="text-caption uppercase tracking-wide text-muted-foreground">Left to repay</div>
                   <div className="font-mono text-body font-semibold">{money(r.left ?? 0)}</div>
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-[8rem_1fr] items-end gap-3 border-t border-border pt-3">
                 <label className="block">
-                  <span className="mb-1 block text-[12px] text-muted-foreground">Given this month (₹)</span>
+                  <span className="mb-1 block text-caption text-muted-foreground">Given this month (₹)</span>
                   <input type="number" inputMode="numeric" min={0} step={100} value={v.amount} onChange={(e) => setDraft(r, { amount: e.target.value })}
-                    className="h-11 w-full rounded-field border border-border bg-background px-3 text-right font-mono text-[16px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                    className="h-11 w-full rounded-field border border-border bg-background px-3 text-right font-mono text-section text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[12px] text-muted-foreground">Note</span>
+                  <span className="mb-1 block text-caption text-muted-foreground">Note</span>
                   <input type="text" value={v.note} onChange={(e) => setDraft(r, { note: e.target.value })} placeholder="Optional"
-                    className="h-11 w-full rounded-field border border-border bg-background px-3 text-[16px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                    className="h-11 w-full rounded-field border border-border bg-background px-3 text-section text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
                 </label>
               </div>
               <div className="mt-3 flex items-center justify-between gap-3">

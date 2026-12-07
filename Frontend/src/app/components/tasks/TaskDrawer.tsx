@@ -249,7 +249,7 @@ export default function TaskDrawer({
             <span className="text-muted-foreground">Type</span>
             <Select value={task.taskType || "General"} onValueChange={(v) => patch({ taskType: v })}>
               <SelectTrigger className="h-8 w-fit min-w-32 border-0 shadow-none focus:ring-0 px-0 hover:bg-transparent data-[state=open]:bg-transparent">
-                <span className="inline-flex items-center gap-1.5 rounded-field px-2.5 py-1 text-xs font-medium bg-muted text-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-field px-2.5 py-1 text-caption font-medium bg-muted text-foreground">
                   {task.taskType || "General"}
                 </span>
               </SelectTrigger>

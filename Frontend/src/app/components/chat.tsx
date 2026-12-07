@@ -1622,7 +1622,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
   const renderResumeCards = (cards: ResumeCard[]) => {
     if (cards.length === 0)
-      return <p className="text-sm text-muted-foreground/70 italic mt-1">No candidates found matching your filter.</p>;
+      return <p className="text-body text-muted-foreground/70 italic mt-1">No candidates found matching your filter.</p>;
 
     return (
       <div className="grid grid-cols-1 @md:grid-cols-2 gap-3 mt-2">
@@ -1640,11 +1640,11 @@ export default function Chat({ variant = "page" }: ChatProps) {
               {/* Top Row */}
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-primary-foreground text-sm font-semibold flex-shrink-0" style={{ backgroundColor: "#010073" }}>
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-primary-foreground text-body font-semibold flex-shrink-0" style={{ backgroundColor: "#010073" }}>
                     {r.initials}
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground">{r.name}</p>
+                    <p className="text-body font-semibold text-foreground">{r.name}</p>
                     <p className="text-caption text-muted-foreground">{r.dept}</p>
                   </div>
                 </div>
@@ -1698,7 +1698,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
               <p className="text-caption font-medium text-muted-foreground/70 px-3 py-1 mt-2">Today</p>
               {todayChats.map((chat) => (
                 <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
-                  <p className="text-sm truncate">{chat.title}</p>
+                  <p className="text-body truncate">{chat.title}</p>
                 </button>
               ))}
             </div>
@@ -1708,7 +1708,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
               <p className="text-caption font-medium text-muted-foreground/70 px-3 py-1 mt-2">Previous 7 Days</p>
               {olderChats.map((chat) => (
                 <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
-                  <p className="text-sm truncate">{chat.title}</p>
+                  <p className="text-body truncate">{chat.title}</p>
                 </button>
               ))}
             </div>
@@ -1733,7 +1733,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                     <div className="flex items-start justify-between">
                       <div className="space-y-1 max-w-[80%]">
                         <label className="font-medium text-foreground">Fast answers</label>
-                        <p className="text-sm text-muted-foreground">global-erp can sometimes use its general knowledge to give fast, in-depth answers.</p>
+                        <p className="text-body text-muted-foreground">global-erp can sometimes use its general knowledge to give fast, in-depth answers.</p>
                       </div>
                       <Switch.Root
                         checked={personalization.fastAnswers}
@@ -1783,11 +1783,11 @@ export default function Chat({ variant = "page" }: ChatProps) {
                         <h3 className="text-section font-medium text-foreground">Memory</h3>
                         <div className="w-4 h-4 rounded-full border border-border flex items-center justify-center text-muted-foreground/70 text-caption font-serif">?</div>
                       </div>
-                      <button className="px-4 py-1.5 rounded-full border border-border text-sm font-medium hover:bg-muted">Manage</button>
+                      <button className="px-4 py-1.5 rounded-full border border-border text-body font-medium hover:bg-muted">Manage</button>
                     </div>
                     <div className="space-y-6 border-b border-border pb-6">
                       <div className="flex items-start justify-between">
-                        <div className="space-y-1 max-w-[80%]"><label className="text-foreground">Reference saved memories</label><p className="text-sm text-muted-foreground">Let global-erp save and use memories when responding.</p></div>
+                        <div className="space-y-1 max-w-[80%]"><label className="text-foreground">Reference saved memories</label><p className="text-body text-muted-foreground">Let global-erp save and use memories when responding.</p></div>
                         <Switch.Root
                           checked={personalization.memory.saveMemories}
                           onCheckedChange={(checked) => updatePersonalizationState({ memory: { ...personalization.memory, saveMemories: checked } })}
@@ -1797,7 +1797,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                         </Switch.Root>
                       </div>
                       <div className="flex items-start justify-between">
-                        <div className="space-y-1 max-w-[80%]"><label className="text-foreground">Reference chat history</label><p className="text-sm text-muted-foreground">Let global-erp reference all previous conversations when responding.</p></div>
+                        <div className="space-y-1 max-w-[80%]"><label className="text-foreground">Reference chat history</label><p className="text-body text-muted-foreground">Let global-erp reference all previous conversations when responding.</p></div>
                         <Switch.Root
                           checked={personalization.memory.referenceHistory}
                           onCheckedChange={(checked) => updatePersonalizationState({ memory: { ...personalization.memory, referenceHistory: checked } })}
@@ -1807,7 +1807,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                         </Switch.Root>
                       </div>
                     </div>
-                    <p className="text-sm text-muted-foreground">global-erp may use Memory to personalize queries to search providers, such as Bing. <a href="#" className="underline hover:text-foreground">Learn more</a></p>
+                    <p className="text-body text-muted-foreground">global-erp may use Memory to personalize queries to search providers, such as Bing. <a href="#" className="underline hover:text-foreground">Learn more</a></p>
                   </div>
                 </div>
               </Dialog.Content>
@@ -1841,7 +1841,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   else if (label === "Relieving Form" && selectedDept === "Admin") { setUploadModalOpen(false); setRelievingFormOpen(true); }
                   else if (label === "Offer Letter Template" && selectedDept === "Admin") { setUploadModalOpen(false); setOfferLetterFormOpen(true); }                  else if (label === "Upload Company Policy" || label === "Upload Resumes") { setUploadModalOpen(false); setGenericUploadTitle(label); setGenericUploadOpen(true); }
                   else if (label === "Internal Issue Form") { setUploadModalOpen(false); setInternalIssueFormOpen(true); }
-                }} className="w-full flex items-center gap-3 px-4 py-3 rounded-card border border-border hover:border-primary/50 hover:bg-primary/10 transition-colors text-left text-sm font-medium text-foreground">
+                }} className="w-full flex items-center gap-3 px-4 py-3 rounded-card border border-border hover:border-primary/50 hover:bg-primary/10 transition-colors text-left text-body font-medium text-foreground">
                   <span className="text-body">{icon}</span>{label}
                 </button>
               ))}
@@ -1864,12 +1864,12 @@ export default function Chat({ variant = "page" }: ChatProps) {
               <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer relative bg-secondary/30">
                 <input type="file" multiple className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                 <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-                <p className="text-sm font-medium text-foreground mb-1">Click to upload or drag and drop</p>
+                <p className="text-body font-medium text-foreground mb-1">Click to upload or drag and drop</p>
                 <p className="text-caption text-muted-foreground">PDF, DOCX, XLSX up to 10MB</p>
               </div>
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setGenericUploadOpen(false)} className="flex-1 px-4 py-2.5 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors">Cancel</button>
-                <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-colors" style={{ backgroundColor: "#0dc74b" }}>Upload</button>
+                <button type="button" onClick={() => setGenericUploadOpen(false)} className="flex-1 px-4 py-2.5 border border-border rounded-lg text-body font-medium text-foreground hover:bg-muted transition-colors">Cancel</button>
+                <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-body font-medium text-primary-foreground transition-colors" style={{ backgroundColor: "#0dc74b" }}>Upload</button>
               </div>
             </form>
           </div>
@@ -1886,23 +1886,23 @@ export default function Chat({ variant = "page" }: ChatProps) {
             </div>
             <form onSubmit={(e) => { e.preventDefault(); setInternalIssueFormOpen(false); }} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Employee Name</label>
-                <input type="text" required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-sm" placeholder="Enter employee name" />
+                <label className="block text-body font-medium text-foreground mb-1.5">Employee Name</label>
+                <input type="text" required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-body" placeholder="Enter employee name" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Issue Type</label>
-                <select required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-sm">
+                <label className="block text-body font-medium text-foreground mb-1.5">Issue Type</label>
+                <select required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-body">
                   <option value="">Select issue type</option>
                   <option>Payroll / Salary</option><option>Hardware / IT</option><option>Workplace Incident</option><option>Other</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Description</label>
-                <textarea required rows={4} className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-sm resize-none" placeholder="Please describe the issue..." />
+                <label className="block text-body font-medium text-foreground mb-1.5">Description</label>
+                <textarea required rows={4} className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-body resize-none" placeholder="Please describe the issue..." />
               </div>
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setInternalIssueFormOpen(false)} className="flex-1 px-4 py-2.5 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors">Cancel</button>
-                <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-colors" style={{ backgroundColor: "#0dc74b" }}>Submit Issue</button>
+                <button type="button" onClick={() => setInternalIssueFormOpen(false)} className="flex-1 px-4 py-2.5 border border-border rounded-lg text-body font-medium text-foreground hover:bg-muted transition-colors">Cancel</button>
+                <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-body font-medium text-primary-foreground transition-colors" style={{ backgroundColor: "#0dc74b" }}>Submit Issue</button>
               </div>
             </form>
           </div>
@@ -1918,18 +1918,18 @@ export default function Chat({ variant = "page" }: ChatProps) {
               <button onClick={() => setAddPersonFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); setAddPersonFormOpen(false); }} className="space-y-4">
-              <div><label className="block text-sm font-medium text-foreground mb-1.5">Full Name</label><input type="text" required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-sm" placeholder="Enter full name" /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1.5">Role / Title</label><input type="text" required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-sm" placeholder="Enter role or title" /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1.5">Email Address</label><input type="email" required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-sm" placeholder="Enter email address" /></div>
+              <div><label className="block text-body font-medium text-foreground mb-1.5">Full Name</label><input type="text" required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-body" placeholder="Enter full name" /></div>
+              <div><label className="block text-body font-medium text-foreground mb-1.5">Role / Title</label><input type="text" required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-body" placeholder="Enter role or title" /></div>
+              <div><label className="block text-body font-medium text-foreground mb-1.5">Email Address</label><input type="email" required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-body" placeholder="Enter email address" /></div>
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Project Access Level</label>
-                <select required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-sm bg-card">
+                <label className="block text-body font-medium text-foreground mb-1.5">Project Access Level</label>
+                <select required className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-2 focus:border-transparent text-body bg-card">
                   <option value="">Select access level...</option><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option>
                 </select>
               </div>
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setAddPersonFormOpen(false)} className="flex-1 px-4 py-2.5 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors">Cancel</button>
-                <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-colors" style={{ backgroundColor: "#0dc74b" }}>Add Person</button>
+                <button type="button" onClick={() => setAddPersonFormOpen(false)} className="flex-1 px-4 py-2.5 border border-border rounded-lg text-body font-medium text-foreground hover:bg-muted transition-colors">Cancel</button>
+                <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-body font-medium text-primary-foreground transition-colors" style={{ backgroundColor: "#0dc74b" }}>Add Person</button>
               </div>
             </form>
           </div>
@@ -1957,14 +1957,14 @@ export default function Chat({ variant = "page" }: ChatProps) {
               <button
                 type="button"
                 onClick={() => setAssetFormTab("Asset")}
-                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors border ${assetFormTab === "Asset" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
+                className={`flex-1 py-2 text-body font-medium rounded-lg transition-colors border ${assetFormTab === "Asset" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
               >
                 Asset
               </button>
               <button
                 type="button"
                 onClick={() => setAssetFormTab("IT Asset")}
-                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors border ${assetFormTab === "IT Asset" ? "bg-brand-2 text-primary-foreground border-brand-2" : "bg-card text-foreground border-border hover:bg-muted"}`}
+                className={`flex-1 py-2 text-body font-medium rounded-lg transition-colors border ${assetFormTab === "IT Asset" ? "bg-brand-2 text-primary-foreground border-brand-2" : "bg-card text-foreground border-border hover:bg-muted"}`}
               >
                 IT Asset
               </button>
@@ -1993,27 +1993,27 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 <>
                   {/* Employee Details Section */}
                   <div className="bg-secondary/30 border border-border rounded-lg p-4 space-y-4">
-                    <h3 className="text-sm font-semibold text-primary mb-3">Employee Details</h3>
+                    <h3 className="text-body font-semibold text-primary mb-3">Employee Details</h3>
                     <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-foreground mb-1.5">Employee No.</label>
+                        <label className="block text-body font-medium text-foreground mb-1.5">Employee No.</label>
                         <input
                           type="text"
                           required
                           value={itAssetFormData.employeeId}
                           onChange={(e) => setItAssetFormData({ ...itAssetFormData, employeeId: e.target.value })}
-                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                           placeholder="Enter Employee No."
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-foreground mb-1.5">Employee Name</label>
+                        <label className="block text-body font-medium text-foreground mb-1.5">Employee Name</label>
                         <input
                           type="text"
                           required
                           value={itAssetFormData.employeeName}
                           onChange={(e) => setItAssetFormData({ ...itAssetFormData, employeeName: e.target.value })}
-                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                           placeholder="Enter employee name"
                         />
                       </div>
@@ -2023,7 +2023,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   {/* IT Assets Section */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-primary">IT Assets to Assign</h3>
+                      <h3 className="text-body font-semibold text-primary">IT Assets to Assign</h3>
                       <button
                         type="button"
                         onClick={() => {
@@ -2063,7 +2063,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                           </div>
                           <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Asset Name</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Asset Name</label>
                               <select
                                 required
                                 value={asset.assetName}
@@ -2072,7 +2072,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].assetName = e.target.value;
                                   setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body bg-card"
                               >
                                 <option value="">Select an asset</option>
                                 <option value="Laptop">Laptop</option>
@@ -2095,7 +2095,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                               </select>
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Model Name (Optional)</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Model Name (Optional)</label>
                               <input
                                 type="text"
                                 value={asset.modelName}
@@ -2104,7 +2104,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].modelName = e.target.value;
                                   setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm placeholder:text-muted-foreground"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body placeholder:text-muted-foreground"
                                 placeholder="e.g. Dell Latitude 5420, HP ProBook"
                               />
                             </div>
@@ -2112,7 +2112,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
                           {asset.assetName === "Laptop" && (
                             <div className="mt-4 p-4 border border-warn/30 bg-warn-soft rounded-lg">
-                              <h4 className="text-sm font-semibold text-foreground mb-3">Software Requirements</h4>
+                              <h4 className="text-body font-semibold text-foreground mb-3">Software Requirements</h4>
                               <div className="grid grid-cols-1 gap-4">
                                 {[
                                   { key: 'msOffice', label: 'MS Office' },
@@ -2121,7 +2121,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   { key: 'revit', label: 'Revit' }
                                 ].map((sw) => (
                                   <div key={sw.key} className="flex flex-col gap-2">
-                                    <label className="flex items-center gap-2 text-sm text-foreground font-medium cursor-pointer w-max">
+                                    <label className="flex items-center gap-2 text-body text-foreground font-medium cursor-pointer w-max">
                                       <input
                                         type="checkbox"
                                         checked={asset.software?.[sw.key]?.selected || false}
@@ -2148,7 +2148,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                             updatedAssets[index].software[sw.key].productKey = e.target.value;
                                             setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                                           }}
-                                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
+                                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body bg-card"
                                         />
                                         <DateInput
                                           value={asset.software[sw.key].expiryDate}
@@ -2157,7 +2157,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                             updatedAssets[index].software[sw.key].expiryDate = e.target.value;
                                             setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                                           }}
-                                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
+                                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body bg-card"
                                         />
                                       </div>
                                     )}
@@ -2169,7 +2169,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
                           <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 mt-4">
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Asset ID</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Asset ID</label>
                               <input
                                 type="text"
                                 required
@@ -2179,12 +2179,12 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].assetId = e.target.value;
                                   setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                                 placeholder="Enter unique asset ID"
                               />
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Date Assigned</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Date Assigned</label>
                               <DateInput
                                 required
                                 value={asset.dateAssigned}
@@ -2193,11 +2193,11 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].dateAssigned = e.target.value;
                                   setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                               />
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Warranty(optional)</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Warranty(optional)</label>
                               <DateInput
                                 required
                                 value={asset.dateExpires}
@@ -2206,12 +2206,12 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].dateExpires = e.target.value;
                                   setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                               />
                             </div>
                           </div>
                           <div className="mt-4">
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Description (Optional)</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Description (Optional)</label>
                             <textarea
                               value={asset.description}
                               onChange={(e) => {
@@ -2220,7 +2220,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                 setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
                               }}
                               rows={3}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm resize-none"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body resize-none"
                               placeholder="Add any additional notes about this asset"
                             />
                           </div>
@@ -2235,35 +2235,35 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 <>
                   {/* Vendor Details Section */}
                   <div className="bg-secondary/30 border border-border rounded-lg p-4 space-y-4">
-                    <h3 className="text-sm font-semibold text-primary mb-3">Vendor Details</h3>
+                    <h3 className="text-body font-semibold text-primary mb-3">Vendor Details</h3>
                     <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Name</label>
+                        <label className="block text-body font-medium text-foreground mb-1.5">Vendor Name</label>
                         <input
                           type="text"
                           value={generalAssetFormData.vendorName}
                           onChange={(e) => setGeneralAssetFormData({ ...generalAssetFormData, vendorName: e.target.value })}
-                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                           placeholder="Enter vendor name"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Phone</label>
+                        <label className="block text-body font-medium text-foreground mb-1.5">Vendor Phone</label>
                         <input
                           type="text"
                           value={generalAssetFormData.vendorPhone}
                           onChange={(e) => setGeneralAssetFormData({ ...generalAssetFormData, vendorPhone: e.target.value })}
-                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                           placeholder="Enter vendor phone"
                         />
                       </div>
                       <div className="@lg:col-span-2">
-                        <label className="block text-sm font-medium text-foreground mb-1.5">Vendor Address</label>
+                        <label className="block text-body font-medium text-foreground mb-1.5">Vendor Address</label>
                         <textarea
                           value={generalAssetFormData.vendorAddress}
                           onChange={(e) => setGeneralAssetFormData({ ...generalAssetFormData, vendorAddress: e.target.value })}
                           rows={3}
-                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm resize-none placeholder:text-muted-foreground"
+                          className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body resize-none placeholder:text-muted-foreground"
                           placeholder="Enter vendor office address..."
                         />
                       </div>
@@ -2273,7 +2273,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   {/* General Assets Section */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-primary">Assets to Assign</h3>
+                      <h3 className="text-body font-semibold text-primary">Assets to Assign</h3>
                       <button
                         type="button"
                         onClick={() => {
@@ -2313,7 +2313,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                           </div>
 
                           <div className="mb-4">
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Asset Type</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Asset Type</label>
                             <select
                               required
                               value={asset.assetType}
@@ -2322,7 +2322,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                 updatedAssets[index].assetType = e.target.value;
                                 setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                               }}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-card"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body bg-card"
                             >
                               <option value="">Select Asset Type</option>
                               <option value="Appliance">Appliance</option>
@@ -2345,7 +2345,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
                           <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Asset Name</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Asset Name</label>
                               <input
                                 type="text"
                                 required
@@ -2355,12 +2355,12 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].assetName = e.target.value;
                                   setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                                 placeholder="Enter asset name"
                               />
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Model Name (Optional)</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Model Name (Optional)</label>
                               <input
                                 type="text"
                                 value={asset.modelName}
@@ -2369,7 +2369,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].modelName = e.target.value;
                                   setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm placeholder:text-muted-foreground"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body placeholder:text-muted-foreground"
                                 placeholder="e.g. Godrej AC, Samsung Fridge"
                               />
                             </div>
@@ -2377,7 +2377,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
                           <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 mt-4">
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Asset ID</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Asset ID</label>
                               <input
                                 type="text"
                                 required
@@ -2387,12 +2387,12 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].assetId = e.target.value;
                                   setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                                 placeholder="Enter unique asset ID"
                               />
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Date Assigned</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Date Assigned</label>
                               <DateInput
                                 required
                                 value={asset.dateAssigned}
@@ -2401,11 +2401,11 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].dateAssigned = e.target.value;
                                   setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                               />
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Warranty(optional)</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Warranty(optional)</label>
                               <DateInput
                                 required
                                 value={asset.dateExpires}
@@ -2414,11 +2414,11 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].dateExpires = e.target.value;
                                   setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                               />
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-foreground mb-1.5">Maintenance Date</label>
+                              <label className="block text-body font-medium text-foreground mb-1.5">Maintenance Date</label>
                               <DateInput
                                 value={asset.maintenanceDate}
                                 onChange={(e) => {
@@ -2426,12 +2426,12 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                   updatedAssets[index].maintenanceDate = e.target.value;
                                   setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                                 }}
-                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body"
                               />
                             </div>
                           </div>
                           <div className="mt-4">
-                            <label className="block text-sm font-medium text-foreground mb-1.5">Description (Optional)</label>
+                            <label className="block text-body font-medium text-foreground mb-1.5">Description (Optional)</label>
                             <textarea
                               value={asset.description}
                               onChange={(e) => {
@@ -2440,7 +2440,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                 setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
                               }}
                               rows={3}
-                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm resize-none"
+                              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-body resize-none"
                               placeholder="Add any additional notes about this asset"
                             />
                           </div>
@@ -2459,13 +2459,13 @@ export default function Chat({ variant = "page" }: ChatProps) {
                     setItAssetFormData(initialItAssetData);
                     setGeneralAssetFormData(initialGeneralAssetData);
                   }}
-                  className="flex-1 px-4 py-2.5 border border-primary rounded-lg text-sm font-medium text-primary hover:bg-primary/5 transition-colors"
+                  className="flex-1 px-4 py-2.5 border border-primary rounded-lg text-body font-medium text-primary hover:bg-primary/5 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-colors hover:opacity-90"
+                  className="flex-1 px-4 py-2.5 rounded-lg text-body font-medium text-primary-foreground transition-colors hover:opacity-90"
                   style={{ backgroundColor: "#010073" }}
                 >
                   Assign {assetFormTab === "IT Asset" ? itAssetFormData.assets.length : generalAssetFormData.assets.length} Asset{(assetFormTab === "IT Asset" ? itAssetFormData.assets.length : generalAssetFormData.assets.length) > 1 ? 's' : ''}
@@ -2551,7 +2551,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "2.5rem", letterSpacing: "0.05em", lineHeight: 1 }}>global-erp</span>
                 <span style={{ fontFamily: "var(--font-sans)", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by Engineering Cluster Pune</span>
               </div>
-              <h1 className="text-4xl text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)" }}>
+              <h1 className="text-display text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)" }}>
                 {(() => {
                   const hour = new Date().getHours();
                   const firstName = currentUser?.name?.split(" ")[0] || "";
@@ -2563,7 +2563,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   return `Hey${nameGreet}! 🌙`;
                 })()}
               </h1>
-              <p className="text-sm text-muted-foreground/70 mb-3 text-center max-w-xl">
+              <p className="text-body text-muted-foreground/70 mb-3 text-center max-w-xl">
                 {(() => {
                   const msgs = [
                     "How can I assist you today? Ask me anything about employees, vendors, policies, or company data.",
@@ -2581,13 +2581,13 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 <div key={message.id}>
                   {message.sender === "user" ? (
                     <div className="flex justify-end">
-                      <div className="max-w-[70%] rounded-card px-4 py-3 text-sm leading-relaxed text-primary-foreground" style={{ backgroundColor: "#010073" }}>
+                      <div className="max-w-[70%] rounded-card px-4 py-3 text-body leading-relaxed text-primary-foreground" style={{ backgroundColor: "#010073" }}>
                         <p className="whitespace-pre-wrap">{message.text}</p>
                       </div>
                     </div>
                   ) : (
                     <div className="flex flex-col gap-3">
-                      <p className="text-sm font-semibold" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", letterSpacing: "0.02em" }}>{departmentLabel} AI</p>
+                      <p className="text-body font-semibold" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", letterSpacing: "0.02em" }}>{departmentLabel} AI</p>
                       <div className="text-body text-foreground leading-[1.75] react-markdown-container prose prose-invert max-w-none prose-p:leading-[1.75] prose-pre:bg-secondary prose-pre:p-0" style={{ fontFamily: "'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif", fontWeight: 400, color: 'var(--foreground)' }}>
                         <ReactMarkdown 
                           remarkPlugins={[remarkGfm]}
@@ -2722,7 +2722,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                       {message.tableData && !message.showPortalLinks && (
                         <div className="flex flex-col gap-2">
                           <div className="w-full overflow-x-auto rounded-card border border-border shadow-sm bg-card">
-                            <table className="w-full text-sm border-collapse">
+                            <table className="w-full text-body border-collapse">
                               <tbody>
                                 {message.tableData.headers.map((h, i) => (
                                   <tr key={i} className="border-t border-border hover:bg-secondary transition-colors" style={{ backgroundColor: i % 2 === 0 ? "transparent" : "var(--secondary)" }}>
@@ -2794,7 +2794,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                 onClick={() => window.open(`https://${url}`, "_blank")}
                               >
                                 <div className="flex items-start justify-between mb-2">
-                                  <h4 className="text-sm font-semibold text-primary group-hover:text-brand-2/90 transition-colors line-clamp-2">
+                                  <h4 className="text-body font-semibold text-primary group-hover:text-brand-2/90 transition-colors line-clamp-2">
                                     {portalName}
                                   </h4>
                                   {loginRequired.includes("Yes") && (
@@ -2853,7 +2853,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
               
               {isGenerating && (
                 <div className="flex flex-col gap-3 animate-pulse">
-                  <p className="text-sm font-semibold" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", letterSpacing: "0.02em" }}>{departmentLabel} AI</p>
+                  <p className="text-body font-semibold" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", letterSpacing: "0.02em" }}>{departmentLabel} AI</p>
                   <div className="flex space-x-1.5 items-center bg-secondary w-16 h-8 rounded-card px-4">
                     <div className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
                     <div className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
@@ -2872,7 +2872,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
           <div className="flex justify-center -mb-2 z-10 relative">
             <button
               onClick={handleStopGeneration}
-              className="flex items-center gap-2 px-4 py-1.5 bg-card border border-border rounded-full shadow-sm text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              className="flex items-center gap-2 px-4 py-1.5 bg-card border border-border rounded-full shadow-sm text-body font-medium text-foreground hover:bg-muted transition-colors"
             >
               <div className="w-2.5 h-2.5 bg-foreground rounded-sm"></div>
               Stop generating
@@ -2890,7 +2890,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                     key={folder}
                     type="button"
                     onClick={() => setStructuralCollection(folder === structuralCollection ? null : folder)}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-body font-medium transition-all cursor-pointer ${
                       structuralCollection === folder
                         ? "bg-primary text-primary-foreground shadow-md"
                         : "bg-card text-foreground border border-border hover:bg-muted hover:border-primary/50"
@@ -2987,7 +2987,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                           key={label}
                           type="button"
                           onClick={() => { ref.current?.click(); setFileOptionsOpen(false); }}
-                          className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-muted flex items-center gap-3 transition-colors"
+                          className="w-full text-left px-4 py-2.5 text-body text-foreground hover:bg-muted flex items-center gap-3 transition-colors"
                         >
                           <span className="text-body">{icon}</span>
                           <span>{label}</span>

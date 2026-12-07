@@ -431,7 +431,7 @@ export default function ExportDashboard() {
 
                 {activeTab === "onboarding" && (
                     <>
-                        <Panel title="Generate Vendor Onboarding Link" action={<button onClick={sendRegistrationLinks} disabled={sendingRegistration} className={`inline-flex items-center gap-2 rounded-field px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60 transition-colors ${registrationSentSuccess ? "bg-good hover:bg-good/90" : "bg-primary hover:bg-primary/90"}`}><Mail className="h-4 w-4" /> {sendingRegistration ? "Sending" : registrationSentSuccess ? "Sent!" : "Email Links"}</button>}>
+                        <Panel title="Generate Vendor Onboarding Link" action={<button onClick={sendRegistrationLinks} disabled={sendingRegistration} className={`inline-flex items-center gap-2 rounded-field px-4 py-2 text-body font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60 transition-colors ${registrationSentSuccess ? "bg-good hover:bg-good/90" : "bg-primary hover:bg-primary/90"}`}><Mail className="h-4 w-4" /> {sendingRegistration ? "Sending" : registrationSentSuccess ? "Sent!" : "Email Links"}</button>}>
                             <div className="space-y-3">
                                 {registrationRows.map((row, index) => (
                                     <div key={index} className="grid gap-3 @lg:grid-cols-[1fr_1fr_180px_40px]">
@@ -449,7 +449,7 @@ export default function ExportDashboard() {
                                 <button type="button" className={mutedButtonClass} onClick={generateRegistrationLink}><Link2 className="h-4 w-4" /> Generate Single Link</button>
                                 {generatedRegistrationLink && <button type="button" className={mutedButtonClass} onClick={() => navigator.clipboard.writeText(generatedRegistrationLink)}><Copy className="h-4 w-4" /> Copy Link</button>}
                             </div>
-                            {generatedRegistrationLink && <p className="mt-3 break-all rounded-field bg-primary/5 p-3 text-sm text-primary">{generatedRegistrationLink}</p>}
+                            {generatedRegistrationLink && <p className="mt-3 break-all rounded-field bg-primary/5 p-3 text-body text-primary">{generatedRegistrationLink}</p>}
                         </Panel>
 
                         <DataTable
@@ -515,7 +515,7 @@ export default function ExportDashboard() {
                                     <label className={labelClass}>{modeFilter} Service Type</label>
                                     <div className="flex flex-wrap gap-2">
                                         {visibleServiceTypeOptions.map((option) => (
-                                            <label key={option} className="inline-flex items-center gap-2 rounded-field border border-border bg-card px-3 py-2 text-sm font-medium text-foreground">
+                                            <label key={option} className="inline-flex items-center gap-2 rounded-field border border-border bg-card px-3 py-2 text-body font-medium text-foreground">
                                                 <input
                                                     type="checkbox"
                                                     checked={serviceTypeFilters.includes(option)}
@@ -667,10 +667,10 @@ export default function ExportDashboard() {
                                 View {selectedRegistration.revisionCount} Revision{selectedRegistration.revisionCount === 1 ? '' : 's'}
                             </button>
                         )}
-                        <button type="button" className="inline-flex items-center gap-2 rounded-field border border-warn/30 bg-card px-4 py-2 text-sm font-semibold text-warn hover:bg-warn-soft" onClick={() => setShowRequestRevisionModal(true)}>
+                        <button type="button" className="inline-flex items-center gap-2 rounded-field border border-warn/30 bg-card px-4 py-2 text-body font-semibold text-warn hover:bg-warn-soft" onClick={() => setShowRequestRevisionModal(true)}>
                             <AlertCircle className="h-4 w-4" /> Request Revision
                         </button>
-                        <button type="button" className="inline-flex items-center gap-2 rounded-field border border-crit/30 bg-card px-4 py-2 text-sm font-semibold text-crit hover:bg-crit-soft" onClick={() => rejectRegistration(selectedRegistration.id, reviewRemarks)}>
+                        <button type="button" className="inline-flex items-center gap-2 rounded-field border border-crit/30 bg-card px-4 py-2 text-body font-semibold text-crit hover:bg-crit-soft" onClick={() => rejectRegistration(selectedRegistration.id, reviewRemarks)}>
                             <XCircle className="h-4 w-4" /> Reject
                         </button>
                         <button type="button" className={primaryButtonClass} onClick={() => approveRegistration(selectedRegistration.id)}>
@@ -686,7 +686,7 @@ export default function ExportDashboard() {
                         {vendorRevisions.map((rev) => (
                             <div key={rev.id} className="border border-border rounded-field p-4">
                                 <h3 className="font-semibold text-primary mb-2">Revision {rev.revisionNumber}</h3>
-                                <div className="grid gap-2 text-sm text-foreground mb-4">
+                                <div className="grid gap-2 text-body text-foreground mb-4">
                                     <p><strong>Submitted:</strong> {fmt(rev.submittedAt)}</p>
                                     <p><strong>Reviewed:</strong> {fmt(rev.reviewedAt)} by {rev.reviewedBy}</p>
                                     <p><strong>Rejection Remarks:</strong> {rev.remarks}</p>
@@ -898,7 +898,7 @@ function CreateInquiryModal({
                                 { value: 'PACKING_LABELLING_WH_RFQ', label: 'Packing, Labelling & Warehouse RFQ' },
                                 { value: 'AIR_FREIGHT', label: 'Air Freight Inquiry' },
                             ].map((opt) => (
-                                <label key={opt.value} className={`flex flex-1 cursor-pointer items-center gap-2 rounded-field border px-4 py-3 text-sm font-semibold transition-colors ${selectedFormType === opt.value ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:border-border'}`}>
+                                <label key={opt.value} className={`flex flex-1 cursor-pointer items-center gap-2 rounded-field border px-4 py-3 text-body font-semibold transition-colors ${selectedFormType === opt.value ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:border-border'}`}>
                                     <input type="radio" name="formType" value={opt.value} checked={selectedFormType === opt.value} onChange={() => setSelectedFormType(opt.value as any)} className="accent-primary" />
                                     {opt.label}
                                 </label>
@@ -959,7 +959,7 @@ function CreateInquiryModal({
                                 <HsCodeSearchInput value={sC.hsCode || ''} onChange={(v) => setC('hsCode', v)} className={inputClass} />
                                 <div className="flex gap-2">
                                     <input type="text" placeholder="3. Total Net Weight" value={sC.totalNetWeight || ''} onChange={(e) => setC('totalNetWeight', e.target.value)} onBlur={(e) => setC('totalNetWeight', formatIntegerWithTwoDecimals(e.target.value))} className={inputClass} />
-                                    <select value={sC.totalNetWeightUnit || 'KG'} onChange={(e) => setC('totalNetWeightUnit', e.target.value)} className="rounded-field border border-border px-2 py-2 text-sm focus:border-primary/90 focus:outline-none w-32 shrink-0 bg-card">
+                                    <select value={sC.totalNetWeightUnit || 'KG'} onChange={(e) => setC('totalNetWeightUnit', e.target.value)} className="rounded-field border border-border px-2 py-2 text-body focus:border-primary/90 focus:outline-none w-32 shrink-0 bg-card">
                                         <option value="KG">KG</option>
                                         <option value="Gram">Gram</option>
                                         <option value="Ton">Ton</option>
@@ -969,7 +969,7 @@ function CreateInquiryModal({
                                 </div>
                                 <div className="flex gap-2">
                                     <input type="text" placeholder="4. Total Gross Weight" value={sC.totalGrossWeight || ''} onChange={(e) => setC('totalGrossWeight', e.target.value)} onBlur={(e) => setC('totalGrossWeight', formatIntegerWithTwoDecimals(e.target.value))} className={inputClass} />
-                                    <select value={sC.totalGrossWeightUnit || 'KG'} onChange={(e) => setC('totalGrossWeightUnit', e.target.value)} className="rounded-field border border-border px-2 py-2 text-sm focus:border-primary/90 focus:outline-none w-32 shrink-0 bg-card">
+                                    <select value={sC.totalGrossWeightUnit || 'KG'} onChange={(e) => setC('totalGrossWeightUnit', e.target.value)} className="rounded-field border border-border px-2 py-2 text-body focus:border-primary/90 focus:outline-none w-32 shrink-0 bg-card">
                                         <option value="KG">KG</option>
                                         <option value="Gram">Gram</option>
                                         <option value="Ton">Ton</option>
@@ -1177,7 +1177,7 @@ function CreateInquiryModal({
                                     <label className="block text-caption text-muted-foreground mb-1">ISPM-15 Compliance</label>
                                     <div className="flex gap-4 mt-2">
                                         {["Yes", "No", "Not Applicable"].map(opt => (
-                                            <label key={opt} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                                            <label key={opt} className="inline-flex items-center gap-1.5 text-body cursor-pointer">
                                                 <input type="radio" name="ispm15" value={opt} checked={rfqData.sectionB.ispm15Compliance === opt} onChange={() => setRfqB('ispm15Compliance', opt)} className="accent-primary" />
                                                 {opt}
                                             </label>
@@ -1246,7 +1246,7 @@ function CreateInquiryModal({
                                     <label className="block text-caption text-muted-foreground mb-1">Barcode Required</label>
                                     <div className="flex gap-4 mt-2">
                                         {["Yes", "No"].map(opt => (
-                                            <label key={opt} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                                            <label key={opt} className="inline-flex items-center gap-1.5 text-body cursor-pointer">
                                                 <input type="radio" name="barcodeRequired" value={opt} checked={rfqData.sectionC.barcodeRequired === opt} onChange={() => setRfqC('barcodeRequired', opt)} className="accent-primary" />
                                                 {opt}
                                             </label>
@@ -1307,7 +1307,7 @@ function CreateInquiryModal({
                                     <label className="block text-caption text-muted-foreground mb-1">Stacking Allowed</label>
                                     <div className="flex gap-4 mt-2">
                                         {["Yes", "No", "Limited Stacking"].map(opt => (
-                                            <label key={opt} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                                            <label key={opt} className="inline-flex items-center gap-1.5 text-body cursor-pointer">
                                                 <input type="radio" name="stackingAllowed" value={opt} checked={rfqData.sectionD.stackingAllowed === opt} onChange={() => setRfqD('stackingAllowed', opt)} className="accent-primary" />
                                                 {opt}
                                             </label>
@@ -1518,11 +1518,11 @@ function CreateInquiryModal({
                         <div className="mb-3 flex items-center justify-between">
                             <h3 className="text-section text-foreground">Select vendors</h3>
                             <div className="flex items-center gap-2">
-                                <label className="text-sm font-medium text-foreground">Filter by Mode:</label>
+                                <label className="text-body font-medium text-foreground">Filter by Mode:</label>
                                 <select
                                     value={vendorModeFilter}
                                     onChange={(e) => setVendorModeFilter(e.target.value)}
-                                    className="rounded border border-border px-3 py-1 text-sm focus:border-primary/90 focus:outline-none"
+                                    className="rounded border border-border px-3 py-1 text-body focus:border-primary/90 focus:outline-none"
                                 >
                                     <option value="All">All Types</option>
                                     {logisticsModes.map((mode) => <option key={mode} value={mode}>{mode}</option>)}
@@ -1561,7 +1561,7 @@ function CreateInquiryModal({
 const SField: React.FC<{ label: string; value?: any; wide?: boolean }> = ({ label, value, wide }) => (
     <div className={wide ? "col-span-2 @lg:col-span-4" : ""}>
         <p className="text-caption text-muted-foreground mb-0.5">{label}</p>
-        <p className="text-sm text-foreground font-medium break-words">
+        <p className="text-body text-foreground font-medium break-words">
             {Array.isArray(value) ? value.join(", ") || "-" : (value ?? "-") === "" ? "-" : String(value ?? "-")}
         </p>
     </div>
@@ -1826,7 +1826,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                 <div className="p-6 space-y-1">
 
                     {/* ── Meta strip ── */}
-                    <div className="flex flex-wrap gap-6 bg-muted rounded-field px-4 py-3 mb-4 text-sm">
+                    <div className="flex flex-wrap gap-6 bg-muted rounded-field px-4 py-3 mb-4 text-body">
                         <div><span className="text-caption text-muted-foreground">Vendor</span><p className="font-semibold text-foreground">{submission.vendorEmail}</p></div>
                         <div><span className="text-caption text-muted-foreground">Submitted</span><p className="font-semibold text-foreground">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "-"}</p></div>
                         {submission.reviewedBy && <div><span className="text-caption text-muted-foreground">Reviewed By</span><p className="font-semibold text-foreground">{submission.reviewedBy}</p></div>}
@@ -2110,7 +2110,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                                         onChange={(e) => setRevisionRemarks(e.target.value)}
                                         rows={3}
                                         placeholder="Explain what needs to be corrected..."
-                                        className="w-full rounded-field border border-border px-3 py-2 text-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                        className="w-full rounded-field border border-border px-3 py-2 text-body focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20"
                                     />
                                     <div className="flex gap-2">
                                         <button
@@ -2402,7 +2402,7 @@ function InquiryDashboardSection() {
                 title="Inquiry Forms Management"
                 action={<button onClick={() => setIsCreateModalOpen(true)} className={primaryButtonClass}>+ New Inquiry</button>}
             >
-                <p className="text-sm text-muted-foreground">Manage Ocean Freight, Air Freight and Packing, Labelling &amp; Warehouse RFQ inquiry workflows.</p>
+                <p className="text-body text-muted-foreground">Manage Ocean Freight, Air Freight and Packing, Labelling &amp; Warehouse RFQ inquiry workflows.</p>
             </Panel>
 
             <section className="overflow-hidden rounded-card border border-border bg-card">
@@ -2443,7 +2443,7 @@ function InquiryDashboardSection() {
                             <p className="py-8 text-center text-muted-foreground">No inquiries created yet.</p>
                         ) : (
                             <div className="overflow-x-auto min-w-0">
-                                <table className="w-full text-sm">
+                                <table className="w-full text-body">
                                     <thead className="bg-muted">
                                         <tr>
                                             <th className="px-4 py-2 text-left font-semibold">Reference</th>
@@ -2466,10 +2466,10 @@ function InquiryDashboardSection() {
                                                 <tr key={inquiry.id} className="border-b hover:bg-muted">
                                                     <td className="px-4 py-3 font-semibold text-primary">{inquiry.referenceNumber}</td>
                                                     <td className="px-4 py-3"><span className={`rounded-full px-3 py-1 text-caption font-semibold ${formTypeBg}`}>{inquiryTypeLabel(inquiry.formType)}</span></td>
-                                                    <td className="px-4 py-3"><span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{inquiry.status}</span></td>
+                                                    <td className="px-4 py-3"><span className="rounded-full bg-primary/10 px-3 py-1 text-body font-semibold text-primary">{inquiry.status}</span></td>
                                                     <td className="px-4 py-3">{inquiry.vendorAssignments?.length || 0}</td>
                                                     <td className="px-4 py-3">{submittedCount} of {inquiry.vendorAssignments?.length || 0}</td>
-                                                    <td className="px-4 py-3 text-sm text-muted-foreground">{new Date(inquiry.createdAt).toLocaleDateString("en-GB")}</td>
+                                                    <td className="px-4 py-3 text-body text-muted-foreground">{new Date(inquiry.createdAt).toLocaleDateString("en-GB")}</td>
                                                     <td className="px-4 py-3">
                                                         <div className="flex items-center gap-3">
                                                             <button onClick={() => handleViewSubmissions(inquiry.id)} className="font-semibold text-primary hover:underline">View Submissions</button>
@@ -2501,7 +2501,7 @@ function InquiryDashboardSection() {
                             <>
                                 {/* Submissions Table */}
                                 <div className="overflow-x-auto rounded-field border border-border">
-                                    <table className="w-full text-sm">
+                                    <table className="w-full text-body">
                                         <thead className="bg-primary text-primary-foreground [&_th]:bg-primary [&_th]:text-primary-foreground [&_th]:normal-case [&_th]:tracking-normal">
                                             <tr>
                                                 <th className="px-4 py-3 text-left font-semibold">Ref No.</th>
@@ -2568,7 +2568,7 @@ function InquiryDashboardSection() {
                             <p className="py-8 text-center text-muted-foreground">No approved archives.</p>
                         ) : (
                             <div className="overflow-x-auto min-w-0">
-                                <table className="w-full text-sm">
+                                <table className="w-full text-body">
                                     <thead className="bg-muted">
                                         <tr>
                                             <th className="px-4 py-2 text-left font-semibold">Inquiry Ref</th>
@@ -2585,8 +2585,8 @@ function InquiryDashboardSection() {
                                                 <td className="px-4 py-3 font-semibold text-primary">{archive.referenceNumber || "-"}</td>
                                                 <td className="px-4 py-3"><span className="rounded-full px-3 py-1 text-caption font-semibold bg-secondary text-foreground">{inquiryTypeLabel(archive.formType)}</span></td>
                                                 <td className="px-4 py-3">{archive.vendorEmail}</td>
-                                                <td className="px-4 py-3"><span className="rounded-full bg-good-soft px-3 py-1 text-sm font-semibold text-good">{archive.approvalStatus}</span></td>
-                                                <td className="px-4 py-3 text-sm text-muted-foreground">{archive.approvedAt ? new Date(archive.approvedAt).toLocaleString("en-GB") : "-"}</td>
+                                                <td className="px-4 py-3"><span className="rounded-full bg-good-soft px-3 py-1 text-body font-semibold text-good">{archive.approvalStatus}</span></td>
+                                                <td className="px-4 py-3 text-body text-muted-foreground">{archive.approvedAt ? new Date(archive.approvedAt).toLocaleString("en-GB") : "-"}</td>
                                                 <td className="px-4 py-3">
                                                     <button onClick={() => handlePrintArchive(archive)} className="flex items-center gap-1 font-semibold text-primary hover:underline">
                                                         <Printer className="h-4 w-4" /> Print PDF
@@ -2609,7 +2609,7 @@ function InquiryDashboardSection() {
                             <p className="py-8 text-center text-muted-foreground">No rejected submissions.</p>
                         ) : (
                             <div className="overflow-x-auto min-w-0">
-                                <table className="w-full text-sm">
+                                <table className="w-full text-body">
                                     <thead className="bg-muted">
                                         <tr>
                                             <th className="px-4 py-2 text-left font-semibold">Inquiry Ref</th>
@@ -2623,8 +2623,8 @@ function InquiryDashboardSection() {
                                             <tr key={sub.id} className="border-b hover:bg-muted">
                                                 <td className="px-4 py-3 font-semibold text-primary">{sub.inquiry?.referenceNumber || "-"}</td>
                                                 <td className="px-4 py-3">{sub.vendorEmail}</td>
-                                                <td className="px-4 py-3 text-sm">{sub.remarks || "-"}</td>
-                                                <td className="px-4 py-3 text-sm text-muted-foreground">{new Date(sub.reviewedAt || sub.submittedAt).toLocaleString("en-GB")}</td>
+                                                <td className="px-4 py-3 text-body">{sub.remarks || "-"}</td>
+                                                <td className="px-4 py-3 text-body text-muted-foreground">{new Date(sub.reviewedAt || sub.submittedAt).toLocaleString("en-GB")}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -2655,12 +2655,12 @@ function InquiryDashboardSection() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                     <div className="w-full max-w-md rounded-card bg-card p-6 shadow-overlay">
                         <h3 className="text-section font-semibold text-foreground">Delete Inquiry</h3>
-                        <p className="mt-2 text-sm text-muted-foreground">This will soft delete {deletingInquiry.referenceNumber}. The record remains in audit history.</p>
+                        <p className="mt-2 text-body text-muted-foreground">This will soft delete {deletingInquiry.referenceNumber}. The record remains in audit history.</p>
                         <label className="mt-4 block text-label text-muted-foreground">Reason for Deletion</label>
                         <textarea value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} rows={3} className={`${inputClass} mt-1`} placeholder="Enter reason" />
                         <div className="mt-5 flex justify-end gap-3">
                             <button onClick={() => setDeletingInquiry(null)} className={mutedButtonClass}>Cancel</button>
-                            <button onClick={handleDeleteInquiry} className="inline-flex items-center gap-2 rounded-field bg-crit px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-crit">
+                            <button onClick={handleDeleteInquiry} className="inline-flex items-center gap-2 rounded-field bg-crit px-4 py-2 text-body font-semibold text-primary-foreground hover:bg-crit">
                                 <Trash2 className="h-4 w-4" /> Delete
                             </button>
                         </div>
@@ -2756,7 +2756,7 @@ function InfoField({ label, value }: { label: string; value?: React.ReactNode | 
     return (
         <div>
             <span className={labelClass}>{label}</span>
-            <p className="mt-1 text-sm font-medium text-foreground">{value || "-"}</p>
+            <p className="mt-1 text-body font-medium text-foreground">{value || "-"}</p>
         </div>
     );
 }
@@ -2766,10 +2766,10 @@ function ReviewSection({ title, data }: { title: string; data?: Record<string, a
     return (
         <section className="rounded-card border border-border">
             <div className="border-b border-border bg-muted px-4 py-3">
-                <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+                <h4 className="text-body font-semibold text-foreground">{title}</h4>
             </div>
             {entries.length === 0 ? (
-                <p className="px-4 py-4 text-sm text-muted-foreground/70">No information submitted.</p>
+                <p className="px-4 py-4 text-body text-muted-foreground/70">No information submitted.</p>
             ) : (
                 <div className="grid gap-x-5 gap-y-4 p-4 @lg:grid-cols-2 @3xl:grid-cols-3">
                     {entries.map(([key, value]) => (
@@ -2787,10 +2787,10 @@ function ReviewTable({ title, rows }: { title: string; rows: any }) {
     return (
         <section className="rounded-card border border-border">
             <div className="border-b border-border bg-muted px-4 py-3">
-                <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+                <h4 className="text-body font-semibold text-foreground">{title}</h4>
             </div>
             {safeRows.length === 0 || headers.length === 0 ? (
-                <p className="px-4 py-4 text-sm text-muted-foreground/70">No information submitted.</p>
+                <p className="px-4 py-4 text-body text-muted-foreground/70">No information submitted.</p>
             ) : (
                 <div className="overflow-x-auto min-w-0">
                     <Table>
@@ -2966,7 +2966,7 @@ function CompareQuotationsModal({ inquiry, onClose }: { inquiry: any, onClose: (
                         <div className="flex h-64 items-center justify-center text-muted-foreground font-medium bg-card rounded-field border border-dashed border-border">No submissions available for comparison.</div>
                     ) : (
                         <div className="rounded-card border border-border bg-card overflow-hidden">
-                            <table className="w-full text-sm text-left border-collapse">
+                            <table className="w-full text-body text-left border-collapse">
                                 <thead>
                                     <tr>
                                         <th className="sticky top-0 z-20 bg-muted px-5 py-4 font-semibold text-foreground border-b border-r w-1/3">Charge Head</th>
@@ -3002,7 +3002,7 @@ function CompareQuotationsModal({ inquiry, onClose }: { inquiry: any, onClose: (
                 </div>
 
                 {submissions.length > 0 && (
-                    <div className="bg-card border-t p-4 px-6 flex items-center justify-between text-sm shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] relative z-20">
+                    <div className="bg-card border-t p-4 px-6 flex items-center justify-between text-body shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] relative z-20">
                         <div className="flex gap-6">
                             <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-good/80 to-good"></div><span className="text-muted-foreground font-medium">Lowest Rate</span></div>
                             <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-warn/80 to-warn"></div><span className="text-muted-foreground font-medium">Medium Rate</span></div>

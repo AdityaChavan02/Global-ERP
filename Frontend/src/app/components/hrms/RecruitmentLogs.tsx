@@ -173,10 +173,10 @@ function FormsTable({ search, filter }: { search: string; filter: string }) {
                 <Badge variant={formStatusVariant(r.status)} className="shrink-0">{r.status}</Badge>
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-border pt-3 text-caption">
-                <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Form</dt><dd className="text-foreground">{formLabel(r.formType)}{r.roundNumber ? ` · Round ${r.roundNumber}` : ""}</dd></div>
-                <div className="min-w-0"><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Sent to</dt><dd className="truncate text-foreground">{r.recipientName || r.recipientEmail}</dd></div>
-                <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Sent</dt><dd className="text-foreground">{fmtDate(r.sentAt)}</dd></div>
-                <div><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">Submitted</dt><dd className="text-foreground">{fmtDate(r.submittedAt)}</dd></div>
+                <div><dt className="text-caption uppercase tracking-wide text-muted-foreground">Form</dt><dd className="text-foreground">{formLabel(r.formType)}{r.roundNumber ? ` · Round ${r.roundNumber}` : ""}</dd></div>
+                <div className="min-w-0"><dt className="text-caption uppercase tracking-wide text-muted-foreground">Sent to</dt><dd className="truncate text-foreground">{r.recipientName || r.recipientEmail}</dd></div>
+                <div><dt className="text-caption uppercase tracking-wide text-muted-foreground">Sent</dt><dd className="text-foreground">{fmtDate(r.sentAt)}</dd></div>
+                <div><dt className="text-caption uppercase tracking-wide text-muted-foreground">Submitted</dt><dd className="text-foreground">{fmtDate(r.submittedAt)}</dd></div>
               </dl>
             </button>
           </li>

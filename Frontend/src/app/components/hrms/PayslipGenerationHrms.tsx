@@ -1062,7 +1062,7 @@ export default function PayslipGenerationHrms() {
               <Download className="w-5 h-5 text-orange-600" /> Export Multi-Month Payslips (ZIP)
             </DialogTitle>
             <p className="text-caption text-muted-foreground mt-1">
-              Select the months you wish to batch-export. Each employee's payslips will be organized inside their own subfolder: <code className="text-primary font-mono text-xs">{"{EMPNO}_{EmployeeName}/{EmployeeName}_Payslip_{Month}_{Year}.pdf"}</code>.
+              Select the months you wish to batch-export. Each employee's payslips will be organized inside their own subfolder: <code className="text-primary font-mono text-caption">{"{EMPNO}_{EmployeeName}/{EmployeeName}_Payslip_{Month}_{Year}.pdf"}</code>.
             </p>
           </DialogHeader>
 
@@ -1073,7 +1073,7 @@ export default function PayslipGenerationHrms() {
               <Button
                 size="xs"
                 variant="outline"
-                className="h-7 text-xs"
+                className="h-7 text-caption"
                 onClick={() => setSelectedZipMonths(availableMonths)}
                 disabled={!!zipProgress}
               >
@@ -1082,7 +1082,7 @@ export default function PayslipGenerationHrms() {
               <Button
                 size="xs"
                 variant="outline"
-                className="h-7 text-xs"
+                className="h-7 text-caption"
                 onClick={() => setSelectedZipMonths(availableMonths.slice(0, 6))}
                 disabled={!!zipProgress}
               >
@@ -1091,7 +1091,7 @@ export default function PayslipGenerationHrms() {
               <Button
                 size="xs"
                 variant="outline"
-                className="h-7 text-xs"
+                className="h-7 text-caption"
                 onClick={() => setSelectedZipMonths(availableMonths.slice(0, 2))}
                 disabled={!!zipProgress}
               >
@@ -1100,7 +1100,7 @@ export default function PayslipGenerationHrms() {
               <Button
                 size="xs"
                 variant="ghost"
-                className="h-7 text-xs text-muted-foreground"
+                className="h-7 text-caption text-muted-foreground"
                 onClick={() => setSelectedZipMonths([])}
                 disabled={!!zipProgress}
               >

@@ -1,4 +1,5 @@
 import prisma from "../prisma/client";
+import { measuredStaff } from "../utils/analyticsStaff";
 import { REQUIRED_DOCUMENTS, DOC_LABEL } from "./managementInsights.service";
 
 /**
@@ -47,14 +48,14 @@ export async function getManagementDeep() {
         const [dept, prevDept, bands, staffOnRoll] = await Promise.all([
             prisma.$queryRaw<{ department: string | null; people: bigint; gross: number; net: number }[]>`
                 select department, count(*) as people, sum("grossEarnings") as gross, sum("netPayable") as net
-                from payslips where "payYear" = ${latest.y} and "payMonth" = ${latest.m} group by 1 order by 3 desc`,
+                from payslips where "payYear" = ${latest.y} and "payMonth" = ${latest.m} and coalesce(department,'') not ilike 'management' group by 1 order by 3 desc`,
             prisma.$queryRaw<{ department: string | null; gross: number }[]>`
                 select department, sum("grossEarnings") as gross from payslips
-                where ("payYear" * 12 + "payMonth") = ${latest.y * 12 + latest.m - 1} group by 1`,
+                where ("payYear" * 12 + "payMonth") = ${latest.y * 12 + latest.m - 1} and coalesce(department,'') not ilike 'management' group by 1`,
             prisma.$queryRaw<{ band: string; people: bigint }[]>`
                 select case when "grossEarnings" < 15000 then '1' when "grossEarnings" < 25000 then '2' when "grossEarnings" < 40000 then '3' when "grossEarnings" < 60000 then '4' else '5' end as band,
-                       count(*) as people from payslips where "payYear" = ${latest.y} and "payMonth" = ${latest.m} group by 1 order by 1`,
-            prisma.employee.count({ where: { status: "ACTIVE", employmentType: { not: "CONTRACTOR_LABOR" } } }),
+                       count(*) as people from payslips where "payYear" = ${latest.y} and "payMonth" = ${latest.m} and coalesce(department,'') not ilike 'management' group by 1 order by 1`,
+            prisma.employee.count({ where: { ...measuredStaff, employmentType: { not: "CONTRACTOR_LABOR" } } }),
         ]);
         const prevOf = new Map(prevDept.map((p) => [p.department ?? "Unassigned", n(p.gross)]));
         const totalGross = n(latest.gross) || 1;
@@ -105,7 +106,7 @@ export async function getManagementDeep() {
     };
 
     // ---------------- documents ----------------
-    const staff = await prisma.employee.findMany({ where: { status: { not: "EXITED" }, employmentType: { not: "CONTRACTOR_LABOR" } }, select: { EMPNO: true, department: true } });
+    const staff = await prisma.employee.findMany({ where: { ...measuredStaff, employmentType: { not: "CONTRACTOR_LABOR" } }, select: { EMPNO: true, department: true } });
     const docs = await prisma.employeeDocument.findMany({ where: { employeeId: { in: staff.map((s) => s.EMPNO) } }, select: { employeeId: true, documentType: true } });
     const have = new Map<string, Set<string>>();
     for (const x of docs) { if (!have.has(x.employeeId)) have.set(x.employeeId, new Set()); have.get(x.employeeId)!.add(x.documentType); }

@@ -268,7 +268,7 @@ export default function ESIForm1() {
         <div className="flex justify-end no-print mt-5" style={{ width: 820 }}>
           <button
             onClick={() => downloadFormPdf(".esic-page", "esi-form-1.pdf")}
-            className="bg-primary hover:bg-primary text-primary-foreground font-bold px-6 py-2 rounded text-sm"
+            className="bg-primary hover:bg-primary text-primary-foreground font-bold px-6 py-2 rounded text-body"
           >
             Download PDF
           </button>

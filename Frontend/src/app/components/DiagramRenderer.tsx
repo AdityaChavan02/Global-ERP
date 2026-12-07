@@ -43,7 +43,7 @@ const DiagramRenderer: React.FC<DiagramRendererProps> = ({ type }) => {
 const NBCDoorElevation: React.FC = () => {
   return (
     <div className="flex flex-col items-center">
-      <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
+      <h3 className="text-section font-semibold mb-4" style={{ color: "#010073" }}>
         NBC 2016 - Standard Door Elevation
       </h3>
       <svg width="400" height="500" viewBox="0 0 400 500" className="border border-border">
@@ -100,7 +100,7 @@ const NBCDoorElevation: React.FC = () => {
 const NBCStaircaseSection: React.FC = () => {
   return (
     <div className="flex flex-col items-center">
-      <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
+      <h3 className="text-section font-semibold mb-4" style={{ color: "#010073" }}>
         NBC 2016 - Staircase Section (Clause 4.9)
       </h3>
       <svg width="500" height="400" viewBox="0 0 500 400" className="border border-border">
@@ -179,7 +179,7 @@ const NBCStaircaseSection: React.FC = () => {
 const MIDCSetbackPlan: React.FC = () => {
   return (
     <div className="flex flex-col items-center">
-      <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
+      <h3 className="text-section font-semibold mb-4" style={{ color: "#010073" }}>
         MIDC - Industrial Plot Setback Requirements
       </h3>
       <svg width="500" height="500" viewBox="0 0 500 500" className="border border-border">
@@ -247,7 +247,7 @@ const MIDCSetbackPlan: React.FC = () => {
 const NBCRoomLayout: React.FC = () => {
   return (
     <div className="flex flex-col items-center">
-      <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
+      <h3 className="text-section font-semibold mb-4" style={{ color: "#010073" }}>
         NBC 2016 - Minimum Room Dimensions
       </h3>
       <svg width="500" height="400" viewBox="0 0 500 400" className="border border-border">
@@ -318,7 +318,7 @@ const NBCRoomLayout: React.FC = () => {
 const NBCWindowElevation: React.FC = () => {
   return (
     <div className="flex flex-col items-center">
-      <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
+      <h3 className="text-section font-semibold mb-4" style={{ color: "#010073" }}>
         NBC 2016 - Window & Ventilation Requirements
       </h3>
       <svg width="450" height="450" viewBox="0 0 450 450" className="border border-border">
@@ -382,7 +382,7 @@ const NBCWindowElevation: React.FC = () => {
 const MIDCIndustrialLayout: React.FC = () => {
   return (
     <div className="flex flex-col items-center">
-      <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
+      <h3 className="text-section font-semibold mb-4" style={{ color: "#010073" }}>
         MIDC - Industrial Building Layout Standards
       </h3>
       <svg width="550" height="450" viewBox="0 0 550 450" className="border border-border">

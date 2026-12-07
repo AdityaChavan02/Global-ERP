@@ -16,18 +16,18 @@ interface VendorRegistrationFormProps {
 }
 
 const inputCls =
-    "w-full rounded-field border border-border bg-card px-3.5 py-2.5 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/70 focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/15";
+    "w-full rounded-field border border-border bg-card px-3.5 py-2.5 text-body text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/70 focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/15";
 const labelCls = "block text-caption font-bold text-muted-foreground mb-1.5 uppercase tracking-wide";
 const sectionCls = "overflow-hidden rounded-card border border-border/80 bg-card shadow-[0_18px_45px_rgba(15,23,42,0.06)]";
-const tableInputCls = "w-full rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground shadow-sm focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/25";
+const tableInputCls = "w-full rounded-md border border-border bg-card px-2.5 py-1.5 text-caption text-foreground shadow-sm focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/25";
 
 const SectionHeader = ({ letter, title }: { letter: string; title: string }) => (
     <div className="mb-5 flex items-center justify-between gap-4 rounded-card border border-border bg-muted px-5 py-4">
         <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-field bg-primary text-xs font-bold text-primary-foreground shadow-sm">
+            <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-field bg-primary text-caption font-bold text-primary-foreground shadow-sm">
                 {letter}
             </span>
-            <span className="text-sm font-bold uppercase tracking-widest text-foreground">{title}</span>
+            <span className="text-body font-bold uppercase tracking-widest text-foreground">{title}</span>
         </div>
         <span className="hidden h-px flex-1 bg-secondary @md:block" />
     </div>
@@ -404,8 +404,8 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             <CheckCircle2 className="h-6 w-6" />
                         </div>
                         <div>
-                            <h2 className="text-xl font-semibold text-foreground">A response is already submitted</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">Thank you. Your export vendor onboarding details have been saved successfully.</p>
+                            <h2 className="text-section font-semibold text-foreground">A response is already submitted</h2>
+                            <p className="mt-1 text-body text-muted-foreground">Thank you. Your export vendor onboarding details have been saved successfully.</p>
                         </div>
                     </div>
                 </div>
@@ -420,9 +420,9 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                 <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-3">
                         <span style={{ fontFamily: "Squada One, sans-serif", fontSize: "1.5rem", color: "inherit" }}>global-erp</span>
-                        <h1 className="text-base font-bold tracking-wide text-primary-foreground">Vendor Onboarding Portal</h1>
+                        <h1 className="text-body font-bold tracking-wide text-primary-foreground">Vendor Onboarding Portal</h1>
                     </div>
-                    <div className="hidden @lg:flex items-center gap-2 text-xs text-primary-foreground/70">
+                    <div className="hidden @lg:flex items-center gap-2 text-caption text-primary-foreground/70">
                         <span className="rounded-full border border-card/15 bg-card/10 px-3 py-1.5 font-semibold">Vendor Registration Form</span>
                         <span className="text-primary-foreground/50">·</span>
                         <span>Export Module</span>
@@ -469,8 +469,8 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         <div className="rounded-card border border-warn/40 bg-warn-soft p-4 shadow-sm mb-6 flex items-start gap-3">
                             <AlertCircle className="w-6 h-6 text-warn flex-shrink-0 mt-0.5" />
                             <div>
-                                <h3 className="font-bold text-warn text-sm mb-1">Revision Requested</h3>
-                                <p className="text-sm text-warn">{adminRemarks}</p>
+                                <h3 className="font-bold text-warn text-body mb-1">Revision Requested</h3>
+                                <p className="text-body text-warn">{adminRemarks}</p>
                             </div>
                         </div>
                     )}
@@ -508,7 +508,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     <select
                                         value={companyProfile.mobileCountryCode}
                                         onChange={(e) => setCP("mobileCountryCode", e.target.value)}
-                                        className="rounded-field border border-border bg-card px-2 py-2.5 text-sm text-foreground shadow-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/15 min-w-[110px]"
+                                        className="rounded-field border border-border bg-card px-2 py-2.5 text-body text-foreground shadow-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/15 min-w-[110px]"
                                     >
                                         {countryCodes.map(({ code, flag, label }) => (
                                             <option key={code} value={code}>{flag} {code} ({label})</option>
@@ -645,7 +645,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                 <label className={labelCls}>Mode of Export / Logistics</label>
                                 <div className="grid grid-cols-2 gap-3 @lg:grid-cols-4">
                                     {logisticsModes.map((mode) => (
-                                        <label key={mode} className="flex items-center gap-2 rounded-field border border-border bg-muted px-3 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/30 hover:bg-card">
+                                        <label key={mode} className="flex items-center gap-2 rounded-field border border-border bg-muted px-3 py-2.5 text-body font-semibold text-foreground transition-colors hover:border-primary/30 hover:bg-card">
                                             <input
                                                 type="checkbox"
                                                 checked={serviceCapabilities.logisticsModes.includes(mode)}
@@ -692,12 +692,12 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             <SectionHeader letter="D" title="Experience Details (if you have any experience in project)" />
                         </div>
                         <div className="px-6 pb-6 overflow-x-auto">
-                            <table className="w-full overflow-hidden rounded-card border border-border text-sm">
+                            <table className="w-full overflow-hidden rounded-card border border-border text-body">
                                 <thead>
                                     <tr className="bg-primary [&_th]:bg-primary [&_th]:normal-case [&_th]:tracking-normal">
-                                        <th className="px-4 py-3 text-left text-primary-foreground font-semibold text-xs whitespace-nowrap" style={{ minWidth: "170px" }}>Field</th>
+                                        <th className="px-4 py-3 text-left text-primary-foreground font-semibold text-caption whitespace-nowrap" style={{ minWidth: "170px" }}>Field</th>
                                         {["Client 1", "Client 2", "Client 3", "Client 4"].map((c) => (
-                                            <th key={c} className="px-4 py-3 text-center text-primary-foreground font-semibold text-xs whitespace-nowrap" style={{ minWidth: "170px" }}>{c}</th>
+                                            <th key={c} className="px-4 py-3 text-center text-primary-foreground font-semibold text-caption whitespace-nowrap" style={{ minWidth: "170px" }}>{c}</th>
                                         ))}
                                     </tr>
                                 </thead>
@@ -712,7 +712,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                         { label: "Completion Status", key: "completionStatus", type: "text" },
                                     ].map(({ label, key, type }, rowIdx) => (
                                         <tr key={key} className={rowIdx % 2 === 0 ? "bg-card" : "bg-muted"}>
-                                            <td className="border border-border px-4 py-2.5 text-xs font-bold text-foreground">{label}</td>
+                                            <td className="border border-border px-4 py-2.5 text-caption font-bold text-foreground">{label}</td>
                                             {experience.map((exp, ci) => (
                                                 <td key={ci} className="border border-border px-2 py-2">
                                                     <input
@@ -741,12 +741,12 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             <SectionHeader letter="E" title="Financial Details" />
                         </div>
                         <div className="px-6 pb-6 overflow-x-auto">
-                            <table className="w-full overflow-hidden rounded-card border border-border text-sm">
+                            <table className="w-full overflow-hidden rounded-card border border-border text-body">
                                 <thead>
                                     <tr className="bg-primary [&_th]:bg-primary [&_th]:normal-case [&_th]:tracking-normal">
-                                        <th className="px-4 py-3 text-left text-primary-foreground font-semibold text-xs" style={{ minWidth: "200px" }}>Field</th>
+                                        <th className="px-4 py-3 text-left text-primary-foreground font-semibold text-caption" style={{ minWidth: "200px" }}>Field</th>
                                         {financialYears.map((fy) => (
-                                            <th key={fy} className="px-4 py-3 text-center text-primary-foreground font-semibold whitespace-nowrap text-xs" style={{ minWidth: "150px" }}>{fy}</th>
+                                            <th key={fy} className="px-4 py-3 text-center text-primary-foreground font-semibold whitespace-nowrap text-caption" style={{ minWidth: "150px" }}>{fy}</th>
                                         ))}
                                     </tr>
                                 </thead>
@@ -756,7 +756,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                         { label: "Net Profit (INR)", key: "netProfit", type: "number" },
                                     ].map(({ label, key, type }, rowIdx) => (
                                         <tr key={key} className={rowIdx % 2 === 0 ? "bg-card" : "bg-muted"}>
-                                            <td className="border border-border px-4 py-2.5 text-xs font-bold text-foreground">{label}</td>
+                                            <td className="border border-border px-4 py-2.5 text-caption font-bold text-foreground">{label}</td>
                                             {financial.map((fin, fi) => (
                                                 <td key={fi} className="border border-border px-2 py-2">
                                                     <input
@@ -775,7 +775,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                         </tr>
                                     ))}
                                     <tr className="bg-card">
-                                        <td className="border border-border px-4 py-2.5 text-xs font-bold text-foreground align-top">CA Certified</td>
+                                        <td className="border border-border px-4 py-2.5 text-caption font-bold text-foreground align-top">CA Certified</td>
                                         {financial.map((fin, fi) => (
                                             <td key={fi} className="border border-border px-2 py-2 align-top">
                                                 <select
@@ -889,7 +889,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                             { designation: "", qualification: "", experience: "" },
                                         ])
                                     }
-                                    className="flex items-center gap-1.5 rounded-field bg-brand-2 px-4 py-2 text-xs font-bold text-primary-foreground shadow-sm transition-colors hover:bg-brand-2/90"
+                                    className="flex items-center gap-1.5 rounded-field bg-brand-2 px-4 py-2 text-caption font-bold text-primary-foreground shadow-sm transition-colors hover:bg-brand-2/90"
                                 >
                                     <Plus className="w-3.5 h-3.5" /> Add Personnel
                                 </button>
@@ -901,7 +901,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     <section id="section-G" className={`${sectionCls} ${highlightedSections.includes("G") ? "ring-2 ring-warn border-warn" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="G" title="Compliance & Declaration" />
-                            <p className="text-xs text-muted-foreground -mt-2 mb-4">
+                            <p className="text-caption text-muted-foreground -mt-2 mb-4">
                                 Upload each compliance document. The document status will automatically update upon successful upload.
                             </p>
                         </div>
@@ -928,7 +928,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                             style={{ gridTemplateColumns: "1fr 200px 120px" }}
                                         >
                                             {/* Item name */}
-                                            <span className="text-sm font-semibold text-foreground">{item}</span>
+                                            <span className="text-body font-semibold text-foreground">{item}</span>
 
                                             {/* Attach / Replace / Uploaded button */}
                                             <div className="flex justify-center">
@@ -982,10 +982,10 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                                 {isAvailable ? (
                                                     <div className="flex items-center gap-1.5">
                                                         <CheckCircle2 className="w-4 h-4 text-brand-2" />
-                                                        <span className="text-xs font-bold text-brand-2">Yes</span>
+                                                        <span className="text-caption font-bold text-brand-2">Yes</span>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-xs font-medium text-muted-foreground/70">No</span>
+                                                    <span className="text-caption font-medium text-muted-foreground/70">No</span>
                                                 )}
                                             </div>
                                         </div>
@@ -1003,14 +1003,14 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
             {/* ── Sticky Bottom Action Bar ── */}
             <footer className="sticky bottom-0 z-40 border-t border-border bg-card/95 shadow-[0_-12px_35px_rgba(15,23,42,0.10)] backdrop-blur">
                 <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-6 py-4">
-                    <p className="hidden text-xs font-medium text-muted-foreground @lg:block">
+                    <p className="hidden text-caption font-medium text-muted-foreground @lg:block">
                         All fields marked <span className="text-crit font-semibold">*</span> are mandatory. Uploaded documents must be in PDF, JPG, or PNG format.
                     </p>
                     <div className="flex items-center gap-3 ml-auto">
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="rounded-field border border-border px-6 py-2.5 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/90 hover:text-primary/90"
+                            className="rounded-field border border-border px-6 py-2.5 text-body font-bold text-muted-foreground transition-colors hover:border-primary/90 hover:text-primary/90"
                         >
                             Cancel
                         </button>
@@ -1018,7 +1018,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             type="submit"
                             form="vendor-registration-form"
                             disabled={submitting || Object.values(uploadingFiles).some(Boolean) || Object.values(uploadingFinancialProof).some(Boolean)}
-                            className="rounded-field bg-primary px-8 py-2.5 text-sm font-bold text-primary-foreground shadow-action transition-[background-color,box-shadow] hover:bg-primary/90 hover:shadow-action-hover disabled:cursor-not-allowed disabled:opacity-60"
+                            className="rounded-field bg-primary px-8 py-2.5 text-body font-bold text-primary-foreground shadow-action transition-[background-color,box-shadow] hover:bg-primary/90 hover:shadow-action-hover disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {submitting ? "Submitting..." : "Submit Registration"}
                         </button>

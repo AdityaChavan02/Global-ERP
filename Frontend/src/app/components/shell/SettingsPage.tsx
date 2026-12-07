@@ -174,7 +174,7 @@ export default function SettingsPage() {
               role="tab"
               aria-selected={section === id}
               onClick={() => choose(id)}
-              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[12px] font-semibold transition-colors ${section === id ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-caption font-semibold transition-colors ${section === id ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
             >
               <Icon className="h-5 w-5" aria-hidden />
               {label === "Notifications" ? "Alerts" : label}

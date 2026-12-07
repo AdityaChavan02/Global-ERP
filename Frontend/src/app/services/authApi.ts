@@ -86,3 +86,8 @@ export function mfaSetup(setupToken: string): Promise<{ secret: string; qr: stri
 export function mfaConfirm(setupToken: string, code: string): Promise<LoginResponse> {
   return request<LoginResponse>('/mfa/confirm', { method: 'POST', body: JSON.stringify({ setupToken, code }) });
 }
+
+/** Authenticated: set (or, with null, remove) the signed-in person's own profile photo. */
+export function setMyPhoto(photo: string | null): Promise<{ photo: string | null }> {
+  return request<{ photo: string | null }>('/me/photo', { method: 'PUT', body: JSON.stringify({ photo }) });
+}

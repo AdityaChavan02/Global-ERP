@@ -99,13 +99,13 @@ const HANDLING_REQUIREMENTS = [
 
 /* ─── Styles ─────────────────────────────────────────────────────────────── */
 const sectionHeaderClass = "bg-primary text-white px-6 py-3";
-const roInput = "mt-1 block w-full px-3 py-2 bg-muted border border-border rounded text-muted-foreground text-sm";
-const edInput = "mt-1 block w-full px-3 py-2 border border-border rounded text-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20";
-const edSelect = "mt-1 block w-full px-3 py-2 pr-9 border border-border rounded-md text-sm bg-card text-foreground appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed";
-const tblInput = "w-full px-2 py-1 border border-border rounded text-sm focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20";
-const tblSelect = "w-full px-2 py-1 pr-6 border border-border rounded text-sm bg-card text-foreground appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed";
-const lbl = "text-foreground text-xs font-semibold uppercase tracking-wide";
-const subLbl = "text-xs text-muted-foreground";
+const roInput = "mt-1 block w-full px-3 py-2 bg-muted border border-border rounded text-muted-foreground text-body";
+const edInput = "mt-1 block w-full px-3 py-2 border border-border rounded text-body focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20";
+const edSelect = "mt-1 block w-full px-3 py-2 pr-9 border border-border rounded-md text-body bg-card text-foreground appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed";
+const tblInput = "w-full px-2 py-1 border border-border rounded text-body focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20";
+const tblSelect = "w-full px-2 py-1 pr-6 border border-border rounded text-body bg-card text-foreground appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed";
+const lbl = "text-foreground text-caption font-semibold uppercase tracking-wide";
+const subLbl = "text-caption text-muted-foreground";
 
 /* ─── Helpers ────────────────────────────────────────────────────────────── */
 const ReadOnlyField: React.FC<{ label: string; value?: string; colSpan?: string; multiline?: boolean }> = ({
@@ -129,7 +129,7 @@ const RadioGroup: React.FC<{
         <label className={lbl}>{label}</label>
         <div className="flex flex-wrap gap-3 mt-2">
             {options.map((opt) => (
-                <label key={opt} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                <label key={opt} className="inline-flex items-center gap-1.5 text-body cursor-pointer">
                     <input
                         type="radio" name={name} value={opt}
                         checked={value === opt}
@@ -160,7 +160,7 @@ const ChipSelect: React.FC<{
                         key={opt} type="button"
                         disabled={disabled}
                         onClick={() => !disabled && onChange(sel ? value.filter((v) => v !== opt) : [...value, opt])}
-                        className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors
+                        className={`rounded border px-2.5 py-1 text-caption font-medium transition-colors
                             ${sel ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/90"}
                             ${disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                     >{opt}</button>
@@ -175,7 +175,7 @@ const AuthCard: React.FC<{ title: string; prefix: string; isView: boolean; regis
     title, prefix, isView, register,
 }) => (
     <div className="border border-border rounded-lg p-4">
-        <h4 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wide">{title}</h4>
+        <h4 className="text-body font-bold text-foreground mb-4 uppercase tracking-wide">{title}</h4>
         <div className="space-y-3">
             {[
                 { label: "Name", field: "Name", type: "text" },
@@ -344,15 +344,15 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
         <div className="flex items-center justify-center min-h-screen bg-muted">
             <div className="text-center">
                 <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-                <p className="text-lg text-muted-foreground">Loading Air Freight Inquiry form...</p>
+                <p className="text-section text-muted-foreground">Loading Air Freight Inquiry form...</p>
             </div>
         </div>
     );
     if (error && !inquiryData) return (
         <div className="flex items-center justify-center min-h-screen bg-muted">
             <div className="bg-card rounded-lg shadow-lg p-8 text-center max-w-md">
-                <div className="text-crit text-5xl mb-4 font-bold">!</div>
-                <h1 className="text-xl font-bold text-foreground mb-2">Error</h1>
+                <div className="text-crit text-display mb-4 font-bold">!</div>
+                <h1 className="text-section font-bold text-foreground mb-2">Error</h1>
                 <p className="text-muted-foreground">{error}</p>
             </div>
         </div>
@@ -375,13 +375,13 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                             global-erp
                         </div>
                         <div className="border-l border-card/30 pl-5">
-                            <h1 className="text-xl font-bold">Air Freight Inquiry Form</h1>
-                            <p className="text-xs opacity-70">
+                            <h1 className="text-section font-bold">Air Freight Inquiry Form</h1>
+                            <p className="text-caption opacity-70">
                                 Engineering Cluster Pune &nbsp;|&nbsp; EPC &amp; Merchandise Exporter &nbsp;|&nbsp; Export-Import &amp; Logistics Supply Chain Division
                             </p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-6 text-right text-sm shrink-0">
+                    <div className="flex items-center gap-6 text-right text-body shrink-0">
                         <div><span className="block text-caption uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "-"}</span></div>
                         <div><span className="block text-caption uppercase opacity-60">Revision</span><span className="font-bold">Rev 01</span></div>
                         <div><span className="block text-caption uppercase opacity-60">Date</span><span className="font-bold">{new Date().toLocaleDateString("en-GB")}</span></div>
@@ -391,7 +391,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                 {/* ── Status banners ─────────────────────────────────────────────── */}
                 {!isView && !submitted && inquiryData?.expiresAt && (
                     <div className="bg-warn-soft border-l-4 border-warn p-4">
-                        <p className="text-warn font-semibold text-sm">
+                        <p className="text-warn font-semibold text-body">
                             This form will expire on {new Date(inquiryData.expiresAt).toLocaleString("en-GB")}. Please submit your response before this deadline.
                         </p>
                     </div>
@@ -418,7 +418,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ A - INQUIRY DETAILS (read-only) ════════════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
-                            <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
+                            <h2 className="text-body font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
                         </div>
                         <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             <ReadOnlyField label="Inquiry Ref. No." value={sA.inquiryRefNo} />
@@ -438,7 +438,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ B - CARGO DETAILS (read-only) ══════════════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
-                            <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;AIR FREIGHT CARGO DETAILS</h2>
+                            <h2 className="text-body font-bold tracking-wide">B.&nbsp;&nbsp;AIR FREIGHT CARGO DETAILS</h2>
                         </div>
                         <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             <ReadOnlyField label="Commodity Description" value={sB.commodityDescription} colSpan="col-span-2 @lg:col-span-4" multiline />
@@ -461,7 +461,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ C - ROUTING & SCHEDULE (read-only) ════════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
-                            <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;ROUTING &amp; SCHEDULE</h2>
+                            <h2 className="text-body font-bold tracking-wide">C.&nbsp;&nbsp;ROUTING &amp; SCHEDULE</h2>
                         </div>
                         <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             <ReadOnlyField label="Airport of Origin" value={sC.airportOfOrigin} />
@@ -484,24 +484,24 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ D - AIR FREIGHT RATE QUOTATION (vendor-editable) ══════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
-                            <h2 className="text-sm font-bold tracking-wide">
+                            <h2 className="text-body font-bold tracking-wide">
                                 D.&nbsp;&nbsp;AIR FREIGHT RATE QUOTATION&nbsp;
-                                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY AIRLINE / AGENT / FORWARDER)</span>
+                                <span className="font-normal text-caption opacity-80">(TO BE FILLED BY AIRLINE / AGENT / FORWARDER)</span>
                             </h2>
                         </div>
-                        <div className="px-6 py-2 bg-primary/5 border-b border-primary/15 text-xs text-primary">
+                        <div className="px-6 py-2 bg-primary/5 border-b border-primary/15 text-caption text-primary">
                             <strong>Note:</strong> Rates are based on Chargeable Weight = max(Gross Weight, CBM × 167 KG).
                             DG shipments require DGD. Rates subject to space confirmation.
                         </div>
                         <div className="overflow-x-auto min-w-0">
-                            <table className="w-full text-sm border-collapse">
+                            <table className="w-full text-body border-collapse">
                                 <thead>
                                     <tr className="bg-primary text-primary-foreground [&_th]:bg-primary [&_th]:text-primary-foreground [&_th]:normal-case [&_th]:tracking-normal">
-                                        <th className="px-3 py-2 text-left text-xs font-semibold w-10 border border-primary">S.No.</th>
-                                        <th className="px-3 py-2 text-left text-xs font-semibold border border-primary">Charge Head</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-primary">Basis</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-16 border border-primary">Qty</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">
+                                        <th className="px-3 py-2 text-left text-caption font-semibold w-10 border border-primary">S.No.</th>
+                                        <th className="px-3 py-2 text-left text-caption font-semibold border border-primary">Charge Head</th>
+                                        <th className="px-3 py-2 text-center text-caption font-semibold w-36 border border-primary">Basis</th>
+                                        <th className="px-3 py-2 text-center text-caption font-semibold w-16 border border-primary">Qty</th>
+                                        <th className="px-3 py-2 text-center text-caption font-semibold w-24 border border-primary">
                                             Currency
                                             {!isView && (
                                                 <div className="flex items-center justify-center gap-1 mt-1 font-normal text-caption normal-case">
@@ -512,17 +512,17 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                                 </div>
                                             )}
                                         </th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">Rate</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">Rate (INR)</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-primary">Amount(INR)</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-primary">Remarks</th>
+                                        <th className="px-3 py-2 text-center text-caption font-semibold w-24 border border-primary">Rate</th>
+                                        <th className="px-3 py-2 text-center text-caption font-semibold w-24 border border-primary">Rate (INR)</th>
+                                        <th className="px-3 py-2 text-center text-caption font-semibold w-28 border border-primary">Amount(INR)</th>
+                                        <th className="px-3 py-2 text-center text-caption font-semibold w-28 border border-primary">Remarks</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {AIR_CHARGE_HEADS.map((ch, idx) => (
                                         <tr key={ch.sno} className={idx % 2 === 0 ? "bg-card" : "bg-primary/5"}>
-                                            <td className="px-3 py-1.5 border border-border text-xs text-muted-foreground text-center">{ch.sno}</td>
-                                            <td className="px-3 py-1.5 border border-border text-xs font-medium">{ch.name}</td>
+                                            <td className="px-3 py-1.5 border border-border text-caption text-muted-foreground text-center">{ch.sno}</td>
+                                            <td className="px-3 py-1.5 border border-border text-caption font-medium">{ch.name}</td>
                                             {/* Basis - dropdown */}
                                             <td className="px-1 py-1 border border-border">
                                                 {isView ? (
@@ -602,7 +602,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                     ))}
                                     {/* Total row */}
                                     <tr className="bg-primary text-primary-foreground font-bold">
-                                        <td className="px-3 py-2 border border-primary text-xs" colSpan={9}>TOTAL ESTIMATED COST (INR)</td>
+                                        <td className="px-3 py-2 border border-primary text-caption" colSpan={9}>TOTAL ESTIMATED COST (INR)</td>
                                         <td className="px-1 py-1 border border-primary">
                                             <input {...register("sectionD.totalAmount" as any)}
                                                 readOnly
@@ -619,9 +619,9 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ E - FLIGHT & SCHEDULE DETAILS (vendor-editable) ════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
-                            <h2 className="text-sm font-bold tracking-wide">
+                            <h2 className="text-body font-bold tracking-wide">
                                 E.&nbsp;&nbsp;FLIGHT &amp; SCHEDULE DETAILS&nbsp;
-                                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY AGENT)</span>
+                                <span className="font-normal text-caption opacity-80">(TO BE FILLED BY AGENT)</span>
                             </h2>
                         </div>
                         <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
@@ -716,9 +716,9 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ F - AIR FREIGHT AGENT DETAILS (vendor-editable) ════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
-                            <h2 className="text-sm font-bold tracking-wide">
+                            <h2 className="text-body font-bold tracking-wide">
                                 F.&nbsp;&nbsp;AIR FREIGHT AGENT DETAILS&nbsp;
-                                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY AGENT)</span>
+                                <span className="font-normal text-caption opacity-80">(TO BE FILLED BY AGENT)</span>
                             </h2>
                         </div>
                         <div className="p-5 space-y-5">
@@ -812,7 +812,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ G - TERMS & CONDITIONS (vendor-editable) ═══════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
-                            <h2 className="text-sm font-bold tracking-wide">G.&nbsp;&nbsp;TERMS &amp; CONDITIONS</h2>
+                            <h2 className="text-body font-bold tracking-wide">G.&nbsp;&nbsp;TERMS &amp; CONDITIONS</h2>
                         </div>
                         <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
                             <div>
@@ -864,7 +864,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ H - APPROVAL & AUTHORIZATION (vendor-editable) ════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
-                            <h2 className="text-sm font-bold tracking-wide">H.&nbsp;&nbsp;APPROVAL &amp; AUTHORIZATION</h2>
+                            <h2 className="text-body font-bold tracking-wide">H.&nbsp;&nbsp;APPROVAL &amp; AUTHORIZATION</h2>
                         </div>
                         <div className="p-5 grid grid-cols-1 gap-4 @lg:grid-cols-3">
                             <AuthCard title="Requested By" prefix="requestedBy" isView={isView} register={register} />
@@ -876,10 +876,10 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ SUBMIT ════════════════════════════════════════════════ */}
                     {!isView && (
                         <div className="bg-card shadow rounded-b-lg p-5 flex items-center justify-between">
-                            {error && <p className="text-crit text-sm">{error}</p>}
+                            {error && <p className="text-crit text-body">{error}</p>}
                             <div className="ml-auto">
                                 <button type="submit" disabled={submitting}
-                                    className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold px-8 py-2.5 rounded-lg text-sm">
+                                    className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold px-8 py-2.5 rounded-lg text-body">
                                     {submitting
                                         ? <><span className="animate-spin h-4 w-4 border-2 border-card border-t-transparent rounded-full" /> Submitting...</>
                                         : "Submit Air Freight Response"
@@ -891,7 +891,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                 </form>
 
                 {/* Footer */}
-                <div className="text-center py-4 text-xs text-muted-foreground/70 uppercase tracking-wider">
+                <div className="text-center py-4 text-caption text-muted-foreground/70 uppercase tracking-wider">
                     Confidential - Engineering Cluster Pune | Mumbai, India
                 </div>
             </div>

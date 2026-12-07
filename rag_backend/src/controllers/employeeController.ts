@@ -680,6 +680,22 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       }
     }
 
+    // Several managers may be chosen (senior management); the first is the main one the rest of the system uses.
+    if ("reportingManagerIds" in updateData) {
+      const ids: string[] = [...new Set((Array.isArray(updateData.reportingManagerIds) ? updateData.reportingManagerIds : []).map((x: unknown) => String(x).trim()).filter(Boolean))] as string[];
+      if (ids.length > 10) return res.status(400).json({ message: "Choose at most 10 reporting managers." });
+      if (ids.includes(empNo as string)) return res.status(400).json({ message: "A person cannot report to themselves." });
+      if (ids.length) {
+        const found = await prisma.employee.count({ where: { EMPNO: { in: ids } } });
+        if (found !== ids.length) return res.status(400).json({ message: "One of those reporting managers is not in Employee Master." });
+        for (const id of ids) {
+          if (await wouldCreateManagerCycle(empNo as string, id)) return res.status(400).json({ message: "Assigning these reporting managers would create a reporting-line cycle." });
+        }
+      }
+      updateData.reportingManagerIds = ids;
+      updateData.reportingManagerId = ids[0] ?? null;
+    }
+
     // The chosen manager is the record; the old free-text name follows it, and is left as it was when there is none.
     if ("reportingManagerId" in updateData) {
       updateData.reportingManagerId = updateData.reportingManagerId || null;

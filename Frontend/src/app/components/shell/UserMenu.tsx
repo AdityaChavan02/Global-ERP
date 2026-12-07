@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router";
-import { Settings, LogOut } from "lucide-react";
+import { useState } from "react";
+import { Settings, LogOut, Camera } from "lucide-react";
+import PhotoDialog from "./PhotoDialog";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -14,8 +16,10 @@ import type { ReactNode } from "react";
 export default function UserMenu({ trigger }: { trigger?: ReactNode } = {}) {
   const navigate = useNavigate();
   const user = getCurrentUser();
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {trigger ?? (
@@ -33,6 +37,10 @@ export default function UserMenu({ trigger }: { trigger?: ReactNode } = {}) {
           <div className="text-caption text-muted-foreground font-normal mt-0.5">{user?.email}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => setPhotoOpen(true)}>
+          <Camera className="w-3.5 h-3.5" />
+          Change photo
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate("/settings")}>
           <Settings className="w-3.5 h-3.5" />
           Settings
@@ -44,5 +52,7 @@ export default function UserMenu({ trigger }: { trigger?: ReactNode } = {}) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <PhotoDialog open={photoOpen} onClose={() => setPhotoOpen(false)} />
+    </>
   );
 }

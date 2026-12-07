@@ -75,14 +75,14 @@ export default function VendorRegistrationPage() {
               <p className="text-caption text-primary-foreground/60 font-medium tracking-widest uppercase">
                 Engineering Cluster Pune
               </p>
-              <h1 className="text-sm font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
+              <h1 className="text-body font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
           </div>
         </header>
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm text-muted-foreground">Verifying registration link...</p>
+            <p className="text-body text-muted-foreground">Verifying registration link...</p>
           </div>
         </div>
       </div>
@@ -110,7 +110,7 @@ export default function VendorRegistrationPage() {
               <p className="text-caption text-primary-foreground/60 font-medium tracking-widest uppercase">
                 Engineering Cluster Pune
               </p>
-              <h1 className="text-sm font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
+              <h1 className="text-body font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
           </div>
         </header>
@@ -123,24 +123,24 @@ export default function VendorRegistrationPage() {
               <div className="w-16 h-16 rounded-full bg-crit-soft border border-crit/20 flex items-center justify-center mb-5">
                 <Clock className="w-8 h-8 text-crit" />
               </div>
-              <h2 className="text-lg font-bold text-foreground mb-2">Registration Link Expired</h2>
+              <h2 className="text-section font-bold text-foreground mb-2">Registration Link Expired</h2>
               {expiredInfo.vendorCompany && (
-                <p className="text-sm text-muted-foreground mb-1">
+                <p className="text-body text-muted-foreground mb-1">
                   For: <span className="font-semibold text-foreground">{expiredInfo.vendorCompany}</span>
                 </p>
               )}
               {formattedDeadline && (
-                <p className="text-xs text-crit font-medium mb-4">
+                <p className="text-caption text-crit font-medium mb-4">
                   Deadline was {formattedDeadline}
                 </p>
               )}
 
-              <p className="text-sm text-muted-foreground leading-relaxed mb-6">
+              <p className="text-body text-muted-foreground leading-relaxed mb-6">
                 This vendor registration link is no longer active. The submission deadline has passed and the form can no longer be accessed or submitted.
               </p>
               <div className="w-full rounded-card border border-warn/40 bg-warn-soft px-4 py-3.5 flex items-start gap-3 text-left">
                 <Mail className="w-4 h-4 text-warn flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-warn leading-relaxed">
+                <p className="text-caption text-warn leading-relaxed">
                   Please contact the <span className="font-semibold">Procurement Department</span> to request a new registration link or an extension.
                 </p>
               </div>
@@ -164,15 +164,15 @@ export default function VendorRegistrationPage() {
               <p className="text-caption text-primary-foreground/60 font-medium tracking-widest uppercase">
                 Engineering Cluster Pune
               </p>
-              <h1 className="text-sm font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
+              <h1 className="text-body font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
           </div>
         </header>
         <div className="flex-1 flex items-center justify-center px-4 py-16">
           <div className="max-w-md w-full bg-card rounded-card border border-border shadow-sm p-8 text-center">
-            <p className="text-4xl mb-4">🔍</p>
-            <h2 className="text-lg font-bold text-foreground mb-2">Link Not Found</h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-display mb-4">🔍</p>
+            <h2 className="text-section font-bold text-foreground mb-2">Link Not Found</h2>
+            <p className="text-body text-muted-foreground">
               This registration link is invalid or has been removed. Please contact the Procurement Department.
             </p>
           </div>

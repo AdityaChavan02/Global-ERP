@@ -70,7 +70,7 @@ export const ShippingLineInput: React.FC<ShippingLineInputProps> = ({
         autoComplete="off"
       />
       {open && filtered.length > 0 && (
-        <ul className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-border bg-card shadow-lg text-sm">
+        <ul className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-border bg-card shadow-lg text-body">
           {filtered.map((line) => (
             <li
               key={line}

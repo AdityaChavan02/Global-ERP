@@ -70,7 +70,7 @@ export default function VendorRegistrationSuccess() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-muted p-6">
       <div className="bg-card rounded-card shadow-lg max-w-xl w-full p-8 text-center">
-        <h2 className="text-2xl font-bold text-good mb-4">✅ Registration Submitted Successfully</h2>
+        <h2 className="text-page-title font-bold text-good mb-4">✅ Registration Submitted Successfully</h2>
         <p className="text-foreground mb-6">
           Thank you for completing the vendor onboarding process.
           <br />

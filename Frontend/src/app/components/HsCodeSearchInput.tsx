@@ -315,7 +315,7 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
                             setOpen(false);
                             inputRef.current?.focus();
                         }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-base leading-none text-muted-foreground/70 hover:text-foreground"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-body leading-none text-muted-foreground/70 hover:text-foreground"
                     >
                         x
                     </button>
@@ -326,7 +326,7 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
                 <ul
                     ref={listRef}
                     role="listbox"
-                    className="z-[9999] overflow-y-auto rounded-lg border border-border bg-card text-sm shadow-xl"
+                    className="z-[9999] overflow-y-auto rounded-lg border border-border bg-card text-body shadow-xl"
                     style={panelStyle}
                 >
                     {results.map((record, index) => {
@@ -343,13 +343,13 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
                                 }`}
                             >
                                 <div className="flex items-start gap-3">
-                                    <span className={`shrink-0 rounded px-2 py-1 text-xs font-bold tracking-wide ${
+                                    <span className={`shrink-0 rounded px-2 py-1 text-caption font-bold tracking-wide ${
                                         highlighted ? "bg-card/20 text-primary-foreground" : "bg-primary text-primary-foreground"
                                     }`}>
                                         {record.hscode}
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                        <p className={`text-xs font-semibold leading-5 ${
+                                        <p className={`text-caption font-semibold leading-5 ${
                                             highlighted ? "text-primary-foreground" : "text-foreground"
                                         }`}>
                                             {record.description}

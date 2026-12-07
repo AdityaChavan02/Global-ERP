@@ -260,7 +260,7 @@ export const PortSearchInput: React.FC<PortSearchInputProps> = ({
                 ) : query ? (
                     <button type="button"
                         onClick={() => { setQuery(""); onChange(""); setResults([]); setOpen(false); inputRef.current?.focus(); }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground text-base leading-none">
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground text-body leading-none">
                         ×
                     </button>
                 ) : null}
@@ -269,7 +269,7 @@ export const PortSearchInput: React.FC<PortSearchInputProps> = ({
             {/* Dropdown */}
             {open && results.length > 0 && (
                 <ul ref={listRef}
-                    className="absolute z-[9999] mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-border bg-card shadow-xl text-sm"
+                    className="absolute z-[9999] mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-border bg-card shadow-xl text-body"
                     style={{ minWidth: "320px" }}>
                     {results.map((p, i) => (
                         <li key={`${p.code}-${i}`}
@@ -278,13 +278,13 @@ export const PortSearchInput: React.FC<PortSearchInputProps> = ({
                             className={`flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors
                                 ${i === highlightIdx ? "bg-primary text-primary-foreground" : "hover:bg-blue-50"}`}>
                             {/* Code badge */}
-                            <span className={`shrink-0 w-16 rounded px-1.5 py-0.5 text-center text-xs font-bold tracking-wider
+                            <span className={`shrink-0 w-16 rounded px-1.5 py-0.5 text-center text-caption font-bold tracking-wider
                                 ${i === highlightIdx ? "bg-card/20 text-primary-foreground" : "bg-primary text-primary-foreground"}`}>
                                 {p.code}
                             </span>
                             {/* Name + country */}
                             <div className="min-w-0 flex-1">
-                                <p className={`truncate font-medium text-xs ${i === highlightIdx ? "text-primary-foreground" : "text-foreground"}`}>
+                                <p className={`truncate font-medium text-caption ${i === highlightIdx ? "text-primary-foreground" : "text-foreground"}`}>
                                     {p.name}
                                 </p>
                                 <p className={`text-caption ${i === highlightIdx ? "text-primary-foreground/70" : "text-muted-foreground/70"}`}>

@@ -85,7 +85,7 @@ const formatDate = (value?: string | null) => {
 function InfoRow({ label, value, icon }: { label: string; value?: string | null; icon?: React.ReactNode }) {
     return (
         <div className="grid grid-cols-1 @md:grid-cols-3 gap-2 @md:gap-3 py-2 border-b border-border last:border-b-0">
-            <label className="text-sm font-medium text-muted-foreground col-span-1 flex items-center gap-2">
+            <label className="text-body font-medium text-muted-foreground col-span-1 flex items-center gap-2">
                 {icon}
                 {label}
             </label>
@@ -146,7 +146,7 @@ export default function AssetProfile() {
         return (
             <div className="min-h-screen bg-gradient-to-br from-muted via-white to-blue-50/40 flex items-center justify-center p-4">
                 <div className="bg-card rounded-2xl shadow-xl border border-border p-8 max-w-md w-full text-center">
-                    <h2 className="text-2xl font-semibold mb-3" style={{ color: "#010073" }}>Loading asset profile</h2>
+                    <h2 className="text-page-title font-semibold mb-3" style={{ color: "#010073" }}>Loading asset profile</h2>
                     <p className="text-muted-foreground">Fetching asset assignment details from the backend.</p>
                 </div>
             </div>
@@ -157,7 +157,7 @@ export default function AssetProfile() {
         return (
             <div className="min-h-screen bg-gradient-to-br from-muted via-white to-blue-50/40 flex items-center justify-center p-4">
                 <div className="bg-card rounded-2xl shadow-xl border border-border p-8 max-w-md w-full text-center">
-                    <h2 className="text-2xl font-semibold mb-3" style={{ color: "#010073" }}>Asset Assignment Not Found</h2>
+                    <h2 className="text-page-title font-semibold mb-3" style={{ color: "#010073" }}>Asset Assignment Not Found</h2>
                     <p className="text-muted-foreground mb-6">{error || "The asset profile you're looking for doesn't exist."}</p>
                     <button
                         onClick={() => navigate("/admin-dashboard")}
@@ -195,7 +195,7 @@ export default function AssetProfile() {
                     <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-sky-500 to-emerald-400" />
                     <div className="flex flex-col @3xl:flex-row @3xl:items-center @3xl:justify-between gap-6">
                         <div className="flex items-center gap-4">
-                            <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-primary-foreground text-2xl font-semibold shrink-0 shadow-lg shadow-primary/20" style={{ backgroundColor: "#010073" }}>
+                            <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-primary-foreground text-page-title font-semibold shrink-0 shadow-lg shadow-primary/20" style={{ backgroundColor: "#010073" }}>
                                 {assignment.employeeName
                                     .split(/\s+/)
                                     .filter(Boolean)
@@ -205,17 +205,17 @@ export default function AssetProfile() {
                                     .toUpperCase()}
                             </div>
                             <div>
-                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-3">
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-caption font-semibold mb-3">
                                     <ShieldCheck className="w-3.5 h-3.5" />
                                     {assignment.status || "Active"}
                                 </div>
-                                <h1 className="text-3xl font-semibold text-foreground">{assignment.employeeName}</h1>
-                                <p className="text-lg text-muted-foreground">Asset assignment profile</p>
+                                <h1 className="text-display font-semibold text-foreground">{assignment.employeeName}</h1>
+                                <p className="text-section text-muted-foreground">Asset assignment profile</p>
                                 <div className="flex flex-wrap items-center gap-2 mt-2">
-                                    <span className="px-3 py-1 rounded-full text-sm bg-muted text-foreground">
+                                    <span className="px-3 py-1 rounded-full text-body bg-muted text-foreground">
                                         {assignment.employeeId}
                                     </span>
-                                    <span className="text-sm text-muted-foreground">{assetCount} asset{assetCount === 1 ? "" : "s"}</span>
+                                    <span className="text-body text-muted-foreground">{assetCount} asset{assetCount === 1 ? "" : "s"}</span>
                                 </div>
                             </div>
                         </div>
@@ -224,7 +224,7 @@ export default function AssetProfile() {
 
                 <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6">
                     <div className="bg-card rounded-lg shadow-md p-6">
-                        <h2 className="text-xl font-semibold mb-6 pb-3 border-b" style={{ color: "#010073" }}>Assignment Information</h2>
+                        <h2 className="text-section font-semibold mb-6 pb-3 border-b" style={{ color: "#010073" }}>Assignment Information</h2>
                         <div className="space-y-1">
                             <InfoRow label="Employee Name" value={assignment.employeeName} icon={<User className="w-4 h-4" />} />
                             <InfoRow label="Employee No." value={assignment.employeeId} icon={<Hash className="w-4 h-4" />} />
@@ -237,12 +237,12 @@ export default function AssetProfile() {
                 </div>
 
                 <div className="bg-card rounded-lg shadow-md p-6">
-                    <h2 className="text-xl font-semibold mb-4 pb-3 border-b" style={{ color: "#010073" }}>
+                    <h2 className="text-section font-semibold mb-4 pb-3 border-b" style={{ color: "#010073" }}>
                         Assigned Assets
                     </h2>
                     <div className="space-y-4">
                         {assignment.assets.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
+                            <div className="rounded-xl border border-dashed border-border bg-muted p-6 text-body text-muted-foreground">
                                 No assets assigned to this employee.
                             </div>
                         ) : (
@@ -256,16 +256,16 @@ export default function AssetProfile() {
                                             <>
                                                 <div className="flex items-start justify-between gap-4 mb-4">
                                                     <div>
-                                                        <div className="text-sm font-semibold text-primary">Asset {index + 1}</div>
-                                                        <div className="text-lg font-semibold text-foreground mt-1">{asset.assetName}</div>
+                                                        <div className="text-body font-semibold text-primary">Asset {index + 1}</div>
+                                                        <div className="text-section font-semibold text-foreground mt-1">{asset.assetName}</div>
                                                     </div>
-                                                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-card border border-border text-foreground shadow-sm">
+                                                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-caption font-semibold bg-card border border-border text-foreground shadow-sm">
                                                         <Tag className="w-3.5 h-3.5" />
                                                         {asset.assetType || "Asset"}
                                                     </span>
                                                 </div>
 
-                                                <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 text-sm">
+                                                <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4 text-body">
                                                     <div className="rounded-lg bg-card border border-border p-4">
                                                         <div className="text-muted-foreground">Asset ID</div>
                                                         <div className="mt-1 text-foreground font-medium">{asset.assetId || "Not available"}</div>
@@ -303,11 +303,11 @@ export default function AssetProfile() {
                                                             {selectedSoftware.map(([key, sw]) => {
                                                                 return (
                                                                     <div key={key} className="p-3 bg-card rounded-lg border border-indigo-50 shadow-sm">
-                                                                        <div className="font-semibold text-sm text-foreground">{softwareLabels[key] || key}</div>
-                                                                        <div className="text-xs text-muted-foreground mt-2">
+                                                                        <div className="font-semibold text-body text-foreground">{softwareLabels[key] || key}</div>
+                                                                        <div className="text-caption text-muted-foreground mt-2">
                                                                             <span className="font-medium">Key:</span> {sw.productKey || "N/A"}
                                                                         </div>
-                                                                        <div className="text-xs text-muted-foreground mt-1">
+                                                                        <div className="text-caption text-muted-foreground mt-1">
                                                                             <span className="font-medium">Expires:</span> {sw.expiryDate ? formatDate(sw.expiryDate) : "N/A"}
                                                                         </div>
                                                                     </div>

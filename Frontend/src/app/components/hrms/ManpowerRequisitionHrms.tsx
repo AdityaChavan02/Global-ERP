@@ -117,7 +117,7 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
             <div className="rounded-field bg-muted px-3 py-2 text-caption" aria-live="polite">
               <div className="text-muted-foreground">Monthly in hand</div>
               <div className="text-body font-semibold text-foreground">{net?.monthlyNet ? `INR ${net.monthlyNet.toLocaleString("en-IN")}` : "-"}</div>
-              {net?.monthlyDeductions ? <div className="text-[11px] text-muted-foreground">after INR {net.monthlyDeductions.toLocaleString("en-IN")} of deductions</div> : null}
+              {net?.monthlyDeductions ? <div className="text-caption text-muted-foreground">after INR {net.monthlyDeductions.toLocaleString("en-IN")} of deductions</div> : null}
             </div>
           </div>
           <div className="space-y-1"><Label>Work mode</Label><Combobox value={f.workMode} onChange={(v) => set("workMode", v)} options={MODES} placeholder="On site, hybrid or off site" searchPlaceholder="Search..." /></div>
@@ -133,7 +133,7 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
               : <label className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-field border-2 border-dashed border-border bg-muted/30 px-4 py-6 text-center ${jdBusy ? "opacity-60" : "hover:bg-muted/60"}`}>
                   <UploadCloud className="h-6 w-6 text-muted-foreground" />
                   <span className="text-label font-semibold text-foreground">{jdBusy ? "Uploading..." : "Tap to upload a file"}</span>
-                  <span className="text-[12px] text-muted-foreground">PDF or Word, up to 10 MB</span>
+                  <span className="text-caption text-muted-foreground">PDF or Word, up to 10 MB</span>
                   <input type="file" accept=".pdf,.doc,.docx" disabled={jdBusy} onChange={(e) => { pickJd(e.target.files?.[0] ?? null); e.target.value = ""; }} className="sr-only" />
                 </label>}
           </div>
@@ -245,13 +245,13 @@ export default function ManpowerRequisitionHrms() {
                 <li key={r.id} className="m-card">
                   <button type="button" className="w-full text-left" aria-expanded={open} onClick={() => setOpenId(open ? null : r.id)}>
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[14px] font-semibold">{r.designation} × {r.vacancies}</span>
+                      <span className="truncate text-body font-semibold">{r.designation} × {r.vacancies}</span>
                       <Badge variant={STATUS[r.status]?.tone ?? "secondary"}>{STATUS[r.status]?.label ?? r.status}</Badge>
                     </span>
-                    <span className="block truncate text-[12px] text-muted-foreground">{r.department} · {fmt(r.raisedAt)}</span>
+                    <span className="block truncate text-caption text-muted-foreground">{r.department} · {fmt(r.raisedAt)}</span>
                   </button>
                   {open && (
-                    <div className="mt-3 space-y-2 text-[13px]">
+                    <div className="mt-3 space-y-2 text-body">
                       <div className="grid grid-cols-2 gap-2">
                         <div><div className="text-muted-foreground">Number</div>{r.reqNo}</div>
                         <div><div className="text-muted-foreground">Needed by</div>{r.requiredBy ? fmt(r.requiredBy) : "-"}</div>
@@ -273,7 +273,7 @@ export default function ManpowerRequisitionHrms() {
                       {r.status === "PENDING_HR" && who === "HEAD" && (
                         <div>
                           <Button size="sm" variant="outline" disabled={busy === r.id || sent >= 3 || !!wait} onClick={() => remind(r)}>Remind HR ({sent} of 3 sent)</Button>
-                          {wait && sent < 3 && <p className="mt-1 text-[12px] text-muted-foreground">Next reminder from {wait}.</p>}
+                          {wait && sent < 3 && <p className="mt-1 text-caption text-muted-foreground">Next reminder from {wait}.</p>}
                         </div>
                       )}
                       {r.status === "RECRUITMENT_IN_PROGRESS" && who === "HR" && <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => close(r)}>Close</Button>}

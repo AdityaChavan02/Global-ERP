@@ -107,7 +107,7 @@ const NDA_STEP = {
 // ─── Small shared UI ──────────────────────────────────────────────────────────
 
 const inputCls =
-  "w-full px-3 py-2 border border-border rounded-field focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/90 text-sm bg-card transition-colors placeholder:text-muted-foreground/70";
+  "w-full px-3 py-2 border border-border rounded-field focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/90 text-body bg-card transition-colors placeholder:text-muted-foreground/70";
 
 const labelCls = "block text-caption font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider";
 
@@ -140,7 +140,7 @@ function SectionHead({
         >
           {letter}
         </span>
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <h2 className="text-section font-semibold text-foreground">{title}</h2>
       </div>
       {desc && <p className="mt-1.5 text-caption text-muted-foreground leading-relaxed ml-10">{desc}</p>}
     </div>
@@ -608,7 +608,7 @@ export default function VendorRegistrationForm({
         ))}
         <div className="@lg:col-span-2 @5xl:col-span-3 flex justify-start -mt-2">
            <button type="button" onClick={() => setCompanyProfile(prev => ({ ...prev, gstDetails: [...prev.gstDetails, { gstin: "", location: "" }] }))}
-              className="text-xs font-semibold px-3 py-1.5 rounded-field border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
+              className="text-caption font-semibold px-3 py-1.5 rounded-field border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
               style={{ borderColor: ACCENT, color: ACCENT }}>
               <Plus className="w-3 h-3" /> Add another GSTIN
            </button>
@@ -654,7 +654,7 @@ export default function VendorRegistrationForm({
             <div className="flex items-center justify-between p-2.5 border border-border rounded-field bg-muted/50">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-muted-foreground" />
-                <span className="text-xs font-semibold text-foreground">Cheque Copy <span className="text-crit">*</span></span>
+                <span className="text-caption font-semibold text-foreground">Cheque Copy <span className="text-crit">*</span></span>
               </div>
               <div className="flex items-center gap-3">
                 {uploadedFiles["CancelledCheque"] && (
@@ -712,7 +712,7 @@ export default function VendorRegistrationForm({
                 <input type="checkbox" checked={checked}
                   onChange={(e) => setNOB(key, e.target.checked ? "Yes" : "")}
                   className="hidden" />
-                <span className={`text-xs font-semibold ${checked ? "text-primary" : "text-foreground"}`}>
+                <span className={`text-caption font-semibold ${checked ? "text-primary" : "text-foreground"}`}>
                   {label}
                 </span>
               </label>
@@ -720,7 +720,7 @@ export default function VendorRegistrationForm({
           })}
         </div>
         <div className="mt-4">
-          <label className="text-xs font-semibold text-foreground mb-2 block">Other Categories</label>
+          <label className="text-caption font-semibold text-foreground mb-2 block">Other Categories</label>
           <div className="space-y-3">
             {natureOfBusiness.otherCategories.map((cat, idx) => (
               <div key={idx} className="flex items-center gap-3 w-full max-w-md">
@@ -734,7 +734,7 @@ export default function VendorRegistrationForm({
               </div>
             ))}
             <button type="button" onClick={() => setNatureOfBusiness(prev => ({ ...prev, otherCategories: [...prev.otherCategories, ""] }))}
-              className="text-xs font-semibold px-3 py-1.5 rounded-field border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
+              className="text-caption font-semibold px-3 py-1.5 rounded-field border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
               style={{ borderColor: ACCENT, color: ACCENT }}>
               <Plus className="w-3 h-3" /> Add Other Category
             </button>
@@ -748,12 +748,12 @@ export default function VendorRegistrationForm({
     <>
       <SectionHead letter="D" title="Experience details" desc="Up to four representative projects. Contract value in INR." />
       <div className="overflow-x-auto rounded-card border border-border">
-        <table className="w-full text-sm border-collapse">
+        <table className="w-full text-body border-collapse">
           <thead>
             <tr style={{ background: NAV }}>
-              <th className="px-4 py-3 text-left text-primary-foreground font-medium text-xs whitespace-nowrap" style={{ minWidth: 160 }}>Field</th>
+              <th className="px-4 py-3 text-left text-primary-foreground font-medium text-caption whitespace-nowrap" style={{ minWidth: 160 }}>Field</th>
               {["Client 1", "Client 2", "Client 3", "Client 4"].map((c) => (
-                <th key={c} className="px-4 py-3 text-center text-primary-foreground font-medium text-xs whitespace-nowrap" style={{ minWidth: 170 }}>{c}</th>
+                <th key={c} className="px-4 py-3 text-center text-primary-foreground font-medium text-caption whitespace-nowrap" style={{ minWidth: 170 }}>{c}</th>
               ))}
             </tr>
           </thead>
@@ -768,7 +768,7 @@ export default function VendorRegistrationForm({
               ["Completion status", "completionStatus", "text"],
             ] as [string, string, string][]).map(([label, key, type], ri) => (
               <tr key={key} className={ri % 2 === 0 ? "bg-card" : "bg-muted/60"}>
-                <td className="px-4 py-2.5 font-semibold text-muted-foreground text-xs border-r border-border whitespace-nowrap">{label}</td>
+                <td className="px-4 py-2.5 font-semibold text-muted-foreground text-caption border-r border-border whitespace-nowrap">{label}</td>
                 {experience.map((exp, ci) => (
                   <td key={ci} className="px-2 py-2 border-l border-border">
                     <input type={type} value={(exp as any)[key]}
@@ -777,7 +777,7 @@ export default function VendorRegistrationForm({
                         updated[ci] = { ...updated[ci], [key]: e.target.value };
                         setExperience(updated);
                       }}
-                      className="w-full px-2.5 py-1.5 border border-border rounded-field text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70"
+                      className="w-full px-2.5 py-1.5 border border-border rounded-field text-caption focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70"
                       placeholder="-" />
                   </td>
                 ))}
@@ -793,12 +793,12 @@ export default function VendorRegistrationForm({
     <>
       <SectionHead letter="E" title="Financial details" desc="Annual turnover and net profit for the last four financial years." />
       <div className="overflow-x-auto rounded-card border border-border">
-        <table className="w-full text-sm border-collapse">
+        <table className="w-full text-body border-collapse">
           <thead>
             <tr style={{ background: NAV }}>
-              <th className="px-4 py-3 text-left text-primary-foreground font-medium text-xs" style={{ minWidth: 200 }}>Field</th>
+              <th className="px-4 py-3 text-left text-primary-foreground font-medium text-caption" style={{ minWidth: 200 }}>Field</th>
               {financialYears.map((fy) => (
-                <th key={fy} className="px-4 py-3 text-center text-primary-foreground font-medium text-xs whitespace-nowrap" style={{ minWidth: 150 }}>{fy}</th>
+                <th key={fy} className="px-4 py-3 text-center text-primary-foreground font-medium text-caption whitespace-nowrap" style={{ minWidth: 150 }}>{fy}</th>
               ))}
             </tr>
           </thead>
@@ -808,7 +808,7 @@ export default function VendorRegistrationForm({
               ["Net profit (INR)", "netProfit", "number"],
             ] as [string, string, string][]).map(([label, key, type], ri) => (
               <tr key={key} className={ri % 2 === 0 ? "bg-card" : "bg-muted/60"}>
-                <td className="px-4 py-2.5 font-semibold text-muted-foreground text-xs border-r border-border">{label}</td>
+                <td className="px-4 py-2.5 font-semibold text-muted-foreground text-caption border-r border-border">{label}</td>
                 {financial.map((fin, fi) => (
                   <td key={fi} className="px-2 py-2 border-l border-border">
                     <input type={type} value={(fin as any)[key]}
@@ -817,14 +817,14 @@ export default function VendorRegistrationForm({
                         updated[fi] = { ...updated[fi], [key]: e.target.value };
                         setFinancial(updated);
                       }}
-                      className="w-full px-2.5 py-1.5 border border-border rounded-field text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70"
+                      className="w-full px-2.5 py-1.5 border border-border rounded-field text-caption focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70"
                       placeholder="0" />
                   </td>
                 ))}
               </tr>
             ))}
             <tr className="bg-card">
-              <td className="px-4 py-2.5 font-semibold text-muted-foreground text-xs border-r border-border">CA certified</td>
+              <td className="px-4 py-2.5 font-semibold text-muted-foreground text-caption border-r border-border">CA certified</td>
               {financial.map((fin, fi) => (
                 <td key={fi} className="px-2 py-2 border-l border-border">
                   <select value={fin.caCertified}
@@ -833,7 +833,7 @@ export default function VendorRegistrationForm({
                       updated[fi] = { ...updated[fi], caCertified: e.target.value };
                       setFinancial(updated);
                     }}
-                    className="w-full px-2 py-1.5 border border-border rounded-field text-xs focus:outline-none focus:ring-1 focus:ring-primary bg-card">
+                    className="w-full px-2 py-1.5 border border-border rounded-field text-caption focus:outline-none focus:ring-1 focus:ring-primary bg-card">
                     <option value="">-</option>
                     <option>Yes</option>
                     <option>No</option>
@@ -854,11 +854,11 @@ export default function VendorRegistrationForm({
       {/* Equipment */}
       <SubHead title="Equipment list" />
       <div className="overflow-x-auto rounded-card border border-border mb-8">
-        <table className="w-full text-sm border-collapse">
+        <table className="w-full text-body border-collapse">
           <thead>
             <tr style={{ background: NAV }}>
               {["Equipment name", "Capacity", "Quantity", "Owned / Hired"].map((h) => (
-                <th key={h} className="px-4 py-3 text-center text-primary-foreground font-medium text-xs">{h}</th>
+                <th key={h} className="px-4 py-3 text-center text-primary-foreground font-medium text-caption">{h}</th>
               ))}
             </tr>
           </thead>
@@ -878,7 +878,7 @@ export default function VendorRegistrationForm({
                         updated[idx] = { ...updated[idx], [key]: e.target.value };
                         setEquipmentList(updated);
                       }}
-                      className="w-full px-2.5 py-1.5 border border-border rounded-field text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70" />
+                      className="w-full px-2.5 py-1.5 border border-border rounded-field text-caption focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70" />
                   </td>
                 ))}
               </tr>
@@ -910,7 +910,7 @@ export default function VendorRegistrationForm({
             <div key={item}
               className={`grid items-center px-5 py-3.5 border-t border-border transition-colors hover:bg-muted/60 ${idx % 2 === 1 ? "bg-muted/40" : "bg-card"}`}
               style={{ gridTemplateColumns: "1fr 180px 100px" }}>
-              <span className="text-sm text-foreground">{item}</span>
+              <span className="text-body text-foreground">{item}</span>
 
               <div className="flex justify-center">
                 <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden"
@@ -938,10 +938,10 @@ export default function VendorRegistrationForm({
                 {isAvailable ? (
                   <div className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" style={{ color: ACCENT }} />
-                    <span className="text-xs font-bold" style={{ color: ACCENT }}>Yes</span>
+                    <span className="text-caption font-bold" style={{ color: ACCENT }}>Yes</span>
                   </div>
                 ) : (
-                  <span className="text-xs text-muted-foreground/70">No</span>
+                  <span className="text-caption text-muted-foreground/70">No</span>
                 )}
               </div>
             </div>
@@ -949,7 +949,7 @@ export default function VendorRegistrationForm({
         })}
         <div className="p-4 bg-muted/50 border-t border-border flex items-center gap-3">
           <input type="text" value={newDocumentName} onChange={e => setNewDocumentName(e.target.value)}
-            className="px-3 py-1.5 border border-border rounded-field text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 max-w-sm" placeholder="Document Name (e.g. ISO 9001)" />
+            className="px-3 py-1.5 border border-border rounded-field text-caption focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 max-w-sm" placeholder="Document Name (e.g. ISO 9001)" />
           <button type="button" onClick={() => {
             const name = newDocumentName.trim();
             if (name && !allComplianceItems.includes(name)) {
@@ -957,7 +957,7 @@ export default function VendorRegistrationForm({
               setNewDocumentName("");
             }
           }}
-            className="text-xs font-semibold px-3 py-1.5 rounded-field border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
+            className="text-caption font-semibold px-3 py-1.5 rounded-field border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
             style={{ borderColor: ACCENT, color: ACCENT }}>
             <Plus className="w-3 h-3" /> Add Document
           </button>
@@ -970,11 +970,11 @@ export default function VendorRegistrationForm({
     <>
       <SectionHead letter="G" title="Business escalation matrix" desc="One SPOC per business function so procurement always has a clear communication path." />
       <div className="overflow-x-auto rounded-card border border-border">
-        <table className="w-full text-sm border-collapse">
+        <table className="w-full text-body border-collapse">
           <thead>
             <tr style={{ background: NAV }}>
               {["Sr.", "Department", "Name", "Designation", "Email", "Mobile"].map((h, i) => (
-                <th key={h} className="px-4 py-3 text-left text-primary-foreground font-medium text-xs whitespace-nowrap"
+                <th key={h} className="px-4 py-3 text-left text-primary-foreground font-medium text-caption whitespace-nowrap"
                   style={{ minWidth: i === 1 ? 180 : 150 }}>{h}</th>
               ))}
             </tr>
@@ -982,8 +982,8 @@ export default function VendorRegistrationForm({
           <tbody>
             {escalationMatrix.map((row, index) => (
               <tr key={row.srNo} className={index % 2 === 0 ? "bg-card" : "bg-muted/60"}>
-                <td className="px-4 py-2.5 border-r border-border font-bold text-xs" style={{ color: NAV }}>{row.srNo}</td>
-                <td className="px-4 py-2.5 border-r border-border font-semibold text-xs text-foreground">{row.department}</td>
+                <td className="px-4 py-2.5 border-r border-border font-bold text-caption" style={{ color: NAV }}>{row.srNo}</td>
+                <td className="px-4 py-2.5 border-r border-border font-semibold text-caption text-foreground">{row.department}</td>
                 {([
                   ["nameOfPerson", "Full name", "text"],
                   ["designation", "Role / title", "text"],
@@ -993,7 +993,7 @@ export default function VendorRegistrationForm({
                   <td key={key} className="px-2 py-2 border-l border-border">
                     <input type={type} value={(row as any)[key]} placeholder={ph}
                       onChange={(e) => setEscalation(index, key, e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-border rounded-field text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70" />
+                      className="w-full px-2.5 py-1.5 border border-border rounded-field text-caption focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70" />
                   </td>
                 ))}
               </tr>
@@ -1014,12 +1014,12 @@ export default function VendorRegistrationForm({
       {/* Step 1 */}
       <div className="flex items-start gap-4 p-4 rounded-card border mb-3"
         style={{ borderColor: "rgba(13,199,75,0.3)", background: "rgba(13,199,75,0.04)" }}>
-        <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-primary-foreground text-sm" style={{ background: ACCENT }}>
+        <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-primary-foreground text-body" style={{ background: ACCENT }}>
           <Check className="w-4 h-4" />
         </div>
         <div>
           <p className="text-caption font-semibold mb-1" style={{ color: ACCENT }}>Step 1 - Download the NDA</p>
-          <p className="text-xs mb-3" style={{ color: ACCENT }}>Click below to download the NDA as a PDF document.</p>
+          <p className="text-caption mb-3" style={{ color: ACCENT }}>Click below to download the NDA as a PDF document.</p>
           <button
             type="button"
             onClick={async () => {
@@ -1050,7 +1050,7 @@ export default function VendorRegistrationForm({
         <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-warn text-primary-foreground text-caption font-semibold">2</div>
         <div>
           <p className="text-caption font-semibold text-warn mb-1">Step 2 - Print, sign &amp; scan</p>
-          <p className="text-xs text-warn/80">Print the PDF · Sign on the signature page · Scan back to PDF or image.</p>
+          <p className="text-caption text-warn/80">Print the PDF · Sign on the signature page · Scan back to PDF or image.</p>
         </div>
       </div>
 
@@ -1060,7 +1060,7 @@ export default function VendorRegistrationForm({
           <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border border-border bg-muted text-caption font-semibold text-muted-foreground">3</div>
           <div>
             <p className="text-caption font-semibold text-foreground mb-0.5">Step 3 - Upload signed NDA</p>
-            <p className="text-xs text-muted-foreground">Accepted: PDF, JPG, PNG · Max size: 10 MB</p>
+            <p className="text-caption text-muted-foreground">Accepted: PDF, JPG, PNG · Max size: 10 MB</p>
           </div>
         </div>
 
@@ -1105,7 +1105,7 @@ export default function VendorRegistrationForm({
         </div>
         <input ref={ndaFileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden"
           onChange={(e) => handleNdaFileSelection(e.target.files?.[0])} />
-        {ndaFileError && <p className="mt-2 text-xs font-medium text-crit">{ndaFileError}</p>}
+        {ndaFileError && <p className="mt-2 text-caption font-medium text-crit">{ndaFileError}</p>}
       </div>
     </>
   );
@@ -1140,7 +1140,7 @@ export default function VendorRegistrationForm({
             </div>
             <div>
               <p className="text-caption text-primary-foreground/60 font-semibold tracking-widest uppercase">Engineering Cluster Pune</p>
-              <p className="text-xs font-semibold text-primary-foreground">Vendor Onboarding</p>
+              <p className="text-caption font-semibold text-primary-foreground">Vendor Onboarding</p>
             </div>
           </div>
         </div>
@@ -1187,17 +1187,17 @@ export default function VendorRegistrationForm({
         {/* Topbar */}
         <header className="sticky top-0 z-30 bg-card border-b border-border shadow-sm">
           <div className="px-8 py-3.5 flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">
+            <div className="text-body text-muted-foreground">
               <span>Registration</span>
               <span className="mx-2 text-muted-foreground/70">›</span>
               <span className="font-medium text-foreground">{steps[currentStep]?.title}</span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-xs text-muted-foreground/70">
+              <span className="text-caption text-muted-foreground/70">
                 Step {currentStep + 1} of {steps.length}
               </span>
               <button type="button" onClick={handleClose}
-                className="text-xs text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-field border border-border hover:border-border transition-colors">
+                className="text-caption text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-field border border-border hover:border-border transition-colors">
                 Cancel
               </button>
             </div>
@@ -1213,7 +1213,7 @@ export default function VendorRegistrationForm({
           <div className="max-w-4xl mx-auto px-8 py-10">
             {deadlineBanner && (
               <div
-                className={`mb-4 flex items-start gap-3 rounded-card px-4 py-3 text-sm font-medium ${
+                className={`mb-4 flex items-start gap-3 rounded-card px-4 py-3 text-body font-medium ${
                   deadlineBanner.type === "urgent"
                     ? "bg-crit-soft border border-crit/30 text-crit"
                     : deadlineBanner.type === "warning"
@@ -1221,7 +1221,7 @@ export default function VendorRegistrationForm({
                     : "bg-primary/5 border border-primary/20 text-primary"
                 }`}
               >
-                <span className="text-lg leading-none flex-shrink-0">
+                <span className="text-section leading-none flex-shrink-0">
                   {deadlineBanner.type === "urgent" ? "ƒÜ¿" : deadlineBanner.type === "warning" ? "⚠️" : "ℹ️"}
                 </span>
                 <span>{deadlineBanner.text}</span>
@@ -1234,18 +1234,18 @@ export default function VendorRegistrationForm({
         {/* Footer */}
         <footer className="sticky bottom-0 bg-card border-t border-border shadow-[0_-1px_8px_rgba(0,0,0,0.06)]">
           <div className="max-w-4xl mx-auto px-8 py-4 flex items-center justify-between">
-            <p className="text-xs text-muted-foreground/70 hidden @lg:block">
+            <p className="text-caption text-muted-foreground/70 hidden @lg:block">
               All uploads must be PDF, JPG, or PNG · Max 10 MB
             </p>
             <div className="flex items-center gap-3 ml-auto">
               {currentStep > 0 && (
                 <button type="button" onClick={() => setCurrentStep((s) => s - 1)}
-                  className="px-5 py-2.5 border border-border rounded-field text-sm font-medium text-muted-foreground hover:border-border hover:text-foreground transition-colors">
+                  className="px-5 py-2.5 border border-border rounded-field text-body font-medium text-muted-foreground hover:border-border hover:text-foreground transition-colors">
                   ← Back
                 </button>
               )}
               <button type="button" onClick={handleNext}
-                className="px-7 py-2.5 rounded-field text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity shadow-sm"
+                className="px-7 py-2.5 rounded-field text-body font-semibold text-primary-foreground hover:opacity-90 transition-opacity shadow-sm"
                 style={{ background: NAV }}>
                 {isLastStep ? "Submit registration" : "Continue →"}
               </button>

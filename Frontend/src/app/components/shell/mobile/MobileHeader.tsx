@@ -37,7 +37,7 @@ export default function MobileHeader() {
           <ChevronLeft className="h-6 w-6" aria-hidden />
         </button>
       )}
-      <h1 className="line-clamp-2 min-w-0 flex-1 text-[16px] font-semibold leading-tight text-foreground">{group || titleForPath(tabs, pathname) || APP_NAME}</h1>
+      <h1 className="line-clamp-2 min-w-0 flex-1 text-section font-semibold leading-tight text-foreground">{group || titleForPath(tabs, pathname) || APP_NAME}</h1>
       <LanguageSwitch className="shrink-0" />
       {/* On a phone the bell opens the notifications screen itself, not a pop-up. */}
       <button type="button" aria-label={unread ? `${unread} new notifications` : "Notifications"} onClick={() => navigate("/inbox")} className="relative flex h-11 w-11 items-center justify-center rounded-full text-foreground active:bg-accent">

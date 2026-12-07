@@ -418,7 +418,7 @@ export default function Login() {
                                 <p className="text-body text-muted-foreground mb-6">
                                     Your password has been reset. Sign in with your new password.
                                 </p>
-                                <div className="text-2xl font-mono text-primary font-semibold mb-4">
+                                <div className="text-page-title font-mono text-primary font-semibold mb-4">
                                     00:{countdown.toString().padStart(2, '0')}
                                 </div>
                                 <p className="text-caption text-muted-foreground">

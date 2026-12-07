@@ -29,11 +29,11 @@ export default function TrainingPlanSheet({ empNo, onClose }: { empNo: string; o
       </div>
       {!plan ? <p>Loading...</p> : (
         <div className="mx-auto max-w-4xl">
-          <h1 className="text-xl font-bold">Individual training plan</h1>
-          <p className="mt-1 text-sm">{[plan.employee.name, plan.employee.EMPNO, plan.employee.designation, plan.employee.department].filter(Boolean).join(" · ")}</p>
-          <p className="text-sm">Printed on {formatDisplayDate(new Date().toISOString().slice(0, 10))}</p>
+          <h1 className="text-section font-bold">Individual training plan</h1>
+          <p className="mt-1 text-body">{[plan.employee.name, plan.employee.EMPNO, plan.employee.designation, plan.employee.department].filter(Boolean).join(" · ")}</p>
+          <p className="text-body">Printed on {formatDisplayDate(new Date().toISOString().slice(0, 10))}</p>
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full table-fixed border-collapse text-[10px] sm:text-sm">
+            <table className="w-full table-fixed border-collapse text-caption sm:text-sm">
               <thead><tr>{["Training and topics", "Priority", "Starts", "Complete by", "Trainer", "Status"].map((h) => <th key={h} className="break-words border border-black/40 px-1 py-1 sm:px-2 text-left">{h}</th>)}</tr></thead>
               <tbody>
                 {plan.rows.map((r) => (
@@ -50,7 +50,7 @@ export default function TrainingPlanSheet({ empNo, onClose }: { empNo: string; o
               </tbody>
             </table>
           </div>
-          <div className="mt-16 flex justify-between text-sm"><span>Employee</span><span>Department head</span><span>HR</span></div>
+          <div className="mt-16 flex justify-between text-body"><span>Employee</span><span>Department head</span><span>HR</span></div>
         </div>
       )}
     </div>,

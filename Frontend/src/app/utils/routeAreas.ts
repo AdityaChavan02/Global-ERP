@@ -6,6 +6,7 @@ import type { AreaKey } from "./auth";
  * The server enforces the same rule on every call; this only stops a person landing on a page that would be empty.
  */
 const ROUTE_AREAS: [string, AreaKey][] = [
+  ["/hrms/asset-register", "assets"],
   ["/hrms/dashboard", "dashboard"],
   ["/hrms/insights", "insights"],
   ["/hrms/reports", "hr_reports"],

@@ -91,7 +91,7 @@ function R2StorageTest() {
 
     return (
         <div className="p-6 max-w-4xl mx-auto bg-card rounded-lg shadow-lg">
-            <h2 className="text-2xl font-bold mb-6 text-foreground">
+            <h2 className="text-page-title font-bold mb-6 text-foreground">
                 ⚡ Cloudflare R2 Document Storage Test
             </h2>
 
@@ -105,7 +105,7 @@ function R2StorageTest() {
                         accept=".pdf"
                         onChange={handlePDFUpload}
                         disabled={uploading}
-                        className="text-sm w-full"
+                        className="text-body w-full"
                     />
                 </div>
 
@@ -117,7 +117,7 @@ function R2StorageTest() {
                         accept="image/*"
                         onChange={handleImageUpload}
                         disabled={uploading}
-                        className="text-sm w-full"
+                        className="text-body w-full"
                     />
                 </div>
 
@@ -128,7 +128,7 @@ function R2StorageTest() {
                         type="file"
                         onChange={handleAnyFileUpload}
                         disabled={uploading}
-                        className="text-sm w-full"
+                        className="text-body w-full"
                     />
                 </div>
             </div>
@@ -137,8 +137,8 @@ function R2StorageTest() {
             {uploading && (
                 <div className="mb-6">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-foreground">Uploading to R2...</span>
-                        <span className="text-sm font-medium text-foreground">{progress.toFixed(0)}%</span>
+                        <span className="text-body font-medium text-foreground">Uploading to R2...</span>
+                        <span className="text-body font-medium text-foreground">{progress.toFixed(0)}%</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-4">
                         <div
@@ -153,7 +153,7 @@ function R2StorageTest() {
             {uploadedFile && (
                 <div className="mb-6 p-4 border rounded-lg bg-green-50 border-green-200">
                     <h3 className="font-semibold mb-2 text-green-800">✅ Upload Successful!</h3>
-                    <div className="space-y-2 text-sm">
+                    <div className="space-y-2 text-body">
                         <p><strong>File:</strong> {uploadedFile.metadata.filename}</p>
                         <p><strong>Size:</strong> {(uploadedFile.metadata.size / 1024).toFixed(2)} KB</p>
                         <p><strong>Type:</strong> {uploadedFile.metadata.type}</p>
@@ -188,8 +188,8 @@ function R2StorageTest() {
                             <div key={file.id} className="p-3 bg-card border rounded hover:shadow-md transition-shadow">
                                 <div className="flex items-center justify-between">
                                     <div className="flex-1">
-                                        <p className="font-medium text-sm">{file.filename}</p>
-                                        <p className="text-xs text-muted-foreground">
+                                        <p className="font-medium text-body">{file.filename}</p>
+                                        <p className="text-caption text-muted-foreground">
                                             {file.folder} • {(file.size / 1024).toFixed(2)} KB • {new Date(file.uploadedAt).toLocaleString("en-GB")}
                                         </p>
                                     </div>
@@ -197,7 +197,7 @@ function R2StorageTest() {
                                         href={file.downloadURL}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="ml-4 text-blue-600 hover:underline text-sm"
+                                        className="ml-4 text-blue-600 hover:underline text-body"
                                     >
                                         View
                                     </a>
@@ -211,7 +211,7 @@ function R2StorageTest() {
             {/* Instructions */}
             <div className="mt-6 p-4 border rounded-lg bg-blue-50 border-blue-200">
                 <h3 className="font-semibold mb-2 text-blue-800">📝 Instructions:</h3>
-                <ol className="text-sm space-y-1 text-blue-900">
+                <ol className="text-body space-y-1 text-blue-900">
                     <li>1. Make sure the backend is running and R2 credentials are configured in <code className="bg-blue-100 px-1 rounded">.env</code></li>
                     <li>2. Select a file using one of the upload buttons above</li>
                     <li>3. Watch the progress bar while uploading</li>
