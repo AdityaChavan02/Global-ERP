@@ -18,7 +18,7 @@ export const CATEGORIES: { key: string; label: string; fields: string[] }[] = [
     { key: "COMPONENT", label: "Part or component", fields: ["Make and model", "Serial number", "Capacity or rating", "Position inside"] },
     { key: "OTHER", label: "Other", fields: ["Description"] },
 ];
-export const STATUSES = ["HEALTHY", "NOT_HEALTHY", "MAINTENANCE_REQUIRED"];
+export const STATUSES = ["HEALTHY", "NOT_HEALTHY", "MAINTENANCE_REQUIRED", "UNDER_MAINTENANCE"];
 
 export class AssetError extends Error {}
 
@@ -33,7 +33,7 @@ const money = (v: unknown) => { if (v === "" || v === null || v === undefined) r
 export function assetInput(b: Record<string, unknown>) {
     const out: Record<string, unknown> = {};
     const set = (k: string, f: (v: unknown) => unknown) => { if (k in b) out[k] = f(b[k]); };
-    for (const k of ["name", "department", "vendorName", "vendorContact", "orderRef", "serviceContact", "servicePhone", "barcode"]) set(k, (v) => text(v));
+    for (const k of ["name", "department", "vendorName", "vendorContact", "orderRef", "serviceContact", "servicePhone", "barcode", "inchargeEmpno"]) set(k, (v) => text(v));
     for (const k of ["purchaseDate", "issueDate", "returnDate", "warrantyUntil", "lastMaintenanceOn", "nextMaintenanceOn"]) set(k, date);
     for (const k of ["purchaseCost", "maintenanceCost", "replacementCost", "lifeYears"]) set(k, money);
     set("criticality", (v) => (["A", "B", "C"].includes(String(v)) ? v : null));

@@ -5,6 +5,7 @@ import { Label } from "../../ui/label";
 import { Combobox } from "../../ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../ui/dialog";
 import { notify } from "../../ui/notify";
+import { tasksApi, type DirectoryEmployee } from "../../../services/tasksApi";
 import { assetsApi, CRITICALITY, type Asset, type Meta } from "./assetsApi";
 
 export const SHEET = "max-h-[92dvh] max-w-xl overflow-y-auto";
@@ -28,6 +29,8 @@ export function AssetForm({ meta, asset, onClose, onSaved }: { meta: Meta; asset
   const [details, setDetails] = useState<Record<string, string>>(a?.details ?? {});
   const [extra, setExtra] = useState("");
   const [busy, setBusy] = useState(false);
+  const [people, setPeople] = useState<DirectoryEmployee[]>([]);
+  useEffect(() => { tasksApi.directory().then((r) => setPeople(r.employees)).catch(() => undefined); }, []);
   const set = (k: string) => (v: string) => setF((p) => ({ ...p, [k]: v }));
   const text = (k: string, type = "text") => <Input type={type} inputMode={type === "number" ? "decimal" : undefined} min={type === "number" ? 0 : undefined} value={f[k] ?? ""} onChange={(e) => set(k)(e.target.value)} />;
   const template = meta.categories.find((c) => c.key === f.category)?.fields ?? [];
@@ -36,7 +39,7 @@ export function AssetForm({ meta, asset, onClose, onSaved }: { meta: Meta; asset
   async function save() {
     setBusy(true);
     try {
-      const keys = ["name", "code", "barcode", "category", "department", "purchaseDate", "sourceType", "vendorName", "vendorContact", "orderRef", "purchaseCost", "warrantyUntil", "serviceContact", "servicePhone", "maintenanceDays", "lastMaintenanceOn", "nextMaintenanceOn", "maintenanceCost", "lifeYears", "replacementCost", "criticality", "spareOnHand", "leadTimeDays", "standby"];
+      const keys = ["name", "code", "barcode", "category", "department", "inchargeEmpno", "purchaseDate", "sourceType", "vendorName", "vendorContact", "orderRef", "purchaseCost", "warrantyUntil", "serviceContact", "servicePhone", "maintenanceDays", "lastMaintenanceOn", "nextMaintenanceOn", "maintenanceCost", "lifeYears", "replacementCost", "criticality", "spareOnHand", "leadTimeDays", "standby"];
       const body: Record<string, unknown> = Object.fromEntries(keys.map((k) => [k, f[k] ?? ""]));
       if (!a) body.status = "HEALTHY";
       body.details = details;
@@ -54,6 +57,7 @@ export function AssetForm({ meta, asset, onClose, onSaved }: { meta: Meta; asset
           <Field label="Name" wide>{text("name")}</Field>
           <Field label="Kind"><Pick value={f.category} onChange={set("category")} options={meta.categories.map((c) => ({ value: c.key, label: c.label }))} placeholder="Kind" /></Field>
           <Field label="Department"><Pick value={f.department ?? ""} onChange={set("department")} options={meta.departments.map((d) => ({ value: d, label: d }))} placeholder="Choose department" /></Field>
+          <Field label="In charge (blank = whoever holds it)"><Pick value={f.inchargeEmpno ?? ""} onChange={set("inchargeEmpno")} options={[{ value: "", label: "Whoever holds it" }, ...people.map((p) => ({ value: p.EMPNO, label: p.name }))]} placeholder="Choose a person" /></Field>
           <Field label="Asset ID (blank = automatic)">{text("code")}</Field>
           <Field label="Barcode on the item (optional)">{text("barcode")}</Field>
           {fields.map((k) => <Field key={k} label={k}><Input value={details[k] ?? ""} onChange={(e) => setDetails((p) => ({ ...p, [k]: e.target.value }))} /></Field>)}

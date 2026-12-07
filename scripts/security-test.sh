@@ -29,7 +29,7 @@ docker exec $PG sh -c "pg_dump -U postgres -d global_erp --schema-only --schema=
 docker exec -i $PG psql -U postgres -d $DB -q < scripts/postgres/init/01-extensions.sql >/dev/null 2>&1 || true
 
 # Newer database changes the live structure may not have yet. Each is safe to repeat.
-for m in 20261206000000_mfa 20261210000000_rls_everywhere 20261211000000_session_safety 20261212000000_statement_timeout 20261213000000_access_expiry 20261214000000_pin_and_punch_proof 20261215000000_mobile_pin_signin 20261216000000_unpaid_leave 20261216000100_advance_repayments 20261217000000_assets 20261218000000_claim_senior_approver 20261219000000_phone_presence 20261220000000_phone_attempts 20261221000000_asset_parts 20261222000000_training_plan_review_targets 20261223000000_document_verification 20261224000000_extra_reporting_managers; do
+for m in 20261206000000_mfa 20261210000000_rls_everywhere 20261211000000_session_safety 20261212000000_statement_timeout 20261213000000_access_expiry 20261214000000_pin_and_punch_proof 20261215000000_mobile_pin_signin 20261216000000_unpaid_leave 20261216000100_advance_repayments 20261217000000_assets 20261218000000_claim_senior_approver 20261219000000_phone_presence 20261220000000_phone_attempts 20261221000000_asset_parts 20261222000000_training_plan_review_targets 20261223000000_document_verification 20261224000000_extra_reporting_managers 20261225000000_asset_incharge; do
   docker exec -i $PG psql -U postgres -d $DB -q -v ON_ERROR_STOP=1 < rag_backend/prisma/migrations/$m/migration.sql 2>&1 | grep -v NOTICE || true
 done
 

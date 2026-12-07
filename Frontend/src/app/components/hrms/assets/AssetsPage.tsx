@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useIsMobile } from "../../ui/use-mobile";
 import { QuickAdd } from "./QuickAdd";
-import { AssetDashboard, CompanyAssets, EmployeeAssets, MaintenanceSchedule, ConsumablesView } from "./AssetViews";
+import { LogWork } from "./LogWork";
+import { AssetMaster } from "./AssetMaster";
+import { AssetDashboard, EmployeeAssets, MaintenanceSchedule, ConsumablesView } from "./AssetViews";
 import { Plus, ScanLine, Search } from "lucide-react";
 import PageContainer from "../../shell/PageContainer";
 import { Button } from "../../ui/button";
@@ -25,9 +27,9 @@ const grid = "grid grid-cols-[minmax(0,1fr)] gap-3 @2xl:grid-cols-2 @5xl:grid-co
 const Empty = ({ children }: { children: React.ReactNode }) => <div className="rounded-card border border-dashed border-border p-8 text-center text-body text-muted-foreground">{children}</div>;
 const Stat = ({ label, value }: { label: string; value: React.ReactNode }) => <div className="rounded-card border border-border bg-card p-3"><div className="text-caption text-muted-foreground">{label}</div><div className="text-section font-semibold tabular text-foreground">{value}</div></div>;
 
-const TITLES = { dashboard: "Asset Dashboard", company: "Company Assets", employees: "Employee Assets", maintenance: "Maintenance Schedule", consumables: "Consumables" } as const;
+const TITLES = { dashboard: "Asset Dashboard", company: "Asset Master", employees: "Employee Assets", maintenance: "Maintenance Schedule", consumables: "Consumables" } as const;
 type View = keyof typeof TITLES;
-const LINKS: [View, string, string][] = [["dashboard", "Dashboard", "/hrms/asset-register"], ["company", "Company", "/hrms/asset-register/company"], ["employees", "Employees", "/hrms/asset-register/employees"], ["maintenance", "Maintenance", "/hrms/asset-register/maintenance"], ["consumables", "Consumables", "/hrms/asset-register/consumables"]];
+const LINKS: [View, string, string][] = [["dashboard", "Dashboard", "/hrms/asset-register"], ["company", "Master","/hrms/asset-register/company"], ["employees", "Employees", "/hrms/asset-register/employees"], ["maintenance", "Maintenance", "/hrms/asset-register/maintenance"], ["consumables", "Consumables", "/hrms/asset-register/consumables"]];
 
 /** Assets: what the company owns, who holds what, maintenance, consumables and costs. Each has its own page in the Assets sidebar. */
 export default function AssetsPage({ view = "dashboard" }: { view?: View }) {
@@ -62,7 +64,7 @@ export default function AssetsPage({ view = "dashboard" }: { view?: View }) {
             </div>
           )}
           {view === "dashboard" && <AssetDashboard rows={rows} meta={meta} onOpen={setOpenId} version={version} />}
-          {view === "company" && <CompanyAssets rows={rows} meta={meta} onOpen={setOpenId} />}
+          {view === "company" && <AssetMaster meta={meta} onMore={setOpenId} version={version} />}
           {view === "employees" && <EmployeeAssets rows={rows} meta={meta} onOpen={setOpenId} />}
           {view === "maintenance" && <MaintenanceSchedule rows={rows} meta={meta} onOpen={setOpenId} version={version} />}
           {view === "consumables" && <ConsumablesView meta={meta} assets={rows} />}
@@ -81,15 +83,9 @@ export function MyAssets() {
   const [rows, setRows] = useState<Asset[] | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [report, setReport] = useState<Asset | null>(null);
-  const [status, setStatus] = useState("MAINTENANCE_REQUIRED");
-  const [note, setNote] = useState("");
   const load = () => assetsApi.mine().then((r) => setRows(r.data)).catch((e) => { setRows([]); say(e); });
   useEffect(() => { void load(); assetsApi.meta().then(setMeta).catch(() => undefined); }, []);
   useLiveRefresh(() => void load());
-  const send = async () => {
-    if (!report) return;
-    try { await assetsApi.status(report.id, { status, note }); notify.success("Saved."); setReport(null); setNote(""); void load(); } catch (e) { say(e); }
-  };
   return (
     <PageContainer title="My Assets">
       {rows === null ? <Empty>Loading...</Empty> : rows.length === 0 ? <Empty>No assets are with you.</Empty> : (
@@ -108,21 +104,12 @@ export function MyAssets() {
               {!!a.parts?.length && (
                 <div className="min-w-0"><div className="text-caption text-muted-foreground">Inside it</div><div className="break-words text-body text-foreground">{a.parts.map((p) => p.name).join(", ")}</div></div>
               )}
-              <Button size="sm" variant="outline" onClick={() => { setReport(a); setStatus("MAINTENANCE_REQUIRED"); setNote(""); }}>Report a problem</Button>
+              <Button size="sm" variant="outline" onClick={() => setReport(a)}>Log maintenance or a problem</Button>
             </li>
           ))}
         </ul>
       )}
-      <Dialog open={!!report} onOpenChange={(o) => !o && setReport(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{report?.name}</DialogTitle></DialogHeader>
-          <Label>Condition</Label>
-          <Combobox value={status} onChange={setStatus} options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))} placeholder="Condition" />
-          <Label>{status === "HEALTHY" ? "Note (optional)" : "What is wrong"}</Label>
-          <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
-          <Button disabled={status !== "HEALTHY" && !note.trim()} onClick={send}>Save</Button>
-        </DialogContent>
-      </Dialog>
+      {report && <LogWork asset={report} onClose={() => setReport(null)} onDone={() => { setReport(null); void load(); }} />}
     </PageContainer>
   );
 }

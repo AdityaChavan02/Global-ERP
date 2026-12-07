@@ -4212,7 +4212,9 @@ model Asset {
   category          String    @default("OTHER")
   department        String?
   assignedTo        String?   @map("assigned_to")
-  status            String    @default("HEALTHY") // HEALTHY | NOT_HEALTHY | MAINTENANCE_REQUIRED
+  /// The person looking after it day to day (a machine has no holder). Falls back to whoever holds it.
+  inchargeEmpno     String?   @map("incharge_empno")
+  status            String    @default("HEALTHY") // HEALTHY | NOT_HEALTHY | MAINTENANCE_REQUIRED | UNDER_MAINTENANCE
   purchaseDate      String?   @map("purchase_date")
   issueDate         String?   @map("issue_date")
   returnDate        String?   @map("return_date")
