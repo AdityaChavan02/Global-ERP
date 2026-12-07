@@ -7,8 +7,7 @@ $url = (Get-Content (Join-Path $root ".env.cloud") | Where-Object { $_ -match '^
 if (-not $url) { throw "DIRECT_URL is missing in .env.cloud" }
 
 $js = @'
-const { PrismaClient } = require("/app/node_modules/@prisma/client");
-const db = new PrismaClient();
+const db = require("/app/dist/prisma/client").default;
 (async () => {
   const emp = process.env.EMPNO;
   const users = await db.user.findMany({ where: { employee_id: emp }, select: { id: true, role: true, department_id: true, areaAccess: true, accessPacks: true, grantsExpireAt: true } });
@@ -21,10 +20,18 @@ const db = new PrismaClient();
 })().catch((e) => { console.error(String(e.message).split("\n").slice(-2).join(" ")); process.exit(1); });
 '@
 
+function Get-Setting($name) {
+    ((Get-Content (Join-Path $root ".env.cloud") | Where-Object { $_ -match "^$name=" } | Select-Object -First 1) -replace "^$name=", "").Trim('"')
+}
 try {
     $env:DATABASE_URL = $url.Trim('"')
+    $env:JWT_SECRET = Get-Setting "JWT_SECRET"
+    $env:FIELD_KEY = Get-Setting "FIELD_KEY"
     $env:EMPNO = $EmpNo
-    $js | docker exec -i -e DATABASE_URL -e EMPNO clusterhr-dev-rag-backend-1 node -
+    # Same image the other scripts here use (the current server build on this PC; the older globalerp image lacks newer fields). Read-only.
+    $out = $js | docker run --rm -i -e DATABASE_URL -e JWT_SECRET -e FIELD_KEY -e EMPNO -e NODE_ENV=development -w /app clusterhr-dev-rag-backend:latest node -
+    if ($LASTEXITCODE -ne 0) { throw "It did not work. Nothing was changed. Send me the line above." }
+    $out
 } finally {
-    Remove-Item Env:\DATABASE_URL, Env:\EMPNO -ErrorAction SilentlyContinue
+    Remove-Item Env:\DATABASE_URL, Env:\JWT_SECRET, Env:\FIELD_KEY, Env:\EMPNO -ErrorAction SilentlyContinue
 }
