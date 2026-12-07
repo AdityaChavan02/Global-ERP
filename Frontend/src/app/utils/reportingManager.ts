@@ -61,7 +61,8 @@ export function suggestManager(
 /** The people who may be chosen as someone's reporting manager: managers and senior management; senior management report to senior management only. */
 export function managerChoices(of: { empNo?: string; level?: string | null }, people: Person[]): Person[] {
   const mine = (of.empNo && people.find((p) => p.empNo === of.empNo)?.level) || levelOf(of.level);
-  return people.filter((p) => p.empNo !== of.empNo && (mine === "SENIOR" ? p.level === "SENIOR" : p.level !== "JUNIOR"));
+  // A junior reports to a manager or senior management; a manager or senior management only to senior management.
+  return people.filter((p) => p.empNo !== of.empNo && (mine === "JUNIOR" ? p.level !== "JUNIOR" : p.level === "SENIOR"));
 }
 
 /** True when `empNo` already reports, directly or through others, to `boss` (so the reverse would be a loop). */
