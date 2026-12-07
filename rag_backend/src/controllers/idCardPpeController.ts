@@ -17,7 +17,7 @@ const ITEM_STATUS = ["ISSUED", "REPLACED", "RETURNED", "LOST"];
 // ── ID cards (HR) ───────────────────────────────────────────────────────────────
 
 export const listIdCards = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR manages ID cards." });
     const rows = await prisma.idCard.findMany({ orderBy: { createdAt: "desc" }, take: 500 });
     const emps = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: rows.map((r) => r.employeeId) } }, select: { EMPNO: true, name: true, department: true } })).map((e) => [e.EMPNO, e]));
@@ -26,7 +26,7 @@ export const listIdCards = async (req: HrmsRequest, res: Response) => {
 
 /** POST /api/id-cards { employeeId, validTo? } - issues a new card (an earlier active card becomes replaced). */
 export const issueIdCard = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR issues ID cards." });
     const empId = String(req.body?.employeeId ?? "");
     const e = await prisma.employee.findUnique({ where: { EMPNO: empId }, select: { EMPNO: true, deletedAt: true } });
@@ -38,7 +38,7 @@ export const issueIdCard = async (req: HrmsRequest, res: Response) => {
 };
 
 export const setIdCardStatus = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR manages ID cards." });
     const status = String(req.body?.status ?? "");
     if (!["ACTIVE", "LOST", "RETURNED", "REPLACED"].includes(status)) return res.status(400).json({ success: false, message: "Choose a status." });
@@ -47,7 +47,7 @@ export const setIdCardStatus = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/id-cards/:id/pdf */
 export const idCardPdf = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR prints ID cards." });
     const c = await prisma.idCard.findUnique({ where: { id: String(req.params.id) } });
     if (!c) return res.status(404).json({ success: false, message: "Not found." });
@@ -60,7 +60,7 @@ export const idCardPdf = async (req: HrmsRequest, res: Response) => {
 
 // ── Uniform and safety shoes ────────────────────────────────────────────────────
 
-const canSee = async (req: HrmsRequest) => { const w = await hrWho(req); return { w, ok: w.isHr || w.isHead || w.isDirector }; };
+const canSee = async (req: HrmsRequest) => { const w = await hrWho(req, "records"); return { w, ok: w.canRead || w.isHead || w.isDirector }; };
 
 /** GET /api/ppe/items?employeeId= */
 export const listItems = async (req: HrmsRequest, res: Response) => {
@@ -71,14 +71,14 @@ export const listItems = async (req: HrmsRequest, res: Response) => {
     const rows = await prisma.issuedItem.findMany({ where, orderBy: { issuedOn: "desc" }, take: 1000 });
     const emps = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: [...new Set(rows.map((r) => r.employeeId))] } }, select: { EMPNO: true, name: true, department: true } })).map((e) => [e.EMPNO, e]));
     let data = rows.map((r) => ({ ...r, name: emps.get(r.employeeId)?.name?.trim() ?? r.employeeId, department: emps.get(r.employeeId)?.department ?? null }));
-    if (!w.isHr && !w.isDirector) data = data.filter((d) => sameDept(d.department, w.department));
+    if (!w.canRead && !w.isDirector) data = data.filter((d) => sameDept(d.department, w.department));
     const today = todayKey();
     return res.json({ success: true, data: data.map((d) => ({ ...d, due: d.status === "ISSUED" && !!d.replaceDueOn && d.replaceDueOn <= addDays(today, 30), overdue: d.status === "ISSUED" && !!d.replaceDueOn && d.replaceDueOn < today })) });
 };
 
 /** POST /api/ppe/items { employeeId, itemType, itemName, size, quantity, issuedOn, replaceInMonths? | replaceDueOn?, remarks } - HR only. */
 export const issueItem = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR records issued items." });
     const b = req.body ?? {};
     const itemType = String(b.itemType ?? "");
@@ -97,7 +97,7 @@ export const issueItem = async (req: HrmsRequest, res: Response) => {
 
 /** PATCH /api/ppe/items/:id { status, remarks? } - replaced, returned or lost. A replacement creates the new issue itself. */
 export const updateItem = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR changes these records." });
     const it = await prisma.issuedItem.findUnique({ where: { id: String(req.params.id) } });
     if (!it) return res.status(404).json({ success: false, message: "Not found." });
@@ -109,7 +109,7 @@ export const updateItem = async (req: HrmsRequest, res: Response) => {
 
 /** POST /api/ppe/remind - tells people whose item is due or overdue for replacement. */
 export const remindDue = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR sends reminders." });
     const limit = addDays(todayKey(), 30);
     const rows = await prisma.issuedItem.findMany({ where: { status: "ISSUED", replaceDueOn: { not: null, lte: limit } } });
@@ -123,7 +123,7 @@ export const remindDue = async (req: HrmsRequest, res: Response) => {
 
 /** POST /api/ppe/compliance { employeeId, logDate, itemType, remarks? } - a day the person did not wear the required item. HR or the department head. */
 export const logNonCompliance = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     const anyone = await mayLogAnyone(req, w);
     if (!anyone && !w.isHead) return res.status(403).json({ success: false, message: "Only HR, a department head, Finance or the director can log this." });
     const b = req.body ?? {};
@@ -159,7 +159,7 @@ async function mayLogAnyone(req: HrmsRequest, w: { isHr: boolean; isDirector: bo
 
 /** GET /api/ppe/compliance/:id/photo */
 export const compliancePhoto = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     const row = await prisma.complianceLog.findUnique({ where: { id: String(req.params.id) } });
     if (!row) return res.status(404).json({ success: false, message: "Not found." });
     const own = req.user?.employee_id === row.employeeId;
@@ -174,7 +174,7 @@ export const compliancePhoto = async (req: HrmsRequest, res: Response) => {
 
 export const deleteCompliance = async (req: HrmsRequest, res: Response) => {
 
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR removes a log entry." });
     await prisma.$executeRaw`delete from hr_ppe_photos where log_id = ${String(req.params.id)}`;
     await prisma.complianceLog.delete({ where: { id: String(req.params.id) } }).catch(() => undefined);
@@ -184,7 +184,7 @@ export const deleteCompliance = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/ppe/compliance?from=&to=&employeeId= - entries and a count per person. */
 export const listCompliance = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "records");
     const anyone = await mayLogAnyone(req, w);
     if (!anyone && !w.isHead) return res.status(403).json({ success: false, message: "Not allowed." });
 

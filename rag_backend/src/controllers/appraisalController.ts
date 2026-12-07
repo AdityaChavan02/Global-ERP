@@ -43,7 +43,7 @@ const names = async (ids: string[]) => new Map((await prisma.employee.findMany({
 /** What each person may see of an appraisal. */
 function shape(a: any, w: HrWho, empDept: string | null) {
     const mine = a.employeeId === w.empno;
-    const reviewer = w.isHr || w.isFinance || w.isDirector || (w.isHead && sameDept(w.department, empDept));
+    const reviewer = w.canRead || w.isFinance || w.isDirector || (w.isHead && sameDept(w.department, empDept));
     if (reviewer) return a;
     if (mine) {
         const closed = a.status === "CLOSED";
@@ -54,14 +54,14 @@ function shape(a: any, w: HrWho, empDept: string | null) {
 }
 
 export const listCycles = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "performance");
     const cycles = await prisma.reviewCycle.findMany({ orderBy: { fy: "desc" }, include: { appraisals: { select: { status: true } } } });
     return res.json({ success: true, data: cycles.map((c) => ({ id: c.id, name: c.name, fy: c.fy, status: c.status, total: c.appraisals.length, byStatus: c.appraisals.reduce((m: Record<string, number>, a) => { m[a.status] = (m[a.status] ?? 0) + 1; return m; }, {}) })), canOpen: w.isHr });
 };
 
 /** POST /api/appraisals/cycles { name?, fy? } - HR opens the yearly cycle for everyone active. */
 export const openCycle = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "performance");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR opens an appraisal cycle." });
     const fy = /^\d{4}-\d{2}$/.test(String(req.body?.fy ?? "")) ? String(req.body.fy) : fyOf();
     if (await prisma.reviewCycle.findFirst({ where: { fy } })) return res.status(409).json({ success: false, message: `The ${fy} cycle already exists.` });
@@ -74,7 +74,7 @@ export const openCycle = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/appraisals?cycleId= - the appraisals this person may see, with what is waiting on them. */
 export const listAppraisals = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "performance");
     const cycleId = String(req.query.cycleId ?? "") || (await prisma.reviewCycle.findFirst({ orderBy: { fy: "desc" } }))?.id;
     if (!cycleId) return res.json({ success: true, data: [], who: w });
     let rows = await prisma.appraisal.findMany({ where: { cycleId }, orderBy: { employeeId: "asc" } });
@@ -111,7 +111,7 @@ const notifyNext = async (a: any, to: string, empName: string) => {
 
 /** PUT /api/appraisals/:id/self { text } */
 export const submitSelf = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "performance");
     const a = await load(req, res); if (!a) return;
     if (a.employeeId !== w.empno) return res.status(403).json({ success: false, message: "You can write only your own self review." });
     if (a.status !== "SELF") return res.status(400).json({ success: false, message: "Your self review is already submitted." });
@@ -125,7 +125,7 @@ export const submitSelf = async (req: HrmsRequest, res: Response) => {
 
 /** POST /api/appraisals/:id/skip-self - HR moves on when someone cannot write a self review. */
 export const skipSelf = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "performance");
     if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR can skip a self review." });
     const a = await load(req, res); if (!a) return;
     if (a.status !== "SELF") return res.status(400).json({ success: false, message: "Not waiting for a self review." });
@@ -137,7 +137,7 @@ export const skipSelf = async (req: HrmsRequest, res: Response) => {
 
 /** PUT /api/appraisals/:id/rate { rating, comment, strengths?, improvements?, improvementPlan? } - the stage's reviewer. */
 export const rate = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "performance");
     const a = await load(req, res); if (!a) return;
     const emp = await prisma.employee.findUnique({ where: { EMPNO: a.employeeId }, select: { name: true, department: true } });
     const r = rating(req.body?.rating);
@@ -170,7 +170,7 @@ export const rate = async (req: HrmsRequest, res: Response) => {
 
 /** PUT /api/appraisals/:id/decide { rating, note } - the director's final decision. */
 export const decide = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "performance");
     if (!w.isDirector) return res.status(403).json({ success: false, message: "Only the director makes the final decision." });
     const a = await load(req, res); if (!a) return;
     if (a.status !== "DIRECTOR") return res.status(400).json({ success: false, message: "It is not waiting for the director." });
@@ -183,11 +183,11 @@ export const decide = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/appraisals/history/:empNo - past closed appraisals. HR, finance, director, the person's head, or the person. */
 export const history = async (req: HrmsRequest, res: Response) => {
-    const w = await hrWho(req);
+    const w = await hrWho(req, "performance");
     const empNo = String(req.params.empNo);
     const emp = await prisma.employee.findUnique({ where: { EMPNO: empNo }, select: { department: true } });
     const rows = await prisma.appraisal.findMany({ where: { employeeId: empNo }, include: { cycle: true }, orderBy: { cycle: { fy: "desc" } } });
     const data = rows.map((r) => ({ fy: r.cycle.fy, ...shape(r, w, emp?.department ?? null) })).filter((r: any) => r.id);
-    if (!w.isHr && !w.isFinance && !w.isDirector && w.empno !== empNo && !(w.isHead && sameDept(w.department, emp?.department))) return res.status(403).json({ success: false, message: "Not allowed." });
+    if (!w.canRead && !w.isFinance && !w.isDirector && w.empno !== empNo && !(w.isHead && sameDept(w.department, emp?.department))) return res.status(403).json({ success: false, message: "Not allowed." });
     return res.json({ success: true, data });
 };
