@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, AlertTriangle, ArrowDownLeft, ArrowUpRight, MapPin, Clock, ChevronRight } from "lucide-react";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { ExternalLink, AlertTriangle, ArrowDownLeft, ArrowUpRight, MapPin, Clock, ChevronRight, Fingerprint, Hourglass, ShieldAlert, Footprints, CircleSlash, type LucideIcon } from "lucide-react";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { usePeople } from "../../utils/reportingManager";
 import { TableToolbar } from "../ui/table-toolbar";
 import PageContainer from "../shell/PageContainer";
 import SpotMap from "../ui/spot-map";
@@ -34,6 +36,8 @@ type View = "all" | "waiting" | "warnings" | "outside" | "failed";
 /** Where each phone punch was made, and how long a person stayed at an outside place. HR, finance and senior management see
  *  everyone with the pictures; a department head sees their own people without them. */
 export default function PunchPlacesHrms() {
+  const { people } = usePeople();
+  const deptOf = new Map(people.map((p) => [p.empNo, p.department]));
   const [rows, setRows] = useState<Punch[] | null>(null);
   const [canDecide, setCanDecide] = useState(false);
   const [error, setError] = useState("");
@@ -77,6 +81,10 @@ export default function PunchPlacesHrms() {
     act(() => request(`/phone-punch/admin/log/${id}/decide`, { method: "POST", body: JSON.stringify({ decision }) }), decision === "APPROVED" ? "Approved and counted." : "Not counted.");
 
   const visitOf = new Map(visits.map((v) => [v.id, v]));
+  const short = (p: Punch) => {
+    const t = p.proof?.place || p.proof?.address;
+    return t ? (p.proof?.place ? t : t.split(",").slice(0, 2).join(",").trim()) : p.proof ? "Away from the office" : "Not readable";
+  };
   const where = (p: Punch) => p.proof?.place || p.proof?.address || (p.proof ? "Away from the office" : "Not readable");
 
   const since = Date.now() - Number(period) * 86_400_000;
@@ -94,12 +102,12 @@ export default function PunchPlacesHrms() {
     outside: (p) => visitOf.has(p.id),
   };
   const shown = view === "failed" ? [] : base.filter(matches[view]);
-  const tiles: { id: View; label: string; count: number; tone: string }[] = [
-    { id: "all", label: "Punches", count: base.length, tone: "text-primary" },
-    { id: "waiting", label: "Waiting for HR", count: base.filter(matches.waiting).length, tone: "text-warn" },
-    { id: "warnings", label: "With warnings", count: base.filter(matches.warnings).length, tone: "text-crit" },
-    { id: "outside", label: "Outside visits", count: base.filter(matches.outside).length, tone: "text-foreground" },
-    { id: "failed", label: "Did not finish", count: tries.length, tone: "text-warn" },
+  const tiles: { id: View; label: string; count: number; icon: LucideIcon; chip: string }[] = [
+    { id: "all", label: "Punches", count: base.length, icon: Fingerprint, chip: "bg-primary/10 text-primary" },
+    { id: "waiting", label: "Waiting for HR", count: base.filter(matches.waiting).length, icon: Hourglass, chip: "bg-warn-soft text-warn" },
+    { id: "warnings", label: "With warnings", count: base.filter(matches.warnings).length, icon: ShieldAlert, chip: "bg-crit-soft text-crit" },
+    { id: "outside", label: "Outside visits", count: base.filter(matches.outside).length, icon: Footprints, chip: "bg-good-soft text-good" },
+    { id: "failed", label: "Did not finish", count: tries.length, icon: CircleSlash, chip: "bg-muted text-muted-foreground" },
   ];
   const groups = new Map<string, { title: string; items: Punch[] }>();
   for (const p of shown) {
@@ -116,12 +124,15 @@ export default function PunchPlacesHrms() {
       {!rows && !error && <p className="py-12 text-center text-muted-foreground">Loading...</p>}
       {rows && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {tiles.map((t) => (
               <button key={t.id} type="button" aria-pressed={view === t.id} onClick={() => setView(t.id)}
-                className={`last:col-span-2 sm:last:col-span-1 rounded-card border bg-card px-4 py-3 text-left shadow-sm transition-fast hover:border-primary/40 ${view === t.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
-                <span className="block text-caption text-muted-foreground">{t.label}</span>
-                <span className={`block text-2xl font-bold tabular leading-tight ${t.count ? t.tone : "text-muted-foreground"}`}>{t.count}</span>
+                className={`last:col-span-2 sm:last:col-span-1 rounded-xl border bg-card p-4 text-left shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition-all hover:shadow-md active:scale-[0.99] ${view === t.id ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+                <span className="flex items-start justify-between gap-2">
+                  <span className="text-[30px] font-semibold leading-none tabular text-foreground">{t.count}</span>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${t.chip}`}><t.icon className="h-[18px] w-[18px]" aria-hidden /></span>
+                </span>
+                <span className="mt-2 block text-label font-semibold text-foreground">{t.label}</span>
               </button>
             ))}
           </div>
@@ -160,58 +171,85 @@ export default function PunchPlacesHrms() {
           ) : shown.length === 0 ? (
             <Empty text={rows.length === 0 ? "No phone punches in the last 30 days." : "No punches match."} />
           ) : (
-            [...groups].map(([key, g]) => (
-              <section key={key} aria-label={g.title}>
-                <h2 className="mb-1.5 flex items-baseline gap-2 text-label font-semibold text-foreground">
-                  <span translate={groupBy === "person" ? "no" : undefined}>{g.title}</span>
-                  <span className="text-caption font-normal text-muted-foreground tabular">{g.items.length}</span>
-                </h2>
-                <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card shadow-sm">
-                  {g.items.map((p) => {
-                    const v = visitOf.get(p.id);
-                    const out = p.proof?.direction === "OUT";
-                    return (
-                      <li key={p.id}>
-                        <button type="button" onClick={() => setOpenId(p.id)} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-fast hover:bg-muted/50">
-                          <span aria-hidden className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-caption font-semibold text-primary">{initials(p.name)}</span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="text-body font-semibold text-foreground" translate="no">{p.name}</span>
-                              {p.proof?.direction && (
-                                <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${out ? "bg-muted text-foreground" : "bg-primary/10 text-primary"}`}>
-                                  {out ? <ArrowUpRight className="size-3" /> : <ArrowDownLeft className="size-3" />}{out ? "Out" : "In"}
+            <div className="overflow-x-auto rounded-xl border border-border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Employee</TableHead>
+                    <TableHead>Department</TableHead>
+                    <TableHead>When</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Time at place</TableHead>
+                    <TableHead>Result</TableHead>
+                    <TableHead>Details</TableHead>
+                    <TableHead className="w-8" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[...groups].map(([key, g]) => (
+                    <Fragment key={key}>
+                      <TableRow className="bg-muted/50 hover:bg-muted/50">
+                        <TableCell colSpan={8} className="py-1.5 text-label font-semibold text-foreground">
+                          <span translate={groupBy === "person" ? "no" : undefined}>{g.title}</span>
+                          <span className="ml-2 text-caption font-normal text-muted-foreground tabular">{g.items.length}</span>
+                        </TableCell>
+                      </TableRow>
+                      {g.items.map((p) => {
+                        const v = visitOf.get(p.id);
+                        const out = p.proof?.direction === "OUT";
+                        const gap = v?.gapMinutes != null && v.gapMinutes > 0 ? v.gapMinutes : null;
+                        return (
+                          <TableRow key={p.id} onClick={() => setOpenId(p.id)} className="cursor-pointer">
+                            <TableCell>
+                              <span className="flex items-center gap-2.5">
+                                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-caption font-semibold text-primary">{initials(p.name)}</span>
+                                <span className="min-w-0">
+                                  <span className="block truncate text-body font-medium text-foreground" translate="no">{p.name}</span>
+                                  <span className="block font-mono text-caption text-muted-foreground">{p.employee_id}</span>
                                 </span>
-                              )}
-                              <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${TONE[p.result] ?? "bg-muted text-foreground"}`}>{STATE[p.result] ?? p.result}</span>
-                              {p.proof?.warnings.length ? <AlertTriangle className="size-4 text-warn" aria-label="Has warnings" /> : null}
-                            </span>
-                            <span className="mt-1 block break-words text-caption text-foreground" translate="no">
-                              <MapPin className="mr-1 inline size-3.5 align-text-top text-muted-foreground" />{where(p)}
-                            </span>
-                            {p.proof?.note && <span className="block text-caption text-muted-foreground break-words" translate="no">{p.proof.note}</span>}
-                            {v && (
-                              <span className="mt-1.5 inline-flex flex-wrap items-center gap-1 rounded-field bg-muted px-2.5 py-1 text-caption text-foreground">
-                                <Clock className="size-3.5" />
-                                <span className="font-semibold">Outside {v.minutes === null ? "not closed" : spent(v.minutes)}</span>
-                                <span className="text-muted-foreground">{v.outAt ? `${v.back === "IN" ? "next punch" : v.back === "LEFT" ? "left the place" : v.back === "LOST" ? "location went off" : "out"} ${clock(v.outAt)} (${v.outBy})` : "no out punch"}</span>
                               </span>
-                            )}
-                            {v?.gapMinutes != null && v.gapMinutes > 0 && (
-                              <span className={`mt-1 block text-caption ${v.gapMinutes > 45 ? "font-semibold text-warn" : "text-muted-foreground"}`}>
-                                Then {spent(v.gapMinutes)} before the next punch{v.gapMinutes > 45 ? ". Long: worth asking." : "."}
+                            </TableCell>
+                            <TableCell className="text-body text-foreground">{deptOf.get(p.employee_id) || "-"}</TableCell>
+                            <TableCell className="whitespace-nowrap">
+                              <span className="flex items-center gap-1.5">
+                                {p.proof?.direction && (
+                                  <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${out ? "bg-muted text-foreground" : "bg-primary/10 text-primary"}`}>
+                                    {out ? <ArrowUpRight className="size-3" /> : <ArrowDownLeft className="size-3" />}{out ? "Out" : "In"}
+                                  </span>
+                                )}
+                                <span className="tabular text-body text-foreground">{groupBy === "day" ? clock(p.at) : when(p.at)}</span>
                               </span>
-                            )}
-                          </span>
-                          <span className="flex shrink-0 items-center gap-1 text-caption font-medium text-foreground tabular">
-                            {groupBy === "day" ? clock(p.at) : when(p.at)}<ChevronRight className="size-4 text-muted-foreground" />
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))
+                            </TableCell>
+                            <TableCell className="max-w-[240px]">
+                              <span className="flex items-start gap-1.5 text-body text-foreground" translate="no" title={where(p)}>
+                                <MapPin className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /><span className="line-clamp-2">{short(p)}</span>
+                              </span>
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap">
+                              {v ? (
+                                <span className="inline-flex items-center gap-1 text-body">
+                                  <Clock className="size-3.5 text-muted-foreground" />
+                                  <span className="font-semibold tabular">{v.minutes === null ? "Not closed" : spent(v.minutes)}</span>
+                                </span>
+                              ) : <span className="text-muted-foreground">-</span>}
+                            </TableCell>
+                            <TableCell><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${TONE[p.result] ?? "bg-muted text-foreground"}`}>{STATE[p.result] ?? p.result}</span></TableCell>
+                            <TableCell className="min-w-[200px] max-w-[300px] text-caption text-muted-foreground">
+                              {p.proof?.note && <span className="block break-words text-foreground" translate="no">{p.proof.note}</span>}
+                              {v?.outAt && <span className="block">{v.back === "IN" ? "Next punch" : v.back === "LEFT" ? "Left the place" : v.back === "LOST" ? "Location went off" : "Out"} {clock(v.outAt)} ({v.outBy})</span>}
+                              {v && !v.outAt && <span className="block">No out punch yet</span>}
+                              {gap && <span className={`block ${gap > 45 ? "font-semibold text-warn" : ""}`}>{spent(gap)} before next punch{gap > 45 ? ": worth asking" : ""}</span>}
+                              {p.proof?.warnings.length ? <span className="mt-0.5 flex items-center gap-1 font-medium text-warn"><AlertTriangle className="size-3.5" />{p.proof.warnings.length} warning{p.proof.warnings.length > 1 ? "s" : ""}</span> : null}
+                            </TableCell>
+                            <TableCell><ChevronRight className="size-4 text-muted-foreground" /></TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </Fragment>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </div>
       )}

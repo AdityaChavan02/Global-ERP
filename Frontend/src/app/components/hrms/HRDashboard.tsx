@@ -27,11 +27,10 @@ type Pick = { kind: string; value?: string; label: string };
 
 /** A number that opens the records behind it. Colour says how it should feel: rose act now, amber waiting, green clear. */
 function Tile({ label, value, sub, tone = "indigo", icon: Icon, delay = 0, onOpen }: { label: string; value: number; sub?: string; tone?: Tone; icon: LucideIcon; delay?: number; onOpen: () => void }) {
-  const c = TONE[tone]; const loud = tone === "rose";
+  const c = TONE[tone];
   return (
-    <button type="button" onClick={onOpen} style={{ animationDelay: `${delay}ms`, ...(loud ? { background: c.soft, borderColor: `color-mix(in srgb, ${c.solid} 45%, transparent)` } : {}) }}
-      className={`viz-in group relative flex h-full flex-col justify-start overflow-hidden rounded-2xl border border-border bg-card p-4 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-14px_rgb(0_0_0/0.14)] transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}>
-      <span className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${c.from}, ${c.to})` }} />
+    <button type="button" onClick={onOpen} style={{ animationDelay: `${delay}ms` }}
+      className={`viz-in group relative flex h-full flex-col justify-start overflow-hidden rounded-xl border border-border bg-card p-4 text-left shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition-all hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}>
       <span className="flex items-start justify-between gap-2">
         <span className="text-[30px] font-bold leading-none tabular text-foreground"><Num value={value} /></span>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: c.soft, color: c.solid }}><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
