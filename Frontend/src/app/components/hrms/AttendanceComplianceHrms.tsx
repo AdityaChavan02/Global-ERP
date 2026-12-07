@@ -7,7 +7,7 @@ import { useIsMobile } from "../ui/use-mobile";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { formatHM } from "../../utils/hoursFormat";
 import { useEffect, useState, useMemo } from "react";
-import { Bars, Trend } from "../charts/kit";
+import { Bars, Trend, Donut } from "../charts/kit";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
@@ -859,8 +859,12 @@ export default function AttendanceComplianceHrms() {
   );
 
   const ranked = [...orgOverview].sort((a, b) => b.complianceScore - a.complianceScore);
-  const best3 = ranked.slice(0, 3);
-  const worst3 = [...ranked].reverse().slice(0, 3);
+  const avgScore = ranked.length ? Math.round(ranked.reduce((t, r) => t + r.complianceScore, 0) / ranked.length) : 0;
+  const deptScores = useMemo(() => {
+    const m = new Map<string, number[]>();
+    orgOverview.forEach((r) => { const d = r.department || "General"; m.set(d, [...(m.get(d) ?? []), r.complianceScore]); });
+    return [...m].map(([name, v]) => ({ name, score: Math.round(v.reduce((t, x) => t + x, 0) / v.length) })).sort((x, y) => y.score - x.score).slice(0, 8);
+  }, [orgOverview]);
 
   const toggleCompanySelection = (comp: string) => {
     setExportCompanies((prev) => (prev.includes(comp) ? prev.filter((c) => c !== comp) : [...prev, comp]));
@@ -962,47 +966,36 @@ export default function AttendanceComplianceHrms() {
             </a>
           </div>
         )}
-        {/* Top summary cards */}
-        <div className="grid grid-cols-1 @md:grid-cols-2 gap-6">
-          <Card className="border-border">
-            <CardContent className="pt-6">
-              <div className="text-overline text-muted-foreground mb-3">Best Compliance</div>
-              {best3.length === 0 && <div className="text-body text-muted-foreground py-4 text-center">No data yet.</div>}
-              <div className="space-y-2">
-                {best3.map((row) => (
-                  <div key={row.empNo} className="flex items-center justify-between rounded-field border border-border p-2.5">
-                    <div>
-                      <div className="text-body font-medium text-foreground">{row.name}</div>
-                      <div className="text-caption text-muted-foreground">
-                        {row.department ?? "-"} • <span className="font-mono">{row.companyGroup}</span>
-                      </div>
-                    </div>
-                    <Badge variant={scoreVariant(row.complianceScore)}>{row.complianceScore}%</Badge>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border">
-            <CardContent className="pt-6">
-              <div className="text-overline text-muted-foreground mb-3">Worst Compliance</div>
-              {worst3.length === 0 && <div className="text-body text-muted-foreground py-4 text-center">No data yet.</div>}
-              <div className="space-y-2">
-                {worst3.map((row) => (
-                  <div key={row.empNo} className="flex items-center justify-between rounded-field border border-border p-2.5">
-                    <div>
-                      <div className="text-body font-medium text-foreground">{row.name}</div>
-                      <div className="text-caption text-muted-foreground">
-                        {row.department ?? "-"} • <span className="font-mono">{row.companyGroup}</span>
-                      </div>
-                    </div>
-                    <Badge variant={scoreVariant(row.complianceScore)}>{row.complianceScore}%</Badge>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+        {/* Headline numbers and two charts */}
+        <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
+          {([
+            ["Present", presentCount, `of ${filtered.length} people`, "text-good"],
+            ["Late", lateCount, presentCount ? `${Math.round((lateCount / presentCount) * 100)}% of those in` : "nobody in yet", "text-warn"],
+            ["Not in", filtered.length - presentCount, "no punch yet", "text-crit"],
+            ["Average compliance", `${avgScore}%`, "across everyone, this month", "text-foreground"],
+          ] as const).map(([label, n, hint, tone]) => (
+            <div key={label} className="rounded-xl border border-border bg-card p-5">
+              <div className="text-caption font-medium text-muted-foreground">{label}</div>
+              <div className={`mt-2 text-[40px] font-semibold leading-none tabular ${tone}`}>{n}</div>
+              <div className="mt-2 text-caption text-muted-foreground">{hint}</div>
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-5">
+          <div className="rounded-xl border border-border bg-card p-5 @3xl:col-span-2">
+            <div className="mb-2 text-section font-semibold text-foreground">Today at a glance</div>
+            <Donut
+              data={[{ name: "On time", value: Math.max(presentCount - lateCount, 0), tone: "green" }, { name: "Late", value: lateCount, tone: "amber" }, { name: "Not in", value: filtered.length - presentCount, tone: "rose" }].filter((d) => d.value > 0)}
+              center={{ value: String(filtered.length), label: "people" }}
+              height={200}
+            />
+          </div>
+          <div className="rounded-xl border border-border bg-card p-5 @3xl:col-span-3">
+            <div className="mb-2 text-section font-semibold text-foreground">Compliance by department</div>
+            {deptScores.length === 0 ? <div className="py-8 text-center text-body text-muted-foreground">No data yet.</div> : (
+              <Bars data={deptScores} xKey="name" series={[{ key: "score", name: "Average score", tone: "indigo" }]} format={(v) => `${v}%`} layout="vertical" yWidth={130} height={Math.max(200, deptScores.length * 32)} colorBy={(r) => (Number(r.score) < 70 ? "rose" : Number(r.score) < 85 ? "amber" : "green")} />
+            )}
+          </div>
         </div>
 
         {/* Main Attendance Table Card */}

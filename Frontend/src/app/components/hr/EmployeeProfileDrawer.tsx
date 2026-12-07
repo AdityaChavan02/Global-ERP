@@ -10,10 +10,10 @@ import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 
-import { Mail, Phone, Briefcase, Activity, CheckCircle, Clock, Pencil } from "lucide-react";
+import { Mail, Phone, Briefcase, Building2, CalendarDays, UserRound, Layers } from "lucide-react";
 import { request } from "../../services/apiClient";
 import { formatDisplayDate } from "../../utils/dateFormat";
-import { usePeople, GENDER_LABEL } from "../../utils/reportingManager";
+import { usePeople, GENDER_LABEL, levelOf } from "../../utils/reportingManager";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "secondary"> = {
   ACTIVE: "success", ON_LEAVE: "warning", EXITED: "secondary",
@@ -21,10 +21,20 @@ const STATUS_VARIANT: Record<string, "success" | "warning" | "secondary"> = {
 
 function Field({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="rounded-card border border-border bg-card px-3 py-2">
-      <p className="text-overline text-muted-foreground">{label}</p>
-      <p className="text-body font-medium text-foreground mt-0.5">{value || <span className="text-muted-foreground/50">-</span>}</p>
+    <div className="min-w-0 py-2.5">
+      <p className="text-caption text-muted-foreground">{label}</p>
+      <p className="mt-0.5 break-words text-body font-medium text-foreground">{value || <span className="font-normal text-muted-foreground/50">Not added</span>}</p>
     </div>
+  );
+}
+
+/** One titled card of details. */
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-border bg-card">
+      <h3 className="border-b border-border px-4 py-2.5 text-section font-semibold text-foreground">{title}</h3>
+      <div className="px-4 pb-2">{children}</div>
+    </section>
   );
 }
 
@@ -33,16 +43,20 @@ function Block({ title, items }: { title: string; items: [string, unknown][] }) 
   const shown = items.filter(([, v]) => v !== undefined && v !== null && v !== "");
   if (!shown.length) return null;
   return (
-    <div>
-      <h3 className="text-overline text-muted-foreground mb-2">{title}</h3>
-      <div className="grid grid-cols-2 gap-2 [&>*]:break-words">
+    <Section title={title}>
+      <div className="grid grid-cols-1 gap-x-6 divide-y divide-border @md:grid-cols-2 @md:divide-y-0">
         {shown.map(([k, v]) => <Field key={k} label={k} value={String(v)} />)}
       </div>
-    </div>
+    </Section>
   );
 }
 
 const words = (k: string) => k.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const tenure = (d?: string | null) => {
+  if (!d) return "-";
+  const m = Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / (30.44 * 864e5)));
+  return m < 1 ? "New" : m < 12 ? `${m} mo` : `${Math.floor(m / 12)} yr${m % 12 ? ` ${m % 12} mo` : ""}`;
+};
 const date = (v: unknown) => (v ? new Date(String(v)).toLocaleDateString("en-GB") : null);
 
 /** Family, education, earlier jobs and the like, as they were filled in on the joining form. */
@@ -52,12 +66,11 @@ function Listed({ title, value }: { title: string; value: unknown }) {
     .filter((r) => r.length);
   if (!rows.length) return null;
   return (
-    <div>
-      <h3 className="text-overline text-muted-foreground mb-2">{title}</h3>
-      <ul className="space-y-2">
-        {rows.map((r, i) => <li key={i} className="rounded-field border border-border bg-card p-3 text-caption text-foreground">{r.map(([k, v]) => <div key={k}><span className="text-muted-foreground">{words(k)}: </span>{String(v)}</div>)}</li>)}
+    <Section title={title}>
+      <ul className="divide-y divide-border">
+        {rows.map((r, i) => <li key={i} className="grid grid-cols-1 gap-x-6 py-2.5 text-body text-foreground @md:grid-cols-2">{r.map(([k, v]) => <div key={k} className="py-0.5"><span className="text-caption text-muted-foreground">{words(k)}: </span>{String(v)}</div>)}</li>)}
       </ul>
-    </div>
+    </Section>
   );
 }
 
@@ -79,26 +92,23 @@ function MedicalPolicy({ empNo }: { empNo: string }) {
     load();
   };
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-overline text-muted-foreground">Medical policy</h3>
-        {hr && !form && <button type="button" className="text-caption font-semibold text-primary" onClick={() => setForm({ policyNumber: data?.policy_number ?? "", insurer: data?.insurer ?? "", validTill: data?.valid_till ?? "" })}>Edit</button>}
-      </div>
+    <Section title="Medical policy">
+      {hr && !form && <div className="flex justify-end pt-2"><button type="button" className="text-caption font-semibold text-primary" onClick={() => setForm({ policyNumber: data?.policy_number ?? "", insurer: data?.insurer ?? "", validTill: data?.valid_till ?? "" })}>Edit</button></div>}
       {form ? (
-        <div className="space-y-2">
+        <div className="space-y-2 py-3">
           <Input placeholder="Policy number" value={form.policyNumber} onChange={(e) => setForm({ ...form, policyNumber: e.target.value })} />
           <Input placeholder="Insurer" value={form.insurer} onChange={(e) => setForm({ ...form, insurer: e.target.value })} />
           <Input type="date" aria-label="Valid till" value={form.validTill} onChange={(e) => setForm({ ...form, validTill: e.target.value })} />
           <div className="flex gap-2"><Button size="sm" onClick={save}>Save</Button><Button size="sm" variant="ghost" onClick={() => setForm(null)}>Cancel</Button></div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-x-6 @md:grid-cols-3">
           <Field label="Policy number" value={data?.policy_number} />
           <Field label="Insurer" value={data?.insurer} />
           <Field label="Valid till" value={formatDisplayDate(data?.valid_till)} />
         </div>
       )}
-    </div>
+    </Section>
   );
 }
 
@@ -148,6 +158,8 @@ export function EmployeeProfileDrawer({
   const completedTasks = tasks.filter((t) => t.status === "COMPLETE").length;
   const inProgressTasks = tasks.filter((t) => t.status === "IN_PROGRESS").length;
   const defaultWidth = typeof window !== "undefined" ? Math.round(window.innerWidth * 0.5) : 720;
+  const isSenior = !!employee && levelOf((employee as any).grade) !== "JUNIOR";
+  const noEmpNo = !!employee && levelOf((employee as any).grade) === "SENIOR";
   const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString("en-GB") : null);
 
   return (
@@ -169,54 +181,58 @@ export function EmployeeProfileDrawer({
           <Loader />
 
         ) : employee ? (
-          <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-6">
-            <div className="flex items-center gap-4">
-              <Avatar name={employee.name} photo={employee.photoDataUrl} size={64} className="shadow-flat" />
-
-              <div className="min-w-0">
-                <h2 className="text-page-title font-bold text-foreground truncate">{employee.name}</h2>
-                <p className="text-body text-muted-foreground mt-0.5 flex items-center gap-2">
-                  <Briefcase className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{employee.designation || "Employee"} · {employee.department || "General"}</span>
-                </p>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <span className="font-mono text-caption text-muted-foreground">{employee.EMPNO}</span>
-                  <Badge variant={STATUS_VARIANT[employee.status || "ACTIVE"] ?? "secondary"}>{employee.status || "ACTIVE"}</Badge>
+          <div className="@container flex-1 space-y-4 overflow-y-auto overscroll-contain bg-muted/40 p-5">
+            <div className="overflow-hidden rounded-xl border border-border bg-card">
+              <div className="h-16 bg-primary/10" />
+              <div className="-mt-8 flex items-start gap-4 px-5 pb-4">
+                <Avatar name={employee.name} photo={employee.photoDataUrl} size={72} className="shrink-0 ring-4 ring-card" />
+                <div className="min-w-0 pt-10">
+                  <h2 className="truncate text-page-title font-bold text-foreground">{employee.name}</h2>
+                  <p className="mt-0.5 truncate text-body text-muted-foreground">{employee.designation || "Employee"} · {employee.department || "General"}</p>
                 </div>
+                <Badge className="ml-auto mt-10 shrink-0" variant={STATUS_VARIANT[employee.status || "ACTIVE"] ?? "secondary"}>{employee.status || "ACTIVE"}</Badge>
+              </div>
+              <div className="grid grid-cols-2 divide-x divide-border border-t border-border @md:grid-cols-4">
+                {([
+                  [UserRound, "Employee no.", noEmpNo ? "None" : employee.EMPNO],
+                  [Layers, "Level", (employee as any).grade || "-"],
+                  [CalendarDays, "With us", tenure(employee.dateOfJoining)],
+                  [Building2, "Works", (employee as any).workMode ? words(String((employee as any).workMode).toLowerCase()) : "-"],
+                ] as const).map(([Icon, label, value]) => (
+                  <div key={label} className="px-4 py-3">
+                    <p className="flex items-center gap-1.5 text-caption text-muted-foreground"><Icon className="h-3.5 w-3.5" />{label}</p>
+                    <p className="mt-0.5 truncate text-body font-semibold text-foreground">{value}</p>
+                  </div>
+                ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex items-center gap-3 p-3 rounded-card border border-border bg-card">
-                <Mail className="w-5 h-5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-overline text-muted-foreground">Email</p>
-                  <p className="text-body font-medium truncate">{employee.presentEmail || "Not provided"}</p>
-                </div>
+            <Section title="Contact">
+              <div className="grid grid-cols-1 gap-x-6 @md:grid-cols-2">
+                <Field label="Email" value={employee.presentEmail} />
+                <Field label="Phone" value={employee.presentMobile} />
+                <Field label="Emergency contact" value={(employee as any).emergencyContactPerson} />
+                <Field label="Emergency phone" value={(employee as any).emergencyMobile} />
               </div>
-              <div className="flex items-center gap-3 p-3 rounded-card border border-border bg-card">
-                <Phone className="w-5 h-5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-overline text-muted-foreground">Phone</p>
-                  <p className="text-body font-medium truncate">{employee.presentMobile || "Not provided"}</p>
-                </div>
-              </div>
-            </div>
+            </Section>
 
-            <div>
-              <h3 className="text-overline text-muted-foreground mb-2">Employment &amp; identity</h3>
-              <div className="grid grid-cols-2 gap-2">
+            <Section title="Employment">
+              <div className="grid grid-cols-1 gap-x-6 @md:grid-cols-2">
+                <Field label="Designation" value={employee.designation} />
+                <Field label="Department" value={employee.department} />
                 <Field label="Employment type" value={employee.employmentType} />
                 <Field label="Date of joining" value={fmtDate(employee.dateOfJoining)} />
-                <Field label="Reporting manager" value={employee.reportingManagerId ? (directory[employee.reportingManagerId] ?? people.find((p) => p.empNo === employee.reportingManagerId)?.name ?? employee.reportingManagerId) : (employee as any).reportingManager?.trim() || null} />
+                <Field label="Reporting manager" value={isSenior ? "Senior management" : employee.reportingManagerId ? (directory[employee.reportingManagerId] ?? people.find((p) => p.empNo === employee.reportingManagerId)?.name ?? employee.reportingManagerId) : (employee as any).reportingManager?.trim() || null} />
+                <Field label="Level" value={(employee as any).grade} />
                 <Field label="Gender" value={employee.gender ? GENDER_LABEL[employee.gender] : null} />
                 <Field label="Date of birth" value={fmtDate((employee as any).dateOfBirth)} />
                 <Field label="Blood group" value={(employee as any).bloodGroup} />
               </div>
-            </div>
+            </Section>
 
             {/* The server sends these only to those who may see them; salary is never among them for a head. */}
-            <Block title="Job" items={[["Shift class", (employee as any).employeeClass], ["Shift", (employee as any).customShiftStart ? `${(employee as any).customShiftStart} - ${(employee as any).customShiftEnd ?? ""}` : null], ["Works", (employee as any).workMode], ["Grade", (employee as any).grade], ["Probation ends", date((employee as any).probationEndDate)]]} />
+            <Block title="Job" items={[["Shift class", (employee as any).employeeClass], ["Shift", (employee as any).customShiftStart ? `${(employee as any).customShiftStart} - ${(employee as any).customShiftEnd ?? ""}` : null], ["Probation ends", date((employee as any).probationEndDate)], ["Hourly rate", (employee as any).hourlyRate ? `₹${(employee as any).hourlyRate}` : null]]} />
+            <Block title="Pay" items={[["Annual CTC", (employee as any).ctcPA ? `₹${Number(String((employee as any).ctcPA).replace(/[^\d.]/g, "") || 0).toLocaleString("en-IN")}` : null]]} />
             <Block title="Bank and statutory" items={[["PAN", employee.panNo], ["Aadhaar", employee.aadhaar], ["UAN (PF)", (employee as any).uanNumber], ["Bank", (employee as any).bankName], ["Account number", (employee as any).bankAccountNumber], ["IFSC", (employee as any).bankIfscCode]]} />
             <Block title="Personal" items={[["Marital status", (employee as any).maritalStatus], ["Nationality", (employee as any).nationality], ["Wedding anniversary", date((employee as any).weddingAnniversary)], ["Present address", (employee as any).presentAddress], ["Permanent address", (employee as any).permanentAddress], ["Permanent mobile", (employee as any).permanentMobile], ["Permanent email", (employee as any).permanentEmail], ["Hobbies", (employee as any).hobbies]]} />
             <Block title="Passport and licence" items={[["Passport", (employee as any).passportNo], ["Passport valid till", date((employee as any).passportExpiry)], ["Driving licence", (employee as any).licenseNo], ["Licence valid till", date((employee as any).licenseExpiry)]]} />
@@ -227,25 +243,16 @@ export function EmployeeProfileDrawer({
             <Listed title="Languages" value={(employee as any).languages} />
             <Listed title="References" value={(employee as any).references} />
 
-            <div>
-              <h3 className="text-overline text-muted-foreground mb-2">Emergency contact</h3>
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Contact person" value={(employee as any).emergencyContactPerson} />
-                <Field label="Emergency phone" value={(employee as any).emergencyMobile} />
-              </div>
-            </div>
-
             <MedicalPolicy empNo={employee.EMPNO} />
 
             {training && (
-              <div>
-                <h3 className="text-overline text-muted-foreground mb-2">Training history</h3>
+              <Section title="Training history">
                 {training.data.length === 0 ? (
-                  <p className="text-body text-muted-foreground">No training assigned yet.</p>
+                  <p className="py-3 text-body text-muted-foreground">No training assigned yet.</p>
                 ) : (
                   <>
-                    <p className="text-caption text-muted-foreground mb-2">{training.completed} completed · {training.hours} hours</p>
-                    <div className="space-y-2">
+                    <p className="py-2 text-caption text-muted-foreground">{training.completed} completed · {training.hours} hours</p>
+                    <div className="space-y-2 pb-2">
                       {training.data.map((t) => (
                         <div key={t.id} className="p-3 border border-border rounded-field bg-card flex justify-between items-center gap-3">
                           <div className="min-w-0">
@@ -260,7 +267,7 @@ export function EmployeeProfileDrawer({
                     </div>
                   </>
                 )}
-              </div>
+              </Section>
             )}
           </div>
         ) : (

@@ -125,7 +125,7 @@ export default function EmployeeEditPage() {
                   level={data.grade}
                   note={(data as any).reportingManagerId ? null : data.reportingManager}
                   value={(data as any).reportingManagerId ?? ""}
-                  onChange={(v) => setData((p) => ({ ...p, reportingManagerId: v } as any))}
+                  onChange={(v) => setData((p) => ({ ...p, reportingManagerId: v, ...(v ? {} : { reportingManager: "" }) } as any))}
                   people={people}
                 />
               </div>
