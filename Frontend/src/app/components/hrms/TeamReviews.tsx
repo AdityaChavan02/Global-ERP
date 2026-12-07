@@ -1,6 +1,6 @@
 import Loader from "../ui/loader";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -9,6 +9,8 @@ import { hrmsApi, TeamReviewRow, ScoreFormulaPart } from "../../services/hrmsApi
 import { request } from "../../services/apiClient";
 import { getCurrentUser, isSenior } from "../../utils/auth";
 import { ScoreBadge, ScoreBreakdown, FormulaNote } from "./ScoreParts";
+import { SplitView, PanelHeader, Tiles, Bar, Who } from "./ReviewKit";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 
 const CRITERIA: { key: "quality" | "ownership" | "teamwork" | "initiative"; label: string; hint: string }[] = [
   { key: "quality", label: "Quality of work", hint: "Accuracy and finish" },
@@ -134,16 +136,9 @@ function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamRevi
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 pb-6">
-      <div className="flex justify-end">
-        <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
-      </div>
-      <header className="-mt-2">
-        <p className="text-overline text-muted-foreground">Review for {monthName(period)}</p>
-        <h2 className="text-xl font-semibold text-foreground">{row.name}</h2>
-        <p className="text-caption text-muted-foreground">{[row.designation, row.department].filter(Boolean).join(" · ")}</p>
-      </header>
-
+    <div>
+      <PanelHeader title={row.name} sub={`Review for ${monthName(period)} · ${[row.designation, row.department].filter(Boolean).join(" · ")}`} onClose={onClose} />
+      <div className="space-y-4 p-5">
       <section className="rounded-card border border-border bg-card px-4">
         {CRITERIA.map((c, i) => (
           <div key={c.key} className={`flex items-center justify-between gap-3 py-3.5 ${i ? "border-t border-border" : ""}`}>
@@ -211,56 +206,94 @@ function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamRevi
         {history && <Trend reviews={history} />}
         {history?.map((h) => <ReviewLine key={h.id} r={h} />)}
       </section>
+      </div>
     </div>
   );
 }
 
 /** A department head's monthly review of their team. Four ratings and a note, written by a person. */
-export default function TeamReviews() {
+export default function TeamReviews({ embedded = false }: { embedded?: boolean }) {
   const [rows, setRows] = useState<TeamReviewRow[] | null>(null);
   const [period, setPeriod] = useState("");
   const [editing, setEditing] = useState<TeamReviewRow | null>(null);
   const [formula, setFormula] = useState<ScoreFormulaPart[]>([]);
+  const [search, setSearch] = useState("");
+  const [dept, setDept] = useState("ALL");
+  const [status, setStatus] = useState("ALL");
+  const [groupBy, setGroupBy] = useState("none");
 
   const load = useCallback(() => {
     hrmsApi.listTeamReviews().then((r) => { setRows(r.data ?? []); setPeriod(r.period); setFormula(r.formula ?? []); }).catch(() => setRows([]));
   }, []);
   useEffect(() => load(), [load]);
 
-  // Reviewing one person is a page of its own: nobody else's name is on it.
-  if (editing) {
-    return (
-      <PageContainer title="Review">
-        <ReviewPanel key={editing.EMPNO} row={editing} period={period} formula={formula} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
-      </PageContainer>
-    );
+  const all = rows ?? [];
+  const depts = [...new Set(all.map((r) => r.department).filter(Boolean))].sort() as string[];
+  const q = search.trim().toLowerCase();
+  const shown = all.filter((r) => (dept === "ALL" || r.department === dept) && (status === "ALL" || (status === "DONE") === !!r.review)
+    && (!q || `${r.name} ${r.EMPNO} ${r.designation ?? ""} ${r.department ?? ""}`.toLowerCase().includes(q)));
+  const reviewed = all.filter((r) => r.review);
+  const avg = reviewed.length ? (reviewed.reduce((t, r) => t + average(r.review!), 0) / reviewed.length).toFixed(1) : "-";
+  const groups = new Map<string, TeamReviewRow[]>();
+  for (const r of shown) {
+    const k = groupBy === "department" ? r.department || "No department" : groupBy === "status" ? (r.review ? "Reviewed" : "Not reviewed yet") : "";
+    groups.set(k, [...(groups.get(k) ?? []), r]);
   }
+  const filtersOn = dept !== "ALL" || status !== "ALL" || !!search;
 
-  return (
-    <PageContainer title="Team Reviews">
-      <div className="mx-auto max-w-3xl space-y-3">
-        {period && <p className="text-label font-semibold text-foreground">{monthName(period)}</p>}
-        {rows === null && <Loader />}
-        {rows?.length === 0 && <p className="py-6 text-center text-muted-foreground">No one on your team to review.</p>}
-        <ul className="grid gap-2 md:grid-cols-2">
-          {rows?.map((r) => (
-            <li key={r.EMPNO}>
-              <button type="button" onClick={() => setEditing(r)} className="flex min-h-16 w-full items-center gap-3 rounded-card border border-border bg-card px-4 py-3 text-left hover:bg-muted/50">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-semibold text-foreground">{r.name}</span>
-                  <span className="block truncate text-caption text-muted-foreground">{[r.designation, r.department].filter(Boolean).join(" · ") || "-"}</span>
-                </span>
-                {r.review
-                  ? <Badge variant="success">{average(r.review).toFixed(1)} / 5</Badge>
-                  : <Badge variant="secondary">Not reviewed</Badge>}
-                <ScoreBadge row={r.computed} />
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-        {formula.length > 0 && <details className="rounded-card border border-border bg-card"><summary className="min-h-12 cursor-pointer px-4 py-3 text-label font-semibold text-foreground">How the score from the numbers is worked out</summary><div className="p-3"><FormulaNote formula={formula} /></div></details>}
-      </div>
-    </PageContainer>
+  const body = (
+    <SplitView panel={editing ? <ReviewPanel key={editing.EMPNO} row={editing} period={period} formula={formula} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} /> : null}>
+      {period && <p className="text-label font-semibold text-foreground">{monthName(period)}</p>}
+      <Tiles items={[
+        { label: "People in your team", value: all.length },
+        { label: "Reviewed", value: reviewed.length, tone: "text-good", hint: all.length ? `${Math.round((reviewed.length / all.length) * 100)}% done` : undefined },
+        { label: "Still to review", value: all.length - reviewed.length, tone: all.length - reviewed.length ? "text-warn" : "text-foreground" },
+        { label: "Average rating", value: avg === "-" ? "-" : `${avg} / 5` },
+      ]} />
+      <Bar search={search} onSearch={setSearch} placeholder="Search name, number or designation"
+        onClear={filtersOn ? () => { setSearch(""); setDept("ALL"); setStatus("ALL"); } : undefined}
+        selects={[
+          { id: "dept", label: "Department", value: dept, onChange: setDept, options: [{ value: "ALL", label: "All departments" }, ...depts.map((d) => ({ value: d, label: d }))] },
+          { id: "status", label: "Review", value: status, onChange: setStatus, options: [{ value: "ALL", label: "All" }, { value: "DONE", label: "Reviewed" }, { value: "TODO", label: "Not reviewed" }] },
+          { id: "group", label: "Group by", value: groupBy, onChange: setGroupBy, options: [{ value: "none", label: "No grouping" }, { value: "department", label: "Department" }, { value: "status", label: "Review status" }] },
+        ]} />
+      {rows === null && <Loader />}
+      {rows && shown.length === 0 && <p className="rounded-xl border border-dashed border-border py-10 text-center text-muted-foreground">{all.length === 0 ? "No one on your team to review." : "Nobody matches."}</p>}
+      {shown.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Employee</TableHead>
+                <TableHead>Department</TableHead>
+                <TableHead>Review</TableHead>
+                <TableHead>Rating</TableHead>
+                <TableHead>Score from the numbers</TableHead>
+                <TableHead className="w-8" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {[...groups].map(([key, list]) => (
+                <Fragment key={key}>
+                  {key && <TableRow className="bg-muted/50 hover:bg-muted/50"><TableCell colSpan={6} className="py-1.5 text-label font-semibold text-foreground">{key}<span className="ml-2 text-caption font-normal text-muted-foreground tabular">{list.length}</span></TableCell></TableRow>}
+                  {list.map((r) => (
+                    <TableRow key={r.EMPNO} onClick={() => setEditing(r)} className={`cursor-pointer ${editing?.EMPNO === r.EMPNO ? "bg-primary/5" : ""}`}>
+                      <TableCell><Who name={r.name} sub={r.designation} /></TableCell>
+                      <TableCell className="text-body text-foreground">{r.department || "-"}</TableCell>
+                      <TableCell>{r.review ? <Badge variant="success">Reviewed</Badge> : <Badge variant="secondary">Not reviewed</Badge>}</TableCell>
+                      <TableCell className="tabular text-body font-semibold text-foreground">{r.review ? <>{average(r.review).toFixed(1)} <span className="text-caption font-normal text-muted-foreground">/ 5</span></> : <span className="font-normal text-muted-foreground">-</span>}</TableCell>
+                      <TableCell><ScoreBadge row={r.computed} /></TableCell>
+                      <TableCell><ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden /></TableCell>
+                    </TableRow>
+                  ))}
+                </Fragment>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+      {formula.length > 0 && <details className="rounded-xl border border-border bg-card"><summary className="min-h-12 cursor-pointer px-4 py-3 text-label font-semibold text-foreground">How the score from the numbers is worked out</summary><div className="p-3"><FormulaNote formula={formula} /></div></details>}
+    </SplitView>
   );
+  return embedded ? body : <PageContainer title="Team Reviews">{body}</PageContainer>;
 }

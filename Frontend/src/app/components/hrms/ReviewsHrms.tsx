@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getCurrentUser, hasArea, isSenior } from "../../utils/auth";
+import PageContainer from "../shell/PageContainer";
 import TeamReviews from "./TeamReviews";
 import PerformanceHrms from "./PerformanceHrms";
 import AllReviews from "./AllReviews";
@@ -12,20 +13,20 @@ export default function ReviewsHrms() {
   const canTeam = hasArea(user, "performance");
   const senior = isSenior(user);
   const [tab, setTab] = useState<Tab>("month");
-  const tabs: [Tab, string][] = [["month", "This month"], ["year", "Yearly"], ...(senior ? ([["all", "All reviews"]] as [Tab, string][]) : [])];
+  if (!canTeam) return <PerformanceHrms />;
+  const tabs: [Tab, string, string][] = [["month", "Monthly reviews", "Your team, one month at a time"], ["year", "Yearly reviews", "The annual appraisal cycle"], ...(senior ? ([["all", "All reviews", "Everything written, by person"]] as [Tab, string, string][]) : [])];
   return (
-    <div>
-      {canTeam && (
-        <div className="flex gap-2 overflow-x-auto px-4 pt-3" role="tablist" aria-label="Reviews">
-          {tabs.map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`h-10 shrink-0 rounded-full px-4 text-label font-semibold ${tab === key ? "bg-primary text-primary-foreground" : "border border-border text-foreground"}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-      {canTeam && tab === "month" ? <TeamReviews /> : canTeam && tab === "all" ? <AllReviews /> : <PerformanceHrms />}
-    </div>
+    <PageContainer title="Reviews">
+      <div className="mb-5 flex gap-1 border-b border-border" role="tablist" aria-label="Reviews">
+        {tabs.map(([key, label, hint]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            className={`-mb-px border-b-2 px-5 py-3 text-left transition-colors ${tab === key ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+            <span className="block text-body font-semibold">{label}</span>
+            <span className="hidden text-caption font-normal sm:block">{hint}</span>
+          </button>
+        ))}
+      </div>
+      {tab === "month" ? <TeamReviews embedded /> : tab === "all" ? <AllReviews embedded /> : <PerformanceHrms embedded />}
+    </PageContainer>
   );
 }

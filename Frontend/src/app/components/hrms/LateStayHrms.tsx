@@ -9,6 +9,8 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
+import { Bar, Tiles } from "./ReviewKit";
+import { Bars, Donut } from "../charts/kit";
 import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 
 interface Row {
@@ -155,6 +157,64 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
   );
 }
 
+function Manage({ all, onChanged }: { all: Row[]; onChanged: () => void }) {
+  const [search, setSearch] = useState("");
+  const [dept, setDept] = useState("ALL");
+  const [status, setStatus] = useState("ALL");
+  const depts = [...new Set(all.map((r) => r.department).filter(Boolean))].sort() as string[];
+  const q = search.trim().toLowerCase();
+  const rows = all.filter((r) => (dept === "ALL" || r.department === dept) && (status === "ALL" || r.status === status) && (!q || `${r.employeeName ?? ""} ${r.employeeId} ${r.department ?? ""} ${r.reason}`.toLowerCase().includes(q)));
+  const count = (st: Row["status"]) => rows.filter((r) => r.status === st).length;
+  const approvedMin = rows.filter((r) => r.status === "APPROVED").reduce((t, r) => t + (r.graceMinutes || 0), 0);
+  const byDept = new Map<string, { pending: number; approved: number; declined: number }>();
+  for (const r of rows) {
+    const d = r.department || "No department";
+    const x = byDept.get(d) ?? { pending: 0, approved: 0, declined: 0 };
+    if (r.status === "PENDING") x.pending++; else if (r.status === "APPROVED") x.approved++; else x.declined++;
+    byDept.set(d, x);
+  }
+  const deptData = [...byDept].map(([name, v]) => ({ name, ...v, total: v.pending + v.approved + v.declined })).sort((a, b) => b.total - a.total).slice(0, 8);
+  const byPerson = new Map<string, number>();
+  for (const r of rows) byPerson.set(r.employeeName ?? r.employeeId, (byPerson.get(r.employeeName ?? r.employeeId) ?? 0) + 1);
+  const topPeople = [...byPerson].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n).slice(0, 6);
+  return (
+    <>
+      <Bar search={search} onSearch={setSearch} placeholder="Search person, department or reason" onClear={search || dept !== "ALL" || status !== "ALL" ? () => { setSearch(""); setDept("ALL"); setStatus("ALL"); } : undefined}
+        selects={[
+          { id: "dept", label: "Department", value: dept, onChange: setDept, options: [{ value: "ALL", label: "All departments" }, ...depts.map((d) => ({ value: d, label: d }))] },
+          { id: "status", label: "Status", value: status, onChange: setStatus, options: [{ value: "ALL", label: "Any status" }, { value: "PENDING", label: "Waiting" }, { value: "APPROVED", label: "Approved" }, { value: "REJECTED", label: "Declined" }] },
+        ]} />
+      <List rows={rows} hr onChanged={onChanged} />
+      <section className="space-y-4">
+        <h2 className="text-section text-foreground">Across departments</h2>
+        <Tiles items={[
+          { label: "Requests", value: rows.length },
+          { label: "Waiting", value: count("PENDING"), tone: count("PENDING") ? "text-warn" : "text-foreground" },
+          { label: "Approved", value: count("APPROVED"), tone: "text-good" },
+          { label: "Grace given", value: `${Math.round((approvedMin / 60) * 10) / 10} h`, hint: `${count("REJECTED")} declined` },
+        ]} />
+        {rows.length > 0 && (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+            <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
+              <div className="mb-2 text-section font-semibold text-foreground">Outcome</div>
+              <Donut data={[{ name: "Approved", value: count("APPROVED"), tone: "green" as const }, { name: "Waiting", value: count("PENDING"), tone: "amber" as const }, { name: "Declined", value: count("REJECTED"), tone: "rose" as const }].filter((d) => d.value > 0)} center={{ value: String(rows.length), label: "requests" }} height={200} />
+            </div>
+            <div className="rounded-xl border border-border bg-card p-5 lg:col-span-3">
+              <div className="mb-2 text-section font-semibold text-foreground">Requests by department</div>
+              <Bars data={deptData} xKey="name" stacked layout="vertical" yWidth={130} legend height={Math.max(200, deptData.length * 36)}
+                series={[{ key: "approved", name: "Approved", tone: "green" }, { key: "pending", name: "Waiting", tone: "amber" }, { key: "declined", name: "Declined", tone: "rose" }]} />
+            </div>
+            <div className="rounded-xl border border-border bg-card p-5 lg:col-span-5">
+              <div className="mb-2 text-section font-semibold text-foreground">Who asks most often</div>
+              <Bars data={topPeople} xKey="name" series={[{ key: "n", name: "Requests", tone: "indigo" }]} height={180} />
+            </div>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
 /** mine: the person own grace requests, in My HR. manage: the requests waiting for HR to decide. */
 export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "manage" }) {
   const user = getCurrentUser();
@@ -178,12 +238,7 @@ export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "man
   return (
     <PageContainer title={mode === "mine" ? "Late Arrival Waiver" : "Waiver Requests"}>
       <div className="space-y-6">
-        {mode === "manage" && hr && (
-          <section className="space-y-2">
-            <h2 className="text-section text-foreground">Requests from everyone</h2>
-            <List rows={all} hr onChanged={load} />
-          </section>
-        )}
+        {mode === "manage" && hr && <Manage all={all} onChanged={load} />}
         {mode === "mine" && <RequestForm onSent={load} />}
         {mode === "mine" && (<section className="space-y-2">
           <h2 className="text-section text-foreground">My requests</h2>
