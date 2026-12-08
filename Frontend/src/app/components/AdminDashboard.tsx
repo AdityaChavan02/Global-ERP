@@ -860,7 +860,7 @@ export default function AdminDashboard({
             <TableToolbar
               search={masterSearch}
               onSearch={(v) => { setMasterSearch(v); setMasterPage(0); }}
-              searchPlaceholder="Search by employee no. or name"
+              searchPlaceholder="Search name or number"
               activeFilterCount={activeMasterFilters}
               onClearFilters={() => {
                 setMasterDeptFilter("All Departments"); setMasterCompanyFilter("All Companies"); setMasterTypeFilter("All Types");
@@ -964,7 +964,7 @@ export default function AdminDashboard({
                     { id: "department", header: "Department", accessorFn: (r) => r.form.department || "", cell: ({ getValue }) => (getValue() as string) || "-" },
                     { id: "manager", header: "Reporting Manager", accessorFn: (r) => managerName(r.form), cell: ({ getValue }) => getValue() as string },
                     ...(showMasterActions ? [{
-                      id: "actions", header: "", enableSorting: false, enableHiding: false,
+                      id: "actions", header: "", enableSorting: false, enableHiding: false, meta: { columnsMenu: true },
                       cell: ({ row }: { row: { original: MasterRecord } }) => { const record = row.original; return (
                         <div className="w-8" onClick={(e) => e.stopPropagation()}>
                           <RowActions

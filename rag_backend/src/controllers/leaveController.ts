@@ -68,7 +68,8 @@ export const applyForLeave = async (req: HrmsRequest, res: Response) => {
             reason,
             compOffCreditId,
         });
-        return res.status(201).json({ success: true, data: application });
+        const unpaid = (application as { convertedToUnpaid?: number }).convertedToUnpaid;
+        return res.status(201).json({ success: true, data: application, ...(unpaid ? { message: `You do not have enough earned leave, so ${unpaid} day(s) are applied as unpaid leave.` } : {}) });
     } catch (error: any) {
         if (error instanceof LeaveValidationError) {
             return res.status(400).json({ success: false, message: error.message });

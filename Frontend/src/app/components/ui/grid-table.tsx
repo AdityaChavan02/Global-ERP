@@ -3,10 +3,9 @@ import {
   useReactTable, getCoreRowModel, getSortedRowModel, flexRender,
   type ColumnDef, type SortingState, type VisibilityState, type Row,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, Columns3 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { Checkbox } from "./checkbox";
-import { Button } from "./button";
 
 /**
  * The product's one table: a rounded, outlined card holding a quiet header row, soft row dividers, click-to-sort headers,
@@ -36,6 +35,24 @@ export interface GridTableProps<T> {
 const labelOf = (c: { id: string; columnDef: ColumnDef<any, any> }) =>
   (c.columnDef.meta as { label?: string } | undefined)?.label ?? (typeof c.columnDef.header === "string" ? c.columnDef.header : c.id);
 
+function ColumnsMenu({ columns }: { columns: { id: string; getIsVisible: () => boolean; toggleVisibility: (v: boolean) => void; label: string }[] }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className="text-caption font-medium text-muted-foreground hover:text-foreground">Columns</button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-56 space-y-1 p-2">
+        {columns.map((c) => (
+          <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 text-body hover:bg-accent">
+            <Checkbox checked={c.getIsVisible()} onCheckedChange={(v) => c.toggleVisibility(v === true)} />
+            {c.label}
+          </label>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export function GridTable<T>({ data, columns, getRowId, loading, loadingText = "Loading...", emptyText = "Nothing to show.", onRowClick, storageKey, toolbar, footer, className }: GridTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [hidden, setHidden] = useState<VisibilityState>(() => {
@@ -61,26 +78,7 @@ export function GridTable<T>({ data, columns, getRowId, loading, loadingText = "
 
   return (
     <div className={`flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-card ${className ?? ""}`}>
-      {(toolbar || hideable.length > 1) && (
-        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1">
-          <div className="min-w-0 flex-1">{toolbar}</div>
-          {hideable.length > 1 && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button size="sm" variant="ghost" className="gap-1.5 text-caption"><Columns3 className="h-4 w-4" />Columns</Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-56 space-y-1 p-2">
-                {hideable.map((c) => (
-                  <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 text-body hover:bg-accent">
-                    <Checkbox checked={c.getIsVisible()} onCheckedChange={(v) => c.toggleVisibility(v === true)} />
-                    {labelOf(c)}
-                  </label>
-                ))}
-              </PopoverContent>
-            </Popover>
-          )}
-        </div>
-      )}
+      {toolbar && <div className="border-b border-border px-3 py-2">{toolbar}</div>}
       <div className="min-w-0 flex-1 overflow-auto">
         <table className="w-full border-separate border-spacing-0 text-body">
           <thead>
@@ -92,7 +90,9 @@ export function GridTable<T>({ data, columns, getRowId, loading, loadingText = "
                   return (
                     <th key={h.id} scope="col" aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
                       className="sticky top-0 z-10 border-b border-border bg-muted px-4 py-3 text-left text-caption font-medium text-muted-foreground">
-                      {h.isPlaceholder ? null : sortable ? (
+                      {h.isPlaceholder ? null : (h.column.columnDef.meta as { columnsMenu?: boolean } | undefined)?.columnsMenu && hideable.length > 1 ? (
+                        <div className="flex justify-end"><ColumnsMenu columns={hideable.map((c) => ({ id: c.id, getIsVisible: c.getIsVisible, toggleVisibility: c.toggleVisibility, label: labelOf(c) }))} /></div>
+                      ) : sortable ? (
                         <button type="button" onClick={h.column.getToggleSortingHandler()} className="inline-flex items-center gap-1 hover:text-foreground">
                           {flexRender(h.column.columnDef.header, h.getContext())}
                           {dir === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : dir === "desc" ? <ArrowDown className="h-3.5 w-3.5" /> : <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />}

@@ -121,7 +121,7 @@ export function TableToolbar({
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           placeholder={searchPlaceholder}
-          className="h-8 w-52 rounded-field border border-input bg-input-background pl-8 pr-2.5 text-caption text-foreground outline-none placeholder:text-muted-foreground focus:border-input"
+          className="h-8 w-64 max-w-full rounded-field border border-input bg-input-background pl-8 pr-2.5 text-caption text-foreground outline-none placeholder:text-muted-foreground focus:border-input"
         />
       </div>
 

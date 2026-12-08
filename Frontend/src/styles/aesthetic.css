@@ -737,3 +737,19 @@ html:not(.dark) [data-shell-navbar]::after {
 [data-slot="dialog-content"][data-drawer] div.overflow-x-auto:not([data-slot="table-container"]):has(> table) {
   border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden auto;
 }
+
+/* ── Every table, one look (desktop) ────────────────────────────────────────
+   A table sits in a rounded outlined card with a quiet header row. Tables that
+   already live inside something with its own border are left alone so there is
+   never a double outline. GridTable draws its own card and is not touched. */
+@media (min-width: 768px) {
+  :not(.border):not([data-slot="drawer-panel"]) > [data-slot="table-container"]:not(.border),
+  :not(.border):not([data-slot="drawer-panel"]) > div.overflow-x-auto:not(.border):has(> table:not([data-grid])) {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden auto;
+    background: var(--card);
+  }
+  [data-slot="table-container"] > table, div.overflow-x-auto > table { border-collapse: separate; border-spacing: 0; }
+  [data-slot="table-container"] thead th, div.overflow-x-auto > table thead th { background: color-mix(in oklab, var(--muted) 60%, var(--card)); }
+}
