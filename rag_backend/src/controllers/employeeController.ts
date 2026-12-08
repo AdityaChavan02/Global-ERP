@@ -11,6 +11,8 @@ import { syncLoginLevel } from "../utils/loginLevel";
 import { syncLoginNumber } from "../utils/loginNumber";
 import { Request, Response } from "express";
 import { Prisma, Role } from "@prisma/client";
+import { recomputePenalties } from "../services/attendancePenalty.service";
+import { markPayrollDirty } from "../services/payrollRefreshQueue";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuditService } from "../services/audit.service";
@@ -825,15 +827,16 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       numberNote = await syncLoginNumber(empNo as string).catch(() => null);
     }
 
-    // A new shift class or custom times change how past days are judged: re-fold the last 35 days.
-    if ("employeeClass" in updateData || "customShiftStart" in updateData || "customShiftEnd" in updateData) {
+    // A new shift class, custom times or shift pattern change how every past day is judged: read all of this person's
+    // saved days again and re-work their penalties, so each screen and the downloaded sheets show the same result.
+    if (["employeeClass", "customShiftStart", "customShiftEnd", "shiftPattern", "overtimeEligible", "overtimeThresholdHours"].some((k) => k in updateData)) {
       const empId = empNo as string;
       (async () => {
-        for (let i = 0; i < 35; i++) {
-          const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
-          await foldEmployeeDay(empId, d).catch(() => undefined);
-        }
-      })();
+        const days = await prisma.attendanceRecord.findMany({ where: { employeeId: empId }, select: { date: true }, orderBy: { date: "asc" } });
+        for (const d of days) await foldEmployeeDay(empId, d.date).catch(() => undefined);
+        await recomputePenalties([empId]).catch(() => undefined);
+        markPayrollDirty([empId], days[0]?.date ?? new Date());
+      })().catch((e) => console.error("[employee.update] re-judging attendance failed:", e));
     }
 
     // Coming back from EXITED/ON_LEAVE to ACTIVE re-opens biometric folding
