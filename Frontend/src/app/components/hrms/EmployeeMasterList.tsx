@@ -67,7 +67,7 @@ export default function EmployeeMasterList() {
       setLoading(true);
       setError(null);
       try {
-        const res = await hrmsApi.listEmployees({ search: search || undefined, limit: 50 });
+        const res = await hrmsApi.listEmployees({ search: search || undefined, limit: 50, group: "staff" });
         setEmployees(res.data ?? []);
         setTotal(res.total ?? 0);
       } catch (e: any) {

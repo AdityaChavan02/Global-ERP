@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
-import { Plus, RotateCw, Link2, Trash2, Users, AlertTriangle, UserX, Wifi, PlugZap } from "lucide-react";
+import { Pencil, UserPlus, Plus, RotateCw, Link2, Trash2, Users, AlertTriangle, UserX, Wifi, PlugZap } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
@@ -20,6 +20,7 @@ import {
   BiometricDevice,
   BiometricDeviceUser,
   BiometricEnrollment,
+  TerminalCommand,
   DeviceConnectionMode,
   DeviceUserStatus,
   UnenrolledEmployee,
@@ -61,6 +62,8 @@ export default function BiometricDevicesHrms() {
   const [addDevice, setAddDevice] = useState(false);
   const [editDevice, setEditDevice] = useState<BiometricDevice | null>(null);
   const [mapTarget, setMapTarget] = useState<{ code: string; deviceSerial: string; deviceName?: string | null } | null>(null);
+  const [commands, setCommands] = useState<TerminalCommand[]>([]);
+  const [nameTarget, setNameTarget] = useState<{ mode: "RENAME" | "ADD"; code: string; name: string } | null>(null);
   const [reconciling, setReconciling] = useState(false);
   const [busyDevice, setBusyDevice] = useState<string | null>(null);
   const [testingDevice, setTestingDevice] = useState<string | null>(null);
@@ -68,6 +71,7 @@ export default function BiometricDevicesHrms() {
   const load = useCallback(() => {
     biometricApi.listDevices().then((r) => setDevices(r.success ? r.data ?? [] : [])).catch(() => setDevices([]));
     biometricApi.listDeviceUsers().then((r) => setUsers(r.success ? r.data ?? [] : [])).catch(() => setUsers([]));
+    biometricApi.listCommands().then((r) => setCommands(r.success ? r.data ?? [] : [])).catch(() => undefined);
     biometricApi.listEnrollments().then((r) => setEnrollments(r.success ? r.data ?? [] : [])).catch(() => setEnrollments([]));
     biometricApi.listUnmapped().then((r) => setUnmapped(r.success ? r.data ?? [] : [])).catch(() => setUnmapped([]));
     biometricApi.listUnenrolledEmployees().then((r) => setUnenrolled(r.success ? r.data ?? [] : [])).catch(() => setUnenrolled([]));
@@ -289,16 +293,21 @@ export default function BiometricDevicesHrms() {
         <TabsContent value="users" className="mt-4">
           <Card className="border-border">
             <CardContent className="pt-6">
-              <div className="text-overline text-muted-foreground mb-3 flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Users enrolled on a device</div>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="text-overline text-muted-foreground flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Users enrolled on a device</div>
+                {devices?.[0] && (
+                  <Button write size="xs" onClick={() => setNameTarget({ mode: "ADD", code: "", name: "" })}><UserPlus className="w-3 h-3" /> Add person</Button>
+                )}
+              </div>
               <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Device code</TableHead>
                       <TableHead>Name on device</TableHead>
-                      <TableHead>Resolves to</TableHead>
+                      <TableHead className="hidden sm:table-cell">Resolves to</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Last seen</TableHead>
+                      <TableHead className="hidden sm:table-cell">Last seen</TableHead>
                       <TableHead></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -322,12 +331,15 @@ export default function BiometricDevicesHrms() {
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-foreground">
+                          <TableCell className="text-foreground hidden sm:table-cell">
                             {u.mappedEmpno ? `${u.mappedEmpno}${u.employeeName ? ` - ${u.employeeName}` : ""}` : "-"}
                           </TableCell>
                           <TableCell><Badge variant={meta.variant}>{meta.label}</Badge></TableCell>
-                          <TableCell className="text-muted-foreground">{fmtWhen(u.lastSeenAt)}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-muted-foreground hidden sm:table-cell">{fmtWhen(u.lastSeenAt)}</TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            <Button write size="xs" variant="outline" className="mr-1" onClick={() => setNameTarget({ mode: "RENAME", code: u.deviceUserId, name: u.deviceName ?? "" })}>
+                              <Pencil className="w-3 h-3" /> Edit name
+                            </Button>
                             {(u.status === "unmatched" || u.status === "matched-inactive") && (
                               <Button write size="xs" variant="outline" onClick={() => setMapTarget({ code: u.deviceUserId, deviceSerial: u.deviceSerial, deviceName: u.deviceName })}>
                                 <Link2 className="w-3 h-3" /> Map to employee
@@ -340,6 +352,22 @@ export default function BiometricDevicesHrms() {
                   </TableBody>
                 </Table>
               </div>
+              {commands.length > 0 && (
+                <div className="mt-5">
+                  <div className="text-overline text-muted-foreground mb-2">Changes sent to the terminal</div>
+                  <ul className="divide-y divide-border">
+                    {commands.slice(0, 10).map((c) => (
+                      <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-body">
+                        <span className="min-w-0 break-words"><span className="font-mono text-caption">{c.code}</span> {c.name} <span className="text-muted-foreground">({c.kind === "ADD" ? "New" : "Name"})</span></span>
+                        <span className="flex items-center gap-2">
+                          {c.status === "FAILED" && c.error && <span className="text-caption text-destructive break-words">{c.error}</span>}
+                          <Badge variant={c.status === "DONE" ? "success" : c.status === "FAILED" ? "destructive" : "warning"}>{c.status === "DONE" ? "Done" : c.status === "FAILED" ? "Failed" : "Waiting"}</Badge>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -432,6 +460,9 @@ export default function BiometricDevicesHrms() {
           </Card>
         </TabsContent>
       </Tabs>
+      {nameTarget && devices?.[0] && (
+        <TerminalNameDialog target={nameTarget} serial={devices[0].serialNumber} known={new Set((users ?? []).map((u) => u.deviceUserId))} onClose={() => setNameTarget(null)} onSent={() => { setNameTarget(null); load(); }} />
+      )}
 
       {addDevice && <AddDeviceDialog onClose={() => setAddDevice(false)} onSaved={() => { setAddDevice(false); load(); }} />}
       {editDevice && (
@@ -594,6 +625,45 @@ function MapCodeDialog({
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button onClick={save} disabled={busy}>{busy ? "Saving." : "Map code"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TerminalNameDialog({ target, serial, known, onClose, onSent }: { target: { mode: "RENAME" | "ADD"; code: string; name: string }; serial: string; known: Set<string>; onClose: () => void; onSent: () => void }) {
+  const [code, setCode] = useState(target.code);
+  const [name, setName] = useState(target.name);
+  const [busy, setBusy] = useState(false);
+  const add = target.mode === "ADD";
+  const bytes = new TextEncoder().encode(name.trim()).length;
+  const bad = !name.trim() || bytes > 24 || !/^[0-9]{1,9}$/.test(code) || (add && known.has(String(Number(code))));
+  const send = async () => {
+    setBusy(true);
+    try {
+      const r = await biometricApi.createCommand({ serial, kind: target.mode, code, name });
+      if (r.success) { notify.success("Sent. The terminal changes within a minute."); onSent(); } else notify.error(r.message || "Could not send.");
+    } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>{add ? "Add person" : "Edit name"}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>Code on the terminal</Label>
+            <Input value={code} disabled={!add} inputMode="numeric" onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 9))} />
+            {add && known.has(String(Number(code))) && <p className="text-caption text-destructive mt-1">This code is already on the terminal.</p>}
+          </div>
+          <div>
+            <Label>Name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+            {bytes > 24 && <p className="text-caption text-destructive mt-1">Too long for the terminal.</p>}
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button write disabled={busy || bad} onClick={send}>{busy ? "Sending..." : "Send to terminal"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

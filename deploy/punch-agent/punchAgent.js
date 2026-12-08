@@ -64,6 +64,17 @@ async function send(c, rows) {
     if (!(0, exports.accepted)(res.status, body))
         throw new Error(`server did not accept the batch (${res.status} ${body.slice(0, 40)})`);
 }
+async function sendUsers(c, users) {
+    const body = users.map((u) => `USER PIN=${u.deviceUserId}\tName=${u.name}\tPri=${u.privilege}\tCard=${u.cardNo}`).join("\n");
+    const res = await fetch(`${c.api}/iclock/cdata?SN=${encodeURIComponent(c.serial)}&table=USERINFO`, {
+        method: "POST",
+        headers: { "content-type": "text/plain", "x-adms-key": c.key },
+        body,
+        signal: AbortSignal.timeout(60000),
+    });
+    if (res.status !== 200)
+        throw new Error(`server did not accept the people list (${res.status})`);
+}
 // Asking the terminal how many records it holds takes a fraction of a second; downloading them all takes about eight.
 // So the count is asked often and the log is read only when it changed (and now and then regardless, to be safe).
 const FULL_READ_MS = 60 * 60000;
@@ -72,21 +83,64 @@ const HEARTBEAT_MS = 10 * 60000;
 let seenCount = null;
 let readAt = 0;
 let toldAt = 0;
+// The names held on the terminal are sent now and then, so people appear by name before they have a profile.
+const USERS_EVERY_MS = 6 * 60 * 60000;
+let usersAt = 0;
+const headers = (c) => ({ "content-type": "text/plain", "x-adms-key": c.key });
+/** People changes asked for in the product. Each is done on the terminal, then the server is told how it went. */
+async function doJobs(c, client) {
+    const res = await fetch(`${c.api}/iclock/commands?SN=${encodeURIComponent(c.serial)}`, { headers: headers(c), signal: AbortSignal.timeout(30000) });
+    if (res.status !== 200)
+        return 0;
+    const jobs = (await res.json()).commands ?? [];
+    for (const j of jobs) {
+        let error = null;
+        try {
+            await client.setUserName(j.code, j.name, j.kind);
+        }
+        catch (e) {
+            error = e instanceof Error ? e.message : String(e);
+        }
+        await fetch(`${c.api}/iclock/commands/result?SN=${encodeURIComponent(c.serial)}`, {
+            method: "POST", headers: headers(c), body: JSON.stringify({ id: j.id, ok: !error, error }), signal: AbortSignal.timeout(30000),
+        });
+        console.log(`${new Date().toISOString()} ${j.kind} ${j.code}: ${error ?? "done"}`);
+    }
+    return jobs.length;
+}
 async function cycle(c) {
     const client = new zktecoClient_1.ZKTecoTcpClient(c.ip, c.port, c.commKey);
     let logs = null;
     let count = null;
+    let users = null;
     try {
         await client.connect();
         const serial = await client.getSerialNumber();
         if (serial !== c.serial)
             throw new Error(`terminal says serial ${serial}, settings say ${c.serial}: nothing sent`);
+        const changed = await doJobs(c, client).catch((e) => { console.error(`${new Date().toISOString()} people changes: ${e instanceof Error ? e.message : e}`); return 0; });
+        if (changed)
+            usersAt = 0;
         count = await client.getRecordCount();
         if (count === null || count !== seenCount || Date.now() - readAt >= FULL_READ_MS)
             logs = await client.getAttendanceLogs();
+        if (Date.now() - usersAt >= USERS_EVERY_MS) {
+            try {
+                users = await client.getUsers();
+            }
+            catch (e) {
+                console.error(`${new Date().toISOString()} could not read the terminal's people: ${e instanceof Error ? e.message : e}`);
+                usersAt = Date.now() - USERS_EVERY_MS + 10 * 60000;
+            }
+        }
     }
     finally {
         await client.disconnect().catch(() => undefined);
+    }
+    if (users && users.length) {
+        await sendUsers(c, users);
+        usersAt = Date.now();
+        console.log(`${new Date().toISOString()} sent ${users.length} people with names`);
     }
     if (!logs) {
         if (Date.now() - toldAt >= HEARTBEAT_MS) {

@@ -81,7 +81,25 @@ export interface ReconcileResult {
   foldedDays: number;
 }
 
+export interface TerminalCommand {
+  id: string;
+  deviceSerial: string;
+  kind: "RENAME" | "ADD";
+  code: string;
+  name: string;
+  status: "PENDING" | "DONE" | "FAILED";
+  error: string | null;
+  requestedBy: string;
+  requestedAt: string;
+  finishedAt: string | null;
+}
+
 export const biometricApi = {
+  listCommands: () => request<ApiResponse<TerminalCommand[]>>("/attendance/biometric/commands"),
+
+  createCommand: (body: { serial: string; kind: "RENAME" | "ADD"; code: string; name: string }) =>
+    request<ApiResponse<{ id: string; status: string }>>("/attendance/biometric/commands", { method: "POST", body: JSON.stringify(body) }),
+
   listDevices: () =>
     request<ApiResponse<BiometricDevice[]>>("/attendance/biometric/devices"),
 

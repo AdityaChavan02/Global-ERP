@@ -21,6 +21,10 @@ const CMD_READ_BUFFER = 1504;
 const CMD_PREPARE_DATA = 1500;
 const CMD_ATTLOG_RRQ = 13;
 const CMD_USERTEMP_RRQ = 9;
+const CMD_SET_USER = 8;
+const CMD_REFRESHDATA = 1013;
+const CMD_ENABLEDEVICE = 1002;
+const CMD_DISABLEDEVICE = 1003;
 const FCT_USER = 5;
 const CMD_AUTH = 1102;
 const CMD_OPTIONS_RRQ = 11;
@@ -352,21 +356,76 @@ export class ZKTecoTcpClient {
         return records;
     }
 
-    /** The people enrolled on the terminal, with the names held there (72-byte records, or 28-byte on older firmware). */
-    async getUsers(): Promise<RawZkUser[]> {
+    /** The people on the terminal as raw records, so a change can keep every other field exactly as it was. */
+    private async getUserRecords(): Promise<{ size: 72 | 28; records: Buffer[] }> {
         const buffer = await this.readWithBuffer(CMD_USERTEMP_RRQ, FCT_USER);
         const data = buffer.length >= 4 ? buffer.subarray(4) : Buffer.alloc(0);
         const size = data.length % 72 === 0 ? 72 : data.length % 28 === 0 ? 28 : 72;
+        const records: Buffer[] = [];
+        for (let o = 0; o + size <= data.length; o += size) records.push(Buffer.from(data.subarray(o, o + size)));
+        return { size, records };
+    }
+
+    private static parseUser(r: Buffer, size: 72 | 28) {
         const text = (b: Buffer) => b.toString("utf8").replace(/\u0000[\s\S]*$/, "").trim();
+        return size === 72
+            ? { id: text(r.subarray(48, 72)) || String(r.readUInt16LE(0)), name: text(r.subarray(11, 35)), pri: r.readUInt8(2), card: r.readUInt32LE(35) }
+            : { id: String(r.readUInt32LE(24)), name: text(r.subarray(8, 16)), pri: r.readUInt8(2), card: r.readUInt32LE(16) };
+    }
+
+    /** The people enrolled on the terminal, with the names held there (72-byte records, or 28-byte on older firmware). */
+    async getUsers(): Promise<RawZkUser[]> {
+        const { size, records } = await this.getUserRecords();
         const users: RawZkUser[] = [];
-        for (let o = 0; o + size <= data.length; o += size) {
-            const r = data.subarray(o, o + size);
-            const user = size === 72
-                ? { id: text(r.subarray(48, 72)) || String(r.readUInt16LE(0)), name: text(r.subarray(11, 35)), pri: r.readUInt8(2), card: r.readUInt32LE(35) }
-                : { id: String(r.readUInt32LE(24)), name: text(r.subarray(8, 16)), pri: r.readUInt8(2), card: r.readUInt32LE(16) };
+        for (const r of records) {
+            const user = ZKTecoTcpClient.parseUser(r, size);
             if (user.id) users.push({ deviceUserId: normalizeCode(user.id), name: user.name, privilege: user.pri, cardNo: user.card });
         }
         return users;
+    }
+
+    /**
+     * Change one person's name, or add a person. A rename copies the person's own record and changes only the name, so
+     * privilege, card and the rest stay. The terminal is switched off while it is written and always switched on again.
+     * Nothing is deleted, and no fingerprint or face data is read or written. The name is read back to be sure.
+     */
+    async setUserName(code: string, name: string, mode: "RENAME" | "ADD"): Promise<void> {
+        const { size, records } = await this.getUserRecords();
+        const nameBytes = Buffer.from(name, "utf8");
+        const room = size === 72 ? 24 : 8;
+        if (nameBytes.length > room) throw new Error(`this terminal keeps only ${room} bytes of name; shorten it`);
+        const existing = records.find((r) => normalizeCode(ZKTecoTcpClient.parseUser(r, size).id) === code);
+        let rec: Buffer;
+        if (mode === "RENAME") {
+            if (!existing) throw new Error("that person is not on the terminal");
+            rec = Buffer.from(existing);
+        } else {
+            if (existing) throw new Error("that code is already on the terminal");
+            const used = records.map((r) => r.readUInt16LE(0));
+            const uid = (used.length ? Math.max(...used) : 0) + 1;
+            if (uid > 65000) throw new Error("the terminal has no free place");
+            rec = Buffer.alloc(size);
+            rec.writeUInt16LE(uid, 0);
+            rec.writeUInt8(0, 2);
+            if (size === 72) { rec.write(code, 48, 24, "utf8"); rec.writeUInt8(1, 40); } else rec.writeUInt32LE(Number(code), 24);
+        }
+        const at = size === 72 ? 11 : 8;
+        rec.fill(0, at, at + room);
+        nameBytes.copy(rec, at);
+        const must = async (command: number, payload: Buffer, what: string) => {
+            const r = await this.sendCommand(command, payload);
+            if (r.code !== CMD_ACK_OK) throw new Error(`the terminal refused to ${what} (code ${r.code})`);
+        };
+        await must(CMD_DISABLEDEVICE, Buffer.alloc(0), "pause");
+        try {
+            await must(CMD_SET_USER, rec, "save the person");
+            await must(CMD_REFRESHDATA, Buffer.alloc(0), "refresh");
+        } finally {
+            await this.sendCommand(CMD_ENABLEDEVICE, Buffer.alloc(0)).catch(() => undefined);
+        }
+        const after = await this.getUsers();
+        const back = after.find((u) => u.deviceUserId === code);
+        if (!back || back.name !== name) throw new Error("the terminal did not keep the name");
     }
 
     async disconnect(): Promise<void> {

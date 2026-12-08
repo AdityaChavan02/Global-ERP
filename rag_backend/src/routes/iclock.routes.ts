@@ -9,6 +9,7 @@ import {
     parseUserinfoBody,
     ingestDeviceUsers,
 } from "../services/biometricAttendance.service";
+import { pendingFor, reportResult, DeviceCommandError } from "../services/deviceCommands.service";
 import { shouldRequestRoster } from "../services/biometricRosterGuard";
 
 /**
@@ -210,5 +211,30 @@ router.post(p("/iclock/devicecmd"), (req: Request, res: Response) => {
 /** Some firmwares probe these. */
 router.get(p("/iclock/ping"), (_req: Request, res: Response) => ok(res));
 router.get(p("/iclock/fdata"), (_req: Request, res: Response) => ok(res));
+
+/**
+ * The office agent asks for people changes made in the product, and reports how each went. Unlike the terminal's own
+ * paths these never answer "OK" to a bad key: a wrong key or an unknown serial gets 403 and nothing.
+ */
+async function agentDevice(req: Request, res: Response): Promise<string | null> {
+    const serial = getSerial(req);
+    const known = serial && keyOk(req) ? await prisma.biometricDevice.findUnique({ where: { serialNumber: serial } }) : null;
+    if (!known) { res.status(403).json({ success: false }); return null; }
+    return serial;
+}
+router.get(p("/iclock/commands"), async (req: Request, res: Response) => {
+    const serial = await agentDevice(req, res);
+    if (serial) res.json({ commands: await pendingFor(serial) });
+});
+router.post(p("/iclock/commands/result"), async (req: Request, res: Response) => {
+    const serial = await agentDevice(req, res);
+    if (!serial) return;
+    try {
+        const b = JSON.parse(typeof req.body === "string" ? req.body : "{}") as { id?: unknown; ok?: unknown; error?: unknown };
+        res.json({ success: await reportResult(serial, b.id, b.ok === true, b.error) });
+    } catch (e) {
+        res.status(e instanceof DeviceCommandError || e instanceof SyntaxError ? 400 : 500).json({ success: false });
+    }
+});
 
 export default router;
