@@ -60,7 +60,6 @@ function dayShift<T extends Scan>(own: T[]): DayPunches<T> {
     return { all: own, mixedUp: first.dir === "OUT" || last.dir === "IN", pairs: [{ inAt: first, outAt: last }] };
 }
 
-const prevKeyOf = (k: string) => new Date(new Date(`${k}T00:00:00Z`).getTime() - DAY_MS).toISOString().slice(0, 10);
 const nextKey = (k: string) => new Date(new Date(`${k}T00:00:00Z`).getTime() + DAY_MS).toISOString().slice(0, 10);
 
 export const DOUBLE_SCAN_MS = 3 * 60_000;
@@ -88,7 +87,7 @@ function dedupe<T extends Scan>(sorted: T[], windowMs: number): T[] {
     return kept;
 }
 
-export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode, opts: { preferNight?: boolean } = {}): DayPunches<T> {
+export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode): DayPunches<T> {
     const sorted = [...punches].sort((a, b) => a.punchAt.getTime() - b.punchAt.getTime());
 
     if (mode === "DAY") {
@@ -131,28 +130,19 @@ export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode:
     let prevNight = false;
     for (let k = keys[0]; k <= nextKey(keys[keys.length - 1]); k = nextKey(k)) {
         const scans = [...(byDay.get(k) ?? [])];
-        if (prevNight && prevKey && scans.length > 0 && scans[0].dir !== "IN" && istMin(scans[0].punchAt) < 14 * 60) {
+        if (prevNight && prevKey && scans.length > 0 && scans[0].dir === "OUT" && istMin(scans[0].punchAt) < 14 * 60) {
             const out = scans.shift()!;
             const prev = result.get(prevKey)!;
             prev.pair!.outAt = out;
             prev.all.push(out);
         }
         prevNight = false;
-        // Nothing says which way a scan went, and the person works nights (their last confirmed shift was one, or the roster
-        // says so): a morning scan followed by an evening one is the way out of last night and the way in of tonight,
-        // not a 12 hour day. Without this the whole run of days flips and every morning shows as the next day's way in.
-        const before = prevKey ?? prevKeyOf(k);
-        if (opts.preferNight && scans.length >= 2 && !scans.some((p) => p.dir) && istMin(scans[0].punchAt) < 14 * 60
-            && istMin(scans[scans.length - 1].punchAt) >= 15 * 60 && !result.get(before)?.pair) {
-            const out = scans.shift()!;
-            result.set(before, { all: [out], pair: { inAt: null, outAt: out } });
-        }
         if (scans.length === 0) { result.set(k, { all: [], pair: null }); prevKey = k; continue; }
         const first = scans[0];
         const last = scans[scans.length - 1];
         const spanMs = last.punchAt.getTime() - first.punchAt.getTime();
         // An evening start is a night shift, unless the person also marked Out that same day.
-        if (!scans.some((p) => p.dir === "OUT") && istMin(first.punchAt) >= 15 * 60 && (scans.length === 1 || spanMs < 6 * 3_600_000)) {
+        if (first.dir === "IN" && !scans.some((p) => p.dir === "OUT") && istMin(first.punchAt) >= 15 * 60 && (scans.length === 1 || spanMs < 6 * 3_600_000)) {
             result.set(k, { all: [first], pair: { inAt: first, outAt: null } });
             prevNight = true;
         } else {
