@@ -60,6 +60,7 @@ function dayShift<T extends Scan>(own: T[]): DayPunches<T> {
     return { all: own, mixedUp: first.dir === "OUT" || last.dir === "IN", pairs: [{ inAt: first, outAt: last }] };
 }
 
+const prevDayKey = (k: string) => new Date(new Date(`${k}T00:00:00Z`).getTime() - DAY_MS).toISOString().slice(0, 10);
 const nextKey = (k: string) => new Date(new Date(`${k}T00:00:00Z`).getTime() + DAY_MS).toISOString().slice(0, 10);
 
 export const DOUBLE_SCAN_MS = 3 * 60_000;
@@ -87,7 +88,55 @@ function dedupe<T extends Scan>(sorted: T[], windowMs: number): T[] {
     return kept;
 }
 
-export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode): DayPunches<T> {
+export interface ChainOptions {
+    /** Days (IST yyyy-mm-dd) the roster puts the person on a shift that starts in the evening. */
+    nightDays?: Set<string>;
+    /** Days the roster puts the person on a day shift. */
+    dayDays?: Set<string>;
+    /** Stretches already covered by an approved correction: scans inside them belong to that correction, not to the chain. */
+    consumed?: { from: Date; to: Date }[];
+}
+
+const MIN_SHIFT_MS = 4 * 3_600_000;
+
+/**
+ * Scans carry no In/Out key, so read them as a chain on the 24 hour clock: a scan that is not the way out of the
+ * shift before it starts a shift, and its way out is the last scan 4 to 16 hours later. 20:05 then 08:07 is a night
+ * shift of the first day; 08:05 then 20:10 is a day shift. Where the roster says day or night for a date, that
+ * decides which scan starts the shift, so people who rotate (two days, five nights) read correctly.
+ */
+function chainShifts<T extends Scan>(sorted: T[], dayKey: string, o: ChainOptions): DayPunches<T> {
+    const scans = dedupe(sorted, DOUBLE_SCAN_MS).filter((p) => !o.consumed?.some((c) => p.punchAt >= c.from && p.punchAt <= c.to));
+    const forced = new Set<T>();
+    for (const k of o.nightDays ?? []) { const f = scans.find((p) => istKey(p.punchAt) === k && istMin(p.punchAt) >= 15 * 60); if (f) forced.add(f); }
+    for (const k of o.dayDays ?? []) { const f = scans.find((p) => istKey(p.punchAt) === k && istMin(p.punchAt) >= 4 * 60 && istMin(p.punchAt) < 13 * 60); if (f) forced.add(f); }
+    const rosterDay = (p: T) => {
+        const k = istKey(p.punchAt);
+        return !!(o.nightDays?.has(k) || o.dayDays?.has(k) || (istMin(p.punchAt) < 14 * 60 && o.nightDays?.has(prevDayKey(k))));
+    };
+    const shifts: PunchPair<T>[] = [];
+    let i = 0;
+    while (i < scans.length) {
+        const s = scans[i];
+        if (!forced.has(s) && rosterDay(s) && forced.size > 0) { i++; continue; } // a scan on a rostered day that is not its start
+        let out: T | null = null;
+        let j = i;
+        for (let q = i + 1; q < scans.length; q++) {
+            const dt = scans[q].punchAt.getTime() - s.punchAt.getTime();
+            if (dt > MAX_SHIFT_GAP_MS || forced.has(scans[q])) break;
+            if (dt >= MIN_SHIFT_MS) { out = scans[q]; j = q; }
+        }
+        shifts.push({ inAt: s, outAt: out });
+        if (out) { i = j + 1; continue; }
+        i++;
+        while (i < scans.length && scans[i].punchAt.getTime() - s.punchAt.getTime() < MIN_SHIFT_MS) i++; // taps right after a lone scan
+    }
+    const mine = shifts.find((pr) => istKey(pr.inAt!.punchAt) === dayKey);
+    if (!mine) return { all: [], pairs: [] };
+    return { all: [mine.inAt!, ...(mine.outAt ? [mine.outAt] : [])], pairs: [mine] };
+}
+
+export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode, opts: ChainOptions = {}): DayPunches<T> {
     const sorted = [...punches].sort((a, b) => a.punchAt.getTime() - b.punchAt.getTime());
 
     if (mode === "DAY") {
@@ -116,6 +165,8 @@ export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode:
         mine.forEach((pr) => { if (pr.inAt) used.add(pr.inAt); if (pr.outAt) used.add(pr.outAt); });
         return { all: all.filter((p) => used.has(p)), pairs: mine.slice(0, 2) };
     }
+
+    if (!sorted.some((p) => p.dir)) return chainShifts(sorted, dayKey, opts);
 
     // AUTO: walk the calendar days in order so a night shift's way out is not mistaken for the next way in.
     const byDay = new Map<string, T[]>();
