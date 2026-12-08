@@ -40,22 +40,40 @@ describe("register workbook", () => {
         expect(ws.getCell(3, 4).value).toBe("Sat");      // 1 Aug 2026 is a Saturday
         expect(ws.getCell(4, 4).value).toBe(1);
         expect(ws.getCell(4, 4 + 14).value).toBe(15);
-        expect(fill(ws.getCell(4, 4 + 14))).toBe("FFFF0000"); // holiday column header: red
+        expect(fill(ws.getCell(4, 4 + 14))).toBe("FFE2EFDA"); // holiday column header: soft green
 
         // Pravin's row is row 5: day 3 absent (red), day 4 half day (blue), Thursday 6 Aug weekly off, 15 Aug holiday
         expect(ws.getCell(5, 3).value).toBe("Pravin Guthe");
         expect(ws.getCell(5, 4 + 2).value).toBe("A");
         expect(fill(ws.getCell(5, 4 + 2))).toBe("FFFF0000");
         expect(ws.getCell(5, 4 + 3).value).toBe("HA");
-        expect(fill(ws.getCell(5, 4 + 3))).toBe("FF333399");
+        expect(fill(ws.getCell(5, 4 + 3))).toBe("FFFCE4D6"); // half day: soft
         expect(ws.getCell(5, 4 + 5).value).toBe("WO");
-        expect(fill(ws.getCell(5, 4 + 5))).toBe("FFFF0000"); // not attended: red
+        expect(fill(ws.getCell(5, 4 + 5))).toBe("FFFFF2CC"); // weekly off: soft yellow, only an absence is red
         expect(ws.getCell(5, 4 + 14).value).toBe("PH");
 
         // summary header after the 31 day columns
         const sum = 4 + 31;
-        expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => ws.getCell(3, sum + i).value)).toEqual(
-            ["HA", "PR", "AB", "LV", "Arrears Days", "WO", "PH", "TD"]);
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => ws.getCell(3, sum + i).value)).toEqual(
+            ["HA", "PR", "AB", "LV", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "WO", "PH", "TD"]);
+    });
+
+    it("shows a weekly off worked as an arrear (AR), not as a present day, and unpaid leave as UL", async () => {
+        const reg = makeRegister();
+        const cells: DayCell[] = reg.rows[0].cells.map((c, i) => i === 5 ? { code: "P", weeklyOffDay: true, arrearCredit: 1 } : i === 6 ? { code: "A", unpaidLeave: 1 } : c);
+        const totals = summariseCells(cells, 0);
+        const before = summariseCells(reg.rows[0].cells, 0);
+        expect(totals.weeklyOffWorked).toBe(1);
+        expect(totals.unpaid).toBe(1);
+        expect(totals.pr).toBe(before.pr - 1);          // only the unpaid-leave day left the present count; the arrear day never joined it
+        reg.rows = [{ ...reg.rows[0], cells, totals }];
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load((await renderRegisterWorkbook(reg)) as any);
+        const ws = wb.worksheets[0];
+        expect(ws.getCell(5, 4 + 5).value).toBe("AR");
+        expect(fill(ws.getCell(5, 4 + 5))).toBe("FFE4DFEC");
+        expect(ws.getCell(5, 4 + 6).value).toBe("UL");
+        expect(fill(ws.getCell(5, 4 + 6))).not.toBe("FFFF0000");
     });
 
     it("single employee gets one row on one sheet", async () => {

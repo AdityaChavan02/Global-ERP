@@ -454,7 +454,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       const leaveTaken = reg?.totals.lv ?? 0;
       dayBreakdownByEmpNo[emp.EMPNO] = {
         // Days actually worked (weekly offs worked included: they are shown again as arrears).
-        worked: reg?.totals.pr ?? 0,
+        worked: (reg?.totals.pr ?? 0) + (reg?.totals.weeklyOffWorked ?? 0),
         holiday,
         weeklyOff,
         leave: leaveTaken,

@@ -165,7 +165,7 @@ function addEmployeeSheet(
     const endRow = 7 + days.length;
     const t = row.totals;
     const totals: [string, number | string][] = [
-        ["Days present", r2(t.pr)], ["Absent days (not paid)", r2(t.ab)], ["Half days", t.ha], ["Late arrivals", lateCount],
+        ["Days present", r2(t.pr)], ["Weekly offs worked (arrear)", r2(t.weeklyOffWorked)], ["Absent days (not paid)", r2(t.ab)], ["Half days", t.ha], ["Late arrivals", lateCount],
         ["Approved leave", r2(t.lv)], ["Weekly offs paid", t.wo], ["Holidays paid", t.ph], ["Arrear days earned", r2(t.arrearsEarned)],
     ];
     ws.mergeCells(endRow + 1, 1, endRow + 1, 7);

@@ -1,9 +1,9 @@
 import ExcelJS from "exceljs";
 import { MonthlyRegister, RegisterRow } from "./attendanceRegister.service";
-import { CODE_STYLE, DayCode } from "../utils/attendanceRegisterCore";
+import { CODE_STYLE, DayCode, DayCell, isArrearDay } from "../utils/attendanceRegisterCore";
 
 const FIRST_DAY_COL = 4; // A=Sr.No., B=Emp code, C=Name, D.. = days
-const SUMMARY_HEADERS = ["HA", "PR", "AB", "LV", "Arrears Days", "WO", "PH", "TD"];
+const SUMMARY_HEADERS = ["HA", "PR", "AB", "LV", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "WO", "PH", "TD"];
 
 const solid = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb: `FF${argb}` } });
 const thin: Partial<ExcelJS.Borders> = {
@@ -11,10 +11,18 @@ const thin: Partial<ExcelJS.Borders> = {
 };
 const center: Partial<ExcelJS.Alignment> = { horizontal: "center", vertical: "middle" };
 
-/** In the downloaded sheets every holiday and every day not attended is filled red; the letter says which. */
-export const AWAY_FILL = "FF0000";
-export const excelStyle = (code: Exclude<DayCode, "">) =>
-    code === "P" || code === "HA" ? CODE_STYLE[code] : { ...CODE_STYLE[code], fill: AWAY_FILL, font: "FFFFFF" };
+/** Soft fill for a holiday column header; only an absence is red. */
+export const AWAY_FILL = CODE_STYLE.PH.fill;
+/** Two shown-only codes: a weekly off worked (an arrear, not a present day) and a day of unpaid leave. */
+const EXTRA_STYLE = {
+    AR: { fill: "E4DFEC", font: "000000", label: "Weekly off worked: saved as an arrear (not a present day)" },
+    UL: { fill: "F8CBAD", font: "000000", label: "Unpaid leave (approved, not paid)" },
+} as const;
+export type ShownCode = Exclude<DayCode, ""> | keyof typeof EXTRA_STYLE;
+export const excelStyle = (code: ShownCode) => (code === "AR" || code === "UL" ? EXTRA_STYLE[code] : CODE_STYLE[code]);
+/** What the sheet writes for a day. */
+export const shownCode = (cell: DayCell): DayCode | "AR" | "UL" =>
+    isArrearDay(cell) && cell.code === "P" ? "AR" : cell.code === "A" && cell.unpaidLeave === 1 ? "UL" : cell.code;
 
 function safeSheetName(name: string): string {
     return name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim() || "Attendance";
@@ -52,7 +60,7 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
         const bottom = ws.getCell(4, col);
         bottom.value = d.day;
         for (const c of [top, bottom]) {
-            c.font = { bold: true, size: 9, ...(fill === AWAY_FILL ? { color: { argb: "FFFFFFFF" } } : {}) };
+            c.font = { bold: true, size: 9 };
             c.alignment = center;
             c.fill = solid(fill);
             c.border = thin;
@@ -83,24 +91,26 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
         }
         r.cells.forEach((cell, i) => {
             const c = row.getCell(FIRST_DAY_COL + i);
-            c.value = cell.code;
+            const shown = shownCode(cell);
+            c.value = shown;
             c.alignment = center;
             c.border = thin;
-            c.font = { bold: cell.code !== "P", size: 10 };
-            if (cell.code) {
-                const style = excelStyle(cell.code as Exclude<DayCode, "">);
+            c.font = { bold: shown !== "P", size: 10 };
+            if (shown) {
+                const style = excelStyle(shown as ShownCode);
                 c.fill = solid(style.fill);
                 c.font = { ...c.font, color: { argb: `FF${style.font}` } };
             }
         });
         const t = r.totals;
-        [t.ha, t.pr, t.ab, t.lv, t.arrears, t.wo, t.ph, t.td].forEach((v, i) => {
+        const ledger = (r as { arrears?: { earned: number; closing: number } }).arrears;
+        [t.ha, t.pr, t.ab, t.lv, t.unpaid, ledger ? ledger.earned : t.arrearsEarned, t.arrears, ledger ? ledger.closing : "", t.wo, t.ph, t.td].forEach((v, i) => {
             const c = row.getCell(sumStart + i);
             c.value = v;
             c.alignment = center;
             c.border = thin;
-            c.font = { bold: i === 7 };
-            if (i === 7 && v < reg.daysInMonth) c.fill = solid("FCE4D6");
+            c.font = { bold: i === 10 };
+            if (i === 10 && typeof v === "number" && v < reg.daysInMonth) c.fill = solid("FCE4D6");
         });
     });
 
@@ -108,7 +118,7 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
     let legendRow = 5 + rows.length + 2;
     ws.getCell(legendRow, 3).value = "Legend";
     ws.getCell(legendRow, 3).font = { bold: true };
-    (Object.keys(CODE_STYLE) as Exclude<DayCode, "">[]).forEach((code) => {
+    ([...(Object.keys(CODE_STYLE) as Exclude<DayCode, "">[]), "AR", "UL"] as ShownCode[]).forEach((code) => {
         legendRow++;
         const s = excelStyle(code);
         const swatch = ws.getCell(legendRow, 2);
@@ -120,8 +130,9 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
         ws.getCell(legendRow, 3).value = s.label;
     });
     const notes = [
-        "PR = P + half of HA (days worked)   AB = A + half of HA (days lost)",
-        "TD = PR + WO + PH + LV + Arrears Days (days payable)",
+        "PR = P + half of HA (days present; a weekly off worked is an arrear, shown as AR, not counted here)   AB = A + half of HA (days lost, unpaid leave included)",
+        "UL = unpaid leave days (already inside AB).  Arrears Earned = weekly offs worked and saved; Arrears Used = used this month against lost days; Arrears Left = still available.",
+        "TD = PR + weekly offs worked (AR) + WO + PH + LV + Arrears Used (days payable)",
         "Contractors: paid holidays are 26 Jan and 15 Aug; Diwali (and its Thursday) only with the required attendance. A paid holiday worked counts twice. Any other Thursday counts only if worked.",
     ];
     notes.forEach((n) => {
@@ -134,7 +145,7 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
     ws.getColumn(2).width = 9;
     ws.getColumn(3).width = 30;
     for (let c = FIRST_DAY_COL; c <= lastDayCol; c++) ws.getColumn(c).width = 4.6;
-    SUMMARY_HEADERS.forEach((_, i) => { ws.getColumn(sumStart + i).width = i === 4 ? 9 : 6; });
+    SUMMARY_HEADERS.forEach((_, i) => { ws.getColumn(sumStart + i).width = i >= 5 && i <= 7 ? 9 : 6; });
     ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
 }
 

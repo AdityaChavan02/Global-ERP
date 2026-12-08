@@ -63,9 +63,10 @@ export async function computePerformance(period: string, empnos?: string[]): Pro
         const shortDays = mine.filter((r) => r.isShortHours).length;
         const revs = reviews.filter((r) => r.employeeId === row.empNo);
         const t = row.totals;
-        const counted = t.pr + t.ha + t.lv + t.ab;
+        const present0 = t.pr + t.weeklyOffWorked;
+        const counted = present0 + t.ha + t.lv + t.ab;
 
-        const attendance = counted > 0 ? ((t.pr + t.ha * 0.5 + t.lv) / counted) * 100 : null;
+        const attendance = counted > 0 ? ((present0 + t.ha * 0.5 + t.lv) / counted) * 100 : null;
         const punctuality = present > 0 ? (1 - late / present) * 100 : null;
         const fullDays = present > 0 ? (1 - shortDays / present) * 100 : null;
         const review = revs.length ? (revs.reduce((s, r) => s + (r.quality + r.ownership + r.teamwork + r.initiative) / 4, 0) / revs.length) * 20 : null;
