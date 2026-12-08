@@ -273,6 +273,8 @@ export interface AttendanceRecord {
   /** "Device" or "Phone": where the punch was made. */
   inVia?: string | null;
   outVia?: string | null;
+  /** Day, Night or Day + Night, from how the person punched that day. */
+  shiftKind?: string | null;
   hoursWorked: number | null;
   isLate: boolean;
   isShortHours: boolean;

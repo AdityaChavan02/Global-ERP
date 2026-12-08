@@ -184,7 +184,9 @@ export function EmployeeEditDrawer({
       onSaved?.(empNo, patch);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save.");
+      const msg = err instanceof Error ? err.message : "Failed to save.";
+      setError(msg);
+      notify.error(msg);
     } finally {
       setSaving(false);
     }

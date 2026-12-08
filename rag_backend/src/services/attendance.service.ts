@@ -236,12 +236,36 @@ export async function listAttendance(employeeId: string, opts?: { month?: string
 
 /** Says where each in and out was punched: on the office device, or with the phone. Nothing is guessed: a time that
  *  was typed in by a correction matches no punch and carries no label. */
-export async function withPunchSource<T extends { punchIn: Date | null; punchOut: Date | null }>(employeeId: string, records: T[]) {
+export async function withPunchSource<T extends { date?: Date; punchIn: Date | null; punchOut: Date | null; punchIn2?: Date | null; punchOut2?: Date | null }>(employeeId: string, records: T[]) {
+    const shiftKindOf = (r: T): "Day" | "Night" | "Day + Night" | null => {
+        if (!r.punchIn) return null;
+        if (r.punchIn2) return "Day + Night";
+        const mins = Number(r.punchIn.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }).slice(0, 2)) * 60;
+        return mins >= 15 * 60 ? "Night" : "Day";
+    };
     const times = records.flatMap((r) => [r.punchIn, r.punchOut]).filter((t): t is Date => !!t);
-    if (!times.length) return records.map((r) => ({ ...r, inVia: null, outVia: null }));
+    if (!times.length) return records.map((r) => ({ ...r, inVia: null as string | null, outVia: null as string | null, shiftKind: shiftKindOf(r) }));
     const punches = await prisma.biometricPunch.findMany({ where: { employeeId, punchAt: { in: times } }, select: { punchAt: true, deviceSerial: true } });
     const via = new Map(punches.map((p) => [p.punchAt.getTime(), p.deviceSerial === "PHONE" ? "Phone" : "Device"]));
-    return records.map((r) => ({ ...r, inVia: (r.punchIn && via.get(r.punchIn.getTime())) || null, outVia: (r.punchOut && via.get(r.punchOut.getTime())) || null }));
+    // A time that came from an approved correction says so, and who made it and when.
+    const regs = await prisma.attendanceRegularisation.findMany({
+        where: { employeeId, status: "APPROVED", OR: [{ requestedPunchIn: { in: times } }, { requestedPunchOut: { in: times } }] },
+        select: { requestedPunchIn: true, requestedPunchOut: true, approverEmpno: true, decidedAt: true, createdAt: true, raisedBy: true },
+        orderBy: { createdAt: "asc" },
+    });
+    const byEmp = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: [...new Set(regs.flatMap((r) => [r.approverEmpno, r.raisedBy]).filter((x): x is string => !!x))] } }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name ?? e.EMPNO]));
+    const fixed = new Map<number, string>();
+    for (const r of regs) {
+        const who = byEmp.get(r.approverEmpno ?? "") ?? byEmp.get(r.raisedBy ?? "") ?? "HR";
+        const when = (r.decidedAt ?? r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+        const label = `Regularised by ${who}, ${when}`;
+        if (r.requestedPunchIn) fixed.set(r.requestedPunchIn.getTime(), label);
+        if (r.requestedPunchOut) fixed.set(r.requestedPunchOut.getTime(), label);
+        // The out time of a night shift may have been moved to the next morning when it was saved.
+        if (r.requestedPunchOut) fixed.set(r.requestedPunchOut.getTime() + 24 * 3_600_000, label);
+    }
+    const labelOf = (t: Date | null) => (t ? fixed.get(t.getTime()) ?? via.get(t.getTime()) ?? null : null);
+    return records.map((r) => ({ ...r, inVia: labelOf(r.punchIn), outVia: labelOf(r.punchOut), shiftKind: shiftKindOf(r) }));
 }
 
 export async function getAttendanceSummary(employeeId: string, month: string) {
@@ -326,7 +350,19 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
     const targetByEmployee = new Map(targetRecords.map((r) => [r.employeeId, r]));
     // Whether each of the day's times was punched with a phone or on the office device.
     const dayTimes = targetRecords.flatMap((r) => [r.punchIn, r.punchOut]).filter((t): t is Date => !!t);
-    const viaToday = new Map((dayTimes.length ? await prisma.biometricPunch.findMany({ where: { employeeId: { in: empnos }, punchAt: { in: dayTimes } }, select: { employeeId: true, punchAt: true, deviceSerial: true } }) : []).map((p) => [`${p.employeeId}|${p.punchAt.getTime()}`, p.deviceSerial === "PHONE" ? "Phone" : "Device"]));
+    const viaToday = new Map<string, string>((dayTimes.length ? await prisma.biometricPunch.findMany({ where: { employeeId: { in: empnos }, punchAt: { in: dayTimes } }, select: { employeeId: true, punchAt: true, deviceSerial: true } }) : []).map((p) => [`${p.employeeId}|${p.punchAt.getTime()}`, p.deviceSerial === "PHONE" ? "Phone" : "Device"]));
+    if (dayTimes.length) {
+        const regs = await prisma.attendanceRegularisation.findMany({
+            where: { employeeId: { in: empnos }, status: "APPROVED", OR: [{ requestedPunchIn: { in: dayTimes } }, { requestedPunchOut: { in: dayTimes } }] },
+            select: { employeeId: true, requestedPunchIn: true, requestedPunchOut: true, approverEmpno: true, raisedBy: true, decidedAt: true, createdAt: true },
+        });
+        const names = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: [...new Set(regs.flatMap((r) => [r.approverEmpno, r.raisedBy]).filter((x): x is string => !!x))] } }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name ?? e.EMPNO]));
+        for (const r of regs) {
+            const label = `Regularised by ${names.get(r.approverEmpno ?? "") ?? names.get(r.raisedBy ?? "") ?? "HR"}, ${(r.decidedAt ?? r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}`;
+            for (const t of [r.requestedPunchIn, r.requestedPunchOut]) if (t) viaToday.set(`${r.employeeId}|${t.getTime()}`, label);
+            if (r.requestedPunchOut) viaToday.set(`${r.employeeId}|${r.requestedPunchOut.getTime() + 24 * 3_600_000}`, label);
+        }
+    }
     const monthByEmployee = new Map<string, typeof monthRecords>();
     for (const r of monthRecords) {
         if (!monthByEmployee.has(r.employeeId)) monthByEmployee.set(r.employeeId, []);
@@ -547,7 +583,7 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
     const [y, m] = month.split("-").map(Number);
     const daysInMonth = new Date(y, m, 0).getDate();
     const sources = new Map((await withPunchSource(employeeId, [...current.recordsByDate.values()])).map((r) => [r.id, r]));
-    const heatStrip: { date: string; status: string; inVia?: string | null; outVia?: string | null; punchIn?: string | null; punchOut?: string | null; punchIn2?: string | null; punchOut2?: string | null; hoursWorked?: number | null; isLate?: boolean; penalty?: string }[] = [];
+    const heatStrip: { date: string; status: string; shiftKind?: string | null; inVia?: string | null; outVia?: string | null; punchIn?: string | null; punchOut?: string | null; punchIn2?: string | null; punchOut2?: string | null; hoursWorked?: number | null; isLate?: boolean; penalty?: string }[] = [];
     for (let day = 1; day <= daysInMonth; day++) {
         const d = new Date(y, m - 1, day);
         const iso = toISODateKey(d);
@@ -581,6 +617,7 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
         heatStrip.push({
             date: iso,
             status,
+            shiftKind: rec ? sources.get(rec.id)?.shiftKind ?? null : null,
             inVia: rec ? sources.get(rec.id)?.inVia ?? null : null,
             outVia: rec ? sources.get(rec.id)?.outVia ?? null : null,
             punchIn: rec?.punchIn?.toISOString() ?? null,

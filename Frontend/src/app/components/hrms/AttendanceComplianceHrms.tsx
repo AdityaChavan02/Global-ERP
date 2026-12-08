@@ -94,9 +94,10 @@ function scoreVariant(score: number): "success" | "warning" | "critical" {
 }
 
 /** Whether a time was punched on the office device or with the phone. */
-function Via({ by }: { by?: "Phone" | "Device" | null }) {
+function Via({ by }: { by?: string | null }) {
   if (!by) return null;
-  return <Badge variant={by === "Phone" ? "secondary" : "outline"} className="px-1 py-0 text-caption font-normal">{by}</Badge>;
+  const fixed = by.startsWith("Regularised");
+  return <Badge variant={by === "Phone" || fixed ? "secondary" : "outline"} title={fixed ? by : undefined} className="px-1 py-0 text-caption font-normal">{by}</Badge>;
 }
 
 /** Punch-in status band, from the saved settings: on time or early is green, up to the grace period is green, after it is late (yellow), after the late cut-off is a major late (red). */
