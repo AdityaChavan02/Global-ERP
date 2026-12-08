@@ -10,7 +10,7 @@ import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuditService } from "../services/audit.service";
 import { AuthRequest } from "../middleware/authMiddleware";
-import { HrmsRequest, getEmployeeAccessLevel, isHrDepartmentUser, isAdminDepartmentUser } from "../middleware/rbac";
+import { HrmsRequest, isHrDepartmentUser, isAdminDepartmentUser } from "../middleware/rbac";
 import { maskEmployeePii, maskAadhaar, maskPan } from "../utils/piiMask";
 import { toCsv } from "../utils/csvExport";
 import { resolveDepartmentId } from "../utils/departments";
@@ -598,7 +598,6 @@ const EMERGENCY_VIEW_FIELDS = {
 export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
   try {
     const { empNo } = req.params;
-    const accessLevel = getEmployeeAccessLevel(req, empNo as string);
 
     const employee = await prisma.employee.findUnique({
       where: { EMPNO: empNo as string },
@@ -618,7 +617,8 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
     }
 
     // Anyone else without the right gets the ordinary and emergency details; financial and statutory ones stay private.
-    if (accessLevel === "BASIC" || !(await seesPrivateDetails(req, empNo as string))) {
+    // Someone who holds the full Employee Master (view and edit, everyone) sees every record in full, including their own department's.
+    if (!(await seesPrivateDetails(req, empNo as string))) {
       return res.status(200).json(ordinaryOnly(employee));
     }
 
