@@ -95,9 +95,14 @@ function scoreVariant(score: number): "success" | "warning" | "critical" {
 
 /** Whether a time was punched on the office device or with the phone. */
 function Via({ by }: { by?: string | null }) {
-  if (!by) return null;
-  const fixed = by.startsWith("Regularised");
-  return <Badge variant={by === "Phone" || fixed ? "secondary" : "outline"} title={fixed ? by : undefined} className="px-1 py-0 text-caption font-normal">{by}</Badge>;
+  if (!by || by.startsWith("Regularised")) return null;
+  return <Badge variant={by === "Phone" ? "secondary" : "outline"} className="px-1 py-0 text-caption font-normal">{by}</Badge>;
+}
+
+/** A time, with where it came from: a corrected time is highlighted yellow and says who corrected it when hovered. */
+function Stamp({ time, by }: { time: string; by?: string | null }) {
+  if (by?.startsWith("Regularised")) return <span title={by} className="cursor-help rounded bg-yellow-200 px-1 text-foreground dark:bg-yellow-500/30">{time}</span>;
+  return <>{time} <Via by={by} /></>;
 }
 
 /** Punch-in status band, from the saved settings: on time or early is green, up to the grace period is green, after it is late (yellow), after the late cut-off is a major late (red). */
@@ -569,15 +574,13 @@ function ComplianceDrawer({
                     <div className="grid grid-cols-3 gap-2.5 text-caption">
                       <div className="p-2 rounded border border-border/60 bg-muted/20">
                         <span className="text-muted-foreground block">Punch In:</span>
-                        <span className="font-mono font-medium text-foreground">
-                          {fmtTime(selectedDayData.punchIn)}
-                        </span> <Via by={selectedDayData.inVia} />
+                        <span className="font-mono font-medium text-foreground"><Stamp time={fmtTime(selectedDayData.punchIn)} by={selectedDayData.inVia} /></span>
                       </div>
                       <div className="p-2 rounded border border-border/60 bg-muted/20">
                         <span className="text-muted-foreground block">Punch Out:</span>
                         <span className="font-mono font-medium text-foreground">
-                          {selectedDayData.status === "NO_PUNCH_OUT" && !selectedDayData.punchOut ? "Missing" : fmtTime(selectedDayData.punchOut)}
-                        </span> <Via by={selectedDayData.outVia} />
+                          <Stamp time={selectedDayData.status === "NO_PUNCH_OUT" && !selectedDayData.punchOut ? "Missing" : fmtTime(selectedDayData.punchOut)} by={selectedDayData.outVia} />
+                        </span>
                       </div>
                       {(selectedDayData as any).punchIn2 && (
                         <div className="p-2 rounded border border-border/60 bg-muted/20 col-span-3">
@@ -803,12 +806,11 @@ export default function AttendanceComplianceHrms() {
                 </TableCell>
                 <TableCell className="text-muted-foreground text-caption font-mono">
                   <span className="inline-flex items-center gap-1.5">
-                    {fmtTime(row.punchInToday)}
-                    <Via by={row.inViaToday} />
+                    <Stamp time={fmtTime(row.punchInToday)} by={row.inViaToday} />
                   </span>
                 </TableCell>
                 <TableCell className="text-muted-foreground text-caption font-mono">
-                  {fmtTime(row.punchOutToday)} <Via by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
+                  <Stamp time={fmtTime(row.punchOutToday)} by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-caption font-mono">
                   {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}
@@ -940,8 +942,8 @@ export default function AttendanceComplianceHrms() {
                     </span>
                     <span className="block truncate text-caption text-muted-foreground">{row.empNo} · {row.department ?? "General"}</span>
                     <span className="mt-1 flex justify-between text-body">
-                      <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular">{fmtTime(row.punchInToday)}</span> <Via by={row.inViaToday} /></span>
-                      <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular">{fmtTime(row.punchOutToday)}</span> <Via by={row.outViaToday} /></span>
+                      <span><span className="text-muted-foreground">In </span><span className="font-semibold tabular"><Stamp time={fmtTime(row.punchInToday)} by={row.inViaToday} /></span></span>
+                      <span><span className="text-muted-foreground">Out </span><span className="font-semibold tabular"><Stamp time={fmtTime(row.punchOutToday)} by={row.outViaToday} /></span></span>
                     </span>
                   </button>
                 </li>
@@ -1157,12 +1159,11 @@ export default function AttendanceComplianceHrms() {
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
                               <span className="inline-flex items-center gap-1.5">
-                                {fmtTime(row.punchInToday)}
-                                <Via by={row.inViaToday} />
+                                <Stamp time={fmtTime(row.punchInToday)} by={row.inViaToday} />
                               </span>
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
-                              {fmtTime(row.punchOutToday)} <Via by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
+                              <Stamp time={fmtTime(row.punchOutToday)} by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
                               {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}
