@@ -143,7 +143,8 @@ export function ResizableDrawer({
           top: `calc(${NAVBAR_H}px + var(--shell-gap, 2px))`,
           bottom: "var(--shell-gap, 2px)",
           right: "var(--shell-gap, 2px)",
-          maxWidth: "calc(96vw - var(--shell-gap, 2px))",
+          // leave the page at least ~380px beside the drawer so it can always push instead of cover
+                maxWidth: "min(96vw, max(360px, calc(100vw - 720px)))",
           boxShadow: "var(--shadow-drawer-left)",
         }}
         className={cn(
