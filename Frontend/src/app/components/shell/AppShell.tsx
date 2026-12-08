@@ -94,7 +94,7 @@ function AppShellInner() {
   const rightDrawerPushing =
     !phone && routeSettled && !!rightPanel && rightPanel.reservedWidth > 0;
   const reserved = rightDrawerPushing
-    ? `calc(${rightPanel!.reservedWidth}px + var(--shell-gap, 2px) + 8px)`
+    ? `calc(${rightPanel!.reservedWidth}px + var(--shell-gap, 2px) + 2px)`
     : 0;
 
   // The left nav panel follows the user's own choice; a drawer no longer

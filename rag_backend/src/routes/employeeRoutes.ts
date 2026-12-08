@@ -18,6 +18,7 @@ import {
 } from "../controllers/salaryStructureController";
 import { importEmployees } from "../controllers/employeeImportController";
 import { createEmployeeManually, getNextEmployeeNumber, getEmployeeFilterOptions } from "../controllers/employeeCreateController";
+import { giveLogin, removeLogin } from "../controllers/employeeLoginController";
 import { sendLoginDetailsHandler } from "../controllers/accountAccessController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import {
@@ -100,6 +101,8 @@ router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext,
 router.put("/employee/:empNo", authMiddleware, requireAuth, requireArea("employees"), hideMoneyFromNonPayroll, updateEmployee);
 router.delete("/employee/:empNo", authMiddleware, requireAuth, requireArea("employees"), deleteEmployee);
 router.post("/employee/:empNo/reveal-pii", authMiddleware, requireAuth, loadEmployeeContext, selfOrArea("employees", "empNo", { elseIf: canAccessEmployeeResource }), revealPiiRateLimit, revealEmployeePiiField);
+router.post("/employee/:empNo/login", authMiddleware, requireAuth, requireArea("employees", { needAll: true }), giveLogin);
+router.delete("/employee/:empNo/login", authMiddleware, requireAuth, requireArea("employees", { needAll: true }), removeLogin);
 router.post("/employee/:empNo/send-login-details", authMiddleware, requireAuth, requireArea("employees"), sendLoginDetailsHandler);
 
 // Salary Structure / CTC Calculator (HRMS spec 5.3 / 6.2). Writes are

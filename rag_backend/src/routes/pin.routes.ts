@@ -70,7 +70,7 @@ router.get("/pin/numbers", ...managing, run(async (_req, res) => {
     const mobiles = new Map((await prisma.$queryRaw<{ user_id: number; mobile: string }[]>`select user_id, mobile from login_mobiles`).map((r) => [r.user_id, r.mobile]));
     const state = new Map((await prisma.$queryRaw<{ user_id: number; must_change: boolean }[]>`select user_id, must_change from user_pins`).map((r) => [r.user_id, r.must_change]));
     const names = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: users.map((u) => u.employee_id) } }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name]));
-    const logins = users.map((u) => ({ id: u.id, name: names.get(u.employee_id) ?? u.username, employeeNo: u.employee_id, mobile: mobiles.get(u.id) ?? "", pinSet: state.get(u.id) === false }));
+    const logins = users.map((u) => ({ id: u.id, name: names.get(u.employee_id) ?? u.username, employeeNo: u.employee_id, mobile: mobiles.get(u.id) ?? "", pinSet: state.get(u.id) === false, startingPin: state.has(u.id) ? undefined : (process.env.PIN_START || "112026") }));
     return res.json({ logins: logins.sort((a, b) => a.name.localeCompare(b.name)) });
 }));
 

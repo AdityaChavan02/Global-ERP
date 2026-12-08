@@ -1,3 +1,4 @@
+import { sanitize } from "../../utils/fieldKinds";
 import { DepartmentMultiSelect } from "./DepartmentMultiSelect";
 import { CompanyNumberField } from "./CompanyNumberField";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
@@ -136,7 +137,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
           <div className="space-y-5 py-1">
             <Section title="Who">
               <Field label="Full name *">
-                <Input value={f.name} onChange={(e) => set("name", e.target.value)} />
+                <Input value={f.name} onChange={(e) => set("name", sanitize("name", e.target.value))} />
               </Field>
               <Field label="Biometric code (PIN on the eSSL device)">
                 <Input value={f.biometricCode} onChange={(e) => set("biometricCode", e.target.value)} placeholder="e.g. 46" inputMode="numeric" />
@@ -155,7 +156,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                 </Select>
               </Field>
               <Field label="Date of birth"><Input type="date" value={f.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} /></Field>
-              <Field label="Personal mobile (signs in with this)"><Input value={f.presentMobile} onChange={(e) => set("presentMobile", e.target.value)} /></Field>
+              <Field label="Personal mobile (signs in with this)"><Input value={f.presentMobile} inputMode="tel" onChange={(e) => set("presentMobile", sanitize("phone10", e.target.value))} /></Field>
               <CompanyNumberField number={f.companyMobile} use={f.useCompanyMobile} onChange={(n) => setF((p) => ({ ...p, ...n }))} />
               <Field label="Personal email"><Input type="email" value={f.presentEmail} onChange={(e) => set("presentEmail", e.target.value)} /></Field>
             </Section>
@@ -234,12 +235,12 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
               {f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR" ? null : (
                 <Field label="Annual CTC (INR)"><Input inputMode="numeric" value={f.ctcPA} onChange={(e) => set("ctcPA", e.target.value)} /></Field>
               )}
-              <Field label="PAN"><Input value={f.panNo} onChange={(e) => set("panNo", e.target.value.toUpperCase())} /></Field>
-              <Field label="Aadhaar"><Input value={f.aadhaar} onChange={(e) => set("aadhaar", e.target.value)} /></Field>
-              <Field label="UAN (PF)"><Input value={f.uanNumber} onChange={(e) => set("uanNumber", e.target.value)} /></Field>
+              <Field label="PAN"><Input value={f.panNo} onChange={(e) => set("panNo", sanitize("pan", e.target.value))} /></Field>
+              <Field label="Aadhaar"><Input value={f.aadhaar} inputMode="numeric" onChange={(e) => set("aadhaar", sanitize("digits12", e.target.value))} /></Field>
+              <Field label="UAN (PF)"><Input value={f.uanNumber} inputMode="numeric" onChange={(e) => set("uanNumber", sanitize("digits12", e.target.value))} /></Field>
               <Field label="Bank name"><Input value={f.bankName} onChange={(e) => set("bankName", e.target.value)} /></Field>
-              <Field label="Bank account number"><Input value={f.bankAccountNumber} onChange={(e) => set("bankAccountNumber", e.target.value)} /></Field>
-              <Field label="IFSC"><Input value={f.bankIfscCode} onChange={(e) => set("bankIfscCode", e.target.value.toUpperCase())} /></Field>
+              <Field label="Bank account number"><Input value={f.bankAccountNumber} inputMode="numeric" onChange={(e) => set("bankAccountNumber", sanitize("bankAccount", e.target.value))} /></Field>
+              <Field label="IFSC"><Input value={f.bankIfscCode} onChange={(e) => set("bankIfscCode", sanitize("ifsc", e.target.value))} /></Field>
             </Section>
 
             <Section title="Overtime" fold>

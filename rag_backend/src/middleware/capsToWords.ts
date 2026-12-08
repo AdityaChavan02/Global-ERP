@@ -8,7 +8,7 @@ import { fromCaps } from "../utils/employeeDepartments";
  */
 const KEYS = new Set([
     "name", "fullName", "employeeName", "designation", "bankName", "nationality",
-    "presentAddress", "permanentAddress", "emergencyAddress", "emergencyContactPerson", "reportingManager",
+    "presentAddress", "permanentAddress", "presentAddressLine", "permanentAddressLine", "presentCity", "permanentCity", "presentState", "permanentState", "emergencyAddress", "emergencyContactPerson", "reportingManager",
     "fatherName", "motherName", "spouseName", "candidateName", "contactPerson",
 ]);
 

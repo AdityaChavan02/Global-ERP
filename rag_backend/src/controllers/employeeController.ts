@@ -1,4 +1,7 @@
 import { addJoiningDocuments, fillFromHiring, knownAboutHire } from "../services/hiringRecord.service";
+import { checkFields } from "../utils/employeeFields";
+import { applyAddressParts } from "../utils/addressCompose";
+import { loginStateOf } from "./employeeLoginController";
 import { isHeadOf } from "../utils/headScope";
 import { cleanDepartments, departmentsOf, suggestManagerFor, inDepartment } from "../utils/employeeDepartments";
 import { NotificationService } from "../services/notification.service";
@@ -625,7 +628,7 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
       const { ctcPA, ctcBreakdown, hourlyRate, crimeConvicted, crimeDetails, majorIllness, illnessDetails, ...rest } = employee as Record<string, unknown> & typeof employee;
       res.locals.showBank = true;
       await AuditService.logAction({ userId: req.user?.id, action: "Department head viewed an employee record", moduleName: "HRMS.Employee", targetEmpno: empNo as string, entityType: "Employee" }).catch(() => undefined);
-      return res.status(200).json(maskEmployeePii(rest as typeof employee, { showPan: true }));
+      return res.status(200).json({ ...maskEmployeePii(rest as typeof employee, { showPan: true, showAadhaar: true }), ...(await loginStateOf(empNo as string)) });
     }
 
     // Anyone else without the right gets the ordinary and emergency details; financial and statutory ones stay private.
@@ -634,7 +637,8 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
       return res.status(200).json(ordinaryOnly(employee));
     }
 
-    return res.status(200).json(maskEmployeePii(employee, { showPan: true }));
+    await AuditService.logAction({ userId: req.user?.id, action: "Viewed an employee record with the Aadhaar number", moduleName: "HRMS.Employee", targetEmpno: empNo as string, entityType: "Employee" }).catch(() => undefined);
+    return res.status(200).json({ ...maskEmployeePii(employee, { showPan: true, showAadhaar: true }), ...(await loginStateOf(empNo as string)) });
 
   } catch (error) {
     console.error("Get employee by EMPNO error:", error);
@@ -666,6 +670,11 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
     delete updateData.EMPNO;
     if (typeof updateData.aadhaar === "string" && updateData.aadhaar.startsWith("XXXX")) delete updateData.aadhaar;
     if (typeof updateData.panNo === "string" && /^X+/.test(updateData.panNo)) delete updateData.panNo;
+
+    // Typed fields: names take letters, numbers take digits, and so on; only fields being changed are judged.
+    const fieldProblem = checkFields(updateData, existing as unknown as Record<string, unknown>);
+    if (fieldProblem) return res.status(400).json({ message: fieldProblem });
+    applyAddressParts(updateData, existing as unknown as Record<string, unknown>);
 
     if ("presentEmail" in updateData) {
       const pe = typeof updateData.presentEmail === "string" ? updateData.presentEmail.trim() : "";

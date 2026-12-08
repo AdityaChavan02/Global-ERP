@@ -211,7 +211,7 @@ export function EmployeeProfileDrawer({
               <div className="grid grid-cols-1 gap-x-6 @md:grid-cols-2">
                 <Field label="Email" value={employee.presentEmail} />
                 <Field label="Phone" value={employee.presentMobile} />
-                <Field label="Emergency contact" value={(employee as any).emergencyContactPerson} />
+                <Field label="Emergency contact name" value={(employee as any).emergencyContactPerson} />
                 <Field label="Emergency phone" value={(employee as any).emergencyMobile} />
               </div>
             </Section>

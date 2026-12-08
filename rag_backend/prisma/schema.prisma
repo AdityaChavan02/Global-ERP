@@ -636,6 +636,16 @@ model Employee {
   uanNumber              String?
   weddingAnniversary     String?
   presentAddress         String?
+  // The address is entered in parts and joined into presentAddress / permanentAddress, which everything else reads.
+  presentAddressLine     String?
+  presentCity            String?
+  presentState           String?
+  presentPincode         String?
+  permanentAddressLine   String?
+  permanentCity          String?
+  permanentState         String?
+  permanentPincode       String?
+  permanentSameAsPresent Boolean        @default(false)
   presentTelephone       String?
   presentMobile          String?
   /// Optional company mobile. When useCompanyMobile is on and this is set, the login signs in with it; otherwise with presentMobile.

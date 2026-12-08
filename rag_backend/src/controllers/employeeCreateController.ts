@@ -13,6 +13,8 @@ import { AuditService } from "../services/audit.service";
 import { normalizeCode, reconcile } from "../services/biometricAttendance.service";
 import { wouldCreateManagerCycle } from "./employeeController";
 import { resolveDepartmentId } from "../utils/departments";
+import { checkFields } from "../utils/employeeFields";
+import { applyAddressParts } from "../utils/addressCompose";
 import { departmentsOf, suggestManagerFor } from "../utils/employeeDepartments";
 import { generateCompanyEmail } from "../utils/companyEmail";
 
@@ -65,6 +67,7 @@ const TEXT_FIELDS = [
     "presentAddress", "presentTelephone", "presentMobile", "presentEmail",
     "permanentAddress", "permanentTelephone", "permanentMobile", "permanentEmail",
     "emergencyContactPerson", "emergencyMobile", "emergencyAddress", "ctcPA", "companyMobile",
+    "presentAddressLine", "presentCity", "presentState", "presentPincode", "permanentAddressLine", "permanentCity", "permanentState", "permanentPincode",
 ] as const;
 
 // GET /employees/next-empno - what the next free employee number would be.
@@ -76,6 +79,9 @@ export const getNextEmployeeNumber = async (_req: AuthRequest, res: Response) =>
 export const createEmployeeManually = async (req: AuthRequest, res: Response) => {
     try {
         const b = (req.body ?? {}) as Record<string, any>;
+        const fieldProblem = checkFields(b, null);
+        if (fieldProblem) return res.status(400).json({ success: false, message: fieldProblem });
+        applyAddressParts(b, null);
         const name = str(b.name);
         const departmentList = departmentsOf({ department: str(b.department), departments: Array.isArray(b.departments) ? b.departments.map(String) : [] });
         const department = departmentList[0];
@@ -163,6 +169,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
                 name,
                 department,
                 departments: departmentList,
+                permanentSameAsPresent: b.permanentSameAsPresent === true,
                 dateOfJoining: new Date(b.dateOfJoining),
                 grade: levelLabel(b.grade ?? b.level) ?? "Junior",
                 gender,
@@ -267,6 +274,12 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
 
 // GET /employees/filter-options - values for the Employee Master filters, taken from the data itself.
 export const getEmployeeFilterOptions = async (_req: AuthRequest, res: Response) => {
+    const places = await prisma.employee.findMany({ where: { deletedAt: null }, select: { presentCity: true, presentState: true, presentPincode: true, permanentCity: true, permanentState: true, permanentPincode: true } });
+    const uniq = (xs: (string | null)[]) => [...new Set(xs.map((x) => (x ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const pinsByCity: Record<string, string[]> = {};
+    for (const p of places) for (const [c, z] of [[p.presentCity, p.presentPincode], [p.permanentCity, p.permanentPincode]] as const) {
+        if (c && z) (pinsByCity[c.trim().toLowerCase()] ??= []).includes(z.trim()) || pinsByCity[c.trim().toLowerCase()].push(z.trim());
+    }
     const [departments, classes, contractors] = await Promise.all([
         prisma.employee.findMany({ where: { deletedAt: null, department: { not: "" } }, select: { department: true }, distinct: ["department"], orderBy: { department: "asc" } }),
         prisma.employee.findMany({ where: { deletedAt: null }, select: { employeeClass: true }, distinct: ["employeeClass"] }),
@@ -276,6 +289,7 @@ export const getEmployeeFilterOptions = async (_req: AuthRequest, res: Response)
         success: true,
         data: {
             departments: departments.map((d) => d.department).filter(Boolean),
+            addresses: { cities: uniq(places.flatMap((p) => [p.presentCity, p.permanentCity])), states: uniq(places.flatMap((p) => [p.presentState, p.permanentState])), pinsByCity },
             employeeClasses: classes.map((c) => c.employeeClass).filter(Boolean),
             companies: [{ value: "sukhakarta", label: "Engineering Cluster Pune" }, ...contractors.map((c) => ({ value: `contractor:${c.id}`, label: c.name }))],
             levels: [
