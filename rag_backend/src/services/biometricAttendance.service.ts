@@ -10,7 +10,7 @@ import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService, overtimeMinimumMinutes } from "./policyConfig.service";
 import { overtimeHoursForDay, overtimeAfterHours } from "../utils/payrollRules";
 import { customShiftOf, nightArrivalFrom, setCustomShortfallMinutes } from "../utils/customShift";
-import { shiftPunches, PunchMode, ChainOptions } from "../utils/punchPairing";
+import { shiftPunches, PunchMode, ChainOptions, pairing, setPairingLimits } from "../utils/punchPairing";
 import { graceMinutesFor } from "./lateStay.service";
 
 /**
@@ -257,7 +257,6 @@ export function ownPunchesForDay<T extends { punchAt: Date }>(punches: T[], dayK
 }
 
 /** Scans closer together than this are one scan (a double tap on the device). */
-const DOUBLE_SCAN_MS = 3 * 60_000;
 /** A lone scan at or after this time of day (India) is the way out, not the way in. */
 const LONE_SCAN_IS_OUT_FROM_MINUTES = 12 * 60;
 
@@ -279,7 +278,7 @@ export function dayShiftPunches<T extends { punchAt: Date }>(
     const kept: T[] = [];
     for (const p of sorted) {
         const last = kept[kept.length - 1];
-        if (last && p.punchAt.getTime() - last.punchAt.getTime() < DOUBLE_SCAN_MS) continue;
+        if (last && p.punchAt.getTime() - last.punchAt.getTime() < pairing.dupMs) continue;
         kept.push(p);
     }
     if (kept.length === 0) return { all: [], inAt: null, outAt: null };
@@ -338,6 +337,13 @@ async function classFullDayHours(key: "office" | "housekeeping" | "operator_day"
 /** Reads the custom-shift allowance from Policy Configuration so a changed setting applies at once. */
 async function loadCustomShortfall(): Promise<void> {
     setCustomShortfallMinutes(await PolicyConfigService.get<number>("attendance.class.custom.full_day_shortfall_minutes").catch(() => 30));
+    // Biometric Device settings: how scans are paired into shifts.
+    const [dupSeconds, minHours, maxHours] = await Promise.all([
+        PolicyConfigService.get<number>("biometric.duplicate_scan_seconds").catch(() => 180),
+        PolicyConfigService.get<number>("biometric.min_shift_hours").catch(() => 4),
+        PolicyConfigService.get<number>("biometric.max_shift_hours").catch(() => 16),
+    ]);
+    setPairingLimits({ dupSeconds, minHours, maxHours });
 }
 
 /** The night shift profile used for a day that starts in the evening. */
@@ -910,6 +916,7 @@ const stateCache = new Map<string, { at: number; holds: boolean }>();
  * have only those values there, and both 0 and 1 among them.
  */
 async function verifyHoldsState(serial: string): Promise<boolean> {
+    if ((await PolicyConfigService.get<boolean>("biometric.read_punch_state").catch(() => true)) === false) return false;
     const hit = stateCache.get(serial);
     if (hit && Date.now() - hit.at < 10 * 60_000) return hit.holds;
     const since = new Date(Date.now() - 60 * 86_400_000);
