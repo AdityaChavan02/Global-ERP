@@ -117,7 +117,6 @@ export function EmployeeEditDrawer({
   if (!String(data.name ?? "").trim()) missing.push("Name");
   if (!(data.departments?.length)) missing.push("Department");
   if (!String(data.designation ?? "").trim()) missing.push("Designation");
-  if (!String(data.presentMobile ?? "").trim()) missing.push("Personal mobile");
   const wrong: string[] = [];
   const chk = (label: string, kind: Kind, v: unknown) => { const pr = problemOf(kind, v as string); if (pr) wrong.push(`${label}: ${pr}`); };
   chk("Name", "name", data.name); chk("Emergency contact name", "name", data.emergencyContactPerson); chk("Nationality", "name", data.nationality);
