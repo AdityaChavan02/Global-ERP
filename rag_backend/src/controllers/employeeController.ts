@@ -2,6 +2,7 @@ import { addJoiningDocuments, fillFromHiring, knownAboutHire } from "../services
 import { checkFields } from "../utils/employeeFields";
 import { applyAddressParts } from "../utils/addressCompose";
 import { loginStateOf } from "./employeeLoginController";
+import { managementEmpnos } from "../utils/managementScope";
 import { isHeadOf } from "../utils/headScope";
 import { cleanDepartments, departmentsOf, suggestManagerFor, inDepartment } from "../utils/employeeDepartments";
 import { NotificationService } from "../services/notification.service";
@@ -492,8 +493,10 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
       ? { AND: [{ OR: [{ grade: null }, { NOT: { grade: { contains: "senior", mode: "insensitive" as any } } }] }, { OR: [{ department: null }, { NOT: { department: "Management" } }] }] }
       : {};
 
+    // group=staff is the roster: management do not punch, so they are not on it.
+    const staffOnly = group === "staff" ? { EMPNO: { notIn: await managementEmpnos() } } : {};
     const where = {
-      AND: [searchClause, statusClause, departmentClause, designationClause, scopeClause, companyClause, typeClause, modeClause, classClause, levelClause, groupClause],
+      AND: [staffOnly, searchClause, statusClause, departmentClause, designationClause, scopeClause, companyClause, typeClause, modeClause, classClause, levelClause, groupClause],
     };
 
     if (isEmployeeMasterReader) {

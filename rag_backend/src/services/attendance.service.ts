@@ -2,6 +2,7 @@ import { countedOvertime } from "../utils/payrollRules";
 import { overtimeMinimumMinutes } from "./policyConfig.service";
 import { onePerDay } from "../utils/dayRows";
 import { customShiftOf } from "../utils/customShift";
+import { managementEmpnos } from "../utils/managementScope";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
@@ -302,7 +303,7 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
     const weekOffDays = await getOrgWeekOffDays();
 
     const employees = await prisma.employee.findMany({
-        where: { status: "ACTIVE" },
+        where: { status: "ACTIVE", EMPNO: { notIn: await managementEmpnos() } },
         select: {
             EMPNO: true,
             name: true,
@@ -703,7 +704,7 @@ export async function getOrgDashboardStats() {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     const employees = await prisma.employee.findMany({
-        where: { status: "ACTIVE" },
+        where: { status: "ACTIVE", EMPNO: { notIn: await managementEmpnos() } },
         select: { EMPNO: true, name: true, department: true, gender: true },
     });
     const empnos = employees.map((e) => e.EMPNO);
@@ -792,9 +793,7 @@ export async function exportAttendanceRecords(params: {
     const fromDate = startOfDay(new Date(params.from));
     const toDate = startOfDay(new Date(params.to));
     const whereEmp: any = { status: "ACTIVE" };
-    if (params.employeeId) {
-        whereEmp.EMPNO = params.employeeId;
-    }
+    whereEmp.EMPNO = params.employeeId ? params.employeeId : { notIn: await managementEmpnos() };
     const employees = await prisma.employee.findMany({
         where: whereEmp,
         select: {

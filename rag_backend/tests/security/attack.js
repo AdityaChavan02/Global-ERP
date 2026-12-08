@@ -362,6 +362,27 @@ async function main() {
     check("E3", "identity numbers are encrypted in the database", raw[0].aadhaar.startsWith("enc:v1:") && raw[0].bankAccountNumber.startsWith("enc:v1:"), raw[0].aadhaar.slice(0, 6));
     check("E4", "the app still reads them correctly", back.aadhaar === "999911112222" && back.bankAccountNumber === "000123456789");
 
+    // ── Terminal people changes ──────────────────────────────────────────────
+    await db.biometricDevice.create({ data: { serialNumber: "SECTEST1", name: "Test terminal", organizationId: ORG } });
+    await db.biometricDeviceUser.create({ data: { deviceSerial: "SECTEST1", deviceUserId: "7", name: "Old Name", privilege: "0", rawLine: "x", organizationId: ORG } });
+    const cmd = (who, body) => call("POST", "/api/attendance/biometric/commands", { ...as(who), body });
+    check("D1", "no sign-in: terminal changes refused", (await call("POST", "/api/attendance/biometric/commands", { body: { serial: "SECTEST1", kind: "ADD", code: "9", name: "Zed" } })).status === 401);
+    check("D2", "an employee cannot list or ask for terminal changes", (await call("GET", "/api/attendance/biometric/commands", as(A))).status === 403 && (await cmd(A, { serial: "SECTEST1", kind: "ADD", code: "9", name: "Zed" })).status === 403);
+    for (const [label, body] of [["bad name", { serial: "SECTEST1", kind: "ADD", code: "9", name: "x'; drop table users;--" }], ["long name", { serial: "SECTEST1", kind: "ADD", code: "9", name: "A".repeat(25) }], ["bad code", { serial: "SECTEST1", kind: "ADD", code: "9a", name: "Zed" }], ["unknown terminal", { serial: "NOPE", kind: "ADD", code: "9", name: "Zed" }], ["rename of a stranger", { serial: "SECTEST1", kind: "RENAME", code: "8", name: "Zed" }], ["add of an existing code", { serial: "SECTEST1", kind: "ADD", code: "7", name: "Zed" }], ["delete", { serial: "SECTEST1", kind: "DELETE", code: "7", name: "Zed" }]]) {
+        check("D3", `HR: ${label} refused`, (await cmd(HR, body)).status === 400);
+    }
+    const devMade = await cmd(HR, { serial: "SECTEST1", kind: "RENAME", code: "7", name: "New Name" });
+    check("D4", "HR can ask for a rename", devMade.status === 201 && devMade.json?.data?.status === "PENDING", devMade.status + devMade.text);
+    check("D5", "a second change for the same person waits", (await cmd(HR, { serial: "SECTEST1", kind: "RENAME", code: "7", name: "Other" })).status === 400);
+    check("D6", "the change is in the audit log", (await db.auditLog.count({ where: { action: "Asked to rename a person on the terminal" } })) >= 1);
+    check("D7", "the agent feed refuses an unknown terminal", (await call("GET", "/iclock/commands?SN=NOPE")).status === 403);
+    const feed = await call("GET", "/iclock/commands?SN=SECTEST1");
+    check("D8", "the agent sees the waiting change", feed.json?.commands?.length === 1 && feed.json.commands[0].code === "7", feed.text);
+    check("D9", "a result for another terminal changes nothing", (await call("POST", "/iclock/commands/result?SN=NOPE", { headers: { "content-type": "text/plain" }, form: JSON.stringify({ id: devMade.json.data.id, ok: true }) })).status === 403);
+    const done = await call("POST", "/iclock/commands/result?SN=SECTEST1", { headers: { "content-type": "text/plain" }, form: JSON.stringify({ id: devMade.json.data.id, ok: true }) });
+    check("D10", "the agent can report success and the name follows", done.status === 200 && (await db.biometricDeviceUser.findFirst({ where: { deviceSerial: "SECTEST1", deviceUserId: "7" } }))?.name === "New Name", done.text);
+    check("D11", "a finished change is not offered again", (await call("GET", "/iclock/commands?SN=SECTEST1")).json?.commands?.length === 0);
+
     // ── Audit evidence ───────────────────────────────────────────────────────
     let changed = true;
     try { await db.$executeRaw`update audit_logs set action = action where id = (select id from audit_logs limit 1)`; } catch { changed = false; }

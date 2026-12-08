@@ -81,6 +81,25 @@ let toldAt = 0;
 const USERS_EVERY_MS = 6 * 60 * 60_000;
 let usersAt = 0;
 
+type Job = { id: string; kind: "RENAME" | "ADD"; code: string; name: string };
+const headers = (c: Settings) => ({ "content-type": "text/plain", "x-adms-key": c.key });
+
+/** People changes asked for in the product. Each is done on the terminal, then the server is told how it went. */
+async function doJobs(c: Settings, client: ZKTecoTcpClient): Promise<number> {
+    const res = await fetch(`${c.api}/iclock/commands?SN=${encodeURIComponent(c.serial)}`, { headers: headers(c), signal: AbortSignal.timeout(30_000) });
+    if (res.status !== 200) return 0;
+    const jobs = ((await res.json()) as { commands?: Job[] }).commands ?? [];
+    for (const j of jobs) {
+        let error: string | null = null;
+        try { await client.setUserName(j.code, j.name, j.kind); } catch (e) { error = e instanceof Error ? e.message : String(e); }
+        await fetch(`${c.api}/iclock/commands/result?SN=${encodeURIComponent(c.serial)}`, {
+            method: "POST", headers: headers(c), body: JSON.stringify({ id: j.id, ok: !error, error }), signal: AbortSignal.timeout(30_000),
+        });
+        console.log(`${new Date().toISOString()} ${j.kind} ${j.code}: ${error ?? "done"}`);
+    }
+    return jobs.length;
+}
+
 async function cycle(c: Settings): Promise<void> {
     const client = new ZKTecoTcpClient(c.ip, c.port, c.commKey);
     let logs: RawZkAttendanceRecord[] | null = null;
@@ -90,6 +109,8 @@ async function cycle(c: Settings): Promise<void> {
         await client.connect();
         const serial = await client.getSerialNumber();
         if (serial !== c.serial) throw new Error(`terminal says serial ${serial}, settings say ${c.serial}: nothing sent`);
+        const changed = await doJobs(c, client).catch((e) => { console.error(`${new Date().toISOString()} people changes: ${e instanceof Error ? e.message : e}`); return 0; });
+        if (changed) usersAt = 0;
         count = await client.getRecordCount();
         if (count === null || count !== seenCount || Date.now() - readAt >= FULL_READ_MS) logs = await client.getAttendanceLogs();
         if (Date.now() - usersAt >= USERS_EVERY_MS) {

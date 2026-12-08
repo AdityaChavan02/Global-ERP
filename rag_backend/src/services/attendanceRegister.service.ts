@@ -1,3 +1,4 @@
+import { managementEmpnos } from "../utils/managementScope";
 import prisma from "../prisma/client";
 import {
     classifyDay,
@@ -137,7 +138,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
 
     const employees = await prisma.employee.findMany({
         where: {
-            ...(q.empnos ? { EMPNO: { in: q.empnos } } : {}),
+            EMPNO: { ...(q.empnos ? { in: q.empnos } : {}), notIn: await managementEmpnos() },
             ...(q.department ? { department: { equals: q.department, mode: "insensitive" as const } } : {}),
             AND: [
                 { OR: [{ dateOfJoining: null }, { dateOfJoining: { lte: monthEnd } }] },

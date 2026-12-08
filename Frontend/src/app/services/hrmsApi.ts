@@ -1028,8 +1028,9 @@ export const hrmsApi = {
   deleteHoliday: (id: string) =>
     request<ApiResponse>(`/holidays/${id}`, { method: "DELETE" }),
 
-  listEmployees: (params: { search?: string; limit?: number; offset?: number; status?: string; level?: "MANAGER" | "SENIOR" } = {}) => {
+  listEmployees: (params: { search?: string; limit?: number; offset?: number; status?: string; level?: "MANAGER" | "SENIOR"; group?: "staff" | "senior" } = {}) => {
     const qs = new URLSearchParams();
+    if (params.group) qs.set("group", params.group);
     if (params.level) qs.set("level", params.level);
     if (params.search) qs.set("search", params.search);
     if (params.limit) qs.set("limit", String(params.limit));
