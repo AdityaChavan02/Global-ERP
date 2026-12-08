@@ -164,6 +164,7 @@ export function getHrDashboardStats(): Promise<{ success: boolean; data: HrDashb
 export function getEmployeesPaged(params?: {
   search?: string; department?: string; designation?: string; company?: string; employmentType?: string;
   employeeClass?: string; level?: string; workMode?: string; includeExited?: boolean; limit?: number; offset?: number;
+  group?: 'staff' | 'senior';
 }) {
   const qs = new URLSearchParams();
   if (params?.search) qs.set('search', params.search);
@@ -174,6 +175,7 @@ export function getEmployeesPaged(params?: {
   if (params?.employeeClass) qs.set('employeeClass', params.employeeClass);
   if (params?.level) qs.set('level', params.level);
   if (params?.workMode) qs.set('workMode', params.workMode);
+  if (params?.group) qs.set('group', params.group);
   if (params?.includeExited) qs.set('includeExited', 'true');
   if (typeof params?.limit === 'number') qs.set('limit', String(params.limit));
   if (typeof params?.offset === 'number') qs.set('offset', String(params.offset));
