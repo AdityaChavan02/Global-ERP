@@ -1,13 +1,27 @@
 import { Response } from "express";
+import { gunzipSync } from "zlib";
 import prisma from "../prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { toCsv } from "../utils/csvExport";
 import { AuditService } from "../services/audit.service";
 import { areaLevelFor, subordinatesOf } from "../utils/areaAccess";
 
+/** What the Area filter on the audit screen means, in terms of the module and entity each row was saved under. */
+const AUDIT_AREAS: Record<string, Record<string, unknown>> = {
+    corrections: { OR: [{ entityType: "AttendanceRegularisation" }, { action: { contains: "regularis", mode: "insensitive" } }, { action: { contains: "correction", mode: "insensitive" } }] },
+    attendance: { moduleName: { in: ["HRMS.Attendance", "Attendance"] } },
+    leave: { moduleName: "HRMS.Leave" },
+    payroll: { moduleName: { in: ["HRMS.Payroll", "HRMS.SalaryStructure", "SalaryProposal", "HRMS.Reimbursement"] } },
+    employees: { moduleName: { in: ["EmployeeMaster", "HRMS.Employee", "HRMS.Documents"] } },
+    access: { moduleName: { in: ["AccessControl", "Access", "Auth.AccountAccess"] } },
+    signin: { moduleName: "Authentication" },
+    approvals: { moduleName: { in: ["Decisions", "HRMS.ApprovalWorkflow"] } },
+    exports: { moduleName: "Exports" },
+};
+
 const MAX_PAGE_SIZE = 200;
 const DEFAULT_PAGE_SIZE = 50;
-const EXPORT_ROW_CAP = 5000;
+const EXPORT_ROW_CAP = 50000;
 
 /**
  * Builds the shared filter set for /audit. Visibility itself (who may see
@@ -16,10 +30,13 @@ const EXPORT_ROW_CAP = 5000;
  * narrows within whatever the caller is already allowed to see.
  */
 function buildWhereClause(query: AuthRequest["query"]) {
-    const { actor, targetEmpno, department, module, entityType, field, action, startDate, endDate, q } = query;
+    const { actor, targetEmpno, department, module, entityType, field, action, startDate, endDate, q, area } = query;
 
     const whereClause: Record<string, unknown> = {};
 
+    const areaRule = AUDIT_AREAS[String(area ?? "")];
+    const and: Record<string, unknown>[] = [];
+    if (areaRule) and.push(areaRule);
     if (actor) {
         whereClause.employeeName = { contains: String(actor), mode: "insensitive" };
     }
@@ -67,6 +84,7 @@ function buildWhereClause(query: AuthRequest["query"]) {
         ];
     }
 
+    if (and.length) whereClause.AND = and;
     return whereClause;
 }
 
@@ -191,4 +209,24 @@ export const getEmployeeTimeline = async (req: AuthRequest, res: Response) => {
         console.error("Error fetching employee timeline:", error);
         return res.status(500).json({ message: "Server error" });
     }
+};
+
+/** The compressed months that have left the live table, newest first. */
+export const listAuditArchive = async (req: AuthRequest, res: Response) => {
+    if (!(await areaLevelFor(req as never, "audit_log"))) return res.status(403).json({ message: "Only people holding the Audit Log can open the archive." });
+    const rows = await prisma.$queryRaw<{ month: string; row_count: number; bytes_before: number; size: number }[]>`SELECT "month", "row_count", "bytes_before", octet_length("data") AS size FROM "audit_log_archive" ORDER BY "month" DESC`;
+    return res.json({ months: rows.map((r) => ({ month: r.month, rows: Number(r.row_count), sizeBefore: Number(r.bytes_before), sizeStored: Number(r.size) })) });
+};
+
+/** One archived month, unpacked, as a JSON file. */
+export const downloadAuditArchive = async (req: AuthRequest, res: Response) => {
+    if (!(await areaLevelFor(req as never, "audit_log"))) return res.status(403).json({ message: "Only people holding the Audit Log can open the archive." });
+    const month = String(req.params.month);
+    if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ message: "Month must look like 2026-05." });
+    const rows = await prisma.$queryRaw<{ data: Buffer }[]>`SELECT "data" FROM "audit_log_archive" WHERE "month" = ${month}`;
+    if (!rows[0]) return res.status(404).json({ message: "That month is not archived." });
+    await AuditService.logAction({ userId: req.user?.id, action: "Opened archived audit month", moduleName: "Audit", recordId: month, ipAddress: req.ip, userAgent: req.headers["user-agent"] });
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="audit_log_${month}.json"`);
+    return res.send(gunzipSync(rows[0].data));
 };

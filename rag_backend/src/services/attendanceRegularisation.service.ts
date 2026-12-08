@@ -8,6 +8,7 @@ import prisma from "../prisma/client";
 import { markPayrollDirty } from "./payrollRefreshQueue";
 import { reassessRecord } from "./biometricAttendance.service";
 import { NotificationService } from "./notification.service";
+import { AuditService } from "./audit.service";
 
 export class RegularisationError extends Error {}
 
@@ -59,6 +60,7 @@ export async function createRegularisation(empno: string, input: CreateRegularis
         },
     });
 
+    await auditCorrection("Attendance correction requested", empno, row, null);
     // A manager's own correction goes to senior management; HR is only told.
     if (await isManagerApplicant(empno)) {
         const body = `${emp?.name?.trim() ?? empno} asks to correct their punches for ${ymd(day)}. Reason: ${note}`;
@@ -202,6 +204,7 @@ export async function decideRegularisation(
         relatedEntityId: row.id,
         dedupeKey: `regularisation-decided:${row.id}`,
     }).catch(() => { /* decision stands regardless */ });
+    await auditCorrection(`Attendance correction ${decision.toLowerCase()}`, decider.empno, row, null, { remark: remark ?? null });
     if (decision === "APPROVED") await reassessRecord(row.employeeId, row.date).catch((e) => console.error("[regularisation] reassess failed:", e));
     if (managers) await inform("attendance", { title: `Attendance correction ${decision.toLowerCase()} by senior management`, body: `For ${ymd(row.date)}.`, entityType: "AttendanceRegularisation", entityId: row.id, key: `regularisation-hr-done:${row.id}` }, [row.employeeId]);
 
@@ -236,6 +239,7 @@ export async function createHrRegularisation(
     });
     if (!emp) throw new RegularisationError("Employee not found.");
 
+    let before: { punchIn: Date | null; punchOut: Date | null } | null = null;
     const row = await prisma.$transaction(async (tx) => {
         const reg = await tx.attendanceRegularisation.create({
             data: {
@@ -254,6 +258,7 @@ export async function createHrRegularisation(
             where: { employeeId_date: { employeeId: targetEmpno, date: day } },
         });
         const punchIn = reg.requestedPunchIn ?? existing?.punchIn ?? null;
+        before = existing ? { punchIn: existing.punchIn, punchOut: existing.punchOut } : null;
         const fixed = fixNightTimes({
             punchIn,
             punchOut: reg.requestedPunchOut ?? existing?.punchOut ?? null,
@@ -293,6 +298,8 @@ export async function createHrRegularisation(
         dedupeKey: `regularisation-hr:${row.id}`,
     }).catch(() => { /* correction stands regardless */ });
 
+    await auditCorrection("HR corrected attendance", hrEmpno, row, before);
+    await tellHrOfCorrection(row.id, targetEmpno, day, note, hrEmpno, row.requestedPunchIn, row.requestedPunchOut);
     await reassessRecord(row.employeeId, row.date).catch((e) => console.error("[regularisation] reassess failed:", e));
     markPayrollDirty([row.employeeId], row.date);
     return row;
@@ -344,6 +351,7 @@ export async function raiseForTeamMember(hodEmpno: string, targetEmpno: string, 
             forwardedAt: new Date(),
         },
     });
+    await auditCorrection("Department head raised a correction", hodEmpno, row, null);
     await notifyHr(row.id, targetEmpno, day, reason, hodEmpno);
     await NotificationService.send({
         recipientEmployeeId: targetEmpno,
@@ -380,4 +388,47 @@ async function notifyHr(rowId: string, employeeId: string, day: Date, reason: st
             }).catch(() => { /* the request is queued regardless */ });
         }
     } catch { /* notification is a convenience; the HR queue still lists it */ }
+}
+
+const clock = (d: Date | null) => (d ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "unchanged");
+
+/** A correction made straight away (no approval step) still goes to every HR login with its details, apart from whoever made it. */
+async function tellHrOfCorrection(rowId: string, employeeId: string, day: Date, reason: string, by: string | null, punchIn: Date | null, punchOut: Date | null) {
+    try {
+        const hrUsers = [...(await usersHolding("attendance", "edit")), ...(await prisma.user.findMany({ where: { role: "HR" }, select: { employee_id: true } }))];
+        const ids = [...new Set(hrUsers.map((u) => u.employee_id))].filter((id) => id !== by && id !== employeeId);
+        const names = await prisma.employee.findMany({ where: { EMPNO: { in: [employeeId, ...(by ? [by] : [])] } }, select: { EMPNO: true, name: true } });
+        const nameOf = (id: string | null) => names.find((n) => n.EMPNO === id)?.name ?? id ?? "HR";
+        for (const id of ids) {
+            await NotificationService.send({
+                recipientEmployeeId: id,
+                type: "attendance_regularisation_decided",
+                title: "Attendance corrected",
+                body: `${nameOf(employeeId)}, ${ymd(day)}: in ${clock(punchIn)}, out ${clock(punchOut)}. Reason: ${reason}. Corrected by ${nameOf(by)}.`,
+                relatedEntityType: "AttendanceRegularisation",
+                relatedEntityId: rowId,
+                dedupeKey: `regularisation-hr-fyi:${rowId}:${id}`,
+            }).catch(() => { /* the correction stands regardless */ });
+        }
+    } catch (e) {
+        console.error("[regularisation] could not tell HR about the correction:", e);
+    }
+}
+
+const timesOf = (r: { punchIn?: Date | null; punchOut?: Date | null } | null | undefined) => ({ punchIn: r?.punchIn?.toISOString() ?? null, punchOut: r?.punchOut?.toISOString() ?? null });
+
+/** Writes one audit row for a correction: who did what, for whom, and the times before and after. */
+async function auditCorrection(action: string, actorEmpno: string | null, row: { id: string; employeeId: string; date: Date; requestedPunchIn: Date | null; requestedPunchOut: Date | null; note?: string | null }, before: { punchIn?: Date | null; punchOut?: Date | null } | null, extra: Record<string, unknown> = {}) {
+    const actor = actorEmpno ? await prisma.user.findFirst({ where: { employee_id: actorEmpno }, select: { id: true } }) : null;
+    await AuditService.logAction({
+        userId: actor?.id,
+        action,
+        moduleName: "HRMS.Attendance",
+        recordId: row.id,
+        entityType: "AttendanceRegularisation",
+        entityId: row.id,
+        targetEmpno: row.employeeId,
+        previousValue: { day: ymd(row.date), ...timesOf(before) },
+        newValue: { day: ymd(row.date), ...timesOf({ punchIn: row.requestedPunchIn, punchOut: row.requestedPunchOut }), reason: row.note ?? null, ...extra },
+    });
 }
