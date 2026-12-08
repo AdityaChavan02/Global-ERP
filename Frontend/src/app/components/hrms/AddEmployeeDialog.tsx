@@ -1,3 +1,4 @@
+import { CompanyNumberField } from "./CompanyNumberField";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
@@ -23,7 +24,7 @@ interface Props {
 }
 
 const EMPTY = {
-  name: "", biometricCode: "", EMPNO: "", gender: "", dateOfBirth: "", presentMobile: "", presentEmail: "",
+  name: "", biometricCode: "", EMPNO: "", gender: "", dateOfBirth: "", presentMobile: "", companyMobile: "", useCompanyMobile: false, presentEmail: "",
   department: "", designation: "", dateOfJoining: "", employmentType: "PERMANENT", workMode: "OFFICE",
   employeeClass: "OFFICE_STAFF", customShiftStart: "", customShiftEnd: "", reportingManagerId: "", company: "sukhakarta",
   panNo: "", aadhaar: "", uanNumber: "", bankName: "", bankAccountNumber: "", bankIfscCode: "", ctcPA: "", monthlyRate: "", hourlyRate: "",
@@ -150,7 +151,8 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                 </Select>
               </Field>
               <Field label="Date of birth"><Input type="date" value={f.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} /></Field>
-              <Field label="Mobile"><Input value={f.presentMobile} onChange={(e) => set("presentMobile", e.target.value)} /></Field>
+              <Field label="Personal mobile (signs in with this)"><Input value={f.presentMobile} onChange={(e) => set("presentMobile", e.target.value)} /></Field>
+              <CompanyNumberField number={f.companyMobile} use={f.useCompanyMobile} onChange={(n) => setF((p) => ({ ...p, ...n }))} />
               <Field label="Personal email"><Input type="email" value={f.presentEmail} onChange={(e) => set("presentEmail", e.target.value)} /></Field>
             </Section>
 

@@ -15,6 +15,7 @@ import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { EmployeeDocumentsPanel } from "./EmployeeDocumentsPanel";
 import { ManagerSelect } from "./ManagerSelect";
+import { CompanyNumberField } from "./CompanyNumberField";
 import { usePeople, GENDER_LABEL } from "../../utils/reportingManager";
 import { getCurrentUser, canEditArea } from "../../utils/auth";
 
@@ -295,7 +296,8 @@ export function EmployeeEditDrawer({
                   <div className="grid grid-cols-2 gap-4">
                     <Field label="Present Address" value={data.presentAddress} onChange={(v) => set("presentAddress", v)} className="col-span-2" />
                     <Field label="Permanent Address" value={data.permanentAddress} onChange={(v) => set("permanentAddress", v)} className="col-span-2" />
-                    <Field label="Mobile" value={data.presentMobile} onChange={(v) => set("presentMobile", v)} />
+                    <Field label="Personal mobile (signs in with this)" value={data.presentMobile} onChange={(v) => set("presentMobile", v)} />
+                    <CompanyNumberField number={(data as any).companyMobile} use={(data as any).useCompanyMobile} onChange={(n) => setData((p) => ({ ...p, ...n } as any))} />
                     <div>
                       <Field label="Personal email (payslips are sent here)" value={data.presentEmail} onChange={(v) => set("presentEmail", v.trim())} />
                     </div>

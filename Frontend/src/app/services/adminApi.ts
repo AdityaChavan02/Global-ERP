@@ -39,6 +39,8 @@ export interface EmployeeData {
   presentAddress?: string;
   presentTelephone?: string;
   presentMobile?: string;
+  companyMobile?: string | null;
+  useCompanyMobile?: boolean;
   presentEmail?: string;
   permanentAddress?: string;
   permanentTelephone?: string;

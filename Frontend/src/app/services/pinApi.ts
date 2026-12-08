@@ -8,5 +8,4 @@ export const pinChange = (currentPin: string, pin: string) => request("/pin/chan
 
 export interface SignInNumber { id: number; name: string; employeeNo: string; mobile: string; pinSet: boolean }
 export const signInNumbers = () => request<{ logins: SignInNumber[] }>("/pin/numbers");
-export const saveSignInNumber = (id: number, mobile: string) => request(`/pin/numbers/${id}`, { method: "PUT", body: JSON.stringify({ mobile }) });
 export const resetPin = (id: number) => request<{ startingPin?: string }>(`/pin/reset/${id}`, { method: "POST" });

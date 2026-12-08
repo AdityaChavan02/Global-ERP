@@ -56,7 +56,7 @@ router.post("/pin/change", ...auth, run(async (req: AuthRequest, res) => {
     return res.json({ success: true });
 }));
 
-// Sign-in numbers and PIN resets decide who can get into an account: administrators and the rules owner only.
+// PIN resets and the list of sign-in numbers (read only; the number comes from Employee Master) decide who can get into an account: administrators and the rules owner only.
 const manager = (req: AuthRequest, res: Response, next: NextFunction) => {
     (async () => {
         if (req.user?.role === "ADMIN" || (await isRulesOwner(req.user?.employee_id))) return next();
@@ -72,22 +72,6 @@ router.get("/pin/numbers", ...managing, run(async (_req, res) => {
     const names = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: users.map((u) => u.employee_id) } }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name]));
     const logins = users.map((u) => ({ id: u.id, name: names.get(u.employee_id) ?? u.username, employeeNo: u.employee_id, mobile: mobiles.get(u.id) ?? "", pinSet: state.get(u.id) === false }));
     return res.json({ logins: logins.sort((a, b) => a.name.localeCompare(b.name)) });
-}));
-
-router.put("/pin/numbers/:userId", ...managing, run(async (req: AuthRequest, res) => {
-    const id = Number(req.params.userId);
-    const mobile = pins.tenDigits(req.body?.mobile);
-    if (mobile.length !== 10) return res.status(400).json({ message: "Enter a 10-digit mobile number." });
-    const user = await prisma.user.findUnique({ where: { id } });
-    if (!user) return res.status(404).json({ message: "Login not found." });
-    const taken = await prisma.$queryRaw<{ user_id: number }[]>`select user_id from login_mobiles where mobile = ${mobile} and user_id <> ${id}`;
-    if (taken.length) return res.status(409).json({ message: "That number is already used by another login." });
-    await prisma.$executeRaw`insert into login_mobiles (user_id, mobile) values (${id}, ${mobile}) on conflict (user_id) do update set mobile = ${mobile}, updated_at = now()`;
-    // A new number means a new phone in charge of the account: start the PIN again.
-    await pins.clearPin(id);
-    await revokeSessions(id);
-    await audit(req, req.user!.id!, "Changed a sign-in number", String(id));
-    return res.json({ success: true });
 }));
 
 router.post("/pin/reset/:userId", ...managing, run(async (req: AuthRequest, res) => {

@@ -636,6 +636,9 @@ model Employee {
   presentAddress         String?
   presentTelephone       String?
   presentMobile          String?
+  /// Optional company mobile. When useCompanyMobile is on and this is set, the login signs in with it; otherwise with presentMobile.
+  companyMobile          String?
+  useCompanyMobile       Boolean        @default(false)
   presentEmail           String?
   permanentAddress       String?
   permanentTelephone     String?

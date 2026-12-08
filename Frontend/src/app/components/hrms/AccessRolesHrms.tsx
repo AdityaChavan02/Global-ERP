@@ -1,4 +1,3 @@
-import SignInNumbers from "./SignInNumbers";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import SeniorLogins from "./SeniorLogins";
 import PageContainer from "../shell/PageContainer";
@@ -12,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { notify } from "../ui/notify";
 import PasswordCodeButton from "./PasswordCodeButton";
 import { getCurrentUser, canEditArea } from "../../utils/auth";
+import { resetPin, signInNumbers, type SignInNumber } from "../../services/pinApi";
 import {
   hrmsApi, AccessModule, AccessGrant, AccessOwnMap, AccessRegistry, AccessTemplates, AccessUserRow, AccessUserDetail, AccessAuditRow,
 } from "../../services/hrmsApi";
@@ -36,22 +36,13 @@ const toChoice = (v: AccessGrant | "none" | undefined): Choice =>
 const fromChoice = (c: Choice): AccessGrant | "none" =>
   c === "none" ? "none" : c === "view" ? { level: "view", scope: "ALL" } : { level: "edit", scope: c === "edit-below" ? "BELOW" : "ALL" };
 
-/** One module's four choices as buttons: what is chosen is always in view, no menu to open. */
-function Segmented({ value, onPick, disabled, faded }: { value: Choice; onPick: (c: Choice) => void; disabled: boolean; faded: boolean }) {
+/** One module's choice: a small menu showing what is chosen now. */
+function ChoicePick({ value, onPick, disabled, faded }: { value: Choice; onPick: (c: Choice) => void; disabled: boolean; faded: boolean }) {
   return (
-    <div role="radiogroup" className="inline-flex w-full overflow-hidden rounded-field border border-border bg-muted/40 p-0.5 @lg:w-auto">
-      {CHOICES.map((c) => {
-        const on = value === c.key;
-        return (
-          <button key={c.key} type="button" role="radio" aria-checked={on} disabled={disabled} title={c.hint} onClick={() => onPick(c.key)}
-            className={`h-8 flex-1 whitespace-nowrap rounded-[6px] px-2.5 text-caption font-medium transition @lg:flex-none ${on
-              ? c.key === "none" ? "bg-card text-muted-foreground shadow-sm" : c.key === "view" ? "bg-card text-foreground shadow-sm" : "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"} ${on && faded ? "opacity-70" : ""} disabled:cursor-not-allowed`}>
-            {c.label}
-          </button>
-        );
-      })}
-    </div>
+    <Select value={value} disabled={disabled} onValueChange={(v) => onPick(v as Choice)}>
+      <SelectTrigger className={`h-9 w-full text-label @lg:w-[150px] ${value === "none" ? "text-muted-foreground" : ""} ${faded ? "opacity-70" : ""}`} aria-label="Access level"><SelectValue /></SelectTrigger>
+      <SelectContent>{CHOICES.map((c) => <SelectItem key={c.key} value={c.key} title={c.hint}>{c.label}</SelectItem>)}</SelectContent>
+    </Select>
   );
 }
 
@@ -96,23 +87,19 @@ function GrantGrid({ registry, value, onChange, allowInherit, disabled, effectiv
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a feature, e.g. attendance" className="pl-9" aria-label="Find a feature" />
         </div>
         {allowInherit && (
-          <Button size="sm" variant={onlyCustom ? "default" : "outline"} onClick={() => setOnlyCustom(!onlyCustom)} disabled={!customCount && !onlyCustom}>
-            Only changed by hand{customCount ? ` (${customCount})` : ""}
+          <Button size="sm" variant={onlyCustom ? "default" : "ghost"} onClick={() => setOnlyCustom(!onlyCustom)} disabled={!customCount && !onlyCustom}>
+            Set by hand{customCount ? ` (${customCount})` : ""}
           </Button>
         )}
-        {allowInherit && !disabled && customCount > 0 && <Button size="sm" variant="ghost" onClick={() => onChange({})}>Follow the role again</Button>}
+        {allowInherit && !disabled && customCount > 0 && <Button size="sm" variant="ghost" onClick={() => onChange({})}>Clear all</Button>}
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground">
-        {CHOICES.map((c) => <span key={c.key}><strong className="font-medium text-foreground">{c.label}</strong> · {c.hint}</span>)}
-      </div>
-
       {groups.length === 0 && <div className="rounded-card border border-dashed border-border p-6 text-center text-body text-muted-foreground">Nothing matches.</div>}
       {groups.map((g) => {
         const shown = isOpen(g.name, g.modules);
         const keys = g.modules.map((m) => m.key);
         const given = g.modules.filter((m) => chosen(m.key).c !== "none").length;
         return (
-          <section key={g.name} className="rounded-card border border-border">
+          <section key={g.name} className="rounded-card border border-border bg-card">
             <div className="flex items-center gap-2 px-3 py-2.5">
               <button type="button" onClick={() => flip(g.name, shown)} aria-expanded={shown} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                 {shown ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
@@ -135,14 +122,14 @@ function GrantGrid({ registry, value, onChange, allowInherit, disabled, effectiv
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-body font-medium text-foreground">
                           {m.label}
-                          {m.restricted && <Badge variant="outline" className="text-caption">Money or access</Badge>}
-                          {custom && <Badge variant="secondary" className="text-caption">Set by hand</Badge>}
+                          {m.restricted && <span className="text-caption font-normal text-muted-foreground">money or access</span>}
+                          {custom && <span className="text-caption font-normal text-primary">set by hand</span>}
                         </div>
                         <div className="text-caption text-muted-foreground">{m.description}</div>
-                        {allowInherit && !custom && from && <div className="text-caption text-muted-foreground">From {from}. Press a choice to change it.</div>}
+                        {allowInherit && !custom && from && <div className="text-caption text-muted-foreground">From {from}</div>}
                         {custom && !disabled && <button type="button" className="text-caption text-primary hover:underline" onClick={() => reset([m.key])}>Follow the role instead</button>}
                       </div>
-                      <Segmented value={c} disabled={disabled} faded={allowInherit && !custom} onPick={(n) => setOne([m.key], n)} />
+                      <ChoicePick value={c} disabled={disabled} faded={allowInherit && !custom} onPick={(n) => setOne([m.key], n)} />
                     </div>
                   );
                 })}
@@ -167,7 +154,7 @@ function Summary({ registry, effective }: { registry: AccessRegistry; effective:
   const by: Record<Choice, string[]> = { none: [], view: [], "edit-below": [], "edit-all": [] };
   for (const m of registry.modules) by[toChoice(effective[m.key])].push(m.label);
   const line = (c: Choice, lead: string) => by[c].length > 0 && (
-    <div key={c} className="text-body text-foreground"><strong className="font-medium">{lead}</strong> {by[c].slice(0, 6).join(", ")}{by[c].length > 6 ? ` and ${by[c].length - 6} more` : ""}</div>
+    <div key={c} className="text-body text-foreground"><strong className="font-medium">{lead}</strong> {by[c].slice(0, 4).join(", ")}{by[c].length > 4 ? ` +${by[c].length - 4} more` : ""}</div>
   );
   return (
     <div className="space-y-1 rounded-card bg-muted/50 px-4 py-3">
@@ -189,6 +176,11 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
   const [role, setRole] = useState("JUNIOR");
   const [packs, setPacks] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [fine, setFine] = useState(false);
+  const [numbers, setNumbers] = useState<Record<number, SignInNumber>>({});
+  const [given, setGiven] = useState<string | null>(null);
+  const loadNumbers = useCallback(() => { signInNumbers().then((r) => setNumbers(Object.fromEntries(r.logins.map((l) => [l.id, l])))).catch(() => setNumbers({})); }, []);
+  useEffect(() => { loadNumbers(); }, [loadNumbers]);
 
   useEffect(() => {
     const t = setTimeout(() => hrmsApi.searchAccessUsers(q).then((r) => setRows(r.data ?? [])).catch(() => setRows([])), 200);
@@ -196,7 +188,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
   }, [q]);
 
   const open = useCallback((id: number) => {
-    setSel(id);
+    setSel(id); setGiven(null); setFine(false);
     hrmsApi.accessUser(id).then((r) => {
       setDetail(r); setOwn(r.own ?? {}); setRole(r.user.role); setPacks(r.user.packs ?? []);
     }).catch((e) => notify.error(e instanceof Error ? e.message : "Could not load this person."));
@@ -219,10 +211,19 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
     } finally { setSaving(false); }
   }
 
+  const login = detail ? numbers[detail.user.id] : undefined;
+  async function resetLoginPin() {
+    if (!detail || !window.confirm(`Reset the PIN of ${detail.user.name}?`)) return;
+    try {
+      const out = await resetPin(detail.user.id);
+      if (out.startingPin) setGiven(out.startingPin); else notify.success("PIN reset. They use the starting PIN again.");
+      loadNumbers();
+    } catch (e) { notify.error(e instanceof Error ? e.message : "Could not reset the PIN."); }
+  }
   const roleHint = ROLE_CHOICES.find((r) => r.value === role)?.hint;
 
   return (
-    <div className="grid gap-6 @3xl:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid gap-4 @3xl:grid-cols-[280px_minmax(0,1fr)]">
       <Card className="h-fit border-border">
         <CardContent className="space-y-3 pt-6">
           <div className="relative">
@@ -255,9 +256,26 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
                 <div>
                   <div className="text-section text-foreground">{detail.user.name}</div>
                   <div className="text-caption text-muted-foreground">{detail.user.empNo} · {detail.user.department ?? "-"} · {detail.user.designation ?? "-"}</div>
+                  {login && (
+                    <div className="mt-1 text-caption text-muted-foreground">
+                      Signs in with <span className="tabular text-foreground" translate="no">{login.mobile || "no number yet"}</span> · {login.pinSet ? "PIN set" : "PIN not set"}
+                      {!login.mobile && " · add a mobile number in Employee Master"}
+                    </div>
+                  )}
                 </div>
-                {canEdit && <PasswordCodeButton empNo={detail.user.empNo} name={detail.user.name} />}
+                {canEdit && (
+                  <div className="flex flex-wrap gap-2">
+                    {login && <Button size="sm" variant="outline" onClick={resetLoginPin}>Reset PIN</Button>}
+                    <PasswordCodeButton empNo={detail.user.empNo} name={detail.user.name} />
+                  </div>
+                )}
               </div>
+              {given && (
+                <div className="rounded-field border border-warn/40 bg-warn-soft px-3 py-2 text-body">
+                  Starting PIN for {detail.user.name}: <strong className="tabular tracking-widest" translate="no">{given}</strong>
+                  <button type="button" className="ml-3 text-caption underline" onClick={() => setGiven(null)}>Hide</button>
+                </div>
+              )}
 
               <Summary registry={registry} effective={detail.effective} />
 
@@ -292,10 +310,17 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
                 </div>
               </div>
 
-              <GrantGrid registry={registry} value={own} onChange={setOwn} allowInherit disabled={!canEdit} effective={detail.effective} />
+              <div className="rounded-card border border-border">
+                <button type="button" onClick={() => setFine(!fine)} aria-expanded={fine} className="flex w-full items-center gap-2 px-4 py-3 text-left">
+                  {fine || Object.keys(own).length ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                  <span className="text-label text-foreground">Fine-tune features</span>
+                  <span className="text-caption text-muted-foreground">{Object.keys(own).length ? `${Object.keys(own).length} set by hand` : "following the role"}</span>
+                </button>
+                {fine && <div className="border-t border-border p-4"><GrantGrid registry={registry} value={own} onChange={setOwn} allowInherit disabled={!canEdit} effective={detail.effective} /></div>}
+              </div>
 
               {canEdit && (
-                <div className="sticky bottom-0 -mx-6 -mb-6 flex items-center justify-end gap-2 border-t border-border bg-card/95 px-6 py-3 backdrop-blur">
+                <div className="sticky bottom-0 -mx-6 -mb-6 flex items-center justify-end gap-2 rounded-b-card border-t border-border bg-card px-6 py-3">
                   <span className="mr-auto text-caption text-muted-foreground">{dirty ? "You have changes that are not saved." : "Everything is saved."}</span>
                   <Button variant="outline" size="sm" disabled={!dirty || saving} onClick={() => { setOwn(detail.own); setRole(detail.user.role); setPacks(detail.user.packs ?? []); }}>Discard</Button>
                   <Button size="sm" disabled={!dirty || saving} onClick={save}>{saving ? "Saving..." : "Save changes"}</Button>
@@ -410,7 +435,6 @@ export default function AccessRolesHrms() {
           You can look at these settings but not change them. Only the person who manages access can.
         </div>
       )}
-      <div className="mb-4 empty:hidden"><SignInNumbers /></div>
       {!registry || !templates ? (
         <div className="py-10 text-center text-muted-foreground">Loading...</div>
       ) : (

@@ -170,7 +170,7 @@ async function main() {
     check("P2", "a forged ticket cannot choose a PIN", (await call("POST", "/api/pin/new", { body: { ticket: `1|${Date.now() + 60000}|` + "0".repeat(64), pin: "482913" }, headers: fresh() })).status === 400);
     const noPin = await call("POST", "/api/pin/sign-in", { body: { mobile: "9000000001", pin: "112026" }, headers: fresh() });
     check("P3", "an unknown number gets nothing, even with the starting PIN", noPin.status === 401 && noPin.json?.code === "PIN_REFUSED", noPin.status + " " + noPin.text);
-    check("P4", "an employee cannot see or change sign-in numbers", (await call("GET", "/api/pin/numbers", as(B))).status === 403 && (await call("PUT", "/api/pin/numbers/1", { ...as(B), body: { mobile: "9000000002" } })).status === 403);
+    check("P4", "an employee cannot see sign-in numbers or set one by hand", (await call("GET", "/api/pin/numbers", as(B))).status === 403 && (await call("PUT", "/api/pin/numbers/1", { ...as(B), body: { mobile: "9000000002" } })).status !== 200);
     check("P5", "or reset someone's PIN", (await call("POST", "/api/pin/reset/1", as(B))).status === 403);
 
     check("P6", "there is no passkey step to reach any more", (await call("POST", "/api/passkey/skip", { body: {}, headers: fresh() })).status === 404);
