@@ -10,7 +10,7 @@ import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService, overtimeMinimumMinutes } from "./policyConfig.service";
 import { overtimeHoursForDay, overtimeAfterHours } from "../utils/payrollRules";
 import { customShiftOf, nightArrivalFrom, setCustomShortfallMinutes } from "../utils/customShift";
-import { shiftPunches, PunchMode } from "../utils/punchPairing";
+import { shiftPunches, PunchMode, ChainOptions } from "../utils/punchPairing";
 import { graceMinutesFor } from "./lateStay.service";
 
 /**
@@ -943,7 +943,30 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const isDouble = patternRow?.shiftPattern === "DOUBLE";
     const dayOnly = !isDouble && (await isDayShiftOnly(employeeId, dayStart));
     const mode: PunchMode = isDouble ? "DOUBLE" : dayOnly ? "DAY" : "AUTO";
-    const dayRes = shiftPunches(raw, istDateKey(dayStart), mode);
+    let chainRaw = raw;
+    const chain: ChainOptions = {};
+    if (mode === "AUTO") {
+        // Read back far enough to find where a run of shifts starts, and use the roster and approved corrections as anchors.
+        const back = new Date(dayStart.getTime() - 10 * 86_400_000);
+        const older = await prisma.biometricPunch.findMany({ where: { employeeId, punchAt: { gte: back, lt: fromAt } }, orderBy: { punchAt: "asc" } });
+        chainRaw = [...older.map((p) => ({ ...p, dir: directionOf(p, trustedDevices.has(p.deviceSerial)) })), ...raw];
+        const rosterRows = await prisma.shiftAssignment.findMany({
+            where: { employeeId, date: { gte: new Date(back.getTime() - 86_400_000), lte: new Date(dayStart.getTime() + 2 * 86_400_000) } },
+            select: { date: true, shiftProfile: { select: { crossesMidnight: true } } },
+        });
+        chain.nightDays = new Set(rosterRows.filter((r) => r.shiftProfile.crossesMidnight).map((r) => r.date.toISOString().slice(0, 10)));
+        chain.dayDays = new Set(rosterRows.filter((r) => !r.shiftProfile.crossesMidnight).map((r) => r.date.toISOString().slice(0, 10)));
+        const fixes = await prisma.attendanceRegularisation.findMany({
+            where: { employeeId, status: "APPROVED", date: { gte: back, lte: new Date(dayStart.getTime() + 2 * 86_400_000) }, requestedPunchIn: { not: null }, requestedPunchOut: { not: null } },
+            select: { requestedPunchIn: true, requestedPunchOut: true },
+        });
+        chain.consumed = fixes.map((f) => {
+            let to = f.requestedPunchOut!;
+            if (to.getTime() <= f.requestedPunchIn!.getTime()) to = new Date(to.getTime() + 24 * 3_600_000);
+            return { from: new Date(f.requestedPunchIn!.getTime() - 30 * 60_000), to: new Date(to.getTime() + 45 * 60_000) };
+        });
+    }
+    const dayRes = shiftPunches(chainRaw, istDateKey(dayStart), mode, chain);
     const all = dayRes.all;
     const pair1 = dayRes.pairs[0] ?? { inAt: null, outAt: null };
     const pair2 = dayRes.pairs[1] ?? null;
@@ -980,7 +1003,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         fixedOut = new Date(fixedOut.getTime() + 24 * 3_600_000); // a night shift ends the next morning
     }
     const evening = !!arrivalAt && istMinutesOf(arrivalAt) >= 15 * 60;
-    const nightWorked = evening && (mode === "AUTO" && (!!fixedIn || pair1.inAt?.dir === "IN") || (mode === "DAY" && !(await isDayShiftOnly(employeeId, dayStart, arrivalAt!))));
+    const nightWorked = evening && (mode === "AUTO" || (mode === "DAY" && !(await isDayShiftOnly(employeeId, dayStart, arrivalAt!))));
     const shiftForDay = nightWorked ? await nightShiftFor() : shift;
     // Day-shift staff: the in and out come from the day's own scans; the in is blank when only an evening scan exists.
     const noMorningScan = !pair1.inAt && !!pair1.outAt;
