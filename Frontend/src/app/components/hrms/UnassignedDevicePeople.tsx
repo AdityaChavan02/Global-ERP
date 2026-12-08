@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { UserPlus } from "lucide-react";
+import { UserPlus, MoreVertical, Users2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { formatHM } from "../../utils/hoursFormat";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -15,11 +17,10 @@ const time = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("e
  * People who punch on a device but have no profile yet. Every scan is kept; this shows who they are (employee number
  * and the name held on the device) with their punches for the day, until HR adds their details.
  */
-export default function UnassignedDevicePeople({ date }: { date?: string }) {
+function useUnassigned(date?: string) {
   const [rows, setRows] = useState<UnmappedPunchGroup[]>([]);
   const [target, setTarget] = useState<{ code: string; name: string } | null>(null);
   const [opts, setOpts] = useState<{ departments: string[]; companies: { value: string; label: string }[] }>({ departments: [], companies: [] });
-
   const load = useCallback(() => {
     biometricApi.listUnmapped(date).then((r) => setRows(r.success ? r.data ?? [] : [])).catch(() => { /* keep what is shown */ });
   }, [date]);
@@ -28,15 +29,74 @@ export default function UnassignedDevicePeople({ date }: { date?: string }) {
   useEffect(() => {
     getEmployeeFilterOptions().then((r) => { if (r?.success) setOpts({ departments: r.data.departments, companies: r.data.companies }); }).catch(() => { /* free text still works */ });
   }, []);
-
   // Only people seen recently: a code with no scan in the last 90 days is old history (see Biometric devices).
   const recent = rows.filter((r) => Date.now() - new Date(r.lastAt).getTime() < 90 * 86_400_000);
-  if (recent.length === 0) return null;
+  const dialog = (
+    <AddEmployeeDialog open={target !== null} onClose={() => setTarget(null)} onCreated={() => { setTarget(null); load(); }} departments={opts.departments} companies={opts.companies} initial={target ? { name: target.name, biometricCode: target.code } : undefined} />
+  );
+  return { recent, setTarget, dialog };
+}
+
+/** The same people as rows of the daily attendance table, each with a three-dot menu to add them as an employee. */
+export function UnassignedAttendanceRows({ date, colSpan = 7 }: { date: string; colSpan?: number }) {
+  const { recent, setTarget, dialog } = useUnassigned(date);
+  const onDay = recent.filter((g) => (g.countOnDay ?? 0) > 0);
+  if (onDay.length === 0) return <>{dialog}</>;
+  return (
+    <>
+      <TableRow className="bg-amber-500/5 border-y-2 border-amber-500/20">
+        <TableCell colSpan={colSpan} className="py-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-foreground font-semibold">
+              <Users2 className="h-4 w-4 text-amber-600" />
+              <span>Not in Employee Master</span>
+              <Badge variant="outline" className="ml-2 font-normal text-caption border-amber-300 text-amber-700">{onDay.length} on this date</Badge>
+            </div>
+            <div className="text-caption text-muted-foreground">Punches are saved. Use the menu to add their details.</div>
+          </div>
+        </TableCell>
+      </TableRow>
+      {onDay.map((g) => {
+        const many = (g.countOnDay ?? 0) > 1;
+        const hours = many && g.firstOnDay && g.lastOnDay ? (new Date(g.lastOnDay).getTime() - new Date(g.firstOnDay).getTime()) / 3_600_000 : null;
+        return (
+          <TableRow key={`${g.deviceSerial}|${g.deviceUserId}`} className="hover:bg-muted">
+            <TableCell className="font-mono text-caption">{g.suggestedEmpno ?? g.deviceUserId}</TableCell>
+            <TableCell className="text-foreground">{g.deviceName || <span className="text-muted-foreground">Code {g.deviceUserId}</span>}</TableCell>
+            <TableCell className="text-muted-foreground">No profile yet</TableCell>
+            <TableCell className="tabular">{time(g.firstOnDay)}</TableCell>
+            <TableCell className="tabular">{many ? time(g.lastOnDay) : "-"}</TableCell>
+            <TableCell className="tabular">{hours != null ? `${formatHM(hours)}h` : "-"}</TableCell>
+            <TableCell>
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant="warning">No profile</Badge>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="xs" variant="ghost" aria-label={`Actions for ${g.deviceName || g.deviceUserId}`}><MoreVertical className="h-4 w-4" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setTarget({ code: g.deviceUserId, name: g.deviceName ?? "" })}><UserPlus className="mr-2 h-3.5 w-3.5" /> Add as employee</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { window.location.href = "/hrms/attendance/biometric"; }}>Link to an existing employee</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </TableCell>
+          </TableRow>
+        );
+      })}
+      {dialog}
+    </>
+  );
+}
+
+export default function UnassignedDevicePeople({ date }: { date?: string }) {
+  const { recent, setTarget, dialog } = useUnassigned(date);
+  if (recent.length === 0) return <>{dialog}</>;
   const today = recent.filter((r) => (r.countOnDay ?? 0) > 0).length;
 
   return (
     <>
-      <AddEmployeeDialog open={target !== null} onClose={() => setTarget(null)} onCreated={() => { setTarget(null); load(); }} departments={opts.departments} companies={opts.companies} initial={target ? { name: target.name, biometricCode: target.code } : undefined} />
+      {dialog}
       <Card className="border-border shadow-none hover:shadow-none mb-4">
         <CardContent className="p-5">
           <div className="mb-1 flex items-center gap-2">
