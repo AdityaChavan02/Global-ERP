@@ -4,6 +4,7 @@ import { NotificationService } from "../services/notification.service";
 import { parseHhmm } from "../utils/customShift";
 import { setContractorWorkerRate, reviseStructureForCtc } from "../services/salaryStructure.service";
 import { syncLoginLevel } from "../utils/loginLevel";
+import { syncLoginNumber } from "../utils/loginNumber";
 import { Request, Response } from "express";
 import { Prisma, Role } from "@prisma/client";
 import prisma from "../prisma/client";
@@ -327,6 +328,7 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
         },
       });
       loginResult = { email, personalEmail, role: systemRole, tempPassword };
+      await syncLoginNumber(EMPNO).catch(() => null);
 
       // Queue the joining-day credential email. The daily job (see
       // credentialDelivery.job.ts) picks this up on dateOfJoining, resets
@@ -673,6 +675,14 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       }
     }
 
+    if ("companyMobile" in updateData || "useCompanyMobile" in updateData) {
+      const raw = "companyMobile" in updateData ? String(updateData.companyMobile ?? "").replace(/[^0-9]/g, "").slice(-10) : String(existing.companyMobile ?? "");
+      if (raw && raw.length !== 10) return res.status(400).json({ message: "The company number must be 10 digits." });
+      updateData.companyMobile = raw || null;
+      // Without a company number the login simply uses the personal one.
+      updateData.useCompanyMobile = !!raw && ("useCompanyMobile" in updateData ? updateData.useCompanyMobile === true : existing.useCompanyMobile);
+    }
+
     if ("gender" in updateData) {
       updateData.gender = updateData.gender || null;
       if (updateData.gender && !["MALE", "FEMALE", "OTHER"].includes(updateData.gender)) {
@@ -752,6 +762,11 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
 
     if ("grade" in updateData) await syncLoginLevel(empNo as string, updateData.grade as string);
 
+    let numberNote: string | null = null;
+    if ("presentMobile" in updateData || "companyMobile" in updateData || "useCompanyMobile" in updateData) {
+      numberNote = await syncLoginNumber(empNo as string).catch(() => null);
+    }
+
     // A new shift class or custom times change how past days are judged: re-fold the last 35 days.
     if ("employeeClass" in updateData || "customShiftStart" in updateData || "customShiftEnd" in updateData) {
       const empId = empNo as string;
@@ -771,7 +786,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
 
     const changedKeys = Object.keys(updateData).filter((k) => k !== "updatedBy");
     // The person is told in the product when how to reach them, or where their pay goes, is changed.
-    const WATCHED: Record<string, string> = { presentEmail: "email address", permanentEmail: "email address", presentMobile: "mobile number", permanentMobile: "mobile number", bankAccountNumber: "bank account", bankName: "bank account", bankIfscCode: "bank account" };
+    const WATCHED: Record<string, string> = { presentEmail: "email address", permanentEmail: "email address", presentMobile: "mobile number", companyMobile: "company mobile number", permanentMobile: "mobile number", bankAccountNumber: "bank account", bankName: "bank account", bankIfscCode: "bank account" };
     const moved = [...new Set(changedKeys.filter((k) => WATCHED[k] && String(updateData[k] ?? "") !== String((existing as Record<string, unknown>)[k] ?? "")).map((k) => WATCHED[k]))];
     if (moved.length) {
         await NotificationService.send({
@@ -800,6 +815,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
 
     return res.status(200).json({
       message: "Employee updated successfully.",
+      ...(numberNote ? { warning: numberNote } : {}),
       employee: maskEmployeePii(updatedEmployee, { showPan: isHrDepartmentUser(req) }),
     });
   } catch (error) {

@@ -1,3 +1,4 @@
+import { syncLoginNumber } from "../utils/loginNumber";
 import { parseHhmm } from "../utils/customShift";
 import { setContractorWorkerRate } from "../services/salaryStructure.service";
 import { levelLabel } from "../utils/loginLevel";
@@ -50,7 +51,7 @@ const TEXT_FIELDS = [
     "bankName", "bankAccountNumber", "bankIfscCode", "uanNumber", "weddingAnniversary",
     "presentAddress", "presentTelephone", "presentMobile", "presentEmail",
     "permanentAddress", "permanentTelephone", "permanentMobile", "permanentEmail",
-    "emergencyContactPerson", "emergencyMobile", "emergencyAddress", "ctcPA",
+    "emergencyContactPerson", "emergencyMobile", "emergencyAddress", "ctcPA", "companyMobile",
 ] as const;
 
 // GET /employees/next-empno - what the next free employee number would be.
@@ -146,6 +147,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
                 dateOfJoining: new Date(b.dateOfJoining),
                 grade: levelLabel(b.grade ?? b.level) ?? "Junior",
                 gender,
+                useCompanyMobile: b.useCompanyMobile === true && !!text.companyMobile,
                 employmentType,
                 workMode,
                 employeeClass,
@@ -206,6 +208,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
                 },
             });
             login = { email: loginEmail, role: level, tempPassword };
+            await syncLoginNumber(empno).catch(() => null);
         }
 
         // Punches the device sent before this person existed are attributed and folded now.
