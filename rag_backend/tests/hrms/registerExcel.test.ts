@@ -55,7 +55,7 @@ describe("register workbook", () => {
         // summary header after the 31 day columns
         const sum = 4 + 31;
         expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => ws.getCell(3, sum + i).value)).toEqual(
-            ["HA", "PR", "AB", "LV", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "Leave Adjusted", "Leave Left", "WO", "PH", "TD"]);
+            ["HA", "PR", "AB", "PL", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "Leave Adjusted", "Leave Left", "WO", "PH", "TD"]);
     });
 
     it("shows a weekly off worked as an arrear (AR), not as a present day, and unpaid leave as UL", async () => {
@@ -83,5 +83,23 @@ describe("register workbook", () => {
         await wb.xlsx.load((await renderRegisterWorkbook(reg)) as any);
         expect(wb.worksheets).toHaveLength(1);
         expect(wb.worksheets[0].getCell(5, 3).value).toBe("Pravin Guthe");
+    });
+
+    it("adds leave and arrears sheets, PL for paid leave, and notes where lost days were made good", async () => {
+        const reg = makeRegister();
+        const r = reg.rows[0] as any;
+        // Day 3 absent (1 day) and day 4 half day (0.5 lost): 1 from arrears, 0.5 from leave.
+        r.arrears = { opening: 1, earned: 0, manualCredit: 0, absences: 1.5, adjusted: 1, closing: 0 };
+        r.leaveLedger = { opening: 5, generated: 1, taken: 0, adjusted: 0.5, closing: 5.5, used: 0.5, lop: 0 };
+        r.cells = r.cells.map((c: DayCell, i: number) => (i === 9 ? { code: "LV" } : c));
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load((await renderRegisterWorkbook({ ...reg, rows: [r] })) as any);
+        expect(wb.worksheets.map((w) => w.name)).toEqual(expect.arrayContaining(["LEAVE AUG 26", "ARREARS AUG 26"]));
+        const ws = wb.worksheets[0];
+        expect(ws.getCell(5, 4 + 9).value).toBe("PL");
+        expect(String((ws.getCell(5, 4 + 2).note as any)?.texts?.[0]?.text ?? ws.getCell(5, 4 + 2).note)).toContain("arrears");
+        expect(String((ws.getCell(5, 4 + 3).note as any)?.texts?.[0]?.text ?? ws.getCell(5, 4 + 3).note)).toContain("leave balance");
+        const leave = wb.getWorksheet("LEAVE AUG 26")!;
+        expect(leave.getCell(4, 9).value).toBe(5.5);
     });
 });

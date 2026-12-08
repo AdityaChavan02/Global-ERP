@@ -122,7 +122,7 @@ const shift = useOfficeShift();  const classOpts = EMPLOYEE_CLASS_OPTS.map((o) =
       key: "reportingManagerId",
       header: "Reporting Manager",
       cellClassName: "text-muted-foreground",
-      render: (emp) => (emp.reportingManagerId ? (directory[emp.reportingManagerId] ?? emp.reportingManagerId) : <span className="text-muted-foreground/50">-</span>),
+      render: (emp) => (emp.reportingManagerId ? (directory[emp.reportingManagerId] ?? "-") : <span className="text-muted-foreground/50">-</span>),
       editable: { type: "combobox", options: managerOptions },
     },
     {

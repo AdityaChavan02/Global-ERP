@@ -661,6 +661,8 @@ export async function resolveEmployee(
     const override = overrides.find((r) => r.deviceSerial === deviceSerial) ?? overrides[0];
     if (override) return { employeeId: override.employeeId, cls: "matched" };
 
+    // Directors' internal keys (DIR series) are not device numbers, so a punch is never matched to them by number alone.
+    if (/^DIR\d+$/.test(code)) return { employeeId: null, cls: "unmatched" };
     const emp = await prisma.employee.findFirst({
         where: { EMPNO: code, deletedAt: null },
         select: { EMPNO: true, status: true },

@@ -3,7 +3,7 @@ import { MonthlyRegister, RegisterRow } from "./attendanceRegister.service";
 import { CODE_STYLE, DayCode, DayCell, isArrearDay } from "../utils/attendanceRegisterCore";
 
 const FIRST_DAY_COL = 4; // A=Sr.No., B=Emp code, C=Name, D.. = days
-const SUMMARY_HEADERS = ["HA", "PR", "AB", "LV", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "Leave Adjusted", "Leave Left", "WO", "PH", "TD"];
+const SUMMARY_HEADERS = ["HA", "PR", "AB", "PL", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "Leave Adjusted", "Leave Left", "WO", "PH", "TD"];
 
 const solid = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb: `FF${argb}` } });
 const thin: Partial<ExcelJS.Borders> = {
@@ -18,11 +18,11 @@ const EXTRA_STYLE = {
     AR: { fill: "E4DFEC", font: "000000", label: "Weekly off worked: saved as an arrear (not a present day)" },
     UL: { fill: "F8CBAD", font: "000000", label: "Unpaid leave (approved, not paid)" },
 } as const;
-export type ShownCode = Exclude<DayCode, ""> | keyof typeof EXTRA_STYLE;
-export const excelStyle = (code: ShownCode) => (code === "AR" || code === "UL" ? EXTRA_STYLE[code] : CODE_STYLE[code]);
+export type ShownCode = Exclude<DayCode, ""> | keyof typeof EXTRA_STYLE | "PL";
+export const excelStyle = (code: ShownCode) => (code === "AR" || code === "UL" ? EXTRA_STYLE[code] : CODE_STYLE[code === "PL" ? "LV" : code]);
 /** What the sheet writes for a day. */
-export const shownCode = (cell: DayCell): DayCode | "AR" | "UL" =>
-    isArrearDay(cell) && cell.code === "P" ? "AR" : cell.code === "A" && cell.unpaidLeave === 1 ? "UL" : cell.code;
+export const shownCode = (cell: DayCell): DayCode | "AR" | "UL" | "PL" =>
+    isArrearDay(cell) && cell.code === "P" ? "AR" : cell.code === "A" && cell.unpaidLeave === 1 ? "UL" : cell.code === "LV" ? "PL" : cell.code;
 
 function safeSheetName(name: string): string {
     return name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim() || "Attendance";
@@ -89,6 +89,7 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
             row.getCell(c).border = thin;
             row.getCell(c).alignment = c === 3 ? { vertical: "middle" } : center;
         }
+        const allocation = dayNotes(reg, r);
         r.cells.forEach((cell, i) => {
             const c = row.getCell(FIRST_DAY_COL + i);
             const shown = shownCode(cell);
@@ -96,6 +97,8 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
             c.alignment = center;
             c.border = thin;
             c.font = { bold: shown !== "P", size: 10 };
+            const why = allocation.get(i);
+            if (why) c.note = why;
             if (shown) {
                 const style = excelStyle(shown as ShownCode);
                 c.fill = solid(style.fill);
@@ -123,18 +126,18 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
         legendRow++;
         const s = excelStyle(code);
         const swatch = ws.getCell(legendRow, 2);
-        swatch.value = code;
+        swatch.value = code === "LV" ? "PL" : code;
         swatch.fill = solid(s.fill);
         swatch.font = { bold: true, color: { argb: `FF${s.font}` } };
         swatch.alignment = center;
         swatch.border = thin;
-        ws.getCell(legendRow, 3).value = s.label;
+        ws.getCell(legendRow, 3).value = code === "LV" ? "PL - Paid leave (approved)" : s.label;
     });
     const notes = [
         "PR = P + half of HA (days present; a weekly off worked is an arrear, shown as AR, not counted here)   AB = A + half of HA (days lost, unpaid leave included)",
         "UL = unpaid leave days (already inside AB).  Arrears Earned = weekly offs worked and saved; Arrears Used = used this month against lost days; Arrears Left = still available.",
         "Leave Adjusted = lost days made good from the earned-leave balance this month (as on the payslip); Leave Left = earned-leave balance after this month.",
-        "TD = PR + weekly offs worked (AR) + WO + PH + LV + Arrears Used + Leave Adjusted (days payable)",
+        "TD = PR + weekly offs worked (AR) + WO + PH + PL + Arrears Used + Leave Adjusted (days payable)",
         "Contractors: paid holidays are 26 Jan and 15 Aug; Diwali (and its Thursday) only with the required attendance. A paid holiday worked counts twice. Any other Thursday counts only if worked.",
     ];
     notes.forEach((n) => {
@@ -149,6 +152,101 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
     for (let c = FIRST_DAY_COL; c <= lastDayCol; c++) ws.getColumn(c).width = 4.6;
     SUMMARY_HEADERS.forEach((_, i) => { ws.getColumn(sumStart + i).width = i >= 5 && i <= 9 ? 9 : 6; });
     ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+}
+
+
+type Ledgered = RegisterRow & {
+    arrears?: { opening: number; earned: number; manualCredit: number; absences: number; adjusted: number; closing: number };
+    leaveLedger?: { opening: number; generated: number; taken: number; adjusted: number; closing: number; lop: number };
+};
+const num2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Lost days (absent, or the absent half of a half day) are made good in date order: arrears first,
+ * then the earned-leave balance, and what is left is loss of pay. Same order the payslip uses.
+ */
+function allocateLostDays(reg: MonthlyRegister, r0: RegisterRow) {
+    const r = r0 as Ledgered;
+    let arr = r.arrears?.adjusted ?? 0;
+    let lv = r.leaveLedger?.adjusted ?? 0;
+    const out: { i: number; date: string; lost: number; fromArrears: number; fromLeave: number; lop: number; unpaid: number }[] = [];
+    r.cells.forEach((cell, i) => {
+        const base = cell.code === "A" ? 1 : cell.code === "HA" ? 0.5 : 0;
+        if (!base) return;
+        const unpaid = Math.min(base, cell.unpaidLeave ?? 0);
+        let lost = num2(base - unpaid);
+        const date = `${reg.days[i].day} ${reg.label.slice(0, 3)}`;
+        const fromArrears = num2(Math.min(lost, arr)); arr = num2(arr - fromArrears); lost = num2(lost - fromArrears);
+        const fromLeave = num2(Math.min(lost, lv)); lv = num2(lv - fromLeave); lost = num2(lost - fromLeave);
+        out.push({ i, date, lost: num2(base - unpaid), fromArrears, fromLeave, lop: lost, unpaid });
+    });
+    return out;
+}
+
+/** The cell notes: where a lost day was made good, and where a weekly off worked became an arrear. */
+function dayNotes(reg: MonthlyRegister, r: RegisterRow): Map<number, string> {
+    const notes = new Map<number, string>();
+    for (const a of allocateLostDays(reg, r)) {
+        const parts: string[] = [];
+        if (a.fromArrears) parts.push(`${a.fromArrears} day made good from arrears`);
+        if (a.fromLeave) parts.push(`${a.fromLeave} day made good from the leave balance (paid)`);
+        if (a.lop) parts.push(`${a.lop} day loss of pay`);
+        if (a.unpaid) parts.push(`${a.unpaid} day unpaid leave`);
+        if (parts.length) notes.set(a.i, parts.join("; "));
+    }
+    r.cells.forEach((cell, i) => {
+        if (shownCode(cell) === "AR") notes.set(i, `Weekly off worked: ${(cell.arrearCredit ?? 1)} day saved as an arrear`);
+    });
+    return notes;
+}
+
+const head = (ws: ExcelJS.Worksheet, rowNo: number, labels: string[]) => {
+    labels.forEach((h, i) => {
+        const c = ws.getCell(rowNo, i + 1);
+        c.value = h; c.font = { bold: true }; c.alignment = { ...center, wrapText: true };
+        c.fill = solid("DCE6F1"); c.border = thin;
+    });
+};
+
+/** Two extra sheets: the month's leave after adjustment, and where arrears were earned and used. */
+export function addLedgerSheets(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: RegisterRow[], leaveName: string, arrearsName: string) {
+    const staff = (rows as Ledgered[]).filter((r) => r.arrears);
+
+    const lw = wb.addWorksheet(safeSheetName(leaveName), { views: [{ state: "frozen", xSplit: 3, ySplit: 3 }] });
+    lw.mergeCells(1, 1, 1, 11);
+    lw.getCell(1, 1).value = `LEAVE SHEET ${reg.label} (after adjusting lost days)`;
+    lw.getCell(1, 1).font = { bold: true, size: 14 };
+    const lh = ["Sr.No.", "Emp code", "Name", "Balance at start", "Generated this month", "Paid leave taken", "Adjusted against lost days", "Unpaid leave", "Balance left", "Loss of pay days", "Days adjusted from leave"];
+    head(lw, 3, lh);
+    staff.forEach((r, idx) => {
+        const l = r.leaveLedger;
+        const adj = allocateLostDays(reg, r).filter((a) => a.fromLeave).map((a) => `${a.date} (${a.fromLeave})`).join(", ");
+        [idx + 1, r.empCode, r.name, l?.opening ?? "", l?.generated ?? "", l?.taken ?? "", l?.adjusted ?? "", r.totals.unpaid, l?.closing ?? "", num2((l?.lop ?? 0) + r.totals.unpaid), adj].forEach((v, i) => {
+            const c = lw.getCell(4 + idx, i + 1);
+            c.value = v as ExcelJS.CellValue; c.border = thin; c.alignment = i === 2 || i === 10 ? { vertical: "middle", wrapText: i === 10 } : center;
+        });
+    });
+    [7, 9, 30, 11, 11, 11, 13, 9, 11, 11, 40].forEach((w, i) => { lw.getColumn(i + 1).width = w; });
+    lw.getCell(5 + staff.length, 3).value = "Balance left = balance at start + generated - paid leave taken - adjusted against lost days. Paid leave is shown as PL on the register.";
+    lw.getCell(5 + staff.length, 3).font = { italic: true, size: 9 };
+
+    const aw = wb.addWorksheet(safeSheetName(arrearsName), { views: [{ state: "frozen", xSplit: 3, ySplit: 3 }] });
+    aw.mergeCells(1, 1, 1, 10);
+    aw.getCell(1, 1).value = `ARREARS SHEET ${reg.label}`;
+    aw.getCell(1, 1).font = { bold: true, size: 14 };
+    head(aw, 3, ["Sr.No.", "Emp code", "Name", "Arrears at start", "Earned this month", "Weekly offs worked on", "Lost days this month", "Used against lost days", "Arrears left", "Days adjusted from arrears"]);
+    staff.forEach((r, idx) => {
+        const a = r.arrears!;
+        const worked = r.cells.map((cell, i) => (shownCode(cell) === "AR" ? `${reg.days[i].day} ${reg.label.slice(0, 3)}` : "")).filter(Boolean).join(", ");
+        const used = allocateLostDays(reg, r).filter((x) => x.fromArrears).map((x) => `${x.date} (${x.fromArrears})`).join(", ");
+        [idx + 1, r.empCode, r.name, a.opening, a.earned, worked, a.absences, a.adjusted, a.closing, used].forEach((v, i) => {
+            const c = aw.getCell(4 + idx, i + 1);
+            c.value = v as ExcelJS.CellValue; c.border = thin; c.alignment = i === 2 || i === 5 || i === 9 ? { vertical: "middle", wrapText: true } : center;
+        });
+    });
+    [7, 9, 30, 11, 11, 30, 11, 13, 11, 40].forEach((w, i) => { aw.getColumn(i + 1).width = w; });
+    aw.getCell(5 + staff.length, 3).value = "A weekly off worked is paid as usual and also saved as an arrear. Arrears are used first against absent days and carry forward until used.";
+    aw.getCell(5 + staff.length, 3).font = { italic: true, size: 9 };
 }
 
 export interface RenderOptions {
@@ -179,6 +277,10 @@ export async function renderRegisterWorkbook(reg: MonthlyRegister, opts: RenderO
         addSheet(wb, reg, reg.rows, `${r.name} ${reg.label}`, opts.heading ?? `${r.name.toUpperCase()} (${r.empCode}) - ATTENDANCE ${reg.label}`);
     } else {
         addSheet(wb, reg, reg.rows, `${reg.label} ATTENDANCE`, opts.heading ?? `ATTENDANCE ${reg.label}`);
+    }
+    if (reg.rows.some((r) => (r as Ledgered).arrears)) {
+        const short = `${reg.label.slice(0, 3)} ${String(reg.year).slice(2)}`;
+        addLedgerSheets(wb, reg, reg.rows, `LEAVE ${short}`, `ARREARS ${short}`);
     }
     if (wb.worksheets.length === 0) addSheet(wb, reg, [], `${reg.label} ATTENDANCE`, `ATTENDANCE ${reg.label}`);
 

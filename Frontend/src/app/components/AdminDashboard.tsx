@@ -556,8 +556,13 @@ export default function AdminDashboard({
   const { people, reload: reloadPeople } = usePeople(tab === "master");
   const [fillManagers, setFillManagers] = useState(false);
   const toFill = showMasterActions ? missingManagers(people).length : 0;
+  // A manager is always shown by name; until the names have loaded (or if one is missing) the cell stays blank, never the number.
   const managerName = (form: any) =>
-    form.reportingManagerId ? (people.find((p) => p.empNo === form.reportingManagerId)?.name ?? form.reportingManagerId) : "-";
+    form.reportingManagerId ? (people.find((p) => p.empNo === form.reportingManagerId)?.name ?? "-") : "-";
+  // Senior management have a login but no employee number (their internal key is never shown or punched with).
+  const shownEmpNo = (form: any) => (/senior/i.test(String(form.grade ?? "")) || /^DIR\d+$/.test(String(form.employeeNumber ?? "")) ? "" : form.employeeNumber || "");
+  // The table caches each cell by row, so the manager name is put into the data itself: it is recalculated when the names arrive.
+  const tableData = useMemo(() => filteredMasterData.map((r) => ({ ...r, managerLabel: managerName(r.form) })), [filteredMasterData, people]); // eslint-disable-line react-hooks/exhaustive-deps
   const phone = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   // Clicking a person (card or row) opens their profile.
@@ -934,7 +939,7 @@ export default function AdminDashboard({
                       <button type="button" onClick={() => openProfile(record.id)} className="min-w-0 flex-1 px-4 py-3 text-left active:opacity-70">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="truncate text-body font-semibold text-foreground">{record.form.name || "N/A"}</span>
-                          <span className="shrink-0 text-caption text-muted-foreground tabular">{record.form.employeeNumber || record.id}</span>
+                          <span className="shrink-0 text-caption text-muted-foreground tabular">{shownEmpNo(record.form)}</span>
                         </span>
                         <span className="block truncate text-body text-muted-foreground">{[record.form.designation, record.form.department].filter(Boolean).join(" · ") || "-"}</span>
                         {managerName(record.form) !== "-" && <span className="block truncate text-caption text-muted-foreground">Reports to {managerName(record.form)}</span>}
@@ -945,10 +950,10 @@ export default function AdminDashboard({
                 </ul>
               )}
               {!phone && (
-                <GridTable<MasterRecord>
+                <GridTable<MasterRecord & { managerLabel: string }>
                   className="flex-1 !rounded-none !border-0"
                   storageKey="employee-master"
-                  data={filteredMasterData}
+                  data={tableData}
                   getRowId={(r) => r.id}
                   loading={masterLoading}
                   loadingText="Loading employees..."
@@ -956,13 +961,13 @@ export default function AdminDashboard({
                   onRowClick={(r) => openProfile(r.id)}
                   columns={[
                     { id: "sno", header: "S.No", enableSorting: false, enableHiding: false, cell: ({ row, table }) => <span className="text-muted-foreground tabular">{masterPage * masterLimit + table.getRowModel().rows.findIndex((r) => r.id === row.id) + 1}</span> },
-                    { id: "empNo", header: "Employee No.", accessorFn: (r) => r.form.employeeNumber || "", cell: ({ getValue }) => (getValue() as string) || "-" },
+                    { id: "empNo", header: "Employee No.", accessorFn: (r) => shownEmpNo(r.form), cell: ({ getValue }) => (getValue() as string) || "-" },
                     { id: "name", header: "Employee Name", enableHiding: false, accessorFn: (r) => r.form.name || "", cell: ({ row, getValue }) => (
                       <button type="button" onClick={(e) => { e.stopPropagation(); openProfile(row.original.id); }} className="text-left font-medium hover:text-primary hover:underline">{(getValue() as string) || "N/A"}</button>
                     ) },
                     { id: "designation", header: "Designation", accessorFn: (r) => r.form.designation || "", cell: ({ getValue }) => (getValue() as string) || "-" },
                     { id: "department", header: "Department", accessorFn: (r) => r.form.department || "", cell: ({ getValue }) => (getValue() as string) || "-" },
-                    { id: "manager", header: "Reporting Manager", accessorFn: (r) => managerName(r.form), cell: ({ getValue }) => getValue() as string },
+                    { id: "manager", header: "Reporting Manager", accessorFn: (r) => r.managerLabel, cell: ({ getValue }) => getValue() as string },
                     ...(showMasterActions ? [{
                       id: "actions", header: "", enableSorting: false, enableHiding: false, meta: { columnsMenu: true },
                       cell: ({ row }: { row: { original: MasterRecord } }) => { const record = row.original; return (

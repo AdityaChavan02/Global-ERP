@@ -160,7 +160,7 @@ export async function withArrears(reg: MonthlyRegister) {
             return {
                 ...r,
                 arrears: a,
-                leaveLedger: lv ? { adjusted: lv.adjusted, closing: lv.closing } : undefined,
+                leaveLedger: lv,
                 totals: { ...r.totals, arrears: a.adjusted, leaveAdjusted, td: Math.round((r.totals.td + a.adjusted + leaveAdjusted) * 100) / 100 },
             };
         }),
