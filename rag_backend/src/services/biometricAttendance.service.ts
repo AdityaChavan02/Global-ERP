@@ -1151,8 +1151,9 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
  * re-fold every employee-day that has biometric punches in the given range.
  * Used by the "attendance reconcile" HR action and after a new enrollment.
  */
-export async function reconcile(params: { from?: Date; to?: Date; pendingOnly?: boolean } = {}): Promise<{ reResolved: number; foldedDays: number }> {
-    const where: { punchAt?: { gte?: Date; lt?: Date } } = {};
+export async function reconcile(params: { from?: Date; to?: Date; pendingOnly?: boolean; deviceUserId?: string } = {}): Promise<{ reResolved: number; foldedDays: number }> {
+    // deviceUserId: only the punches of one device code (a person just added or linked), so it takes a moment, not minutes.
+    const where: { punchAt?: { gte?: Date; lt?: Date }; deviceUserId?: string } = params.deviceUserId ? { deviceUserId: params.deviceUserId } : {};
     if (params.from || params.to) {
         where.punchAt = {};
         // Widen by a full day on each side so a punch that belongs to a
@@ -1209,6 +1210,7 @@ export async function reconcile(params: { from?: Date; to?: Date; pendingOnly?: 
     }
     if (ordered.length) await recomputePenalties([...new Set(ordered.map((d) => d.employeeId))], { from: ordered[0].date, to: new Date(ordered[ordered.length - 1].date.getTime() + 86399999) });
     // Days corrected by hand are judged again too (they may hold no scan at all).
+    if (params.deviceUserId) return { reResolved, foldedDays };
     const edited = await prisma.attendanceRecord.findMany({
         where: { source: { in: ["manual", "mixed"] }, punchIn: { not: null }, ...(params.from || params.to ? { date: { ...(params.from ? { gte: startOfDay(params.from) } : {}), ...(params.to ? { lte: startOfDay(params.to) } : {}) } } : { date: { gte: new Date(Date.now() - 60 * 86_400_000) } }) },
         select: { employeeId: true, date: true },

@@ -240,7 +240,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
         // Punches the device sent before this person existed are attributed and folded now.
         let reconciled: { reResolved: number; foldedDays: number } | null = null;
         try {
-            reconciled = await reconcile({});
+            reconciled = await reconcile(biometricCode ? { deviceUserId: biometricCode } : {});
         } catch (e) {
             console.error("[employee.create] biometric reconcile failed:", e);
         }

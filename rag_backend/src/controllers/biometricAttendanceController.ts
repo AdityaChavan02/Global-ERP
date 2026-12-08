@@ -102,7 +102,7 @@ export const createEnrollment = async (req: HrmsRequest, res: Response) => {
     await AuditService.logAction({ action: "Biometric enrollment saved", moduleName: "HRMS.Attendance", recordId: row.id, targetEmpno: row.employeeId, newValue: row });
 
     // A new mapping usually means past punches for this PIN are now resolvable.
-    const rec = await reconcile({});
+    const rec = await reconcile({ deviceUserId: String(deviceUserId) });
     return res.status(201).json({ success: true, data: row, reconcile: rec });
 };
 
