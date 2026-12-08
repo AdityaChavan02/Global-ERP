@@ -1,3 +1,4 @@
+import UnassignedDevicePeople from "./UnassignedDevicePeople";
 import { formatDisplayDate } from "../../utils/dateFormat";
 import { CorrectionReason } from "./CorrectionReason";
 import { measured } from "../../utils/measured";
@@ -1029,6 +1030,8 @@ export default function AttendanceComplianceHrms() {
             )}
           </div>
         </div>
+
+        <UnassignedDevicePeople date={selectedDate} />
 
         {/* Main Attendance Table Card */}
         <Card className="border-border shadow-none hover:shadow-none">

@@ -231,26 +231,44 @@ export const remapPunchCode = async (req: HrmsRequest, res: Response) => {
 };
 
 // ── Reconciliation ──────────────────────────────────────────────────────
-export const listUnmappedPunches = async (_req: HrmsRequest, res: Response) => {
-    const rows = await prisma.biometricPunch.findMany({
-        where: { employeeId: null },
-        orderBy: { punchAt: "desc" },
-        take: 500,
+export const listUnmappedPunches = async (req: HrmsRequest, res: Response) => {
+    // Every scan with no employee, grouped per device code over the whole history (not just the latest rows), with the
+    // name the device holds for that code and, for the day asked, the first and last scan.
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date ?? "")) ? String(req.query.date) : new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    const dayStart = new Date(new Date(`${day}T00:00:00Z`).getTime() - 5.5 * 3_600_000);
+    const dayEnd = new Date(dayStart.getTime() + 86_400_000);
+    const groups = await prisma.biometricPunch.groupBy({
+        by: ["deviceSerial", "deviceUserId"],
+        where: { employeeId: null, NOT: { deviceSerial: { startsWith: "TEST" } } },
+        _count: { _all: true }, _min: { punchAt: true }, _max: { punchAt: true },
     });
-    // Group by (deviceSerial, deviceUserId) so HR sees "PIN 42 has 17 unmapped punches".
-    const byPin = new Map<string, { deviceSerial: string; deviceUserId: string; count: number; firstAt: Date; lastAt: Date }>();
-    for (const r of rows) {
-        const k = `${r.deviceSerial}|${r.deviceUserId}`;
-        const g = byPin.get(k);
-        if (g) {
-            g.count++;
-            if (r.punchAt < g.firstAt) g.firstAt = r.punchAt;
-            if (r.punchAt > g.lastAt) g.lastAt = r.punchAt;
-        } else {
-            byPin.set(k, { deviceSerial: r.deviceSerial, deviceUserId: r.deviceUserId, count: 1, firstAt: r.punchAt, lastAt: r.punchAt });
-        }
-    }
-    return res.json({ success: true, data: [...byPin.values()] });
+    const onDay = await prisma.biometricPunch.groupBy({
+        by: ["deviceSerial", "deviceUserId"],
+        where: { employeeId: null, punchAt: { gte: dayStart, lt: dayEnd } },
+        _count: { _all: true }, _min: { punchAt: true }, _max: { punchAt: true },
+    });
+    const dayMap = new Map(onDay.map((g) => [`${g.deviceSerial}|${g.deviceUserId}`, g]));
+    const names = await prisma.biometricDeviceUser.findMany({ select: { deviceSerial: true, deviceUserId: true, name: true } });
+    const nameMap = new Map(names.map((n) => [`${n.deviceSerial}|${n.deviceUserId}`, n.name]));
+    const nameByCode = new Map(names.filter((n) => n.name).map((n) => [n.deviceUserId, n.name]));
+    const data = groups.map((g) => {
+        const k = `${g.deviceSerial}|${g.deviceUserId}`;
+        const d = dayMap.get(k);
+        const numeric = /^\d+$/.test(g.deviceUserId);
+        return {
+            deviceSerial: g.deviceSerial,
+            deviceUserId: g.deviceUserId,
+            count: g._count._all,
+            firstAt: g._min.punchAt,
+            lastAt: g._max.punchAt,
+            deviceName: nameMap.get(k) ?? nameByCode.get(g.deviceUserId) ?? null,
+            suggestedEmpno: numeric ? `EMP${g.deviceUserId.padStart(3, "0")}` : g.deviceUserId,
+            countOnDay: d?._count._all ?? 0,
+            firstOnDay: d?._min.punchAt ?? null,
+            lastOnDay: d?._max.punchAt ?? null,
+        };
+    }).sort((a, b) => (b.countOnDay > 0 ? 1 : 0) - (a.countOnDay > 0 ? 1 : 0) || (b.lastAt?.getTime() ?? 0) - (a.lastAt?.getTime() ?? 0));
+    return res.json({ success: true, data, date: day });
 };
 
 export const reconcileNow = async (req: HrmsRequest, res: Response) => {

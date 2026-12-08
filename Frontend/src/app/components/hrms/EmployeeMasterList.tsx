@@ -1,3 +1,4 @@
+import UnassignedDevicePeople from "./UnassignedDevicePeople";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { DownloadMenu } from "../ui/download-menu";
 import { useEffect, useMemo, useState } from "react";
@@ -185,6 +186,7 @@ const shift = useOfficeShift();  const classOpts = EMPLOYEE_CLASS_OPTS.map((o) =
 
   return (
     <PageContainer title="Employee Master">
+      <UnassignedDevicePeople />
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="flex flex-col gap-4 @md:flex-row @md:items-center @md:justify-between mb-4">
