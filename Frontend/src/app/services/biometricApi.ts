@@ -63,6 +63,11 @@ export interface UnmappedPunchGroup {
   count: number;
   firstAt: string;
   lastAt: string;
+  deviceName?: string | null;
+  suggestedEmpno?: string;
+  countOnDay?: number;
+  firstOnDay?: string | null;
+  lastOnDay?: string | null;
 }
 
 export interface UnenrolledEmployee {
@@ -128,8 +133,8 @@ export const biometricApi = {
       method: "DELETE",
     }),
 
-  listUnmapped: () =>
-    request<ApiResponse<UnmappedPunchGroup[]>>("/attendance/biometric/unmapped"),
+  listUnmapped: (date?: string) =>
+    request<ApiResponse<UnmappedPunchGroup[]>>(`/attendance/biometric/unmapped${date ? `?date=${encodeURIComponent(date)}` : ""}`),
 
   remap: (body: { fromCode: string; toEmpno: string; deviceSerial?: string }) =>
     request<ApiResponse & { reconcile?: ReconcileResult }>("/attendance/biometric/remap", {
