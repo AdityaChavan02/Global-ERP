@@ -89,7 +89,9 @@ function dedupe<T extends Scan>(sorted: T[], windowMs: number): T[] {
         const last = kept[kept.length - 1];
         // A quick In followed by Out (or the reverse), both chosen by the person, are two different punches.
         const opposite = !!p.dir && !!last?.dir && p.dir !== last.dir;
-        if (last && !opposite && p.punchAt.getTime() - last.punchAt.getTime() < windowMs) continue;
+        // An Out and then an In seconds apart is a wrong key then the right one: the Out never happened.
+        if (last && opposite && last.dir === "OUT" && p.dir === "IN" && p.punchAt.getTime() - last.punchAt.getTime() < windowMs) kept.pop();
+        else if (last && !opposite && p.punchAt.getTime() - last.punchAt.getTime() < windowMs) continue;
         kept.push(p);
     }
     return kept;

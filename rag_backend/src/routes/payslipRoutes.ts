@@ -1,3 +1,4 @@
+import { rateLimit } from "../middleware/security";
 import { listOvertime, setOvertime } from "../controllers/overtimeController";
 import { Router } from "express";
 import {
@@ -16,7 +17,7 @@ import { getDiwaliBonus } from "../controllers/bonusController";
 import { getAdvanceDeductions, saveAdvanceDeductions, getAdvanceAccount, getMyAdvanceAccount, addAdvanceRepayment } from "../controllers/advanceController";
 
 import {
-  getMailPlanController, sendMailController, confirmPayrollController, unconfirmPayrollController, getMailLogController,
+  getMailPlanController, sendMailController, reviewPayslipController, confirmPayrollController, unconfirmPayrollController, getMailLogController,
   getPayslipPdfController, renderPayslipPdfController, listDepartmentEmailsController, saveDepartmentEmailsController,
 } from "../controllers/payslipMailController";
 
@@ -39,6 +40,7 @@ router.get("/payslips/mail-plan", ...globalMiddlewares, requireArea("payroll"), 
 router.post("/payslips/send-mail", ...globalMiddlewares, requireArea("payroll"), sendMailController);
 router.post("/payslips/confirm", ...globalMiddlewares, requireArea("payroll"), confirmPayrollController);
 router.post("/payslips/unconfirm", ...globalMiddlewares, requireArea("payroll"), unconfirmPayrollController);
+router.post("/payslips/review", ...globalMiddlewares, requireArea("payroll"), rateLimit({ windowMs: 60_000, max: 120 }), reviewPayslipController);
 router.get("/payslips/mail-log", ...globalMiddlewares, requireArea("payroll"), getMailLogController);
 router.post("/payslips/render-pdf", ...globalMiddlewares, renderPayslipPdfController);
 router.get("/payslips/department-emails", ...globalMiddlewares, requireArea("payroll"), listDepartmentEmailsController);

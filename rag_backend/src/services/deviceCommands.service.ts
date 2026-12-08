@@ -3,8 +3,16 @@ import { AuditService } from "./audit.service";
 
 export class DeviceCommandError extends Error {}
 
+export const KINDS = ["RENAME", "ADD", "SET_PRIVILEGE", "SET_CARD", "BLOCK", "UNBLOCK", "DELETE", "SET_CLOCK"] as const;
+export type Kind = (typeof KINDS)[number];
+/** Changes only the product makes (nothing is sent to the terminal). */
+const PRODUCT_SIDE: Kind[] = ["BLOCK", "UNBLOCK"];
+/** Terminal privilege levels: 0 normal, 2 enroller, 6 manager, 14 administrator. */
+export const PRIVILEGES = ["0", "2", "6", "14"];
+export const MAX_TRIES = 3;
+
 export type DeviceCommand = {
-    id: string; device_serial: string; kind: "RENAME" | "ADD"; user_code: string; name: string;
+    id: string; device_serial: string; kind: Kind; user_code: string; name: string; value: string | null; attempts: number; retry_at: Date | null;
     status: "PENDING" | "DONE" | "FAILED"; error: string | null; requested_by: string; requested_at: Date; finished_at: Date | null;
 };
 
@@ -28,23 +36,82 @@ export function cleanName(v: unknown): string {
 
 const actor = (a: { empno: string | null; userId?: number }) => a.empno ?? String(a.userId ?? "unknown");
 
-export async function createCommand(input: { serial: string; kind: unknown; code: unknown; name: unknown; empno: string | null; userId?: number }): Promise<DeviceCommand> {
-    const kind = input.kind === "RENAME" || input.kind === "ADD" ? input.kind : null;
-    if (!kind) throw new DeviceCommandError("kind must be RENAME or ADD.");
-    const code = cleanCode(input.code);
-    const name = cleanName(input.name);
+const LABEL: Record<Kind, string> = {
+    RENAME: "rename a person on the terminal", ADD: "add a person to the terminal", SET_PRIVILEGE: "change a person's privilege on the terminal",
+    SET_CARD: "set a person's card number on the terminal", BLOCK: "block a person's punches", UNBLOCK: "unblock a person's punches",
+    DELETE: "delete a person from the terminal", SET_CLOCK: "set the terminal clock",
+};
+
+export async function createCommand(input: { serial: string; kind: unknown; code?: unknown; name?: unknown; value?: unknown; confirm?: unknown; empno: string | null; userId?: number; auto?: boolean }): Promise<DeviceCommand> {
+    const kind = (KINDS as readonly string[]).includes(String(input.kind)) ? (input.kind as Kind) : null;
+    if (!kind) throw new DeviceCommandError("Unknown kind of change.");
     const device = await prisma.biometricDevice.findUnique({ where: { serialNumber: input.serial } });
     if (!device) throw new DeviceCommandError("Unknown terminal.");
-    const known = await prisma.biometricDeviceUser.findFirst({ where: { deviceSerial: input.serial, deviceUserId: code } });
+
+    const code = kind === "SET_CLOCK" ? "0" : cleanCode(input.code);
+    const known = kind === "SET_CLOCK" ? null : await prisma.biometricDeviceUser.findFirst({ where: { deviceSerial: input.serial, deviceUserId: code } });
+    let name = "";
+    let value: string | null = null;
+    if (kind === "RENAME" || kind === "ADD") name = cleanName(input.name);
+    else name = known?.name ?? (kind === "SET_CLOCK" ? "Terminal clock" : code);
     if (kind === "RENAME" && !known) throw new DeviceCommandError("That person is not on the terminal.");
     if (kind === "ADD" && known) throw new DeviceCommandError("That code is already on the terminal. Use Edit name.");
+    if (["SET_PRIVILEGE", "SET_CARD", "DELETE"].includes(kind) && !known) throw new DeviceCommandError("That person is not on the terminal.");
+    if (kind === "SET_PRIVILEGE") {
+        value = String(input.value ?? "").trim();
+        if (!PRIVILEGES.includes(value)) throw new DeviceCommandError("Privilege must be 0 (normal), 2 (enroller), 6 (manager) or 14 (administrator).");
+    }
+    if (kind === "SET_CARD") {
+        value = String(input.value ?? "").trim();
+        if (!/^[0-9]{1,10}$/.test(value) || Number(value) > 4294967295) throw new DeviceCommandError("A card number is up to 10 digits. Use 0 to clear it.");
+        value = String(Number(value));
+    }
+    if (kind === "DELETE" && String(input.confirm ?? "") !== code) throw new DeviceCommandError("To delete, type the person's code to confirm.");
+    if (PRODUCT_SIDE.includes(kind)) {
+        const enr = await prisma.biometricEnrollment.findFirst({ where: { deviceUserId: code, deviceSerial: { in: [input.serial, ""] } } });
+        if (!enr) throw new DeviceCommandError("This code is not linked to an employee, so there is nothing to block.");
+    }
     const busy = await prisma.$queryRaw<{ n: number }[]>`select count(*)::int as n from hr_device_commands where device_serial = ${input.serial} and user_code = ${code} and status = 'PENDING'`;
-    if (busy[0].n > 0) throw new DeviceCommandError("A change for this person is already waiting.");
-    const rows = await prisma.$queryRaw<DeviceCommand[]>`insert into hr_device_commands (device_serial, kind, user_code, name, requested_by) values (${input.serial}, ${kind}, ${code}, ${name}, ${actor({ empno: input.empno, userId: input.userId })}) returning *`;
+    if (busy[0].n > 0) throw new DeviceCommandError(kind === "SET_CLOCK" ? "The clock is already waiting to be set." : "A change for this person is already waiting.");
+
+    const status = PRODUCT_SIDE.includes(kind) ? "DONE" : "PENDING";
+    const rows = await prisma.$queryRaw<DeviceCommand[]>`insert into hr_device_commands (device_serial, kind, user_code, name, value, status, finished_at, requested_by) values (${input.serial}, ${kind}, ${code}, ${name}, ${value}, ${status}, ${status === "DONE" ? new Date() : null}, ${input.auto ? "automatic" : actor({ empno: input.empno, userId: input.userId })}) returning *`;
+    if (kind === "BLOCK" || kind === "UNBLOCK") {
+        await prisma.biometricEnrollment.updateMany({ where: { deviceUserId: code, deviceSerial: { in: [input.serial, ""] } }, data: { isActive: kind === "UNBLOCK" } });
+    }
     await AuditService.logAction({
-        userId: input.userId, action: kind === "ADD" ? "Asked to add a person to the terminal" : "Asked to rename a person on the terminal", moduleName: "HRMS.Attendance",
-        entityType: "DeviceCommand", recordId: rows[0].id, previousValue: { name: known?.name ?? null }, newValue: { serial: input.serial, code, name },
+        userId: input.userId, action: `Asked to ${LABEL[kind]}`, moduleName: "HRMS.Attendance",
+        entityType: "DeviceCommand", recordId: rows[0].id, previousValue: { name: known?.name ?? null, privilege: known?.privilege ?? null, card: known?.cardNo ?? null }, newValue: { serial: input.serial, code, name, value, automatic: !!input.auto },
     } as never);
+    return rows[0];
+}
+
+/** When a person is linked to a terminal code that the terminal does not have yet, queue adding them. Never throws. */
+export async function queueTerminalAdd(code: string, employeeName: string, empno: string | null): Promise<void> {
+    try {
+        const device = await prisma.biometricDevice.findFirst({ orderBy: { serialNumber: "asc" } });
+        if (!device) return;
+        const c = cleanCode(code);
+        const known = await prisma.biometricDeviceUser.findFirst({ where: { deviceSerial: device.serialNumber, deviceUserId: c } });
+        if (known) return;
+        const short = employeeName.replace(/[^\p{L}\p{M} .'-]/gu, "").replace(/\s+/g, " ").trim();
+        let n = short;
+        while (Buffer.byteLength(n, "utf8") > NAME_BYTES) n = n.slice(0, -1).trim();
+        if (!n) return;
+        await createCommand({ serial: device.serialNumber, kind: "ADD", code: c, name: n, empno, auto: true });
+    } catch { /* the person can still be added from Device users */ }
+}
+
+/** Put a failed change back in the queue as a fresh one. */
+export async function retryCommand(id: unknown, actorInfo: { empno: string | null; userId?: number }): Promise<DeviceCommand> {
+    const cid = String(id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(cid)) throw new DeviceCommandError("Bad id.");
+    const old = (await prisma.$queryRaw<DeviceCommand[]>`select * from hr_device_commands where id = ${cid}`)[0];
+    if (!old || old.status !== "FAILED") throw new DeviceCommandError("Only a failed change can be tried again.");
+    const busy = await prisma.$queryRaw<{ n: number }[]>`select count(*)::int as n from hr_device_commands where device_serial = ${old.device_serial} and user_code = ${old.user_code} and status = 'PENDING'`;
+    if (busy[0].n > 0) throw new DeviceCommandError("A change for this person is already waiting.");
+    const rows = await prisma.$queryRaw<DeviceCommand[]>`insert into hr_device_commands (device_serial, kind, user_code, name, value, requested_by) values (${old.device_serial}, ${old.kind}, ${old.user_code}, ${old.name}, ${old.value}, ${actor(actorInfo)}) returning *`;
+    await AuditService.logAction({ userId: actorInfo.userId, action: "Tried a failed terminal change again", moduleName: "HRMS.Attendance", entityType: "DeviceCommand", recordId: rows[0].id, newValue: { was: old.id } } as never);
     return rows[0];
 }
 
@@ -54,10 +121,10 @@ export async function listCommands(serial?: string): Promise<DeviceCommand[]> {
         : prisma.$queryRaw<DeviceCommand[]>`select * from hr_device_commands order by requested_at desc limit 100`;
 }
 
-/** What the office agent should do now (oldest first). */
-export async function pendingFor(serial: string): Promise<{ id: string; kind: string; code: string; name: string }[]> {
-    const rows = await prisma.$queryRaw<DeviceCommand[]>`select * from hr_device_commands where device_serial = ${serial} and status = 'PENDING' order by requested_at asc limit 20`;
-    return rows.map((r) => ({ id: r.id, kind: r.kind, code: r.user_code, name: r.name }));
+/** What the office agent should do now (oldest first). A change waiting for its next try is held back until then. */
+export async function pendingFor(serial: string): Promise<{ id: string; kind: string; code: string; name: string; value: string | null }[]> {
+    const rows = await prisma.$queryRaw<DeviceCommand[]>`select * from hr_device_commands where device_serial = ${serial} and status = 'PENDING' and (retry_at is null or retry_at <= now()) order by requested_at asc limit 20`;
+    return rows.map((r) => ({ id: r.id, kind: r.kind, code: r.user_code, name: r.name, value: r.value }));
 }
 
 /** The agent says how a command went. A success also updates the people list the product shows. */
@@ -65,19 +132,39 @@ export async function reportResult(serial: string, id: unknown, ok: unknown, err
     const cid = String(id ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(cid)) throw new DeviceCommandError("Bad id.");
     const msg = ok ? null : String(error ?? "Failed").slice(0, 300);
-    const rows = await prisma.$queryRaw<DeviceCommand[]>`update hr_device_commands set status = ${ok ? "DONE" : "FAILED"}, error = ${msg}, finished_at = now() where id = ${cid} and device_serial = ${serial} and status = 'PENDING' returning *`;
+    // A failure is tried again a few minutes later, up to MAX_TRIES times in all; only then is it left as failed.
+    const rows = ok
+        ? await prisma.$queryRaw<DeviceCommand[]>`update hr_device_commands set status = 'DONE', error = null, attempts = attempts + 1, retry_at = null, finished_at = now() where id = ${cid} and device_serial = ${serial} and status = 'PENDING' returning *`
+        : await prisma.$queryRaw<DeviceCommand[]>`update hr_device_commands set attempts = attempts + 1, error = ${msg},
+            status = case when attempts + 1 >= ${MAX_TRIES} then 'FAILED' else 'PENDING' end,
+            retry_at = case when attempts + 1 >= ${MAX_TRIES} then null else now() + (attempts + 1) * interval '2 minutes' end,
+            finished_at = case when attempts + 1 >= ${MAX_TRIES} then now() else null end
+            where id = ${cid} and device_serial = ${serial} and status = 'PENDING' returning *`;
     const r = rows[0];
     if (!r) return false;
     if (ok) {
-        await prisma.biometricDeviceUser.upsert({
-            where: { deviceSerial_deviceUserId: { deviceSerial: serial, deviceUserId: r.user_code } },
-            update: { name: r.name, lastSeenAt: new Date() },
-            create: { deviceSerial: serial, deviceUserId: r.user_code, name: r.name, privilege: "0", rawLine: `product:${r.kind}` },
-        });
+        const where = { deviceSerial_deviceUserId: { deviceSerial: serial, deviceUserId: r.user_code } };
+        if (r.kind === "DELETE") {
+            // Only the terminal's list of people changes: no employee, punch or attendance row is touched.
+            await prisma.biometricDeviceUser.deleteMany({ where: { deviceSerial: serial, deviceUserId: r.user_code } });
+        } else if (r.kind === "SET_PRIVILEGE") {
+            await prisma.biometricDeviceUser.updateMany({ where: { deviceSerial: serial, deviceUserId: r.user_code }, data: { privilege: r.value } });
+        } else if (r.kind === "SET_CARD") {
+            await prisma.biometricDeviceUser.updateMany({ where: { deviceSerial: serial, deviceUserId: r.user_code }, data: { cardNo: r.value === "0" ? null : r.value } });
+        } else if (r.kind === "RENAME" || r.kind === "ADD") {
+            await prisma.biometricDeviceUser.upsert({
+                where,
+                update: { name: r.name, lastSeenAt: new Date() },
+                create: { deviceSerial: serial, deviceUserId: r.user_code, name: r.name, privilege: "0", rawLine: `product:${r.kind}` },
+            });
+        }
     }
-    await AuditService.logAction({
-        action: ok ? `Terminal ${r.kind === "ADD" ? "person added" : "name changed"}` : "Terminal change failed", moduleName: "HRMS.Attendance",
-        entityType: "DeviceCommand", recordId: r.id, newValue: { serial, code: r.user_code, name: r.name, error: msg },
-    } as never);
+    const done = ok || r.status === "FAILED";
+    if (done) {
+        await AuditService.logAction({
+            action: ok ? `Terminal change done: ${LABEL[r.kind]}` : "Terminal change failed", moduleName: "HRMS.Attendance",
+            entityType: "DeviceCommand", recordId: r.id, newValue: { serial, kind: r.kind, code: r.user_code, name: r.name, error: msg, attempts: r.attempts },
+        } as never);
+    }
     return true;
 }

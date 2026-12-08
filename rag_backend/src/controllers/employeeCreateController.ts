@@ -17,6 +17,7 @@ import { checkFields } from "../utils/employeeFields";
 import { applyAddressParts } from "../utils/addressCompose";
 import { departmentsOf, suggestManagerFor } from "../utils/employeeDepartments";
 import { generateCompanyEmail } from "../utils/companyEmail";
+import { queueTerminalAdd } from "../services/deviceCommands.service";
 
 /**
  * Add an employee by hand (HR). Everything the onboarding form captures can be
@@ -212,6 +213,8 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
                 create: { deviceSerial: "", deviceUserId: biometricCode, employeeId: empno, createdBy: req.user?.email ?? null },
                 update: { employeeId: empno, isActive: true },
             });
+            // The new person is put on the terminal too, unless it already has that code.
+            await queueTerminalAdd(biometricCode, name, null);
         }
 
         // Optional login, same rules as onboarding approval.

@@ -30,6 +30,9 @@ const CMD_SET_USER = 8;
 const CMD_REFRESHDATA = 1013;
 const CMD_ENABLEDEVICE = 1002;
 const CMD_DISABLEDEVICE = 1003;
+const CMD_DELETE_USER = 18;
+const CMD_GET_TIME = 201;
+const CMD_SET_TIME = 202;
 const FCT_USER = 5;
 const CMD_AUTH = 1102;
 const CMD_OPTIONS_RRQ = 11;
@@ -120,16 +123,20 @@ function decodeZkTime(encoded) {
     return new Date(year, month - 1, day, hour, minute, second);
 }
 class ZKTecoTcpClient {
+    host;
+    port;
+    commKey;
+    timeoutMs;
+    socket = null;
+    recvBuffer = Buffer.alloc(0);
+    pendingReads = [];
+    sessionId = 0;
+    replyId = USHRT_MAX - 1;
     constructor(host, port, commKey = 0, timeoutMs = 8000) {
         this.host = host;
         this.port = port;
         this.commKey = commKey;
         this.timeoutMs = timeoutMs;
-        this.socket = null;
-        this.recvBuffer = Buffer.alloc(0);
-        this.pendingReads = [];
-        this.sessionId = 0;
-        this.replyId = USHRT_MAX - 1;
     }
     async connect() {
         await new Promise((resolve, reject) => {
@@ -433,6 +440,84 @@ class ZKTecoTcpClient {
         const back = after.find((u) => u.deviceUserId === code);
         if (!back || back.name !== name)
             throw new Error("the terminal did not keep the name");
+    }
+    async must(command, payload, what) {
+        const r = await this.sendCommand(command, payload);
+        if (r.code !== CMD_ACK_OK)
+            throw new Error(`the terminal refused to ${what} (code ${r.code})`);
+    }
+    /** Run a change with the terminal switched off, and always switch it on again. */
+    async paused(what) {
+        await this.must(CMD_DISABLEDEVICE, Buffer.alloc(0), "pause");
+        try {
+            await what();
+            await this.must(CMD_REFRESHDATA, Buffer.alloc(0), "refresh");
+        }
+        finally {
+            await this.sendCommand(CMD_ENABLEDEVICE, Buffer.alloc(0)).catch(() => undefined);
+        }
+    }
+    /** Change one person's privilege level or card number. The rest of their record stays exactly as it was. */
+    async setUserField(code, field, value) {
+        const { size, records } = await this.getUserRecords();
+        const existing = records.find((r) => (0, exports.normalizeCode)(ZKTecoTcpClient.parseUser(r, size).id) === code);
+        if (!existing)
+            throw new Error("that person is not on the terminal");
+        const rec = Buffer.from(existing);
+        if (field === "privilege")
+            rec.writeUInt8(value, 2);
+        else
+            rec.writeUInt32LE(value, size === 72 ? 35 : 16);
+        await this.paused(() => this.must(CMD_SET_USER, rec, "save the person"));
+        const back = (await this.getUsers()).find((u) => u.deviceUserId === code);
+        if (!back || (field === "privilege" ? back.privilege !== value : back.cardNo !== value))
+            throw new Error(`the terminal did not keep the ${field === "card" ? "card number" : "privilege"}`);
+    }
+    /**
+     * Remove one person from the terminal only. Their fingerprints and face on the terminal go with them; nothing in the
+     * product (employee, punches, attendance) is touched. Read back to be sure they are gone.
+     */
+    async deleteUser(code) {
+        const { size, records } = await this.getUserRecords();
+        const existing = records.find((r) => (0, exports.normalizeCode)(ZKTecoTcpClient.parseUser(r, size).id) === code);
+        if (!existing)
+            return;
+        const uid = Buffer.alloc(2);
+        uid.writeUInt16LE(existing.readUInt16LE(0), 0);
+        await this.paused(() => this.must(CMD_DELETE_USER, uid, "delete the person"));
+        if ((await this.getUsers()).some((u) => u.deviceUserId === code))
+            throw new Error("the terminal still has that person");
+    }
+    /** Set the terminal clock to India time right now (the office PC's own zone does not matter). Returns the seconds it was out. */
+    async setClock(now = new Date()) {
+        const t = new Date(now.getTime() + 5.5 * 3_600_000);
+        const enc = (((t.getUTCFullYear() % 100) * 12 * 31 + t.getUTCMonth() * 31 + t.getUTCDate() - 1) * 86400) + (t.getUTCHours() * 60 + t.getUTCMinutes()) * 60 + t.getUTCSeconds();
+        const was = await this.getClock().catch(() => null);
+        const payload = Buffer.alloc(4);
+        payload.writeUInt32LE(enc >>> 0, 0);
+        await this.must(CMD_SET_TIME, payload, "set the clock");
+        const back = await this.getClock();
+        if (Math.abs(back.getTime() - t.getTime()) > 90_000)
+            throw new Error("the terminal did not keep the time");
+        return was ? Math.round((t.getTime() - was.getTime()) / 1000) : 0;
+    }
+    /** The terminal's clock as an instant whose UTC fields read India time (compare with now + 5.5 h). */
+    async getClock() {
+        const r = await this.sendCommand(CMD_GET_TIME, Buffer.alloc(0));
+        if (r.code !== CMD_ACK_OK || !r.payload || r.payload.length < 4)
+            throw new Error("could not read the terminal clock");
+        let n = r.payload.readUInt32LE(0);
+        const second = n % 60;
+        n = Math.floor(n / 60);
+        const minute = n % 60;
+        n = Math.floor(n / 60);
+        const hour = n % 24;
+        n = Math.floor(n / 24);
+        const day = (n % 31) + 1;
+        n = Math.floor(n / 31);
+        const month = n % 12;
+        n = Math.floor(n / 12);
+        return new Date(Date.UTC(2000 + n, month, day, hour, minute, second));
     }
     async disconnect() {
         try {

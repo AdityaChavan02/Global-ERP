@@ -3,7 +3,7 @@ import prisma from "../prisma/client";
 import { attendanceChanged } from "./attendancePulse";
 import { AuditService } from "./audit.service";
 import { startOfDay } from "./attendance.service";
-import { recomputePenalties, monthRangeOf, istDateKey } from "./attendancePenalty.service";
+import { recomputePenalties, monthRangeOf, istDateKey, hoursBasedEmpnos } from "./attendancePenalty.service";
 import { istMinutesOf } from "../utils/attendancePenaltyRules";
 import { markPayrollDirty } from "./payrollRefreshQueue";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
@@ -344,6 +344,13 @@ async function loadCustomShortfall(): Promise<void> {
         PolicyConfigService.get<number>("biometric.max_shift_hours").catch(() => 16),
     ]);
     setPairingLimits({ dupSeconds, minHours, maxHours });
+}
+
+/** Contract workers, and company-payroll people paid on hours like them, are counted on hours worked: no minimum day. */
+async function isHoursBased(employeeId: string): Promise<boolean> {
+    const e = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { contractorId: true, employmentType: true } });
+    if (e?.contractorId || e?.employmentType === "CONTRACTOR_LABOR") return true;
+    return (await hoursBasedEmpnos()).has(employeeId);
 }
 
 /** The night shift profile used for a day that starts in the evening. */
@@ -884,7 +891,7 @@ export async function reassessRecord(employeeId: string, day: Date): Promise<voi
     const backfilled = dayStart.getTime() < Date.now() - BACKFILL_AGE_MS;
     const lateStayGrace = await graceMinutesFor(employeeId, dayStart.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })).catch(() => 0);
     const isLate = backfilled ? false : isPunchInLateForShift(rec.punchIn, dayStart, shift, lateStayGrace);
-    const isShortHours = backfilled || hoursWorked === null ? false : hoursWorked < shift.minDailyHours;
+    const isShortHours = backfilled || hoursWorked === null || (await isHoursBased(employeeId)) ? false : hoursWorked < shift.minDailyHours;
     const isRedDay = isLate || isShortHours;
     if (isLate === rec.isLate && isShortHours === rec.isShortHours && isRedDay === rec.isRedDay && backfilled === rec.backfilled) return;
     await prisma.attendanceRecord.update({
@@ -1080,7 +1087,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const missingInLate = (await PolicyConfigService.get<boolean>("attendance.missing_punch_in.counts_as_late")) !== false;
     const lateStayGrace = await graceMinutesFor(employeeId, dayStart.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })).catch(() => 0);
     const isLate = backfilled ? false : (punchIn ? isPunchInLateForShift(punchIn, dayStart, shiftForDay, lateStayGrace) : missingInLate);
-    const isShortHours = backfilled || hoursWorked === null
+    const isShortHours = backfilled || hoursWorked === null || (await isHoursBased(employeeId))
         ? false
         : hoursWorked < shiftForDay.minDailyHours;
     const isRedDay = isLate || isShortHours;

@@ -175,3 +175,34 @@ describe("missing punch-out", () => {
         expect(day(false).penalty).toBe("NONE");
     });
 });
+
+describe("half-day floor: half the shift plus an hour, 30 minutes grace (2026-12)", () => {
+    // Shubham: 12 hour shift 08:30-20:30, so a half day needs 7:00.
+    const r: OfficePenaltyRules = {
+        nightShiftFromMinutes: 15 * 60, graceEndMinutes: 8 * 60 + 45, lateCutoffMinutes: 9 * 60 + 0,
+        freeMinorLateDays: 3, minFullHours: 11.5, shortDayAllowance: 1, halfDayMinHours: 7, halfDayGraceMinutes: 30,
+    };
+    const d = (n: number, hours: number) => day(n, "08:30", hours);
+    it("working 7:00 once a month still counts as a full day", () => {
+        const out = classifyOfficeMonth([d(2, 7)], r);
+        expect(out.get(key(2))!.penalty).toBe("NONE");
+    });
+    it("a second such day in the month is a half day", () => {
+        const out = classifyOfficeMonth([d(2, 7), d(3, 7.2)], r);
+        expect(out.get(key(2))!.penalty).toBe("NONE");
+        expect(out.get(key(3))!.penalty).toBe("HALF_DAY");
+    });
+    it("30 minutes short of 7:00 is still a half day, and does not use the once-a-month day", () => {
+        const out = classifyOfficeMonth([d(2, 6.5), d(3, 7)], r);
+        expect(out.get(key(2))!.penalty).toBe("HALF_DAY");
+        expect(out.get(key(3))!.penalty).toBe("NONE");
+    });
+    it("45 minutes short or more is an absent day", () => {
+        const out = classifyOfficeMonth([d(2, 6.25), d(3, 3)], r);
+        expect(out.get(key(2))!.penalty).toBe("FULL_DAY");
+        expect(out.get(key(3))!.penalty).toBe("FULL_DAY");
+    });
+    it("a full 11:30 day is untouched", () => {
+        expect(classifyOfficeMonth([d(2, 11.5)], r).get(key(2))!.penalty).toBe("NONE");
+    });
+});

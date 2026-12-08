@@ -81,12 +81,17 @@ export interface ReconcileResult {
   foldedDays: number;
 }
 
+export type TerminalChangeKind = "RENAME" | "ADD" | "SET_PRIVILEGE" | "SET_CARD" | "BLOCK" | "UNBLOCK" | "DELETE" | "SET_CLOCK";
+
 export interface TerminalCommand {
   id: string;
   deviceSerial: string;
-  kind: "RENAME" | "ADD";
+  kind: TerminalChangeKind;
   code: string;
   name: string;
+  value?: string | null;
+  attempts?: number;
+  retryAt?: string | null;
   status: "PENDING" | "DONE" | "FAILED";
   error: string | null;
   requestedBy: string;
@@ -97,8 +102,11 @@ export interface TerminalCommand {
 export const biometricApi = {
   listCommands: () => request<ApiResponse<TerminalCommand[]>>("/attendance/biometric/commands"),
 
-  createCommand: (body: { serial: string; kind: "RENAME" | "ADD"; code: string; name: string }) =>
+  createCommand: (body: { serial: string; kind: TerminalChangeKind; code?: string; name?: string; value?: string; confirm?: string }) =>
     request<ApiResponse<{ id: string; status: string }>>("/attendance/biometric/commands", { method: "POST", body: JSON.stringify(body) }),
+
+  retryCommand: (id: string) =>
+    request<ApiResponse<{ id: string; status: string }>>(`/attendance/biometric/commands/${encodeURIComponent(id)}/retry`, { method: "POST" }),
 
   listDevices: () =>
     request<ApiResponse<BiometricDevice[]>>("/attendance/biometric/devices"),

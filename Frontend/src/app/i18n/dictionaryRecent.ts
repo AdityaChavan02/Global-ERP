@@ -47,4 +47,14 @@ export const RECENT_ENTRIES: [string, string, string][] = [
   // terminal people
   ["Add person", "व्यक्ती जोडा", "व्यक्ति जोड़ें"], ["Edit name", "नाव बदला", "नाम बदलें"], ["Changes sent to the terminal", "यंत्राकडे पाठवलेले बदल", "मशीन को भेजे गए बदलाव"], ["Code on the terminal", "यंत्रावरील क्रमांक", "मशीन पर कोड"], ["Send to terminal", "यंत्राकडे पाठवा", "मशीन को भेजें"], ["Sending...", "पाठवत आहे...", "भेज रहे हैं..."],
   ["Sent. The terminal changes within a minute.", "पाठवले. यंत्रात एका मिनिटात बदल होईल.", "भेज दिया। मशीन में एक मिनट में बदलाव होगा।"], ["This code is already on the terminal.", "हा क्रमांक यंत्रावर आधीच आहे.", "यह कोड मशीन पर पहले से है।"], ["Too long for the terminal.", "यंत्रासाठी खूप मोठे.", "मशीन के लिए बहुत लंबा।"], ["Waiting", "प्रतीक्षेत", "प्रतीक्षा में"], ["Failed", "अयशस्वी", "विफल"], ["Done", "पूर्ण", "पूरा"], ["Name", "नाव", "नाम"], ["New", "नवीन", "नया"],
+  // terminal: more changes
+  ["More", "अधिक", "और"], ["Set terminal clock", "यंत्राचे घड्याळ लावा", "मशीन की घड़ी सेट करें"], ["Sent. The terminal sets its clock within a minute.", "पाठवले. यंत्र एका मिनिटात घड्याळ लावेल.", "भेज दिया. मशीन एक मिनट में घड़ी सेट करेगी."],
+  ["Privilege on the terminal", "यंत्रावरील अधिकार पातळी", "मशीन पर अधिकार स्तर"], ["Normal user", "सामान्य वापरकर्ता", "सामान्य उपयोगकर्ता"], ["Enroller", "नोंदणीकर्ता", "नामांकनकर्ता"], ["Manager", "व्यवस्थापक", "प्रबंधक"], ["Administrator", "प्रशासक", "प्रशासक"],
+  ["This person will be able to change settings on the terminal.", "ही व्यक्ती यंत्रावरील सेटिंग्ज बदलू शकेल.", "यह व्यक्ति मशीन की सेटिंग बदल सकेगा."],
+  ["Card number", "कार्ड क्रमांक", "कार्ड नंबर"], ["0 clears the card", "० ने कार्ड काढले जाते", "0 से कार्ड हट जाता है"], ["Set", "लावा", "सेट करें"],
+  ["Block punches", "पंच अडवा", "पंच रोकें"], ["Punches are blocked", "पंच अडवले आहेत", "पंच रोके गए हैं"], ["Block", "अडवा", "रोकें"], ["Unblock", "अडवणूक काढा", "रोक हटाएं"], ["Blocked.", "अडवले.", "रोक दिया."], ["Unblocked.", "अडवणूक काढली.", "रोक हटाई."],
+  ["The terminal still accepts the scan, but it is not counted as attendance. Nothing is deleted.", "यंत्र स्कॅन घेते, पण हजेरी म्हणून मोजले जात नाही. काहीही हटवले जात नाही.", "मशीन स्कैन लेती है, पर उपस्थिति में नहीं गिनी जाती. कुछ भी हटाया नहीं जाता."],
+  ["This person's scans are kept but not counted as attendance.", "या व्यक्तीचे स्कॅन ठेवले जातात पण हजेरी म्हणून मोजले जात नाहीत.", "इस व्यक्ति के स्कैन रखे जाते हैं पर उपस्थिति में नहीं गिने जाते."],
+  ["Delete from the terminal", "यंत्रावरून हटवा", "मशीन से हटाएं"], ["Delete", "हटवा", "हटाएं"], ["Try again", "पुन्हा प्रयत्न करा", "फिर से कोशिश करें"], ["Sent again.", "पुन्हा पाठवले.", "फिर भेजा."],
+  ["Sent. The terminal removes them within a minute.", "पाठवले. यंत्र एका मिनिटात त्यांना काढेल.", "भेज दिया. मशीन एक मिनट में हटा देगी."],
 ];

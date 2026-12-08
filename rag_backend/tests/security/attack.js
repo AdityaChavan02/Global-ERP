@@ -382,6 +382,33 @@ async function main() {
     const done = await call("POST", "/iclock/commands/result?SN=SECTEST1", { headers: { "content-type": "text/plain" }, form: JSON.stringify({ id: devMade.json.data.id, ok: true }) });
     check("D10", "the agent can report success and the name follows", done.status === 200 && (await db.biometricDeviceUser.findFirst({ where: { deviceSerial: "SECTEST1", deviceUserId: "7" } }))?.name === "New Name", done.text);
     check("D11", "a finished change is not offered again", (await call("GET", "/iclock/commands?SN=SECTEST1")).json?.commands?.length === 0);
+    for (const [label, body] of [["privilege out of range", { serial: "SECTEST1", kind: "SET_PRIVILEGE", code: "7", value: "99" }], ["card with letters", { serial: "SECTEST1", kind: "SET_CARD", code: "7", value: "12ab" }], ["card too big", { serial: "SECTEST1", kind: "SET_CARD", code: "7", value: "99999999999" }], ["delete without the code typed", { serial: "SECTEST1", kind: "DELETE", code: "7", confirm: "" }], ["delete with a wrong code typed", { serial: "SECTEST1", kind: "DELETE", code: "7", confirm: "8" }], ["unknown kind", { serial: "SECTEST1", kind: "WIPE", code: "7" }], ["block of an unlinked code", { serial: "SECTEST1", kind: "BLOCK", code: "7" }]]) {
+        check("D12", `HR: ${label} refused`, (await cmd(HR, body)).status === 400);
+    }
+    check("D13", "an employee cannot set the clock or delete", (await cmd(A, { serial: "SECTEST1", kind: "SET_CLOCK" })).status === 403 && (await cmd(A, { serial: "SECTEST1", kind: "DELETE", code: "7", confirm: "7" })).status === 403);
+    const clk = await cmd(HR, { serial: "SECTEST1", kind: "SET_CLOCK" });
+    check("D14", "HR can ask for the terminal clock to be set, and the agent sees it", clk.status === 201 && (await call("GET", "/iclock/commands?SN=SECTEST1")).json?.commands?.some((c) => c.kind === "SET_CLOCK"), clk.text);
+    // A failure is tried again twice more, then left as failed; "try again" only works on a failed change.
+    const clkId = clk.json?.data?.id;
+    const fail = () => call("POST", "/iclock/commands/result?SN=SECTEST1", { headers: { "content-type": "text/plain" }, form: JSON.stringify({ id: clkId, ok: false, error: "terminal busy" }) });
+    await fail();
+    const afterOne = await db.$queryRaw`select status, attempts, retry_at is not null as held from hr_device_commands where id = ${clkId}`;
+    check("D15", "a first failure is held for a retry, not given up", afterOne[0].status === "PENDING" && afterOne[0].attempts === 1 && afterOne[0].held === true, JSON.stringify(afterOne));
+    check("D16", "a change waiting for its retry is not offered yet", !(await call("GET", "/iclock/commands?SN=SECTEST1")).json?.commands?.some((c) => c.kind === "SET_CLOCK"));
+    check("D17", "try-again is refused while the change is still waiting", (await call("POST", `/api/attendance/biometric/commands/${clkId}/retry`, { ...as(HR) })).status === 400);
+    await db.$executeRaw`update hr_device_commands set retry_at = now() - interval '1 minute' where id = ${clkId}`;
+    await fail();
+    await db.$executeRaw`update hr_device_commands set retry_at = now() - interval '1 minute' where id = ${clkId}`;
+    await fail();
+    const lastTry = await db.$queryRaw`select status, attempts from hr_device_commands where id = ${clkId}`;
+    check("D18", "after three tries it is left as failed", lastTry[0].status === "FAILED" && lastTry[0].attempts === 3, JSON.stringify(lastTry));
+    check("D19", "HR can try a failed change again, an employee cannot", (await call("POST", `/api/attendance/biometric/commands/${clkId}/retry`, { ...as(A) })).status === 403 && (await call("POST", `/api/attendance/biometric/commands/${clkId}/retry`, { ...as(HR) })).status === 201);
+
+    // ── Payslip review before sending ────────────────────────────────────────
+    check("R1", "no sign-in: payslip review refused", (await call("POST", "/api/payslips/review", { body: { month: 11, year: 2026, empNo: "EMP902" } })).status === 401);
+    check("R2", "an employee cannot mark payslips as checked, confirm payroll or send them", (await call("POST", "/api/payslips/review", { ...as(A), body: { month: 11, year: 2026, empNo: "EMP902" } })).status === 403 && (await call("POST", "/api/payslips/confirm", { ...as(A), body: { month: 11, year: 2026 } })).status === 403 && (await call("POST", "/api/payslips/send-mail", { ...as(A), body: { month: 11, year: 2026 } })).status === 403);
+    const rv = await db.$queryRaw`select count(*)::int as n from pg_tables where schemaname='public' and tablename='hr_payslip_reviews' and rowsecurity`;
+    check("R3", "payslip reviews are behind row-level security", rv[0].n === 1);
 
     // ── Audit evidence ───────────────────────────────────────────────────────
     let changed = true;

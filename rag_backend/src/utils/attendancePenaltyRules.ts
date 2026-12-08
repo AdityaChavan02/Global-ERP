@@ -10,7 +10,10 @@
  *  - A worked day of at least `minFullHours` is a full day. A shorter day is a half day, except a SHORT LEAVE: the
  *    person left at or after `shortLeaveCutoffMinutes` (15:00) and was not late after the 10:00 cut-off in the
  *    morning. `shortDayAllowance` short leaves a month (1) count as a full day.
- *  - One penalty per day at most. Office staff never get a full-day penalty.
+ *  - Half-day floor (2026-12): when `halfDayMinHours` is given (half the shift plus an hour), a day shorter than that by
+ *    no more than `halfDayGraceMinutes` is a half day; shorter by more is an ABSENT day (FULL_DAY). A short day that
+ *    reaches `halfDayMinHours` is the short leave (full day, `shortDayAllowance` times a month), otherwise a half day.
+ *  - One penalty per day at most.
  *  - A finished day with a way in and no way out is a half day until HR (or anyone who may) puts the way out in.
  *
  * Days that are holidays or not yet counted are passed in as `excluded`: they
@@ -51,6 +54,10 @@ export interface OfficePenaltyRules {
     freeLatesApplyAfterCutoff?: boolean;
     /** Minutes after midnight (IST): leaving at or after this on a short day is a short leave. Default 15:00. */
     shortLeaveCutoffMinutes?: number;
+    /** Least hours that make a half day: half the shift plus an hour. When set, working this long is what a short leave needs. */
+    halfDayMinHours?: number;
+    /** A day short of `halfDayMinHours` by no more than this many minutes is still a half day. */
+    halfDayGraceMinutes?: number;
 }
 
 export interface OfficeDayResult {
@@ -125,12 +132,20 @@ export function classifyOfficeMonth(
         }
 
         if (isShortHours) {
-            // Short leave: left at or after the cut-off (15:00) and was not late after 10:00 in the morning.
-            const leftAt = d.punchOut ? istMinutesOf(d.punchOut) : null;
-            const qualifies = !afterCutoff && leftAt !== null && leftAt >= shortLeaveFrom;
-            if (penalty !== "NONE") { /* already a half day for lateness: no short leave is used up */ }
-            else if (qualifies && shortLeaves < rules.shortDayAllowance) shortLeaves += 1;
-            else penalty = "HALF_DAY";
+            const floor = rules.halfDayMinHours;
+            const worked = d.hoursWorked ?? 0;
+            if (floor !== undefined && worked < floor - (rules.halfDayGraceMinutes ?? 0) / 60 - g / 60) {
+                // Not even half the shift (with the grace): the day does not count.
+                penalty = "FULL_DAY";
+            } else if (penalty !== "NONE") { /* already a half day for lateness: no short leave is used up */ }
+            else {
+                // Short leave: worked the half-day time (or, without it, left at or after the cut-off) and was not late after 10:00.
+                const leftAt = d.punchOut ? istMinutesOf(d.punchOut) : null;
+                const reached = floor !== undefined ? worked >= floor - g / 60 : leftAt !== null && leftAt >= shortLeaveFrom;
+                const qualifies = !afterCutoff && reached;
+                if (qualifies && shortLeaves < rules.shortDayAllowance) shortLeaves += 1;
+                else penalty = "HALF_DAY";
+            }
         }
 
         if (d.missingPunchOut && penalty === "NONE") penalty = "HALF_DAY";

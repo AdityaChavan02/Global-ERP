@@ -73,6 +73,13 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // The least time worked that is a full day is set per shift class under attendance.class.*.full_day_min_time.
     // A shorter day is a half day, except `monthly_allowance` such day(s) a month are forgiven.
     "attendance.short_day.monthly_allowance": 1,
+    // A day counts as at least a half day only when this long is worked: half the shift plus this many minutes.
+    // Short of that by no more than the grace below is still a half day; short by more is an absent day.
+    // Contract workers are counted on hours worked and are not judged by this.
+    "attendance.half_day.extra_minutes": 60,
+    "attendance.half_day.grace_minutes": 30,
+    // People on the company payroll who are paid on hours worked like contract workers (comma-separated employee numbers).
+    "attendance.hours_based_empnos": "EMP008",
     // The office rules above apply from this India date (2026 onward). Earlier months keep their stored values.
     "attendance.rules.effective_from": "2026-01-01",
     // A day with no way out is a half day from this India date until it is reconciled. Blank: never.
@@ -151,8 +158,8 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "payroll.leave_adjustment.enabled": true,
     // Attendance rules
     "attendance.sandwich_rule.enabled": true,
-    // Contract workers are paid the Diwali days only with this share of the Diwali month attended (0.95 = 95%).
-    "attendance.contractor.diwali_min_attendance_percent": 0.95,
+    // Active contract workers are paid the Diwali days with at least this share of the Diwali month attended (0.5 = 50%).
+    "attendance.contractor.diwali_min_attendance_percent": 0.5,
     "attendance.half_day_leave_late_cut.enabled": true,
     "attendance.half_day_leave_late_cut.first_half_cutoff": "13:30",
     "attendance.half_day_leave_late_cut.second_half_cutoff": "10:00",

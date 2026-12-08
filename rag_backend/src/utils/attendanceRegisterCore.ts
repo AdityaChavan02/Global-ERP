@@ -104,7 +104,7 @@ export interface RegisterTotals {
 
 /** A worked weekly off that earned an arrear: shown and counted as an arrear, not as a present day. */
 export const isArrearDay = (c: DayCell): boolean =>
-    !!c.weeklyOffDay && (c.code === "P" ? (c.arrearCredit ?? 1) > 0 : c.code === "HA" && !c.halfLeave ? (c.arrearCredit ?? 0.5) > 0 : false);
+    !!c.weeklyOffDay && (c.code === "P" || (c.code === "HA" && !c.halfLeave));
 
 /**
  * Weekly offs and holidays are paid only if the person was not absent on BOTH the working day
@@ -138,7 +138,7 @@ export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
             case "A": a++; break;
             case "HA":
                 if (c.halfLeave) { if (c.lateCut) haLeaveCut++; else haLeave++; }
-                else { if (isArrearDay(c)) woWorked += 0.5; else haPlain++; if (c.weeklyOffDay) arrearsEarned += c.arrearCredit ?? 0.5; }
+                else { if (isArrearDay(c)) woWorked += c.arrearCredit !== undefined ? 1 : 0.5; else haPlain++; if (c.weeklyOffDay) arrearsEarned += c.arrearCredit ?? 0.5; }
                 break;
             case "WO": if (c.noPay) break; if (c.unpaidOff) offLoss++; else wo++; break;
             case "PH": if (c.noPay) break; if (c.holidayWorked) p++; if (c.unpaidOff) offLoss++; else ph++; break;
