@@ -846,6 +846,35 @@ export async function refreshOvertime(employeeIds: string[], from: Date, to: Dat
     }
 }
 
+/**
+ * Judges a saved day again from the punch-in and punch-out it holds now (after a correction by hand
+ * or a reconcile). A day that starts in the evening is a night shift, so arriving before 20:00 plus
+ * grace is on time. Without this a corrected day kept the late flag of the scan it replaced.
+ */
+export async function reassessRecord(employeeId: string, day: Date): Promise<void> {
+    const dayStart = startOfDay(day);
+    const rec = await prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId, date: dayStart } } });
+    if (!rec || !rec.punchIn) return;
+    const emp = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { organizationId: true } });
+    let shift = await resolveShiftForDay(employeeId, dayStart, emp?.organizationId ?? DEFAULT_ORG_ID);
+    if (istMinutesOf(rec.punchIn) >= 15 * 60 && !(await isDayShiftOnly(employeeId, dayStart, rec.punchIn))) shift = await nightShiftFor();
+    const span = (a: Date | null, b: Date | null) => (a && b ? (b.getTime() - a.getTime()) / 3_600_000 : 0);
+    const total = span(rec.punchIn, rec.punchOut) + span(rec.punchIn2, rec.punchOut2);
+    const hoursWorked = total > 0 ? total : rec.hoursWorked;
+    const backfilled = dayStart.getTime() < Date.now() - BACKFILL_AGE_MS;
+    const lateStayGrace = await graceMinutesFor(employeeId, dayStart.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })).catch(() => 0);
+    const isLate = backfilled ? false : isPunchInLateForShift(rec.punchIn, dayStart, shift, lateStayGrace);
+    const isShortHours = backfilled || hoursWorked === null ? false : hoursWorked < shift.minDailyHours;
+    const isRedDay = isLate || isShortHours;
+    if (isLate === rec.isLate && isShortHours === rec.isShortHours && isRedDay === rec.isRedDay && backfilled === rec.backfilled) return;
+    await prisma.attendanceRecord.update({
+        where: { id: rec.id },
+        data: { isLate, isShortHours, isRedDay, backfilled, hoursWorked, shiftProfileId: shift.shiftProfileId },
+    });
+    await recomputePenalties([employeeId], monthRangeOf(dayStart));
+    attendanceChanged();
+}
+
 export async function foldEmployeeDay(employeeId: string, day: Date): Promise<void> {
     const dayStart = startOfDay(day); // attendance-day midnight (the record's `date`)
 
@@ -879,6 +908,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const pair2 = dayRes.pairs[1] ?? null;
     if (all.length === 0) {
         await clearDeviceOnlyRecord(employeeId, dayStart);
+        await reassessRecord(employeeId, dayStart);
         return;
     }
 
@@ -1067,6 +1097,15 @@ export async function reconcile(params: { from?: Date; to?: Date; pendingOnly?: 
         }
     }
     if (ordered.length) await recomputePenalties([...new Set(ordered.map((d) => d.employeeId))], { from: ordered[0].date, to: new Date(ordered[ordered.length - 1].date.getTime() + 86399999) });
+    // Days corrected by hand are judged again too (they may hold no scan at all).
+    const edited = await prisma.attendanceRecord.findMany({
+        where: { source: { in: ["manual", "mixed"] }, punchIn: { not: null }, ...(params.from || params.to ? { date: { ...(params.from ? { gte: startOfDay(params.from) } : {}), ...(params.to ? { lte: startOfDay(params.to) } : {}) } } : { date: { gte: new Date(Date.now() - 60 * 86_400_000) } }) },
+        select: { employeeId: true, date: true },
+        orderBy: { date: "asc" },
+    });
+    for (const r of edited) {
+        try { await reassessRecord(r.employeeId, r.date); } catch (err) { console.error(`[biometric] reassess failed for ${r.employeeId}:`, err); }
+    }
     // Saved payslips follow the attendance they were built from.
     for (const d of ordered) markPayrollDirty([d.employeeId], d.date);
 

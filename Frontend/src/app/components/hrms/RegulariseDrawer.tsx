@@ -7,6 +7,7 @@ import { DatePicker } from "../ui/date-picker";
 import { DateTimePicker } from "../ui/date-time-picker";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
+import { CorrectionReason } from "./CorrectionReason";
 import { notify } from "../ui/notify";
 import { hrmsApi, AttendanceRecord } from "../../services/hrmsApi";
 
@@ -82,7 +83,7 @@ export function RegulariseDrawer({
 
   const submit = async () => {
     if (!date) { notify.error("Pick a working day."); return; }
-    if (!note.trim()) { notify.error("Add a note explaining the correction."); return; }
+    if (!note.trim()) { notify.error("Choose a reason for the correction."); return; }
     if (!punchIn && !punchOut) { notify.error("Set at least one of the times."); return; }
     setSubmitting(true);
     try {
@@ -134,14 +135,8 @@ export function RegulariseDrawer({
         </div>
 
         <div>
-          <Label className="mb-1.5">Note <span className="text-crit">*</span></Label>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={3}
-            placeholder="Why does this day need correcting? (required)"
-            className="w-full rounded-field border border-border bg-input-background p-3 text-body outline-none focus:border-primary"
-          />
+          <Label className="mb-1.5">Reason <span className="text-crit">*</span></Label>
+          <CorrectionReason value={note} onChange={setNote} />
         </div>
 
         <div className="flex justify-end gap-2 border-t border-border pt-3">
