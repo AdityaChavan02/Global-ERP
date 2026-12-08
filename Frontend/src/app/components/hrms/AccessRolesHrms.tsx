@@ -6,6 +6,9 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import { Check, ChevronDown, ChevronRight, Search } from "lucide-react";
+import { GridTable } from "../ui/grid-table";
+import { ResizableDrawer } from "../ui/resizable-drawer";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
@@ -222,115 +225,113 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
   }
   const roleHint = ROLE_CHOICES.find((r) => r.value === role)?.hint;
 
+  const roleLabel = (v: string) => ROLE_CHOICES.find((r) => r.value === v)?.label ?? v;
+  const packLabel = (k: string) => (registry.packs ?? []).find((p) => p.key === k)?.label ?? k;
+  const columns = useMemo<ColumnDef<AccessUserRow, any>[]>(() => [
+    { id: "name", header: "Name", accessorFn: (u) => u.name, cell: ({ row }) => (<span className="font-medium text-foreground">{row.original.name}</span>) },
+    { id: "department", header: "Department", accessorFn: (u) => u.department ?? "", cell: ({ getValue }) => (getValue() as string) || "-" },
+    { id: "designation", header: "Designation", accessorFn: (u) => u.designation ?? "", cell: ({ getValue }) => (getValue() as string) || "-" },
+    { id: "role", header: "Role", accessorFn: (u) => roleLabel(u.role).split(" (")[0], cell: ({ getValue }) => getValue() as string },
+    { id: "teams", header: "Also works in", accessorFn: (u) => (u.packs ?? []).map(packLabel).join(", "), cell: ({ getValue }) => (getValue() as string) || <span className="text-muted-foreground">-</span> },
+    { id: "own", header: "Set by hand", accessorFn: (u) => u.own, cell: ({ getValue }) => ((getValue() as number) > 0 ? <Badge variant="secondary" className="text-caption">{getValue() as number}</Badge> : <span className="text-muted-foreground">-</span>) },
+    { id: "signin", header: "Signs in with", enableSorting: false, accessorFn: (u) => numbers[u.id]?.mobile ?? "", cell: ({ getValue }) => <span className="tabular" translate="no">{(getValue() as string) || "-"}</span> },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [numbers, registry]);
+
   return (
-    <div className="grid gap-4 @3xl:grid-cols-[280px_minmax(0,1fr)]">
-      <Card className="h-fit border-border">
-        <CardContent className="space-y-3 pt-6">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+    <>
+      <GridTable<AccessUserRow>
+        data={rows ?? []}
+        columns={columns}
+        getRowId={(u) => String(u.id)}
+        loading={rows === null}
+        loadingText="Loading people..."
+        emptyText="No one found."
+        onRowClick={(u) => open(u.id)}
+        storageKey="access-people"
+        toolbar={(
+          <div className="relative max-w-sm px-3 py-3">
+            <Search className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a person" className="pl-9" aria-label="Search people" />
           </div>
-          <div className="max-h-[560px] divide-y divide-border overflow-y-auto">
-            {rows === null && <div className="py-6 text-center text-body text-muted-foreground">Loading...</div>}
-            {rows?.length === 0 && <div className="py-6 text-center text-body text-muted-foreground">No one found.</div>}
-            {rows?.map((u) => (
-              <button key={u.id} type="button" onClick={() => open(u.id)}
-                className={`w-full rounded-field px-2 py-2.5 text-left hover:bg-accent ${sel === u.id ? "bg-accent" : ""}`}>
-                <div className="flex items-center gap-2 text-body font-medium text-foreground">
-                  {u.name}
-                  {u.own > 0 && <Badge variant="secondary" className="text-caption">{u.own} by hand</Badge>}
-                </div>
-                <div className="text-caption text-muted-foreground">{u.department ?? "-"} · {u.designation ?? "-"}</div>
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+        )}
+      />
 
-      <Card className="border-border">
-        <CardContent className="space-y-5 pt-6">
-          {!detail && <div className="py-10 text-center text-body text-muted-foreground">Choose a person on the left to see what they can do.</div>}
-          {detail && (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="text-section text-foreground">{detail.user.name}</div>
-                  <div className="text-caption text-muted-foreground">{detail.user.empNo} · {detail.user.department ?? "-"} · {detail.user.designation ?? "-"}</div>
-                  {login && (
-                    <div className="mt-1 text-caption text-muted-foreground">
-                      Signs in with <span className="tabular text-foreground" translate="no">{login.mobile || "no number yet"}</span> · {login.pinSet ? "PIN set" : "PIN not set"}
-                      {!login.mobile && " · add a mobile number in Employee Master"}
-                    </div>
-                  )}
-                </div>
-                {canEdit && (
-                  <div className="flex flex-wrap gap-2">
-                    {login && <Button size="sm" variant="outline" onClick={resetLoginPin}>Reset PIN</Button>}
-                    <PasswordCodeButton empNo={detail.user.empNo} name={detail.user.name} />
-                  </div>
-                )}
+      <ResizableDrawer open={sel !== null} onClose={() => { setSel(null); setDetail(null); }} title={detail?.user.name} subtitle={detail ? `${detail.user.empNo.startsWith("DIR") ? "Senior management" : detail.user.empNo} · ${detail.user.department ?? "-"} · ${detail.user.designation ?? "-"}` : undefined}>
+        {!detail && <div className="py-10 text-center text-body text-muted-foreground">Loading...</div>}
+        {detail && (
+          <div className="space-y-5 px-5 py-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="text-caption text-muted-foreground">
+                {login && (<>Signs in with <span className="tabular text-foreground" translate="no">{login.mobile || "no number yet"}</span> · {login.pinSet ? "PIN set" : "PIN not set"}{!login.mobile && " · add a mobile number in Employee Master"}</>)}
               </div>
-              {given && (
-                <div className="rounded-field border border-warn/40 bg-warn-soft px-3 py-2 text-body">
-                  Starting PIN for {detail.user.name}: <strong className="tabular tracking-widest" translate="no">{given}</strong>
-                  <button type="button" className="ml-3 text-caption underline" onClick={() => setGiven(null)}>Hide</button>
-                </div>
-              )}
-
-              <Summary registry={registry} effective={detail.effective} />
-
-              <div className="grid gap-4 @md:grid-cols-2">
-                <div>
-                  <div className="mb-1 text-label text-foreground">Their role</div>
-                  {detail.user.locked ? (
-                    <div className="text-body text-muted-foreground">Set by the administrator ({detail.user.role}).</div>
-                  ) : (
-                    <Select value={role} disabled={!canEdit} onValueChange={setRole}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>{ROLE_CHOICES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
-                    </Select>
-                  )}
-                  <div className="mt-1 text-caption text-muted-foreground">{roleHint ? `${roleHint} ` : ""}A new role applies the next time they sign in.</div>
-                </div>
-                <div>
-                  <div className="mb-1 text-label text-foreground">Also works in</div>
-                  <div className="flex flex-wrap gap-2">
-                    {(registry.packs ?? []).map((p) => {
-                      const on = packs.includes(p.key);
-                      return (
-                        <button key={p.key} type="button" aria-pressed={on} disabled={!canEdit} title={p.description}
-                          onClick={() => setPacks((cur) => (on ? cur.filter((k) => k !== p.key) : [...new Set([...cur, p.key])]))}
-                          className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-label transition disabled:cursor-not-allowed ${on ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
-                          {on && <Check className="h-3.5 w-3.5" />} {p.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-1 text-caption text-muted-foreground">Adds that team's usual access on top of the role.</div>
-                </div>
-              </div>
-
-              <div className="rounded-card border border-border">
-                <button type="button" onClick={() => setFine(!fine)} aria-expanded={fine} className="flex w-full items-center gap-2 px-4 py-3 text-left">
-                  {fine || Object.keys(own).length ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  <span className="text-label text-foreground">Fine-tune features</span>
-                  <span className="text-caption text-muted-foreground">{Object.keys(own).length ? `${Object.keys(own).length} set by hand` : "following the role"}</span>
-                </button>
-                {fine && <div className="border-t border-border p-4"><GrantGrid registry={registry} value={own} onChange={setOwn} allowInherit disabled={!canEdit} effective={detail.effective} /></div>}
-              </div>
-
               {canEdit && (
-                <div className="sticky bottom-0 -mx-6 -mb-6 flex items-center justify-end gap-2 rounded-b-card border-t border-border bg-card px-6 py-3">
-                  <span className="mr-auto text-caption text-muted-foreground">{dirty ? "You have changes that are not saved." : "Everything is saved."}</span>
-                  <Button variant="outline" size="sm" disabled={!dirty || saving} onClick={() => { setOwn(detail.own); setRole(detail.user.role); setPacks(detail.user.packs ?? []); }}>Discard</Button>
-                  <Button size="sm" disabled={!dirty || saving} onClick={save}>{saving ? "Saving..." : "Save changes"}</Button>
+                <div className="flex flex-wrap gap-2">
+                  {login && <Button size="sm" variant="outline" onClick={resetLoginPin}>Reset PIN</Button>}
+                  <PasswordCodeButton empNo={detail.user.empNo} name={detail.user.name} />
                 </div>
               )}
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+            </div>
+            {given && (
+              <div className="rounded-field border border-warn/40 bg-warn-soft px-3 py-2 text-body">
+                Starting PIN for {detail.user.name}: <strong className="tabular tracking-widest" translate="no">{given}</strong>
+                <button type="button" className="ml-3 text-caption underline" onClick={() => setGiven(null)}>Hide</button>
+              </div>
+            )}
+
+            <Summary registry={registry} effective={detail.effective} />
+
+            <div className="grid gap-4">
+              <div>
+                <div className="mb-1 text-label text-foreground">Their role</div>
+                {detail.user.locked ? (
+                  <div className="text-body text-muted-foreground">Set by the administrator ({detail.user.role}).</div>
+                ) : (
+                  <Select value={role} disabled={!canEdit} onValueChange={setRole}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{ROLE_CHOICES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                )}
+                <div className="mt-1 text-caption text-muted-foreground">{roleHint ? `${roleHint} ` : ""}A new role applies the next time they sign in.</div>
+              </div>
+              <div>
+                <div className="mb-1 text-label text-foreground">Also works in</div>
+                <div className="flex flex-wrap gap-2">
+                  {(registry.packs ?? []).map((p) => {
+                    const on = packs.includes(p.key);
+                    return (
+                      <button key={p.key} type="button" aria-pressed={on} disabled={!canEdit} title={p.description}
+                        onClick={() => setPacks((cur) => (on ? cur.filter((k) => k !== p.key) : [...new Set([...cur, p.key])]))}
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-label transition disabled:cursor-not-allowed ${on ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
+                        {on && <Check className="h-3.5 w-3.5" />} {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-1 text-caption text-muted-foreground">Adds that team's usual access on top of the role.</div>
+              </div>
+            </div>
+
+            <div className="rounded-card border border-border">
+              <button type="button" onClick={() => setFine(!fine)} aria-expanded={fine} className="flex w-full items-center gap-2 px-4 py-3 text-left">
+                {fine || Object.keys(own).length ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                <span className="text-label text-foreground">Fine-tune features</span>
+                <span className="text-caption text-muted-foreground">{Object.keys(own).length ? `${Object.keys(own).length} set by hand` : "following the role (Assets, for example, can be given here)"}</span>
+              </button>
+              {(fine || Object.keys(own).length > 0) && <div className="border-t border-border p-4"><GrantGrid registry={registry} value={own} onChange={setOwn} allowInherit disabled={!canEdit} effective={detail.effective} /></div>}
+            </div>
+
+            {canEdit && (
+              <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-2 border-t border-border bg-card py-3">
+                <span className="mr-auto text-caption text-muted-foreground">{dirty ? "You have changes that are not saved." : "Everything is saved."}</span>
+                <Button variant="outline" size="sm" disabled={!dirty || saving} onClick={() => { setOwn(detail.own); setRole(detail.user.role); setPacks(detail.user.packs ?? []); }}>Discard</Button>
+                <Button size="sm" disabled={!dirty || saving} onClick={save}>{saving ? "Saving..." : "Save changes"}</Button>
+              </div>
+            )}
+          </div>
+        )}
+      </ResizableDrawer>
+    </>
   );
 }
 

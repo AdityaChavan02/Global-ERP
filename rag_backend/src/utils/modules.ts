@@ -83,8 +83,7 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
         records: { level: "edit", scope: "BELOW" },
         performance: { level: "edit", scope: "BELOW" },
         manpower: { level: "edit", scope: "BELOW" },
-        // A head sees their own department's assets and records their maintenance.
-        assets: { level: "view", scope: "BELOW" },
+        // Assets is given person by person (Access & Roles), not to every head.
     },
     // Senior management reads everything; Management Insights is theirs to act in (remind people, deal with open issues).
     SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles"]), insights: { level: "edit", scope: "ALL" } },
@@ -92,7 +91,7 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
     // ── Packs: a person holds one or several on top of their role ──
     // HR: running the people side. No money (payroll, final settlement), no access control, no company settings, and
     // never Management Insights, which belongs to senior management.
-    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "company_settings", "audit_log"]) },
+    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "company_settings", "audit_log", "assets"]) },
     // Finance and compliance: the money, and the signing-off of dues.
     FINANCE: {
         payroll: { level: "edit", scope: "ALL" },
