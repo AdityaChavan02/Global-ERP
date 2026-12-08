@@ -11,8 +11,14 @@ export interface CustomShift {
     crossesMidnight: boolean;
     /** Scheduled length of the shift in hours. */
     lengthHours: number;
-    /** Hours that still count as a full day: the shift length less the 15-minute allowance the office shift has (9:00 -> 8:45). */
+    /** Hours that still count as a full day: the shift length less the allowed shortfall set in Policy Configuration (30 minutes: 12 h -> 11:30). */
     minDailyHours: number;
+}
+
+/** How far under the shift length a day may fall and still be a full day (Policy Configuration). Kept current by the services that judge days. */
+let shortfallMinutes = 30;
+export function setCustomShortfallMinutes(n: unknown): void {
+    if (typeof n === "number" && Number.isFinite(n) && n >= 0) shortfallMinutes = n;
 }
 
 const HHMM = /^([01]?\d|2[0-3]):([0-5]\d)$/;
@@ -36,7 +42,7 @@ export function customShiftOf(emp: { employeeClass?: string | null; customShiftS
         startMinutes: s,
         crossesMidnight: crosses,
         lengthHours: lengthMin / 60,
-        minDailyHours: Math.max(1, lengthMin / 60 - 0.25),
+        minDailyHours: Math.max(1, (lengthMin - shortfallMinutes) / 60),
     };
 }
 

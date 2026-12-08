@@ -1,7 +1,7 @@
 import prisma from "../prisma/client";
 import { graceMapFor } from "./lateStay.service";
 import { PolicyConfigService } from "./policyConfig.service";
-import { customShiftOf, nightArrivalFrom } from "../utils/customShift";
+import { customShiftOf, nightArrivalFrom, setCustomShortfallMinutes } from "../utils/customShift";
 import { wholeMonths } from "../utils/monthRange";
 import {
     classifyOfficeMonth,
@@ -35,24 +35,25 @@ export async function officeRules(): Promise<OfficePenaltyRules & { officeStart:
         }),
         PolicyConfigService.get<string>("attendance.late.cutoff_time"),
         PolicyConfigService.get<number>("attendance.late.free_minor_days"),
-        PolicyConfigService.get<number>("attendance.short_day.min_full_hours"),
+        PolicyConfigService.get<string>("attendance.class.office.full_day_min_time"),
         PolicyConfigService.get<number>("attendance.short_day.monthly_allowance"),
         PolicyConfigService.get<string>("attendance.short_leave.cutoff_time"),
         PolicyConfigService.get<boolean>("attendance.late.free_days_apply_after_cutoff"),
         PolicyConfigService.get<number>("attendance.shift.grace_minutes"),
     ]);
+    setCustomShortfallMinutes(await PolicyConfigService.get<number>("attendance.class.custom.full_day_shortfall_minutes"));
     const officeStartPolicy = await PolicyConfigService.get<string>("attendance.class.office.start_time");
     const start = hhmmToMinutes(/^([01]\d|2[0-3]):[0-5]\d$/.test(officeStartPolicy ?? "") ? officeStartPolicy : (org?.defaultShiftStartTime ?? "09:30"));
     const grace = Number.isFinite(graceMin) ? graceMin : (org?.defaultGraceMinutes ?? 15);
     return {
         officeStart: start,
         grace,
-        officeMinFull: minFull,
+        officeMinFull: hhmmToMinutes(minFull) / 60,
         nightShiftFromMinutes: 15 * 60,
         graceEndMinutes: start + grace,
         lateCutoffMinutes: hhmmToMinutes(cutoff),
         freeMinorLateDays: freeMinor,
-        minFullHours: minFull,
+        minFullHours: hhmmToMinutes(minFull) / 60,
         shortDayAllowance: allowance,
         freeLatesApplyAfterCutoff: freeAfterCutoff !== false,
         shortLeaveCutoffMinutes: hhmmToMinutes(/^([01]\d|2[0-3]):[0-5]\d$/.test(shortLeaveCut ?? "") ? shortLeaveCut : "15:00"),

@@ -49,7 +49,8 @@ const hhmm = (s: unknown, fallback: number) => {
  */
 async function graceCost(from: Date, to: Date) {
     const startMin = hhmm(await PolicyConfigService.get<string>("attendance.shift.start_time").catch(() => "09:30"), 570);
-    const fullHours = Number(await PolicyConfigService.get<number>("attendance.short_day.min_full_hours").catch(() => 6)) || 6;
+    const fullTime = String(await PolicyConfigService.get<string>("attendance.class.office.full_day_min_time").catch(() => "06:00"));
+    const fullHours = (Number(fullTime.split(":")[0]) * 60 + Number(fullTime.split(":")[1] || 0)) / 60 || 6;
 
     const rows = await prisma.attendanceRecord.findMany({
         where: {

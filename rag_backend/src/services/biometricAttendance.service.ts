@@ -9,7 +9,7 @@ import { markPayrollDirty } from "./payrollRefreshQueue";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService, overtimeMinimumMinutes } from "./policyConfig.service";
 import { overtimeHoursForDay, overtimeAfterHours } from "../utils/payrollRules";
-import { customShiftOf, nightArrivalFrom } from "../utils/customShift";
+import { customShiftOf, nightArrivalFrom, setCustomShortfallMinutes } from "../utils/customShift";
 import { shiftPunches, PunchMode } from "../utils/punchPairing";
 import { graceMinutesFor } from "./lateStay.service";
 
@@ -327,6 +327,19 @@ async function classTimes(key: "office" | "housekeeping" | "operator_day" | "ope
     return { start: ok(s) ? s : fallback[0], end: ok(e) ? e : fallback[1] };
 }
 
+/** The least time worked that is a full day for a shift class, from Policy Configuration, as decimal hours. */
+async function classFullDayHours(key: "office" | "housekeeping" | "operator_day" | "operator_night" | "contractor", fallback: string): Promise<number> {
+    const v = await PolicyConfigService.get<string>(`attendance.class.${key}.full_day_min_time`).catch(() => fallback);
+    const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(v ?? ""));
+    const [h, mm] = (m ? [m[1], m[2]] : fallback.split(":")).map(Number);
+    return (h * 60 + mm) / 60;
+}
+
+/** Reads the custom-shift allowance from Policy Configuration so a changed setting applies at once. */
+async function loadCustomShortfall(): Promise<void> {
+    setCustomShortfallMinutes(await PolicyConfigService.get<number>("attendance.class.custom.full_day_shortfall_minutes").catch(() => 30));
+}
+
 /** The night shift profile used for a day that starts in the evening. */
 async function nightShiftFor(): Promise<EffectiveShift> {
     const p = await prisma.shiftProfile.findFirst({ where: { crossesMidnight: true, isActive: true } });
@@ -337,11 +350,11 @@ async function nightShiftFor(): Promise<EffectiveShift> {
             endTime: p.endTime,
             crossesMidnight: p.crossesMidnight,
             graceMinutes: p.graceMinutes,
-            minDailyHours: p.minDailyHours,
+            minDailyHours: await classFullDayHours("operator_night", "11:30"),
         };
     }
     const nt = await classTimes("operator_night", ["20:00", "08:00"]);
-    return { shiftProfileId: null, startTime: nt.start, endTime: nt.end, crossesMidnight: true, graceMinutes: 15, minDailyHours: 11.75 };
+    return { shiftProfileId: null, startTime: nt.start, endTime: nt.end, crossesMidnight: true, graceMinutes: 15, minDailyHours: await classFullDayHours("operator_night", "11:30") };
 }
 
 /** The employee's shift for `date` (calendar day the shift is considered to
@@ -396,7 +409,7 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
                 endTime: nightProfile.endTime,
                 crossesMidnight: nightProfile.crossesMidnight,
                 graceMinutes: nightProfile.graceMinutes,
-                minDailyHours: nightProfile.minDailyHours,
+                minDailyHours: await classFullDayHours("operator_night", "11:30"),
             };
         }
         const nt = await classTimes("operator_night", ["20:00", "08:00"]);
@@ -406,7 +419,7 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
             endTime: nt.end,
             crossesMidnight: true,
             graceMinutes: 15,
-            minDailyHours: 11.75,
+            minDailyHours: await classFullDayHours("operator_night", "11:30"),
         };
     }
 
@@ -443,7 +456,7 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
             endTime: ot.end,
             crossesMidnight: false,
             graceMinutes: org?.defaultGraceMinutes ?? 15,
-            minDailyHours: org?.defaultMinDailyHours ?? 8.75,
+            minDailyHours: await classFullDayHours("office", "06:00"),
         };
     }
 
@@ -456,7 +469,7 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
             endTime: hk.end,
             crossesMidnight: false,
             graceMinutes: 15,
-            minDailyHours: 8.0,
+            minDailyHours: await classFullDayHours("housekeeping", "08:00"),
         };
     }
 
@@ -470,7 +483,7 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
         const dayProfile = await prisma.shiftProfile.findFirst({
             where: { crossesMidnight: false, isActive: true, startTime: "08:00" },
         });
-        const minHours = isCompanyPayroll ? 8.5 : 8.0;
+        const minHours = isCompanyPayroll ? await classFullDayHours("operator_day", "08:30") : await classFullDayHours("contractor", "08:00");
         const cls = await classTimes(isCompanyPayroll ? "operator_day" : "contractor", ["08:00", "20:00"]);
         return {
             shiftProfileId: dayProfile?.id ?? null,
@@ -499,7 +512,7 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
         endTime: ot2.end,
         crossesMidnight: false,
         graceMinutes: org?.defaultGraceMinutes ?? 15,
-        minDailyHours: org?.defaultMinDailyHours ?? 8.75,
+        minDailyHours: await classFullDayHours("office", "06:00"),
     };
 }
 
@@ -852,6 +865,7 @@ export async function refreshOvertime(employeeIds: string[], from: Date, to: Dat
  * grace is on time. Without this a corrected day kept the late flag of the scan it replaced.
  */
 export async function reassessRecord(employeeId: string, day: Date): Promise<void> {
+    await loadCustomShortfall();
     const dayStart = startOfDay(day);
     const rec = await prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId, date: dayStart } } });
     if (!rec || !rec.punchIn) return;
@@ -900,6 +914,7 @@ function directionOf(p: { verifyMode: string | null; deviceStatus: string | null
 }
 
 export async function foldEmployeeDay(employeeId: string, day: Date): Promise<void> {
+    await loadCustomShortfall();
     const dayStart = startOfDay(day); // attendance-day midnight (the record's `date`)
 
     const empForOrg = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { organizationId: true } });
