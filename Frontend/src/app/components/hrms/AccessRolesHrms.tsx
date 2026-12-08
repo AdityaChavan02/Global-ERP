@@ -263,7 +263,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
           <div className="space-y-5 px-5 py-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="text-caption text-muted-foreground">
-                {login && (<>Signs in with <span className="tabular text-foreground" translate="no">{login.mobile || "no number yet"}</span> · {login.pinSet ? "PIN set" : "PIN not set"}{!login.mobile && " · add a mobile number in Employee Master"}</>)}
+                {login && (<>Signs in with <span className="tabular text-foreground" translate="no">{login.mobile || "no number yet"}</span> · {login.pinSet ? "PIN set" : <>PIN not set{login.startingPin ? <> · first sign-in PIN <span className="tabular text-foreground" translate="no">{login.startingPin}</span>, then they choose their own</> : ""}</>}{!login.mobile && " · add a mobile number in Employee Master"}</>)}
               </div>
               {canEdit && (
                 <div className="flex flex-wrap gap-2">

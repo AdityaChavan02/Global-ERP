@@ -179,8 +179,8 @@ export default function EmployeeEditPage() {
                 <Input value={data.presentEmail || ""} onChange={(e) => handleChange("presentEmail", e.target.value)} />
               </div>
               <div className="col-span-2">
-                <Label className="text-label">Emergency Contact</Label>
-                <Input value={data.emergencyContactPerson || ""} onChange={(e) => handleChange("emergencyContactPerson", e.target.value)} />
+                <Label className="text-label">Emergency contact name</Label>
+                <Input value={data.emergencyContactPerson || ""} onChange={(e) => handleChange("emergencyContactPerson", e.target.value.replace(/[^\p{L} .'’-]/gu, ""))} />
               </div>
             </TabsContent>
 

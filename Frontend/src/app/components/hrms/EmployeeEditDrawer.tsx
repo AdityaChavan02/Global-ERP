@@ -1,6 +1,6 @@
 import { PdfView } from "../ui/pdf-view";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileText, Loader2 } from "lucide-react";
 
 import { ResizableDrawer } from "../ui/resizable-drawer";
@@ -18,6 +18,8 @@ import { ManagerSelect } from "./ManagerSelect";
 import { CompanyNumberField } from "./CompanyNumberField";
 import { usePeople, GENDER_LABEL, levelOf, suggestManager } from "../../utils/reportingManager";
 import { DepartmentMultiSelect } from "./DepartmentMultiSelect";
+import { AddressFields, type AddressParts, type PlaceOptions } from "./AddressFields";
+import { sanitize, problemOf, INPUT_MODE, type Kind } from "../../utils/fieldKinds";
 import { getCurrentUser, canEditArea } from "../../utils/auth";
 
 const rupee = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
@@ -63,7 +65,10 @@ export function EmployeeEditDrawer({
           const grade = lv === "SENIOR" ? "Senior Management" : lv === "MANAGER" ? "Manager" : "Junior";
           const deps = rec.departments?.length ? rec.departments : rec.department ? [rec.department] : [];
           setLegacyGrade(["Junior", "Manager", "Senior Management"].includes(String(rec.grade)) ? null : { shown: grade });
-          setData({ ...rec, grade, departments: deps });
+          const base = withAddressParts({ ...rec, grade, departments: deps });
+          baseline.current = JSON.stringify(base);
+          const draft = readDraft(empNo);
+          if (draft) { setData({ ...base, ...draft.fields }); setDraftAt(draft.at); } else { setData(base); setDraftAt(null); }
           setCtcInput(String(rec.ctcPA ?? ""));
           setError(null);
         } else {
@@ -76,12 +81,51 @@ export function EmployeeEditDrawer({
     };
   }, [open, empNo]);
 
+  const [places, setPlaces] = useState<PlaceOptions | undefined>(undefined);
+  const [draftAt, setDraftAt] = useState<number | null>(null);
+  const baseline = useRef("");
   const [deptOptions, setDeptOptions] = useState<string[]>(DEPARTMENT_OPTIONS);
   useEffect(() => {
     if (!open) return;
-    getEmployeeFilterOptions().then((r) => setDeptOptions([...new Set([...DEPARTMENT_OPTIONS, ...(r.data?.departments ?? [])])])).catch(() => undefined);
+    getEmployeeFilterOptions().then((r) => {
+      setDeptOptions([...new Set([...DEPARTMENT_OPTIONS, ...(r.data?.departments ?? [])])]);
+      const a = (r.data as { addresses?: PlaceOptions } | undefined)?.addresses;
+      if (a) setPlaces(a);
+    }).catch(() => undefined);
   }, [open]);
   const loading = open && !!empNo && loadedFor !== empNo && !error;
+
+  // Autosave: whatever is typed is kept in this browser tab, so closing the panel or refreshing never loses it. It is
+  // only sent to the server when "Save changes" is pressed with everything filled in.
+  useEffect(() => {
+    if (!open || !empNo || loadedFor !== empNo) return;
+    const t = setTimeout(() => {
+      if (JSON.stringify(data) === baseline.current) { clearDraft(empNo); setDraftAt(null); return; }
+      writeDraft(empNo, data);
+      setDraftAt(Date.now());
+    }, 500);
+    return () => clearTimeout(t);
+  }, [data, open, empNo, loadedFor]);
+  const discardDraft = () => {
+    if (!empNo) return;
+    clearDraft(empNo); setDraftAt(null);
+    try { setData(JSON.parse(baseline.current)); } catch { /* keep what is shown */ }
+  };
+
+  // What must be filled in before the record can be submitted (a draft is kept meanwhile).
+  const missing: string[] = [];
+  if (!String(data.name ?? "").trim()) missing.push("Name");
+  if (!(data.departments?.length)) missing.push("Department");
+  if (!String(data.designation ?? "").trim()) missing.push("Designation");
+  if (!String(data.presentMobile ?? "").trim()) missing.push("Personal mobile");
+  const wrong: string[] = [];
+  const chk = (label: string, kind: Kind, v: unknown) => { const pr = problemOf(kind, v as string); if (pr) wrong.push(`${label}: ${pr}`); };
+  chk("Name", "name", data.name); chk("Emergency contact name", "name", data.emergencyContactPerson); chk("Nationality", "name", data.nationality);
+  chk("Personal mobile", "phone10", data.presentMobile); chk("Emergency mobile", "phone10", data.emergencyMobile); chk("Email", "email", data.presentEmail);
+  chk("PAN", "pan", data.panNo); chk("IFSC", "ifsc", data.bankIfscCode); chk("UAN", "digits12", data.uanNumber); chk("Bank account", "bankAccount", data.bankAccountNumber);
+  if (!/^X+/i.test(String(data.aadhaar ?? ""))) chk("Aadhaar", "digits12", data.aadhaar);
+  chk("Pin code", "pincode", (data as any).presentPincode); chk("Permanent pin code", "pincode", (data as any).permanentPincode);
+  const blocked = missing.length > 0 || wrong.length > 0;
   const set = (field: keyof EmployeeData, value: string) => setData((p) => ({ ...p, [field]: value }));
 
   // The CTC figures come from the server, from the same calculation payroll uses, so what is shown is what is paid.
@@ -121,8 +165,12 @@ export function EmployeeEditDrawer({
   const m = calc?.monthly ?? {};
   const totalDed = m.totalDeductions ?? 0;
 
+  const partsOf = (d: Record<string, any>, k: "present" | "permanent"): AddressParts => ({ line: d[`${k}AddressLine`] ?? "", city: d[`${k}City`] ?? "", state: d[`${k}State`] ?? "", pincode: d[`${k}Pincode`] ?? "" });
+  const setParts = (k: "present" | "permanent", v: AddressParts) => setData((p) => ({ ...p, [`${k}AddressLine`]: v.line, [`${k}City`]: v.city, [`${k}State`]: v.state, [`${k}Pincode`]: v.pincode } as any));
+
   const handleSave = async () => {
     if (!empNo) return;
+    if (blocked) { setError(missing.length ? `Fill in: ${missing.join(", ")}.` : `Fix: ${wrong.join("; ")}.`); return; }
     setSaving(true);
     setError(null);
     try {
@@ -131,6 +179,7 @@ export function EmployeeEditDrawer({
       if (legacyGrade && rest.grade === legacyGrade.shown) delete (rest as { grade?: string }).grade;
       const patch: Partial<EmployeeData> = ctcInput.trim() && canEditArea(getCurrentUser(), "payroll") ? { ...rest, ctcPA: ctcInput.trim() } : rest;
       await updateEmployee(empNo, patch);
+      clearDraft(empNo); setDraftAt(null);
       notify.success("Employee record updated.");
       onSaved?.(empNo, patch);
       onClose();
@@ -195,13 +244,19 @@ export function EmployeeEditDrawer({
           <>
             <div className="flex-1 space-y-6 p-5">
               {error && <div className="rounded-field bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>}
+              {draftAt && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-border bg-muted/50 px-3 py-2 text-caption text-muted-foreground">
+                  <span>Draft kept on this screen ({new Date(draftAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}). It is sent only when you press Save changes. Identity, bank and salary numbers are never kept in a draft.</span>
+                  <button type="button" className="font-medium text-foreground underline" onClick={discardDraft}>Discard draft</button>
+                </div>
+              )}
 
               <div className="space-y-8">
                 
                 <section>
                   <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Personal Information</h3>
                   <div className="grid grid-cols-2 gap-4">
-                    <Field label="Name" value={data.name} onChange={(v) => set("name", v)} />
+                    <Field label="Name" kind="name" required value={data.name} onChange={(v) => set("name", v)} />
                     <div>
                       <Label className="text-label">Date of Birth</Label>
                       <DatePicker value={data.dateOfBirth?.split("T")[0] || null} onChange={(v) => set("dateOfBirth", v ?? "")} className="w-full" />
@@ -216,7 +271,7 @@ export function EmployeeEditDrawer({
                       </Select>
                     </div>
                     <SelectField label="Marital Status" value={data.maritalStatus} options={MARITAL_OPTIONS} onChange={(v) => set("maritalStatus", v)} />
-                    <Field label="Nationality" value={data.nationality} onChange={(v) => set("nationality", v)} />
+                    <Field label="Nationality" kind="name" value={data.nationality} onChange={(v) => set("nationality", v)} />
                     <SelectField label="Blood Group" value={data.bloodGroup} options={BLOOD_OPTIONS} onChange={(v) => set("bloodGroup", v)} />
                   </div>
                 </section>
@@ -228,7 +283,7 @@ export function EmployeeEditDrawer({
                       <Label className="text-label">EMPNO</Label>
                       <Input value={data.EMPNO || empNo || ""} disabled />
                     </div>
-                    <Field label="Designation" value={data.designation} onChange={(v) => set("designation", v)} />
+                    <Field label="Designation" required value={data.designation} onChange={(v) => set("designation", v)} />
                     <div>
                       <Label className="text-label">Departments</Label>
                       <DepartmentMultiSelect
@@ -321,30 +376,44 @@ export function EmployeeEditDrawer({
                 <section>
                   <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Contact</h3>
                   <div className="grid grid-cols-2 gap-4">
-                    <Field label="Present Address" value={data.presentAddress} onChange={(v) => set("presentAddress", v)} className="col-span-2" />
-                    <Field label="Permanent Address" value={data.permanentAddress} onChange={(v) => set("permanentAddress", v)} className="col-span-2" />
-                    <Field label="Personal mobile (signs in with this)" value={data.presentMobile} onChange={(v) => set("presentMobile", v)} />
+                    <div className="col-span-2 space-y-3">
+                      <div className="text-label font-medium">Present address</div>
+                      <AddressFields places={places} value={partsOf(data, "present")} onChange={(v) => setParts("present", v)} />
+                      <label className="flex items-center gap-2 text-body">
+                        <input type="checkbox" checked={!!(data as any).permanentSameAsPresent} onChange={(e) => setData((p) => ({ ...p, permanentSameAsPresent: e.target.checked } as any))} />
+                        Use this as the permanent address too
+                      </label>
+                      {!(data as any).permanentSameAsPresent && (
+                        <>
+                          <div className="text-label font-medium pt-1">Permanent address</div>
+                          <AddressFields places={places} value={partsOf(data, "permanent")} onChange={(v) => setParts("permanent", v)} />
+                        </>
+                      )}
+                    </div>
+                                        <Field label="Personal mobile (signs in with this)" kind="phone10" required value={data.presentMobile} onChange={(v) => set("presentMobile", v)} />
                     <CompanyNumberField number={(data as any).companyMobile} use={(data as any).useCompanyMobile} onChange={(n) => setData((p) => ({ ...p, ...n } as any))} />
                     <div>
-                      <Field label="Personal email (payslips are sent here)" value={data.presentEmail} onChange={(v) => set("presentEmail", v.trim())} />
+                      <Field label="Personal email (payslips are sent here)" kind="email" value={data.presentEmail} onChange={(v) => set("presentEmail", v)} />
                     </div>
-                    <Field label="Emergency Contact" value={data.emergencyContactPerson} onChange={(v) => set("emergencyContactPerson", v)} />
-                    <Field label="Emergency Mobile" value={data.emergencyMobile} onChange={(v) => set("emergencyMobile", v)} />
+                    <Field label="Emergency contact name" kind="name" value={data.emergencyContactPerson} onChange={(v) => set("emergencyContactPerson", v)} />
+                    <Field label="Emergency contact mobile" kind="phone10" value={data.emergencyMobile} onChange={(v) => set("emergencyMobile", v)} />
                   </div>
                 </section>
 
                 <section>
                   <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Statutory</h3>
                   <div className="grid grid-cols-2 gap-4">
-                    <Field label="PAN" value={data.panNo} onChange={(v) => set("panNo", v)} />
-                    <Field label="Aadhaar" value={data.aadhaar} onChange={(v) => set("aadhaar", v)} />
+                    <Field label="PAN" kind="pan" value={data.panNo} onChange={(v) => set("panNo", v)} />
+                    <Field label="Aadhaar" kind="digits12" value={data.aadhaar} onChange={(v) => set("aadhaar", v)} />
                     <Field label="Bank Name" value={data.bankName} onChange={(v) => set("bankName", v)} />
-                    <Field label="Bank Account" value={data.bankAccountNumber} onChange={(v) => set("bankAccountNumber", v)} />
-                    <Field label="IFSC" value={data.bankIfscCode} onChange={(v) => set("bankIfscCode", v)} />
-                    <Field label="UAN" value={data.uanNumber} onChange={(v) => set("uanNumber", v)} />
-                    <Field label="Passport No" value={data.passportNo} onChange={(v) => set("passportNo", v)} />
+                    <Field label="Bank Account" kind="bankAccount" value={data.bankAccountNumber} onChange={(v) => set("bankAccountNumber", v)} />
+                    <Field label="IFSC" kind="ifsc" value={data.bankIfscCode} onChange={(v) => set("bankIfscCode", v)} />
+                    <Field label="UAN" kind="digits12" value={data.uanNumber} onChange={(v) => set("uanNumber", v)} />
+                    <Field label="Passport No" kind="passport" value={data.passportNo} onChange={(v) => set("passportNo", v)} />
                   </div>
                 </section>
+
+                <SignInSection empNo={empNo} data={data as any} onChanged={(patch) => setData((p) => ({ ...p, ...patch } as any))} />
 
                 {canEditArea(getCurrentUser(), "payroll") && (
                 <section>
@@ -432,9 +501,10 @@ export function EmployeeEditDrawer({
               </div>
             </div>
 
-            <div className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-card px-5 py-3">
-              <Button variant="outline" onClick={onClose}>Cancel</Button>
-              <Button write onClick={handleSave} disabled={saving || !!error}>
+            <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-border bg-card px-5 py-3">
+              {blocked && <span className="mr-auto text-caption text-muted-foreground">{missing.length ? `To save, fill in: ${missing.join(", ")}` : `To save, fix: ${wrong[0]}`}</span>}
+              <Button variant="outline" onClick={onClose}>Close (draft is kept)</Button>
+              <Button write onClick={handleSave} disabled={saving || blocked}>
                 {saving ? "Saving..." : "Save changes"}
               </Button>
             </div>
@@ -454,18 +524,81 @@ function Field({
   value,
   onChange,
   className,
+  kind = "text",
+  required,
 }: {
   label: string;
   value?: string | null;
   onChange: (v: string) => void;
   className?: string;
+  kind?: Kind;
+  required?: boolean;
 }) {
+  const problem = problemOf(kind, value);
   return (
     <div className={className}>
-      <Label className="text-label">{label}</Label>
-      <Input value={value || ""} onChange={(e) => onChange(e.target.value)} />
+      <Label className="text-label">{label}{required ? " *" : ""}</Label>
+      <Input value={value || ""} inputMode={INPUT_MODE[kind]} aria-invalid={!!problem} onChange={(e) => onChange(sanitize(kind, e.target.value))} />
+      {problem && <p className="mt-1 text-caption text-crit">{problem}</p>}
     </div>
   );
+}
+
+/** Whether this person can sign in, and a way for HR to give or take away that access (for example for a chosen contract worker). */
+function SignInSection({ empNo, data, onChanged }: { empNo: string | null; data: { hasLogin?: boolean; signInNumber?: string | null; employmentType?: string }; onChanged: (p: { hasLogin: boolean; signInNumber: string | null }) => void }) {
+  const [busy, setBusy] = useState(false);
+  const act = async (give: boolean) => {
+    if (!empNo) return;
+    if (!give && !window.confirm("Take away this person's login? Their record and history stay.")) return;
+    setBusy(true);
+    try {
+      const r = await request<{ message?: string; signInNumber?: string; warning?: string | null }>(`/employee/${empNo}/login`, { method: give ? "POST" : "DELETE" });
+      notify.success(r.message || (give ? "Login access given." : "Login access removed."));
+      if (r.warning) notify.error(r.warning);
+      onChanged({ hasLogin: give, signInNumber: give ? r.signInNumber ?? null : null });
+    } catch (e) { notify.error(e instanceof Error ? e.message : "Could not change login access."); }
+    finally { setBusy(false); }
+  };
+  const contractor = data.employmentType === "CONTRACTOR_LABOR";
+  return (
+    <section>
+      <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Sign-in</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-caption text-muted-foreground max-w-prose">
+          {data.hasLogin
+            ? <>Can sign in with <span className="font-medium text-foreground">{data.signInNumber || "their personal mobile"}</span> and their own PIN. A new person's first PIN is the company's starting PIN; they choose their own straight away.</>
+            : <>{contractor ? "Contract workers have no login by default." : "No login yet."} Give one if this person needs to sign in. They use the personal mobile number above, so save that first.</>}
+        </p>
+        <Button size="sm" variant={data.hasLogin ? "outline" : "secondary"} disabled={busy} onClick={() => act(!data.hasLogin)}>
+          {data.hasLogin ? "Remove login access" : "Give login access"}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+const DRAFT_KEY = (empNo: string) => `employee-draft:${empNo}`;
+/** Salary and the identity or bank numbers are never put in the browser's draft; everything else is. */
+const NEVER_DRAFT = ["aadhaar", "panNo", "bankAccountNumber", "ctcPA", "ctcBreakdown"];
+function writeDraft(empNo: string, data: Record<string, unknown>) {
+  try {
+    const fields = Object.fromEntries(Object.entries(data).filter(([k]) => !NEVER_DRAFT.includes(k)));
+    sessionStorage.setItem(DRAFT_KEY(empNo), JSON.stringify({ at: Date.now(), fields }));
+  } catch { /* storage full or blocked: the form still works */ }
+}
+function readDraft(empNo: string): { at: number; fields: Record<string, unknown> } | null {
+  try { const raw = sessionStorage.getItem(DRAFT_KEY(empNo)); return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+function clearDraft(empNo: string) { try { sessionStorage.removeItem(DRAFT_KEY(empNo)); } catch { /* ignore */ } }
+
+/** The address in parts. A record saved before parts existed shows its whole address on the line. */
+function withAddressParts<T extends Record<string, any>>(r: T): T {
+  const o: Record<string, any> = { ...r };
+  for (const k of ["present", "permanent"] as const) {
+    const has = o[`${k}AddressLine`] || o[`${k}City`] || o[`${k}State`] || o[`${k}Pincode`];
+    if (!has && o[`${k}Address`]) o[`${k}AddressLine`] = o[`${k}Address`];
+  }
+  return o as T;
 }
 
 function BreakRow({ label, value, tone }: { label: string; value?: number; tone?: "crit" }) {
