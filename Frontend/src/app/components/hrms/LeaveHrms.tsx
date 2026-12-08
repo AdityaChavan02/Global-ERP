@@ -304,7 +304,7 @@ export default function LeaveHrms() {
     setApplyError(null);
     setApplySuccess(null);
     try {
-      await hrmsApi.applyForLeave({
+      const applied = await hrmsApi.applyForLeave({
         leaveType: effectiveLeaveType,
         startDate,
         endDate,
@@ -313,7 +313,7 @@ export default function LeaveHrms() {
         reason: reason || undefined,
         compOffCreditId: effectiveLeaveType === "COMP_OFF" ? compOffCreditId : undefined,
       });
-      setApplySuccess("Leave application submitted.");
+      setApplySuccess((applied as { message?: string }).message ?? "Leave application submitted.");
       setStartDate("");
       setEndDate("");
       setHalfDay(false);

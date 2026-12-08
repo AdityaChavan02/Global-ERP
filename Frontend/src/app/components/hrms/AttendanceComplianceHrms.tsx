@@ -126,6 +126,8 @@ const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"
   NO_PUNCH_OUT: "bg-warn text-white ring-2 ring-inset ring-red-600",
   ABSENT: "bg-red-600 text-white",
   ON_LEAVE: "bg-blue-500 text-white",
+  // Leave taken without balance: the person is away, but the day is not paid.
+  ON_LEAVE_UNPAID: "bg-blue-500 text-white ring-2 ring-inset ring-red-600",
   HOLIDAY: "bg-muted text-muted-foreground",
   WEEKEND: "bg-muted text-muted-foreground",
   // A day off between two absences: not paid, so it is outlined in the colour of an absence.
@@ -135,7 +137,7 @@ const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"
 
 const HEAT_STATUS_LABEL: Record<ComplianceDetail["heatStrip"][number]["status"], string> = {
   PRESENT: "Full day", GRACE_LATE: "Full day (free late)", SHORT_LEAVE: "Full day (short leave)", LATE: "Half day", NO_PUNCH_OUT: "Punch out missing (half day)",
-  ABSENT: "Absent", ON_LEAVE: "Leave", HOLIDAY: "Holiday", WEEKEND: "Weekly off", OFF_UNPAID: "Day off, not paid (absent before and after)", FUTURE: "Not yet",
+  ABSENT: "Absent", ON_LEAVE: "Leave", ON_LEAVE_UNPAID: "Unpaid leave", HOLIDAY: "Holiday", WEEKEND: "Weekly off", OFF_UNPAID: "Day off, not paid (absent before and after)", FUTURE: "Not yet",
 };
 const hasDot = (s: string) => s === "GRACE_LATE" || s === "SHORT_LEAVE";
 

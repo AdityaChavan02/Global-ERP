@@ -465,15 +465,16 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
         prisma.attendanceRecord.findMany({ where: { employeeId, date: { gte: range.gte, lte: effectiveEnd } } }),
         prisma.leaveApplication.findMany({
             where: { employeeId, status: "APPROVED", startDate: { lte: effectiveEnd }, endDate: { gte: range.gte } },
-            select: { startDate: true, endDate: true },
+            select: { startDate: true, endDate: true, leaveType: true },
         }),
         PolicyConfigService.get<number>("attendance.compliance.late_penalty_points"),
         PolicyConfigService.get<number>("attendance.compliance.absent_penalty_points"),
     ]);
 
     const leaveDates = new Set<string>();
+    const unpaidLeaveDates = new Set<string>();
     for (const l of approvedLeaves) {
-        for (const d of eachDateInclusive(l.startDate, l.endDate)) leaveDates.add(toISODateKey(d));
+        for (const d of eachDateInclusive(l.startDate, l.endDate)) { leaveDates.add(toISODateKey(d)); if (l.leaveType === "UNPAID") unpaidLeaveDates.add(toISODateKey(d)); }
     }
     const recordsByDate = new Map(onePerDay(records).map((r) => [toISODateKey(r.date), r]));
     const workingDates = effectiveEnd < range.gte ? [] : workingDatesInRange(range.gte, effectiveEnd, weekOffDays);
@@ -523,6 +524,7 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
         fullDayPenalties,
         recordsByDate,
         leaveDates,
+        unpaidLeaveDates,
         holidayKeys,
         joinedOn,
     };
@@ -571,7 +573,7 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
         } else if (current.holidayKeys.has(iso)) {
             status = "HOLIDAY";
         } else if (current.leaveDates.has(iso)) {
-            status = "ON_LEAVE";
+            status = current.unpaidLeaveDates.has(iso) ? "ON_LEAVE_UNPAID" : "ON_LEAVE";
         } else {
             status = "ABSENT";
         }

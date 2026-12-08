@@ -71,7 +71,7 @@ interface SubmitLeaveApplicationParams {
     compOffCreditId?: string;
 }
 
-export async function submitLeaveApplication(params: SubmitLeaveApplicationParams) {
+async function submitOneLeave(params: SubmitLeaveApplicationParams) {
     const employee = await prisma.employee.findUnique({ where: { EMPNO: params.employeeId } });
     if (!employee) {
         throw new LeaveValidationError("Employee not found.");
@@ -145,15 +145,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         throw new LeaveValidationError("This date range overlaps an existing pending or approved leave application.");
     }
 
-    // Balance check (server-side, at submission time - re-checked again at
-    // approval time in leaveApplication.service's decision path in case the
-    // balance changed between submission and approval).
-    if (BALANCE_TRACKED_TYPES.includes(params.leaveType)) {
-        const available = await getAvailableBalance(params.employeeId, params.leaveType);
-        if (available < requestedDays) {
-            throw new LeaveValidationError(`Not enough ${leaveLabel(params.leaveType)} leave: ${Math.max(0, available)} day(s) left, ${requestedDays} asked. Choose Unpaid Leave instead.`);
-        }
-    }
+    // Balance is settled by submitLeaveApplication, which sends whatever the balance cannot cover to unpaid leave.
 
     // Planned-leave cap + advance-notice rule (comp-off explicitly excluded
     // per confirmed policy; maternity/paternity/miscarriage are statutory
@@ -272,6 +264,36 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
     await notifyStageApprovers(application.id, params.employeeId, employee.name, stages[0], requestedDays, params.leaveType, params.startDate, params.endDate);
 
     return application;
+}
+
+const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
+
+/**
+ * Applies for leave. When the balance of the chosen kind cannot cover every day, the days it can cover stay as that
+ * kind and the rest become unpaid leave: the person still gets the leave, the extra days are simply not paid. Each part
+ * is its own application, so the leave table, the calendar and pay all show it for what it is.
+ */
+export async function submitLeaveApplication(params: SubmitLeaveApplicationParams) {
+    if (!BALANCE_TRACKED_TYPES.includes(params.leaveType)) return submitOneLeave(params);
+    const requested = computeLeaveDays(params.startDate, params.endDate, params.halfDay);
+    const available = await getAvailableBalance(params.employeeId, params.leaveType);
+    if (available >= requested) return submitOneLeave(params);
+
+    const paidDays = params.halfDay ? 0 : Math.max(0, Math.floor(available));
+    const note = "Not enough balance, so the extra days are unpaid.";
+    const reason = [params.reason, note].filter(Boolean).join(" ");
+    if (paidDays === 0) {
+        const app = await submitOneLeave({ ...params, leaveType: LeaveType.UNPAID, reason });
+        return { ...app, convertedToUnpaid: requested, paidDays: 0 };
+    }
+    const paid = await submitOneLeave({ ...params, endDate: addDays(params.startDate, paidDays - 1), halfDay: false, halfDaySession: null });
+    try {
+        await submitOneLeave({ ...params, leaveType: LeaveType.UNPAID, startDate: addDays(params.startDate, paidDays), halfDay: false, halfDaySession: null, reason, compOffCreditId: undefined });
+    } catch (e) {
+        // The paid part is already filed; say plainly what did not go through rather than hiding it.
+        throw new LeaveValidationError(`The ${paidDays} paid day(s) were applied, but the unpaid days could not be: ${e instanceof Error ? e.message : "unknown error"}`);
+    }
+    return { ...paid, convertedToUnpaid: requested - paidDays, paidDays };
 }
 
 export async function decideLeaveApplication(params: {
