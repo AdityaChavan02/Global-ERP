@@ -913,6 +913,27 @@ function directionOf(p: { verifyMode: string | null; deviceStatus: string | null
     return undefined;
 }
 
+/**
+ * True when a person who can work days or nights is on nights around this day: the roster puts them on a shift that
+ * crosses midnight within three days either side, or the last correction a person approved for them in the past 30
+ * days was an evening start. Used only to read scans that carry no In/Out key.
+ */
+async function leansNight(employeeId: string, dayStart: Date): Promise<boolean> {
+    const rosterFrom = new Date(Date.UTC(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate() - 3));
+    const rosterTo = new Date(Date.UTC(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate() + 3));
+    const roster = await prisma.shiftAssignment.findFirst({
+        where: { employeeId, date: { gte: rosterFrom, lte: rosterTo }, shiftProfile: { crossesMidnight: true } },
+        select: { id: true },
+    });
+    if (roster) return true;
+    const last = await prisma.attendanceRegularisation.findFirst({
+        where: { employeeId, status: "APPROVED", requestedPunchIn: { not: null }, date: { gte: new Date(dayStart.getTime() - 30 * 86_400_000), lt: new Date(dayStart.getTime() + 3 * 86_400_000) } },
+        orderBy: { date: "desc" },
+        select: { requestedPunchIn: true },
+    });
+    return !!last?.requestedPunchIn && istMinutesOf(last.requestedPunchIn) >= 15 * 60;
+}
+
 export async function foldEmployeeDay(employeeId: string, day: Date): Promise<void> {
     await loadCustomShortfall();
     const dayStart = startOfDay(day); // attendance-day midnight (the record's `date`)
@@ -943,7 +964,8 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const isDouble = patternRow?.shiftPattern === "DOUBLE";
     const dayOnly = !isDouble && (await isDayShiftOnly(employeeId, dayStart));
     const mode: PunchMode = isDouble ? "DOUBLE" : dayOnly ? "DAY" : "AUTO";
-    const dayRes = shiftPunches(raw, istDateKey(dayStart), mode);
+    const preferNight = mode === "AUTO" && (await leansNight(employeeId, dayStart));
+    const dayRes = shiftPunches(raw, istDateKey(dayStart), mode, { preferNight });
     const all = dayRes.all;
     const pair1 = dayRes.pairs[0] ?? { inAt: null, outAt: null };
     const pair2 = dayRes.pairs[1] ?? null;

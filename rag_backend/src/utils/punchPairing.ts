@@ -60,6 +60,7 @@ function dayShift<T extends Scan>(own: T[]): DayPunches<T> {
     return { all: own, mixedUp: first.dir === "OUT" || last.dir === "IN", pairs: [{ inAt: first, outAt: last }] };
 }
 
+const prevKeyOf = (k: string) => new Date(new Date(`${k}T00:00:00Z`).getTime() - DAY_MS).toISOString().slice(0, 10);
 const nextKey = (k: string) => new Date(new Date(`${k}T00:00:00Z`).getTime() + DAY_MS).toISOString().slice(0, 10);
 
 export const DOUBLE_SCAN_MS = 3 * 60_000;
@@ -87,7 +88,7 @@ function dedupe<T extends Scan>(sorted: T[], windowMs: number): T[] {
     return kept;
 }
 
-export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode): DayPunches<T> {
+export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode, opts: { preferNight?: boolean } = {}): DayPunches<T> {
     const sorted = [...punches].sort((a, b) => a.punchAt.getTime() - b.punchAt.getTime());
 
     if (mode === "DAY") {
@@ -137,6 +138,15 @@ export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode:
             prev.all.push(out);
         }
         prevNight = false;
+        // Nothing says which way a scan went, and the person works nights (their last confirmed shift was one, or the roster
+        // says so): a morning scan followed by an evening one is the way out of last night and the way in of tonight,
+        // not a 12 hour day. Without this the whole run of days flips and every morning shows as the next day's way in.
+        const before = prevKey ?? prevKeyOf(k);
+        if (opts.preferNight && scans.length >= 2 && !scans.some((p) => p.dir) && istMin(scans[0].punchAt) < 14 * 60
+            && istMin(scans[scans.length - 1].punchAt) >= 15 * 60 && !result.get(before)?.pair) {
+            const out = scans.shift()!;
+            result.set(before, { all: [out], pair: { inAt: null, outAt: out } });
+        }
         if (scans.length === 0) { result.set(k, { all: [], pair: null }); prevKey = k; continue; }
         const first = scans[0];
         const last = scans[scans.length - 1];
