@@ -43,7 +43,7 @@ export async function applyPolicyChangeEffects(keys: string[]): Promise<{ months
         const to = new Date();
         // A changed full-day minimum changes the short-hours mark itself, which is set when each day is read: read the open
         // months' days again first, then work the penalties out.
-        if (keys.some((k) => /full_day_(min_time|shortfall_minutes)$/.test(k))) {
+        if (keys.some((k) => /full_day_(min_time|shortfall_minutes)$|^biometric./.test(k))) {
             const { foldEmployeeDay } = await import("./biometricAttendance.service");
             const days = await prisma.attendanceRecord.findMany({ where: { employeeId: { in: emps.map((e) => e.EMPNO) }, date: { gte: from } }, select: { employeeId: true, date: true }, orderBy: { date: "asc" } });
             for (const d of days) await foldEmployeeDay(d.employeeId, d.date).catch(() => undefined);

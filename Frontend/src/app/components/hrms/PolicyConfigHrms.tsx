@@ -39,6 +39,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   holiday: "Holiday Settings",
   mail: "Email",
   access: "Access administrator",
+  biometric: "Biometric Device",
 };
 
 const CATEGORY_ICON: Record<string, LucideIcon> = {
@@ -51,6 +52,7 @@ const CATEGORY_ICON: Record<string, LucideIcon> = {
   notification: BellRing,
   grievance: AlertTriangle,
   mail: Mail,
+  biometric: Fingerprint,
 };
 
 function categoryOf(key: string): string {

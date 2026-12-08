@@ -65,8 +65,13 @@ function dayShift<T extends Scan>(own: T[]): DayPunches<T> {
 const prevDayKey = (k: string) => new Date(new Date(`${k}T00:00:00Z`).getTime() - DAY_MS).toISOString().slice(0, 10);
 const nextKey = (k: string) => new Date(new Date(`${k}T00:00:00Z`).getTime() + DAY_MS).toISOString().slice(0, 10);
 
-export const DOUBLE_SCAN_MS = 3 * 60_000;
-export const MAX_SHIFT_GAP_MS = 16 * 3_600_000;
+/** Set from Policy Configuration (Biometric Device) at the start of each read. */
+export const pairing = { dupMs: 3 * 60_000, minMs: 4 * 3_600_000, maxMs: 16 * 3_600_000 };
+export function setPairingLimits(l: { dupSeconds?: number; minHours?: number; maxHours?: number }): void {
+    if (l.dupSeconds && l.dupSeconds > 0) pairing.dupMs = l.dupSeconds * 1000;
+    if (l.minHours && l.minHours > 0) pairing.minMs = l.minHours * 3_600_000;
+    if (l.maxHours && l.maxHours > 0) pairing.maxMs = l.maxHours * 3_600_000;
+}
 
 /** `dir` is set only where the person chose In or Out (phone punch). Terminal scans have none. */
 type Scan = { punchAt: Date; dir?: "IN" | "OUT" };
@@ -99,7 +104,6 @@ export interface ChainOptions {
     consumed?: { from: Date; to: Date }[];
 }
 
-const MIN_SHIFT_MS = 4 * 3_600_000;
 
 /**
  * Scans carry no In/Out key, so read them as a chain on the 24 hour clock: a scan that is not the way out of the
@@ -108,7 +112,7 @@ const MIN_SHIFT_MS = 4 * 3_600_000;
  * decides which scan starts the shift, so people who rotate (two days, five nights) read correctly.
  */
 function chainShifts<T extends Scan>(sorted: T[], dayKey: string, o: ChainOptions): DayPunches<T> {
-    const scans = dedupe(sorted, DOUBLE_SCAN_MS).filter((p) => !o.consumed?.some((c) => p.punchAt >= c.from && p.punchAt <= c.to));
+    const scans = dedupe(sorted, pairing.dupMs).filter((p) => !o.consumed?.some((c) => p.punchAt >= c.from && p.punchAt <= c.to));
     const forced = new Set<T>();
     for (const k of o.nightDays ?? []) { const f = scans.find((p) => istKey(p.punchAt) === k && istMin(p.punchAt) >= 15 * 60); if (f) forced.add(f); }
     for (const k of o.dayDays ?? []) { const f = scans.find((p) => istKey(p.punchAt) === k && istMin(p.punchAt) >= 4 * 60 && istMin(p.punchAt) < 13 * 60); if (f) forced.add(f); }
@@ -125,13 +129,13 @@ function chainShifts<T extends Scan>(sorted: T[], dayKey: string, o: ChainOption
         let j = i;
         for (let q = i + 1; q < scans.length; q++) {
             const dt = scans[q].punchAt.getTime() - s.punchAt.getTime();
-            if (dt > MAX_SHIFT_GAP_MS || forced.has(scans[q])) break;
-            if (dt >= MIN_SHIFT_MS) { out = scans[q]; j = q; }
+            if (dt > pairing.maxMs || forced.has(scans[q])) break;
+            if (dt >= pairing.minMs) { out = scans[q]; j = q; }
         }
         shifts.push({ inAt: s, outAt: out });
         if (out) { i = j + 1; continue; }
         i++;
-        while (i < scans.length && scans[i].punchAt.getTime() - s.punchAt.getTime() < MIN_SHIFT_MS) i++; // taps right after a lone scan
+        while (i < scans.length && scans[i].punchAt.getTime() - s.punchAt.getTime() < pairing.minMs) i++; // taps right after a lone scan
     }
     const mine = shifts.find((pr) => istKey(pr.inAt!.punchAt) === dayKey);
     if (!mine) return { all: [], pairs: [] };
@@ -144,7 +148,7 @@ function chainShifts<T extends Scan>(sorted: T[], dayKey: string, o: ChainOption
         const inT = mine.inAt!.punchAt.getTime();
         const outT = mine.outAt.punchAt.getTime();
         // Only a neighbouring scan on either side makes the other reading possible.
-        const neighbour = scans.some((p) => (p.punchAt.getTime() > outT && p.punchAt.getTime() - outT <= MAX_SHIFT_GAP_MS) || (p.punchAt.getTime() < inT && inT - p.punchAt.getTime() <= MAX_SHIFT_GAP_MS));
+        const neighbour = scans.some((p) => (p.punchAt.getTime() > outT && p.punchAt.getTime() - outT <= pairing.maxMs) || (p.punchAt.getTime() < inT && inT - p.punchAt.getTime() <= pairing.maxMs));
         if (neighbour && span >= 10 * 3_600_000 && span <= 14 * 3_600_000 && ((at >= 6 * 60 && at < 10 * 60) || (at >= 18 * 60 && at < 22 * 60))) unsure = at >= 15 * 60 ? "night" : "day";
     }
     return { all: [mine.inAt!, ...(mine.outAt ? [mine.outAt] : [])], pairs: [mine], unsure };
@@ -154,7 +158,7 @@ export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode:
     const sorted = [...punches].sort((a, b) => a.punchAt.getTime() - b.punchAt.getTime());
 
     if (mode === "DAY") {
-        const own = dedupe(sorted.filter((p) => istKey(p.punchAt) === dayKey), DOUBLE_SCAN_MS);
+        const own = dedupe(sorted.filter((p) => istKey(p.punchAt) === dayKey), pairing.dupMs);
         if (own.length === 0) return { all: [], pairs: [] };
         return dayShift(own);
     }
@@ -165,7 +169,7 @@ export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode:
         let open: T | null = null;
         for (const p of all) {
             if (!open) { open = p; continue; }
-            if (p.punchAt.getTime() - open.punchAt.getTime() > MAX_SHIFT_GAP_MS) {
+            if (p.punchAt.getTime() - open.punchAt.getTime() > pairing.maxMs) {
                 pairs.push({ inAt: open, outAt: null });
                 open = p;
                 continue;
@@ -184,7 +188,7 @@ export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode:
 
     // AUTO: walk the calendar days in order so a night shift's way out is not mistaken for the next way in.
     const byDay = new Map<string, T[]>();
-    for (const p of dedupe(sorted, DOUBLE_SCAN_MS)) {
+    for (const p of dedupe(sorted, pairing.dupMs)) {
         const k = istKey(p.punchAt);
         byDay.set(k, [...(byDay.get(k) ?? []), p]);
     }

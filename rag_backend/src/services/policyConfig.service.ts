@@ -177,6 +177,11 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "attendance.class.contractor.full_day_min_time": "08:00",
     // Custom shifts (set per person): a full day is the shift length less this many minutes (12 h shift, 30 -> 11:30).
     "attendance.class.custom.full_day_shortfall_minutes": 30,
+    // Biometric device: how the terminal's scans are read into shifts.
+    "biometric.read_punch_state": true,
+    "biometric.duplicate_scan_seconds": 180,
+    "biometric.min_shift_hours": 4,
+    "biometric.max_shift_hours": 16,
     // Leave types on or off
     "leave.cl.enabled": true,
     "leave.sl.enabled": true,
@@ -233,6 +238,8 @@ export function validatePolicyValue(key: string, value: unknown): string | null 
         if (key.includes("percent") && value > 1) return "Enter this as a fraction, for example 0.12 for 12%.";
         if (/\.(pay_from_day|pay_to_day)$/.test(key) && (value < 1 || value > 31)) return "Enter a day between 1 and 31.";
         if (/minutes$/.test(key) && value > 600) return "That is more than 10 hours.";
+        if (key === "biometric.duplicate_scan_seconds" && (value < 5 || value > 3600)) return "Enter between 5 and 3600 seconds.";
+        if (/^biometric\..*_hours$/.test(key) && (value <= 0 || value > 24)) return "Enter hours between 1 and 24.";
         if (/hours_per_day_divisor$|regular_hours$/.test(key) && (value <= 0 || value > 24)) return "Enter hours between 1 and 24.";
         if (/monthly_amount$|february_amount$/.test(key) && value > 10000) return "That amount looks too high.";
         return null;

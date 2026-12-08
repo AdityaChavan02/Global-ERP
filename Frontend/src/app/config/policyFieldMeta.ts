@@ -22,6 +22,10 @@ const PENALTY_OPTIONS = [
 ];
 
 export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
+  "biometric.read_punch_state": { label: "Use the In/Out key pressed on the device", description: "On: a scan made with the In key counts as a way in and one made with the Out key as a way out. Off: the order of the day's scans decides." },
+  "biometric.duplicate_scan_seconds": { label: "Treat repeat scans as one within", description: "Scans of the same person closer together than this count once, so a double tap does not create a punch.", unit: "seconds" },
+  "biometric.min_shift_hours": { label: "Shortest shift between a way in and a way out", description: "A way out has to come at least this long after the way in. Scans sooner than this after the first are taken as taps, not an Out.", unit: "hours" },
+  "biometric.max_shift_hours": { label: "Longest shift between a way in and a way out", description: "A scan later than this after a way in is not its way out; it starts the next shift.", unit: "hours" },
   "access.configurer_empno": { label: "Access administrator", description: "The person who manages Access & Roles and the rules on this page." },
   "leave.cl.annual_days": { label: "Casual Leave: days per year", description: "Casual Leave an employee earns over a full year (1 per month = 12). It is earned month by month, not granted up front.", unit: "days" },
   "leave.cl.monthly_accrual": { label: "Casual Leave: monthly accrual", description: "Casual Leave credited to every employee each month. It accumulates, so unused days stay available.", unit: "days/month" },
