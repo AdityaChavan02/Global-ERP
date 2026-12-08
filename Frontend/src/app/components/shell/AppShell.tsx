@@ -100,7 +100,21 @@ function AppShellInner() {
   // The left nav panel follows the user's own choice; a drawer no longer
   // folds it (the reservation already narrows the centre area).
   // Chat is one conversation: it has no side panel and takes the whole width.
-  const panelOpen = userPanelOpen && location.pathname !== "/chat";
+  // A right drawer folds the nav panel to give the page room, and it comes back when the drawer closes. The person's
+  // own choice (userPanelOpen) is never touched by that: closing the panel by hand keeps it closed; opening it while a
+  // drawer is up keeps it open until the drawer goes.
+  const [openedOverDrawer, setOpenedOverDrawer] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!rightDrawerPushing) setOpenedOverDrawer(false);
+  }, [rightDrawerPushing]);
+  const panelOpen = userPanelOpen && location.pathname !== "/chat" && (!rightDrawerPushing || openedOverDrawer);
+  const togglePanel = () => {
+    if (rightDrawerPushing && !panelOpen && userPanelOpen) setOpenedOverDrawer(true);
+    else if (rightDrawerPushing && panelOpen) { setOpenedOverDrawer(false); setUserPanelOpen(false); }
+    else setUserPanelOpen((v) => !v);
+  };
+  const openPanel = () => { setUserPanelOpen(true); if (rightDrawerPushing) setOpenedOverDrawer(true); };
 
   return (
     <div className="m-app h-[100dvh] w-full flex flex-col overflow-hidden bg-background">
@@ -114,13 +128,13 @@ function AppShellInner() {
         {!phone && <div className="flex h-full shrink-0">
           <LeftSidebar
             panelOpen={panelOpen}
-            onTogglePanel={() => setUserPanelOpen((v) => !v)}
-            onOpenPanel={() => setUserPanelOpen(true)}
+            onTogglePanel={togglePanel}
+            onOpenPanel={openPanel}
           />
         </div>}
 
         <main
-          className="flex-1 min-w-0 min-h-0 flex overflow-hidden transition-[padding] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]"
+          className="flex-1 min-w-0 min-h-0 flex overflow-hidden transition-[padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ paddingRight: reserved }}
         >
           <div

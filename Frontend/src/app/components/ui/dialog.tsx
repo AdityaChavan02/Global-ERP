@@ -146,11 +146,11 @@ function DialogContent({
             : undefined
         }
         className={cn(
-          "@container surface-glass border p-6 duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+          "@container surface-glass border p-6 duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           elevated ? "z-[210]" : "z-50",
           centered
             ? "fixed top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-card shadow-overlay data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:max-w-lg"
-            : cn("fixed flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-md", "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right"),
+            : cn("fixed flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-md", "data-[state=closed]:slide-out-to-right-12 data-[state=open]:slide-in-from-right-12"),
           !centered && !doResize && "w-[36rem]",
           className,
         )}
