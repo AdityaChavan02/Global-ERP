@@ -583,7 +583,7 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
     const [y, m] = month.split("-").map(Number);
     const daysInMonth = new Date(y, m, 0).getDate();
     const sources = new Map((await withPunchSource(employeeId, [...current.recordsByDate.values()])).map((r) => [r.id, r]));
-    const heatStrip: { date: string; status: string; shiftKind?: string | null; inVia?: string | null; outVia?: string | null; punchIn?: string | null; punchOut?: string | null; punchIn2?: string | null; punchOut2?: string | null; hoursWorked?: number | null; isLate?: boolean; penalty?: string }[] = [];
+    const heatStrip: { date: string; status: string; shiftKind?: string | null; shiftReview?: string | null; inVia?: string | null; outVia?: string | null; punchIn?: string | null; punchOut?: string | null; punchIn2?: string | null; punchOut2?: string | null; hoursWorked?: number | null; isLate?: boolean; penalty?: string }[] = [];
     for (let day = 1; day <= daysInMonth; day++) {
         const d = new Date(y, m - 1, day);
         const iso = toISODateKey(d);
@@ -618,6 +618,7 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
             date: iso,
             status,
             shiftKind: rec ? sources.get(rec.id)?.shiftKind ?? null : null,
+            shiftReview: rec?.needsReview && rec.reviewReason?.includes("shift not confirmed") ? (/read as a (day|night)/.exec(rec.reviewReason)?.[1] ?? "day") : null,
             inVia: rec ? sources.get(rec.id)?.inVia ?? null : null,
             outVia: rec ? sources.get(rec.id)?.outVia ?? null : null,
             punchIn: rec?.punchIn?.toISOString() ?? null,

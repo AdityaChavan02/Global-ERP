@@ -252,6 +252,20 @@ function ComplianceDrawer({
   const [regPunchOut, setRegPunchOut] = useState<string | undefined>();
   const [regNote, setRegNote] = useState("");
   const [regSubmitting, setRegSubmitting] = useState(false);
+  const [shiftBusy, setShiftBusy] = useState(false);
+  const confirmShift = async (kind: "DAY" | "NIGHT") => {
+    if (!selectedDay) return;
+    setShiftBusy(true);
+    try {
+      await hrmsApi.confirmShiftKind(empNo, { date: selectedDay, kind, reason: `Confirmed from the attendance calendar: ${kind === "NIGHT" ? "night" : "day"} shift` });
+      notify.success(`Marked as a ${kind === "NIGHT" ? "night" : "day"} shift.`);
+      loadData();
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Could not save the shift.");
+    } finally {
+      setShiftBusy(false);
+    }
+  };
   const isHrUser = managesArea(getCurrentUser(), "attendance");
 
   const loadData = () => {
@@ -570,6 +584,16 @@ function ComplianceDrawer({
                         </Button>
                       )}
                     </div>
+
+                    {selectedDayData.shiftReview && isHrUser && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-warning/40 bg-warning/10 px-3 py-2 text-caption">
+                        <span>Shift not confirmed. Read as a {selectedDayData.shiftReview} shift from the clock. What did they work?</span>
+                        <span className="flex gap-2">
+                          <Button write size="xs" variant="outline" disabled={shiftBusy} onClick={() => confirmShift("DAY")}>Day shift</Button>
+                          <Button write size="xs" variant="outline" disabled={shiftBusy} onClick={() => confirmShift("NIGHT")}>Night shift</Button>
+                        </span>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-3 gap-2.5 text-caption">
                       <div className="p-2 rounded border border-border/60 bg-muted/20">

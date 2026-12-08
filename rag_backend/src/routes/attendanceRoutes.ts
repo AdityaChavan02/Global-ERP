@@ -16,7 +16,7 @@ import {
     listManagerRegularisationsController,
     decideRegularisationController,
     raiseTeamRegularisationController,
-    createHrRegularisationController,
+    createHrRegularisationController, confirmShiftKindController,
 } from "../controllers/attendanceController";
 import {
     listDevices, createDevice, updateDevice, testPollDevice,
@@ -120,5 +120,6 @@ router.get("/attendance/export", ...globalMiddlewares, requireArea("attendance")
 router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, oneAttendance, getComplianceDetailController);
 // HR only: directly correct an employee's attendance for a specific day.
 router.post("/employee/:empNo/attendance/regularise", ...globalMiddlewares, requireArea("attendance"), createHrRegularisationController);
+router.post("/employee/:empNo/attendance/confirm-shift", ...globalMiddlewares, requireArea("attendance"), confirmShiftKindController);
 
 export default router;

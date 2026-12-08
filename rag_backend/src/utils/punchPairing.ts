@@ -23,6 +23,8 @@ export interface PunchPair<T> {
 export interface DayPunches<T> {
     /** The In / Out buttons the person pressed disagree with the order of the day, so the times were read instead. */
     mixedUp?: boolean;
+    /** Read from the clock alone and could equally be the other kind of shift: HR should confirm it. */
+    unsure?: "day" | "night";
     /** Every scan that belongs to the day (including a night shift's way out the next morning). */
     all: T[];
     pairs: PunchPair<T>[];
@@ -133,7 +135,19 @@ function chainShifts<T extends Scan>(sorted: T[], dayKey: string, o: ChainOption
     }
     const mine = shifts.find((pr) => istKey(pr.inAt!.punchAt) === dayKey);
     if (!mine) return { all: [], pairs: [] };
-    return { all: [mine.inAt!, ...(mine.outAt ? [mine.outAt] : [])], pairs: [mine] };
+    // A 10 to 14 hour stretch that starts near 08:00 or 20:00 fits a day shift and a night shift alike, so unless the
+    // roster, a correction or an In/Out key anchors it, it is only a reading of the clock.
+    let unsure: "day" | "night" | undefined;
+    if (mine.outAt && !forced.has(mine.inAt!)) {
+        const span = mine.outAt.punchAt.getTime() - mine.inAt!.punchAt.getTime();
+        const at = istMin(mine.inAt!.punchAt);
+        const inT = mine.inAt!.punchAt.getTime();
+        const outT = mine.outAt.punchAt.getTime();
+        // Only a neighbouring scan on either side makes the other reading possible.
+        const neighbour = scans.some((p) => (p.punchAt.getTime() > outT && p.punchAt.getTime() - outT <= MAX_SHIFT_GAP_MS) || (p.punchAt.getTime() < inT && inT - p.punchAt.getTime() <= MAX_SHIFT_GAP_MS));
+        if (neighbour && span >= 10 * 3_600_000 && span <= 14 * 3_600_000 && ((at >= 6 * 60 && at < 10 * 60) || (at >= 18 * 60 && at < 22 * 60))) unsure = at >= 15 * 60 ? "night" : "day";
+    }
+    return { all: [mine.inAt!, ...(mine.outAt ? [mine.outAt] : [])], pairs: [mine], unsure };
 }
 
 export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode, opts: ChainOptions = {}): DayPunches<T> {
