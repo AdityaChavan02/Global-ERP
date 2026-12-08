@@ -1,4 +1,5 @@
 import { formatDisplayDate } from "../../utils/dateFormat";
+import { CorrectionReason } from "./CorrectionReason";
 import { measured } from "../../utils/measured";
 import FlaggedPunches from "./FlaggedPunches";
 import { DownloadMenu } from "../ui/download-menu";
@@ -288,7 +289,7 @@ function ComplianceDrawer({
   const submitReg = async () => {
     if (!selectedDay) return;
     if (!regNote.trim()) {
-      notify.error("Add a note explaining the correction.");
+      notify.error("Choose a reason for the correction.");
       return;
     }
     if (!regPunchIn && !regPunchOut) {
@@ -609,13 +610,8 @@ function ComplianceDrawer({
                           </div>
                         </div>
                         <div>
-                          <Label className="mb-1 text-caption">Correction note</Label>
-                          <Input
-                            value={regNote}
-                            onChange={(e) => setRegNote(e.target.value)}
-                            placeholder={isHrUser ? "Reason for HR correction (required)" : "Reason for HR to review (required)"}
-                            className="w-full bg-input-background"
-                          />
+                          <Label className="mb-1 text-caption">Reason for correction</Label>
+                          <CorrectionReason value={regNote} onChange={setRegNote} />
                         </div>
                         <div className="flex justify-end gap-2 pt-1">
                           <Button variant="outline" size="xs" onClick={() => setShowReconcileForm(false)}>

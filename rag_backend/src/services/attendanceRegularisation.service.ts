@@ -6,6 +6,7 @@ import { resolveApproverCandidates } from "./approvalWorkflow.service";
 import { usersHolding } from "../utils/areaAccess";
 import prisma from "../prisma/client";
 import { markPayrollDirty } from "./payrollRefreshQueue";
+import { reassessRecord } from "./biometricAttendance.service";
 import { NotificationService } from "./notification.service";
 
 export class RegularisationError extends Error {}
@@ -201,6 +202,7 @@ export async function decideRegularisation(
         relatedEntityId: row.id,
         dedupeKey: `regularisation-decided:${row.id}`,
     }).catch(() => { /* decision stands regardless */ });
+    if (decision === "APPROVED") await reassessRecord(row.employeeId, row.date).catch((e) => console.error("[regularisation] reassess failed:", e));
     if (managers) await inform("attendance", { title: `Attendance correction ${decision.toLowerCase()} by senior management`, body: `For ${ymd(row.date)}.`, entityType: "AttendanceRegularisation", entityId: row.id, key: `regularisation-hr-done:${row.id}` }, [row.employeeId]);
 
     return updated;
@@ -291,6 +293,7 @@ export async function createHrRegularisation(
         dedupeKey: `regularisation-hr:${row.id}`,
     }).catch(() => { /* correction stands regardless */ });
 
+    await reassessRecord(row.employeeId, row.date).catch((e) => console.error("[regularisation] reassess failed:", e));
     markPayrollDirty([row.employeeId], row.date);
     return row;
 }
