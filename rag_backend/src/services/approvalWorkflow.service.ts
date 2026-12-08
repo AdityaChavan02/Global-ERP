@@ -1,3 +1,4 @@
+import { departmentsOf, inAnyDepartment } from "../utils/employeeDepartments";
 import { ApprovalEntityType, ApprovalStage, ApprovalStatus, Role } from "@prisma/client";
 import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
@@ -79,8 +80,9 @@ export async function createApprovalRequest(params: {
 const MANAGER_LEVEL_ROLES: Role[] = [Role.TEAM_LEADER, Role.SENIOR_MANAGER, Role.MANAGEMENT];
 
 /** EMPNOs of the manager-level people who head the given department. */
-async function findDepartmentHeads(department: string | null | undefined, excludeEmpno: string): Promise<string[]> {
-    if (!department) return [];
+async function findDepartmentHeads(department: string | null | undefined | string[], excludeEmpno: string): Promise<string[]> {
+    const depts = Array.isArray(department) ? department : department ? [department] : [];
+    if (!depts.length) return [];
     const users = await prisma.user.findMany({
         where: { role: { in: MANAGER_LEVEL_ROLES } },
         select: { employee_id: true },
@@ -88,7 +90,7 @@ async function findDepartmentHeads(department: string | null | undefined, exclud
     const ids = users.map((u) => u.employee_id).filter(Boolean) as string[];
     if (ids.length === 0) return [];
     const heads = await prisma.employee.findMany({
-        where: { EMPNO: { in: ids, not: excludeEmpno }, department: { equals: department, mode: "insensitive" }, deletedAt: null },
+        where: { EMPNO: { in: ids, not: excludeEmpno }, ...inAnyDepartment(depts), deletedAt: null },
         select: { EMPNO: true },
     });
     return heads.map((h) => h.EMPNO);
@@ -120,11 +122,11 @@ export async function resolveApproverCandidates(applicantId: string, stage: Appr
     if (stage === ApprovalStage.MANAGER) {
         const applicant = await prisma.employee.findUnique({
             where: { EMPNO: applicantId },
-            select: { reportingManagerId: true, department: true },
+            select: { reportingManagerId: true, department: true, departments: true },
         });
         // The named reporting manager, plus the heads of the applicant's department -
         // so a leave never stalls because nobody was set as reporting manager.
-        const heads = await findDepartmentHeads(applicant?.department, applicantId);
+        const heads = await findDepartmentHeads(applicant ? departmentsOf(applicant as { department?: string | null; departments?: string[] }) : null, applicantId);
         return Array.from(new Set([...(applicant?.reportingManagerId ? [applicant.reportingManagerId] : []), ...heads]));
     }
 
@@ -154,7 +156,7 @@ export async function resolveApproverCandidatesBatch(
         managerApplicants.size
             ? prisma.employee.findMany({
                   where: { EMPNO: { in: [...managerApplicants] } },
-                  select: { EMPNO: true, reportingManagerId: true, department: true },
+                  select: { EMPNO: true, reportingManagerId: true, department: true, departments: true },
               })
             : Promise.resolve([] as { EMPNO: string; reportingManagerId: string | null; department: string | null }[]),
         needHr ? findHrApprovers() : Promise.resolve([] as string[]),
@@ -163,7 +165,7 @@ export async function resolveApproverCandidatesBatch(
 
     const managerOf = new Map(managers.map((m) => [m.EMPNO, m.reportingManagerId]));
     const headsByApplicant = new Map<string, string[]>();
-    for (const m of managers) headsByApplicant.set(m.EMPNO, await findDepartmentHeads(m.department, m.EMPNO));
+    for (const m of managers) headsByApplicant.set(m.EMPNO, await findDepartmentHeads(departmentsOf(m as { department?: string | null; departments?: string[] }), m.EMPNO));
 
     for (const r of requests) {
         if (!r.stage) { out.set(r.id, []); continue; }

@@ -13,6 +13,7 @@ import { AuditService } from "../services/audit.service";
 import { normalizeCode, reconcile } from "../services/biometricAttendance.service";
 import { wouldCreateManagerCycle } from "./employeeController";
 import { resolveDepartmentId } from "../utils/departments";
+import { departmentsOf, suggestManagerFor } from "../utils/employeeDepartments";
 import { generateCompanyEmail } from "../utils/companyEmail";
 
 /**
@@ -76,7 +77,8 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
     try {
         const b = (req.body ?? {}) as Record<string, any>;
         const name = str(b.name);
-        const department = str(b.department);
+        const departmentList = departmentsOf({ department: str(b.department), departments: Array.isArray(b.departments) ? b.departments.map(String) : [] });
+        const department = departmentList[0];
         if (!name) return res.status(400).json({ success: false, message: "Name is required." });
         if (!department) return res.status(400).json({ success: false, message: "Department is required." });
         if (!str(b.dateOfJoining) || Number.isNaN(new Date(b.dateOfJoining).getTime())) {
@@ -118,7 +120,9 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
             if (dup) return res.status(409).json({ success: false, message: `Email ${email} already belongs to ${dup.EMPNO}.` });
         }
 
-        const managerId = str(b.reportingManagerId);
+        // Nobody chosen: the head of the department they are joining.
+        let managerId = str(b.reportingManagerId);
+        if (!managerId) managerId = (await suggestManagerFor(empno, departmentList, str(b.grade ?? b.level)))?.empNo;
         if (managerId) {
             const mgr = await prisma.employee.findUnique({ where: { EMPNO: managerId }, select: { name: true } });
             if (!mgr) return res.status(400).json({ success: false, message: `Reporting manager ${managerId} does not exist.` });
@@ -158,6 +162,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
                 EMPNO: empno,
                 name,
                 department,
+                departments: departmentList,
                 dateOfJoining: new Date(b.dateOfJoining),
                 grade: levelLabel(b.grade ?? b.level) ?? "Junior",
                 gender,

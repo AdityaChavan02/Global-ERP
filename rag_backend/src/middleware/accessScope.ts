@@ -1,3 +1,4 @@
+import { departmentsOf, inDepartment } from "../utils/employeeDepartments";
 import { Response, NextFunction } from "express";
 import { Role } from "@prisma/client";
 import prisma from "../prisma/client";
@@ -45,14 +46,14 @@ export async function resolveVisibleEmpnos(req: HrmsRequest): Promise<string[] |
     if (tier === "JUNIOR") return self ? [self] : [];
 
     const me = self
-        ? await prisma.employee.findUnique({ where: { EMPNO: self }, select: { department: true } })
+        ? await prisma.employee.findUnique({ where: { EMPNO: self }, select: { department: true, departments: true } })
         : null;
     const rows = await prisma.employee.findMany({
         where: {
             deletedAt: null,
             OR: [
                 ...(self ? [{ reportingManagerId: self }] : []),
-                ...(me?.department ? [{ department: { equals: me.department, mode: "insensitive" as const } }] : []),
+                ...departmentsOf(me ?? {}).flatMap((d) => inDepartment(d).OR),
             ],
         },
         select: { EMPNO: true },

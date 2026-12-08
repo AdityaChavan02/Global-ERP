@@ -1,3 +1,4 @@
+import { DepartmentMultiSelect } from "./DepartmentMultiSelect";
 import { CompanyNumberField } from "./CompanyNumberField";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useState } from "react";
@@ -72,11 +73,14 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
   useEffect(() => {
     if (!open) return;
     setF({ ...EMPTY, ...(initial ?? {}) });
+    setDepts((initial as { department?: string } | undefined)?.department ? [String((initial as { department?: string }).department)] : []);
     setResult(null);
     getNextEmployeeNumber().then((r) => setNextEmpno(r.data?.empno ?? "")).catch(() => setNextEmpno(""));
   }, [open]);
 
   const set = (k: keyof typeof EMPTY, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
+  const [depts, setDepts] = useState<string[]>([]);
+  const chooseDepts = (d: string[]) => { setDepts(d); setF((p) => ({ ...p, department: d[0] ?? "" })); };
 
   const submit = async () => {
     if (!f.name.trim()) return notify.error("Enter the employee's name.");
@@ -85,7 +89,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
     if (f.overtimeEligible && !Number(f.overtimeThresholdHours)) return notify.error("Enter the hours after which overtime starts.");
     setSaving(true);
     try {
-      const body: Record<string, unknown> = { ...f };
+      const body: Record<string, unknown> = { ...f, departments: depts, department: depts[0] ?? f.department };
       if (f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR") {
         if (!Number(f.monthlyRate)) { setSaving(false); return notify.error("Enter this worker's monthly pay rate."); }
         body.employmentType = "CONTRACTOR_LABOR";
@@ -157,9 +161,8 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
             </Section>
 
             <Section title="Job">
-              <Field label="Department *">
-                <Input list="add-emp-departments" value={f.department} onChange={(e) => set("department", e.target.value)} placeholder="e.g. Laser" />
-                <datalist id="add-emp-departments">{departments.map((d) => <option key={d} value={d} />)}</datalist>
+              <Field label="Departments *">
+                <DepartmentMultiSelect value={depts} options={departments} onChange={chooseDepts} />
               </Field>
               <Field label="Designation"><Input value={f.designation} onChange={(e) => set("designation", e.target.value)} /></Field>
               <Field label="Date of joining *"><Input type="date" value={f.dateOfJoining} onChange={(e) => set("dateOfJoining", e.target.value)} /></Field>
