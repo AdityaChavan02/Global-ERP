@@ -43,6 +43,18 @@ async function nextEmpno(): Promise<string> {
     return `EMP${pad3(max + 1)}`;
 }
 
+// Senior management (directors) have a login but no employee number: their internal key sits in its own DIR series,
+// so it can never collide with a number punched on the eSSL device (device number 28 means EMP028, never a director).
+async function nextDirno(): Promise<string> {
+    const rows = await prisma.employee.findMany({ where: { EMPNO: { startsWith: "DIR" } }, select: { EMPNO: true } });
+    let max = 0;
+    for (const r of rows) {
+        const n = Number(r.EMPNO.slice(3));
+        if (Number.isFinite(n) && n > max) max = n;
+    }
+    return `DIR${pad3(max + 1)}`;
+}
+
 const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
 // Plain text columns copied straight across when provided.
@@ -78,6 +90,8 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
         }
 
         let empno = str(b.EMPNO)?.toUpperCase();
+        const isSenior = /SENIOR/.test(String(b.level ?? b.grade ?? "").toUpperCase());
+        if (!empno && isSenior) empno = await nextDirno();
         if (!empno) {
             empno = biometricCode && /^\d+$/.test(biometricCode) ? `EMP${pad3(Number(biometricCode))}` : await nextEmpno();
         }

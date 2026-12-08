@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import prisma from "../prisma/client";
 import { buildMonthlyRegister, MonthlyRegister, RegisterRow } from "./attendanceRegister.service";
-import { addSheet, AWAY_FILL, excelStyle, shownCode } from "./attendanceRegisterExcel";
+import { addSheet, addLedgerSheets, AWAY_FILL, excelStyle, shownCode } from "./attendanceRegisterExcel";
 import { onePerDay } from "../utils/dayRows";
 import { contractorPaidHoliday, isDiwaliHoliday } from "../utils/contractorHolidays";
 import { CODE_STYLE, DayCode } from "../utils/attendanceRegisterCore";
@@ -269,6 +269,7 @@ export async function renderAttendanceWorkbook(params: { year: number; month: nu
         if (company === "sukhakarta") {
             // 1. Monthly register, exactly as the HR sheet.
             addSheet(wb, reg, reg.rows, `${title} REGISTER`, `${title} - MONTHLY REGISTER ${monthLabel}`);
+            if (reg.rows.some((r) => r.arrears)) addLedgerSheets(wb, reg, reg.rows, `${title} LEAVE`, `${title} ARREARS`);
 
             // 2. Punch record: way in, way out and hours for every day.
             const otAllowed = new Set((await prisma.employee.findMany({ where: { EMPNO: { in: reg.rows.map((r) => r.empNo) }, OR: [{ overtimeEligible: true }, { shiftPattern: "DOUBLE" }] }, select: { EMPNO: true } })).map((e) => e.EMPNO));
