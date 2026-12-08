@@ -617,9 +617,8 @@ export default function PayslipGenerationHrms() {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col @md:flex-row @md:items-center justify-between gap-4">
             <div>
-              <h3 className="text-section font-bold text-foreground">
-                Monthly Pay Slip Generation
-              </h3>
+              <h3 className="text-section font-bold text-foreground">Payroll run</h3>
+              <p className="text-caption text-muted-foreground mt-0.5">Confirm the month, check every payslip, then send them.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2 max-md:[&>*]:flex-1 max-md:[&>button:last-child]:order-first max-md:[&>button:last-child]:basis-full">
               <Button
@@ -643,18 +642,6 @@ export default function PayslipGenerationHrms() {
                   setSelectedZipMonths([m1, m2]);
                   setIsZipModalOpen(true);
                 } }]} />
-              <Button write
-                size="sm"
-                onClick={handleBulkGeneratePayslips}
-                disabled={periodLoading || payslipGenerating === "bulk" || payslipEligibleEmployees.length === 0}
-                className="h-8 gap-1.5 text-caption font-semibold text-white"
-              >
-                {payslipGenerating === "bulk" ? "Generating…" : (
-                  <>
-                    <Banknote className="w-3.5 h-3.5" /> Generate All Payslips
-                  </>
-                )}
-              </Button>
             </div>
           </div>
 
@@ -722,6 +709,8 @@ export default function PayslipGenerationHrms() {
             </div>
           </div>
         </div>
+
+        <PayslipMailPanel month={payslipMonth} year={payslipYear} />
 
         {/* Master Payroll Table - Clean Neutral Styling (No red/green row highlighting) */}
         <div className="bg-card rounded-card border border-border overflow-hidden">
@@ -875,8 +864,6 @@ export default function PayslipGenerationHrms() {
             </table>
           </div>
         </div>
-
-        <PayslipMailPanel month={payslipMonth} year={payslipYear} />
 
         {/* Overtime: only for the people finance has switched on, shown apart from the payroll table */}
         <div className="mt-6 flex flex-wrap items-center gap-3">

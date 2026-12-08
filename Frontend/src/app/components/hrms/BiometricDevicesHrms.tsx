@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
-import { Pencil, UserPlus, Plus, RotateCw, Link2, Trash2, Users, AlertTriangle, UserX, Wifi, PlugZap } from "lucide-react";
+import { Pencil, UserPlus, MoreHorizontal, Clock, Plus, RotateCw, Link2, Trash2, Users, AlertTriangle, UserX, Wifi, PlugZap } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
@@ -63,6 +63,7 @@ export default function BiometricDevicesHrms() {
   const [editDevice, setEditDevice] = useState<BiometricDevice | null>(null);
   const [mapTarget, setMapTarget] = useState<{ code: string; deviceSerial: string; deviceName?: string | null } | null>(null);
   const [commands, setCommands] = useState<TerminalCommand[]>([]);
+  const [moreTarget, setMoreTarget] = useState<{ code: string; name: string; linked: boolean; blocked: boolean } | null>(null);
   const [nameTarget, setNameTarget] = useState<{ mode: "RENAME" | "ADD"; code: string; name: string } | null>(null);
   const [reconciling, setReconciling] = useState(false);
   const [busyDevice, setBusyDevice] = useState<string | null>(null);
@@ -296,7 +297,13 @@ export default function BiometricDevicesHrms() {
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="text-overline text-muted-foreground flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Users enrolled on a device</div>
                 {devices?.[0] && (
-                  <Button write size="xs" onClick={() => setNameTarget({ mode: "ADD", code: "", name: "" })}><UserPlus className="w-3 h-3" /> Add person</Button>
+                  <div className="flex items-center gap-1.5">
+                    <Button write size="xs" variant="outline" onClick={async () => {
+                      const r = await biometricApi.createCommand({ serial: devices[0].serialNumber, kind: "SET_CLOCK" }).catch(() => null);
+                      if (r?.success) { notify.success("Sent. The terminal sets its clock within a minute."); load(); } else notify.error(r?.message || "Could not send.");
+                    }}><Clock className="w-3 h-3" /> Set terminal clock</Button>
+                    <Button write size="xs" onClick={() => setNameTarget({ mode: "ADD", code: "", name: "" })}><UserPlus className="w-3 h-3" /> Add person</Button>
+                  </div>
                 )}
               </div>
               <div className="overflow-x-auto min-w-0">
@@ -340,6 +347,9 @@ export default function BiometricDevicesHrms() {
                             <Button write size="xs" variant="outline" className="mr-1" onClick={() => setNameTarget({ mode: "RENAME", code: u.deviceUserId, name: u.deviceName ?? "" })}>
                               <Pencil className="w-3 h-3" /> Edit name
                             </Button>
+                            <Button write size="xs" variant="outline" className="mr-1" onClick={() => setMoreTarget({ code: u.deviceUserId, name: u.deviceName ?? "", linked: !!u.mappedEmpno, blocked: u.status === "matched-inactive" })}>
+                              <MoreHorizontal className="w-3 h-3" /> More
+                            </Button>
                             {(u.status === "unmatched" || u.status === "matched-inactive") && (
                               <Button write size="xs" variant="outline" onClick={() => setMapTarget({ code: u.deviceUserId, deviceSerial: u.deviceSerial, deviceName: u.deviceName })}>
                                 <Link2 className="w-3 h-3" /> Map to employee
@@ -358,8 +368,10 @@ export default function BiometricDevicesHrms() {
                   <ul className="divide-y divide-border">
                     {commands.slice(0, 10).map((c) => (
                       <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-body">
-                        <span className="min-w-0 break-words"><span className="font-mono text-caption">{c.code}</span> {c.name} <span className="text-muted-foreground">({c.kind === "ADD" ? "New" : "Name"})</span></span>
+                        <span className="min-w-0 break-words"><span className="font-mono text-caption">{c.code}</span> {c.name} <span className="text-muted-foreground">({KIND_LABEL[c.kind] ?? c.kind}{c.status === "PENDING" && (c.attempts ?? 0) > 0 ? `, try ${(c.attempts ?? 0) + 1} of 3` : ""})</span></span>
                         <span className="flex items-center gap-2">
+                          {c.status === "PENDING" && c.error && <span className="text-caption text-warn break-words">{c.error}. Trying again.</span>}
+                          {c.status === "FAILED" && <Button write size="xs" variant="outline" onClick={async () => { const r = await biometricApi.retryCommand(c.id).catch(() => null); if (r?.success) { notify.success("Sent again."); load(); } else notify.error(r?.message || "Could not send again."); }}>Try again</Button>}
                           {c.status === "FAILED" && c.error && <span className="text-caption text-destructive break-words">{c.error}</span>}
                           <Badge variant={c.status === "DONE" ? "success" : c.status === "FAILED" ? "destructive" : "warning"}>{c.status === "DONE" ? "Done" : c.status === "FAILED" ? "Failed" : "Waiting"}</Badge>
                         </span>
@@ -460,6 +472,9 @@ export default function BiometricDevicesHrms() {
           </Card>
         </TabsContent>
       </Tabs>
+      {moreTarget && devices?.[0] && (
+        <TerminalMoreDialog target={moreTarget} serial={devices[0].serialNumber} onClose={() => setMoreTarget(null)} onSent={() => { setMoreTarget(null); load(); }} />
+      )}
       {nameTarget && devices?.[0] && (
         <TerminalNameDialog target={nameTarget} serial={devices[0].serialNumber} known={new Set((users ?? []).map((u) => u.deviceUserId))} onClose={() => setNameTarget(null)} onSent={() => { setNameTarget(null); load(); }} />
       )}
@@ -665,6 +680,70 @@ function TerminalNameDialog({ target, serial, known, onClose, onSent }: { target
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button write disabled={busy || bad} onClick={send}>{busy ? "Sending..." : "Send to terminal"}</Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const KIND_LABEL: Record<string, string> = { ADD: "New", RENAME: "Name", SET_PRIVILEGE: "Privilege", SET_CARD: "Card", BLOCK: "Block", UNBLOCK: "Unblock", DELETE: "Delete", SET_CLOCK: "Clock" };
+
+function TerminalMoreDialog({ target, serial, onClose, onSent }: { target: { code: string; name: string; linked: boolean; blocked: boolean }; serial: string; onClose: () => void; onSent: () => void }) {
+  const [privilege, setPrivilege] = useState("0");
+  const [card, setCard] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async (body: { kind: "SET_PRIVILEGE" | "SET_CARD" | "BLOCK" | "UNBLOCK" | "DELETE"; value?: string; confirm?: string }, ok: string) => {
+    setBusy(true);
+    try {
+      const r = await biometricApi.createCommand({ serial, code: target.code, ...body });
+      if (r.success) { notify.success(ok); onSent(); } else notify.error(r.message || "Could not send.");
+    } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>{target.name || "Person"} (code {target.code})</DialogTitle></DialogHeader>
+        <div className="space-y-5">
+          <div>
+            <Label>Privilege on the terminal</Label>
+            <div className="flex gap-2 mt-1">
+              <Select value={privilege} onValueChange={setPrivilege}>
+                <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">Normal user</SelectItem>
+                  <SelectItem value="2">Enroller</SelectItem>
+                  <SelectItem value="6">Manager</SelectItem>
+                  <SelectItem value="14">Administrator</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button write variant="outline" disabled={busy} onClick={() => send({ kind: "SET_PRIVILEGE", value: privilege }, "Sent. The terminal changes within a minute.")}>Set</Button>
+            </div>
+            {privilege !== "0" && <p className="text-caption text-muted-foreground mt-1">This person will be able to change settings on the terminal.</p>}
+          </div>
+          <div>
+            <Label>Card number</Label>
+            <div className="flex gap-2 mt-1">
+              <Input value={card} inputMode="numeric" placeholder="0 clears the card" onChange={(e) => setCard(e.target.value.replace(/\D/g, "").slice(0, 10))} />
+              <Button write variant="outline" disabled={busy || !card} onClick={() => send({ kind: "SET_CARD", value: card }, "Sent. The terminal changes within a minute.")}>Set</Button>
+            </div>
+          </div>
+          {target.linked && (
+            <div>
+              <Label>{target.blocked ? "Punches are blocked" : "Block punches"}</Label>
+              <p className="text-caption text-muted-foreground mt-1">{target.blocked ? "This person's scans are kept but not counted as attendance." : "The terminal still accepts the scan, but it is not counted as attendance. Nothing is deleted."}</p>
+              <Button write variant="outline" className="mt-2" disabled={busy} onClick={() => send({ kind: target.blocked ? "UNBLOCK" : "BLOCK" }, target.blocked ? "Unblocked." : "Blocked.")}>{target.blocked ? "Unblock" : "Block"}</Button>
+            </div>
+          )}
+          <div className="rounded-md border border-destructive/40 p-3">
+            <Label className="text-destructive">Delete from the terminal</Label>
+            <p className="text-caption text-muted-foreground mt-1">Removes this person and their fingerprints and face from the terminal only. The employee, punches and attendance in the product are not touched. To enrol them again they must scan fingers again. Type the code {target.code} to confirm.</p>
+            <div className="flex gap-2 mt-2">
+              <Input value={confirm} inputMode="numeric" onChange={(e) => setConfirm(e.target.value.replace(/\D/g, "").slice(0, 9))} />
+              <Button write variant="destructive" disabled={busy || confirm !== target.code} onClick={() => send({ kind: "DELETE", confirm }, "Sent. The terminal removes them within a minute.")}>Delete</Button>
+            </div>
+          </div>
+        </div>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Close</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

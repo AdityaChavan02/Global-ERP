@@ -219,7 +219,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     const diwaliMonth = [...diwaliKeys].sort()[0]?.slice(0, 7);
     const diwaliWorkingDays: string[] = [];
     const diwaliPresent = new Map<string, Set<string>>();
-    let diwaliMinimum = 0.95;
+    let diwaliMinimum = 0.5;
     if (diwaliMonth && contractIds.length) {
         const [dy, dm] = diwaliMonth.split("-").map(Number);
         const from = new Date(dy, dm - 1, 1);
@@ -308,6 +308,8 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 if (year * 12 + month >= 2026 * 12 + 11) {
                     const h = recordByEmpDay.get(`${emp.EMPNO}|${allDays[i].key}`)?.hours ?? 0;
                     c.arrearCredit = h > 6 ? 1 : h > 4 ? 0.5 : 0;
+                    // A half day worked on the weekly off earns half an arrear day (the weekly off itself is paid either way).
+                    if (c.code === "HA" && !c.halfLeave && c.arrearCredit === 0) c.arrearCredit = 0.5;
                 }
             }
         });

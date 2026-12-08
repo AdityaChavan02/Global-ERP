@@ -43,11 +43,11 @@ describe("day-shift punch pairing", () => {
 });
 
 describe("custom shift class", () => {
-    it("a 12 hour shift from 08:30 ends at 20:30 and is a full day only after about 11:45 hours", () => {
+    it("a 12 hour shift from 08:30 ends at 20:30 and is a full day only after about 11:30 hours", () => {
         const s = customShiftOf({ employeeClass: "CUSTOM", customShiftStart: "08:30", customShiftEnd: "20:30" })!;
         expect(s.lengthHours).toBe(12);
         expect(s.crossesMidnight).toBe(false);
-        expect(s.minDailyHours).toBe(11.75);
+        expect(s.minDailyHours).toBe(11.5);
         expect(s.startMinutes).toBe(510);
     });
     it("an overnight shift crosses midnight", () => {
@@ -109,5 +109,15 @@ describe("day-shift staff pressing the wrong button", () => {
     it("a lone midday scan is taken as marked", () => {
         expect(run(at("13:00", "IN")).pairs[0].inAt).not.toBeNull();
         expect(run(at("13:00", "OUT")).pairs[0].outAt).not.toBeNull();
+    });
+});
+
+describe("a wrong key then the right one", () => {
+    const p = (time: string, dir: "IN" | "OUT") => ({ punchAt: new Date(`2026-11-30T${time}:00+05:30`), dir });
+    it("an Out followed seconds later by an In is just the In", () => {
+        const r = shiftPunches([p("08:30", "OUT"), p("08:31", "IN"), p("20:30", "OUT")], "2026-11-30", "DAY").pairs[0];
+        expect(r.inAt!.dir).toBe("IN");
+        expect(r.inAt!.punchAt.toISOString()).toBe(new Date("2026-11-30T08:31:00+05:30").toISOString());
+        expect(r.outAt!.dir).toBe("OUT");
     });
 });

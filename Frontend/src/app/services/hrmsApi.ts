@@ -193,6 +193,7 @@ export interface ArrearsResponse {
 export interface PayslipMailItem {
   empNo: string; name: string; department: string; contractWorker: boolean;
   route: "INDIVIDUAL" | "DEPARTMENT" | "BLOCKED"; recipient: string | null; reason: string; alreadySent: boolean;
+  reviewed: boolean; netPayable: number; paidDays: number;
 }
 export interface PayslipMailPlan {
   month: number; year: number; scope: string[];
@@ -201,6 +202,7 @@ export interface PayslipMailPlan {
   individual: PayslipMailItem[];
   departments: { department: string; email: string; items: PayslipMailItem[] }[];
   blocked: PayslipMailItem[];
+  review: { done: number; total: number };
 }
 
 export interface OrgLeaveApplicationRow {
@@ -1136,6 +1138,8 @@ export const hrmsApi = {
     request<{ success: boolean; message?: string; report?: { sent: number; failed: number; skipped: number; mails: { kind: string; recipient: string; subject: string; count: number; ok: boolean; error?: string }[] } }>(`/payslips/send-mail`, { method: "POST", body: JSON.stringify(body) }),
   confirmPayroll: (month: number, year: number) =>
     request<ApiResponse>(`/payslips/confirm`, { method: "POST", body: JSON.stringify({ month, year }) }),
+  reviewPayslip: (month: number, year: number, empNo: string) =>
+    request<ApiResponse & { review?: { done: number; total: number } }>(`/payslips/review`, { method: "POST", body: JSON.stringify({ month, year, empNo }) }),
   unconfirmPayroll: (month: number, year: number) =>
     request<ApiResponse>(`/payslips/unconfirm`, { method: "POST", body: JSON.stringify({ month, year }) }),
   getPayslipMailLog: (month: number, year: number) =>

@@ -5,6 +5,7 @@ import { ingestPunches, reconcile, normalizeCode, ParsedPunch } from "../service
 import { forceRosterRepull } from "../services/biometricRosterGuard";
 import { AuditService } from "../services/audit.service";
 import { pollDevice, startZkTecoPollers } from "../services/zktecoPoller.service";
+import { queueTerminalAdd } from "../services/deviceCommands.service";
 
 /**
  * HR-facing biometric-attendance management: device registry, the enroll
@@ -99,6 +100,7 @@ export const createEnrollment = async (req: HrmsRequest, res: Response) => {
         create: { deviceSerial: (deviceSerial ?? "").toString(), deviceUserId: String(deviceUserId), employeeId: String(employeeId), createdBy: req.employee?.EMPNO },
         update: { employeeId: String(employeeId), isActive: true },
     });
+    await queueTerminalAdd(String(deviceUserId), emp.name, req.employee?.EMPNO ?? null);
     await AuditService.logAction({ action: "Biometric enrollment saved", moduleName: "HRMS.Attendance", recordId: row.id, targetEmpno: row.employeeId, newValue: row });
 
     // A new mapping usually means past punches for this PIN are now resolvable.

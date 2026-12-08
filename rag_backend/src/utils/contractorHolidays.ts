@@ -38,7 +38,7 @@ export interface DiwaliAttendance {
  * A contract worker's attendance in the Diwali month: working days are every day except Thursdays and the paid
  * holidays (only days up to today while the month is running). Diwali is paid when present on at least `minimum` of them.
  */
-export function diwaliAttendance(workingKeys: string[], presentKeys: Set<string>, minimum = 0.95): DiwaliAttendance {
+export function diwaliAttendance(workingKeys: string[], presentKeys: Set<string>, minimum = 0.5): DiwaliAttendance {
     const working = workingKeys.length;
     const present = workingKeys.filter((k) => presentKeys.has(k)).length;
     return { present, working, eligible: working > 0 && present / working >= minimum - 1e-9 };

@@ -1,5 +1,5 @@
 import { rateLimit } from "../middleware/security";
-import { listDeviceCommands, createDeviceCommand } from "../controllers/deviceCommandsController";
+import { listDeviceCommands, createDeviceCommand, retryDeviceCommand } from "../controllers/deviceCommandsController";
 import { officeShiftController } from "../controllers/officeShiftController";
 import { Router } from "express";
 import {
@@ -108,6 +108,7 @@ router.delete("/attendance/biometric/enrollments/:id", ...globalMiddlewares, req
 router.get("/attendance/biometric/device-users", ...globalMiddlewares, requireArea("attendance"), listDeviceUsers);
 router.get("/attendance/biometric/commands", ...globalMiddlewares, requireArea("attendance"), listDeviceCommands);
 router.post("/attendance/biometric/commands", ...globalMiddlewares, requireArea("attendance"), rateLimit({ windowMs: 60_000, max: 30 }), createDeviceCommand);
+router.post("/attendance/biometric/commands/:id/retry", ...globalMiddlewares, requireArea("attendance"), rateLimit({ windowMs: 60_000, max: 30 }), retryDeviceCommand);
 router.get("/attendance/biometric/unenrolled-employees", ...globalMiddlewares, requireArea("attendance"), listUnenrolledEmployees);
 router.post("/attendance/biometric/devices/:id/repull-roster", ...globalMiddlewares, requireArea("attendance"), repullDeviceRoster);
 router.get("/attendance/biometric/unmapped", ...globalMiddlewares, requireArea("attendance"), listUnmappedPunches);

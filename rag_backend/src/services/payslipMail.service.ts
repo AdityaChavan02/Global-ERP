@@ -4,6 +4,7 @@ import { PolicyConfigService } from "./policyConfig.service";
 import { sendEmailDetailed, isValidEmail } from "./mailService";
 import { renderPayslipPdf, PayslipPdfData } from "./payslipPdf.service";
 import { buildAttendanceWorkbook, PayFigures } from "./attendanceMailWorkbook.service";
+import { loadPayPeriod, regeneratePayslipsForMonth } from "./payslipRefresh.service";
 
 /**
  * Who gets which payslip, and the email that carries it.
@@ -27,6 +28,10 @@ export interface MailPlanItem {
     recipient: string | null;
     reason: string;
     alreadySent: boolean;
+    /** Finance has checked this payslip and it still shows the same figures. */
+    reviewed: boolean;
+    netPayable: number;
+    paidDays: number;
 }
 
 export interface MailPlan {
@@ -38,6 +43,8 @@ export interface MailPlan {
     individual: MailPlanItem[];
     departments: { department: string; email: string; items: MailPlanItem[] }[];
     blocked: MailPlanItem[];
+    /** How many of the payslips that can be sent have been checked. Sending needs all of them. */
+    review: { done: number; total: number };
 }
 
 const parseScope = (s: unknown): string[] => String(s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -65,15 +72,42 @@ export async function getConfirmation(month: number, year: number) {
     };
 }
 
+/**
+ * Confirming payroll builds every payslip of the month from attendance and the current rules (nothing is emailed),
+ * clears any earlier review, and records the confirmation. Finance then checks the payslips one by one.
+ */
 export async function confirmPayroll(month: number, year: number, byEmpno: string) {
     const scope = await getPayrollScope();
+    const period = await loadPayPeriod(month, year);
+    const staff = period ? Object.keys(period.structureByEmpNo) : [];
+    const eligible = staff.length
+        ? (await prisma.employee.findMany({ where: { EMPNO: { in: staff }, deletedAt: null, contractorId: null, NOT: { employmentType: "CONTRACTOR_LABOR" } }, select: { EMPNO: true, department: true } }))
+            .filter((e) => scope.length === 0 || scope.some((s) => s.toLowerCase() === String(e.department ?? "").trim().toLowerCase()))
+            .map((e) => e.EMPNO)
+        : [];
+    if (eligible.length) await regeneratePayslipsForMonth(month, year, eligible);
     const exists = await prisma.payslip.count({ where: { payMonth: month, payYear: year } });
     if (exists === 0) throw new Error("There are no payslips for that month to confirm.");
+    await prisma.$executeRaw`delete from hr_payslip_reviews where pay_month = ${month} and pay_year = ${year}`;
     return prisma.payrollConfirmation.upsert({
         where: { organizationId_payMonth_payYear_scope: { organizationId: DEFAULT_ORG_ID, payMonth: month, payYear: year, scope: scopeKey(scope) } },
         create: { payMonth: month, payYear: year, scope: scopeKey(scope), confirmedBy: byEmpno, organizationId: DEFAULT_ORG_ID },
         update: { confirmedBy: byEmpno, confirmedAt: new Date() },
     });
+}
+
+export async function clearReviews(month: number, year: number) {
+    await prisma.$executeRaw`delete from hr_payslip_reviews where pay_month = ${month} and pay_year = ${year}`;
+}
+
+/** Finance has looked at one payslip. Only a payslip that is in this month's send list can be marked. */
+export async function markReviewed(month: number, year: number, empNo: string, by: string): Promise<void> {
+    const c = await getConfirmation(month, year);
+    if (c.required && !c.confirmed) throw new Error("Confirm payroll first.");
+    const slip = await prisma.payslip.findUnique({ where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } }, select: { netPayable: true, paidDays: true } });
+    if (!slip) throw new Error("That payslip does not exist.");
+    await prisma.$executeRaw`insert into hr_payslip_reviews (pay_month, pay_year, emp_no, net_payable, paid_days, reviewed_by) values (${month}, ${year}, ${empNo}, ${slip.netPayable}, ${slip.paidDays}, ${by})
+        on conflict (pay_month, pay_year, emp_no) do update set net_payable = excluded.net_payable, paid_days = excluded.paid_days, reviewed_by = excluded.reviewed_by, reviewed_at = now()`;
 }
 
 /** Works out who would get what, without sending anything. */
@@ -82,7 +116,10 @@ export async function planPayslipMail(month: number, year: number, explicitEmpNo
     const scope = await getPayrollScope();
     const inScope = (d: string | null | undefined) => scope.length === 0 || scope.some((s) => s.toLowerCase() === String(d ?? "").trim().toLowerCase());
 
-    const slips = await prisma.payslip.findMany({ where: { payMonth: month, payYear: year }, select: { empNo: true, paidDays: true } });
+    const slips = await prisma.payslip.findMany({ where: { payMonth: month, payYear: year }, select: { empNo: true, paidDays: true, netPayable: true } });
+    const reviews = await prisma.$queryRaw<{ emp_no: string; net_payable: number; paid_days: number }[]>`select emp_no, net_payable, paid_days from hr_payslip_reviews where pay_month = ${month} and pay_year = ${year}`;
+    const reviewBy = new Map(reviews.map((r) => [r.emp_no, r]));
+    const isReviewed = (s: { empNo: string; paidDays: number; netPayable: number }) => { const r = reviewBy.get(s.empNo); return !!r && Math.abs(r.net_payable - s.netPayable) < 0.005 && Math.abs(r.paid_days - s.paidDays) < 0.005; };
     const emps = await prisma.employee.findMany({
         where: { EMPNO: { in: slips.map((s) => s.empNo) } },
         select: { EMPNO: true, name: true, department: true, presentEmail: true, contractorId: true, employmentType: true },
@@ -108,16 +145,16 @@ export async function planPayslipMail(month: number, year: number, explicitEmpNo
         const dEmail = deptEmail.get(department.toLowerCase()) ?? null;
         let item: MailPlanItem;
         if (personal) {
-            item = { empNo: e.EMPNO, name: e.name.trim(), department, contractWorker, route: "INDIVIDUAL", recipient: personal, reason: "Has a personal email", alreadySent: sentSet.has(e.EMPNO) };
+            item = { empNo: e.EMPNO, name: e.name.trim(), department, contractWorker, route: "INDIVIDUAL", recipient: personal, reason: "Has a personal email", alreadySent: sentSet.has(e.EMPNO), reviewed: isReviewed(s), netPayable: s.netPayable, paidDays: s.paidDays };
         } else if (dEmail && isValidEmail(dEmail)) {
             item = {
                 empNo: e.EMPNO, name: e.name.trim(), department, contractWorker, route: "DEPARTMENT", recipient: dEmail.toLowerCase(),
-                reason: contractWorker ? "Contract worker: department mailbox only" : "No personal email: department mailbox", alreadySent: sentSet.has(e.EMPNO),
+                reason: contractWorker ? "Contract worker: department mailbox only" : "No personal email: department mailbox", alreadySent: sentSet.has(e.EMPNO), reviewed: isReviewed(s), netPayable: s.netPayable, paidDays: s.paidDays,
             };
         } else {
             item = {
                 empNo: e.EMPNO, name: e.name.trim(), department, contractWorker, route: "BLOCKED", recipient: null,
-                reason: department ? `No email for ${department}: add the department email in Policy Configuration` : "No department on the record", alreadySent: false,
+                reason: department ? `No email for ${department}: add the department email in Policy Configuration` : "No department on the record", alreadySent: false, reviewed: isReviewed(s), netPayable: s.netPayable, paidDays: s.paidDays,
             };
         }
         items.push(item);
@@ -138,6 +175,7 @@ export async function planPayslipMail(month: number, year: number, explicitEmpNo
         individual: items.filter((x) => x.route === "INDIVIDUAL"),
         departments: [...byDept.values()],
         blocked: items.filter((x) => x.route === "BLOCKED"),
+        review: { done: items.filter((x) => x.route !== "BLOCKED" && x.reviewed).length, total: items.filter((x) => x.route !== "BLOCKED").length },
     };
 }
 
@@ -238,6 +276,9 @@ export async function sendPayslipMail(
     const plan = await planPayslipMail(month, year, opts.onlyEmpNos ?? []);
     if (plan.confirmation.required && !plan.confirmation.confirmed) {
         return { sent: 0, failed: 0, skipped: 0, mails: [], message: "Payroll for this month has not been confirmed yet. The confirmer must confirm it before payslips are emailed." };
+    }
+    if (plan.review.done < plan.review.total) {
+        return { sent: 0, failed: 0, skipped: 0, mails: [], message: `Finance has checked ${plan.review.done} of ${plan.review.total} payslips. Check every payslip before sending.` };
     }
     const only = opts.onlyEmpNos && opts.onlyEmpNos.length > 0 ? new Set(opts.onlyEmpNos) : null;
     const wanted = (i: MailPlanItem) => (!only || only.has(i.empNo)) && (opts.resend || !i.alreadySent);

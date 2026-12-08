@@ -150,6 +150,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "insights") },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => hasArea(u, "employees") },
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => hasArea(u, "attendance") },
+      { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: (u) => hasArea(u, "leave") },
       { id: "hr-punch-places", label: "Punch Places", path: "/hrms/punch-places", icon: RiFingerprintFill, visible: (u) => managesArea(u, "attendance") || worksFor(u, "payroll") || u?.role === "TEAM_LEADER" },
       { id: "hr-reviews", label: "Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
 
@@ -174,13 +175,12 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
   },
   {
     id: "hr-pay-group",
-    label: "Pay & Leave",
+    label: "Pay",
     icon: RiMoneyRupeeCircleFill,
     items: [
       { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: RiMoneyRupeeCircleFill, visible: (u) => hasArea(u, "payroll") },
       { id: "hr-advances", label: "Advance Deduction", path: "/hrms/advances", icon: RiMoneyRupeeCircleFill, visible: (u) => hasArea(u, "payroll") },
       { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefund2Fill, visible: (u) => hasArea(u, "payroll") },
-      { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: (u) => hasArea(u, "leave") },
     ]
   },
   {

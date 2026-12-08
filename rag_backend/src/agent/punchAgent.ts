@@ -81,7 +81,7 @@ let toldAt = 0;
 const USERS_EVERY_MS = 6 * 60 * 60_000;
 let usersAt = 0;
 
-type Job = { id: string; kind: "RENAME" | "ADD"; code: string; name: string };
+type Job = { id: string; kind: "RENAME" | "ADD" | "SET_PRIVILEGE" | "SET_CARD" | "DELETE" | "SET_CLOCK"; code: string; name: string; value?: string | null };
 const headers = (c: Settings) => ({ "content-type": "text/plain", "x-adms-key": c.key });
 
 /** People changes asked for in the product. Each is done on the terminal, then the server is told how it went. */
@@ -91,7 +91,14 @@ async function doJobs(c: Settings, client: ZKTecoTcpClient): Promise<number> {
     const jobs = ((await res.json()) as { commands?: Job[] }).commands ?? [];
     for (const j of jobs) {
         let error: string | null = null;
-        try { await client.setUserName(j.code, j.name, j.kind); } catch (e) { error = e instanceof Error ? e.message : String(e); }
+        try {
+            if (j.kind === "RENAME" || j.kind === "ADD") await client.setUserName(j.code, j.name, j.kind);
+            else if (j.kind === "SET_PRIVILEGE") await client.setUserField(j.code, "privilege", Number(j.value));
+            else if (j.kind === "SET_CARD") await client.setUserField(j.code, "card", Number(j.value));
+            else if (j.kind === "DELETE") await client.deleteUser(j.code);
+            else if (j.kind === "SET_CLOCK") await client.setClock();
+            else throw new Error(`this agent does not know how to ${j.kind}; update it`);
+        } catch (e) { error = e instanceof Error ? e.message : String(e); }
         await fetch(`${c.api}/iclock/commands/result?SN=${encodeURIComponent(c.serial)}`, {
             method: "POST", headers: headers(c), body: JSON.stringify({ id: j.id, ok: !error, error }), signal: AbortSignal.timeout(30_000),
         });

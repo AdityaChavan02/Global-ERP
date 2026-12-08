@@ -66,9 +66,9 @@ describe("overtime only when more than half an hour", () => {
 
 describe("Diwali pay needs attendance, and a worked holiday pays twice", () => {
     const working = Array.from({ length: 22 }, (_, i) => `d${i}`);
-    it("needs 95% of the working days", () => {
-        expect(diwaliAttendance(working, new Set(working.slice(0, 21))).eligible).toBe(true);
-        expect(diwaliAttendance(working, new Set(working.slice(0, 20))).eligible).toBe(false);
+    it("needs half of the working days", () => {
+        expect(diwaliAttendance(working, new Set(working.slice(0, 11))).eligible).toBe(true);
+        expect(diwaliAttendance(working, new Set(working.slice(0, 10))).eligible).toBe(false);
         expect(diwaliAttendance([], new Set()).eligible).toBe(false);
     });
     it("applies to Diwali days only", () => {

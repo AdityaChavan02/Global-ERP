@@ -57,7 +57,7 @@ async function send(c, rows) {
         method: "POST",
         headers: { "content-type": "text/plain", "x-adms-key": c.key },
         body: rows.map(exports.line).join("\n"),
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(60_000),
     });
     const body = await res.text();
     // An empty batch is only a sign of life; the server answers "OK: 0".
@@ -70,39 +70,50 @@ async function sendUsers(c, users) {
         method: "POST",
         headers: { "content-type": "text/plain", "x-adms-key": c.key },
         body,
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(60_000),
     });
     if (res.status !== 200)
         throw new Error(`server did not accept the people list (${res.status})`);
 }
 // Asking the terminal how many records it holds takes a fraction of a second; downloading them all takes about eight.
 // So the count is asked often and the log is read only when it changed (and now and then regardless, to be safe).
-const FULL_READ_MS = 60 * 60000;
+const FULL_READ_MS = 60 * 60_000;
 // A sign of life, so a silent terminal is noticed (it counts as silent after 45 minutes).
-const HEARTBEAT_MS = 10 * 60000;
+const HEARTBEAT_MS = 10 * 60_000;
 let seenCount = null;
 let readAt = 0;
 let toldAt = 0;
 // The names held on the terminal are sent now and then, so people appear by name before they have a profile.
-const USERS_EVERY_MS = 6 * 60 * 60000;
+const USERS_EVERY_MS = 6 * 60 * 60_000;
 let usersAt = 0;
 const headers = (c) => ({ "content-type": "text/plain", "x-adms-key": c.key });
 /** People changes asked for in the product. Each is done on the terminal, then the server is told how it went. */
 async function doJobs(c, client) {
-    const res = await fetch(`${c.api}/iclock/commands?SN=${encodeURIComponent(c.serial)}`, { headers: headers(c), signal: AbortSignal.timeout(30000) });
+    const res = await fetch(`${c.api}/iclock/commands?SN=${encodeURIComponent(c.serial)}`, { headers: headers(c), signal: AbortSignal.timeout(30_000) });
     if (res.status !== 200)
         return 0;
     const jobs = (await res.json()).commands ?? [];
     for (const j of jobs) {
         let error = null;
         try {
-            await client.setUserName(j.code, j.name, j.kind);
+            if (j.kind === "RENAME" || j.kind === "ADD")
+                await client.setUserName(j.code, j.name, j.kind);
+            else if (j.kind === "SET_PRIVILEGE")
+                await client.setUserField(j.code, "privilege", Number(j.value));
+            else if (j.kind === "SET_CARD")
+                await client.setUserField(j.code, "card", Number(j.value));
+            else if (j.kind === "DELETE")
+                await client.deleteUser(j.code);
+            else if (j.kind === "SET_CLOCK")
+                await client.setClock();
+            else
+                throw new Error(`this agent does not know how to ${j.kind}; update it`);
         }
         catch (e) {
             error = e instanceof Error ? e.message : String(e);
         }
         await fetch(`${c.api}/iclock/commands/result?SN=${encodeURIComponent(c.serial)}`, {
-            method: "POST", headers: headers(c), body: JSON.stringify({ id: j.id, ok: !error, error }), signal: AbortSignal.timeout(30000),
+            method: "POST", headers: headers(c), body: JSON.stringify({ id: j.id, ok: !error, error }), signal: AbortSignal.timeout(30_000),
         });
         console.log(`${new Date().toISOString()} ${j.kind} ${j.code}: ${error ?? "done"}`);
     }
@@ -130,7 +141,7 @@ async function cycle(c) {
             }
             catch (e) {
                 console.error(`${new Date().toISOString()} could not read the terminal's people: ${e instanceof Error ? e.message : e}`);
-                usersAt = Date.now() - USERS_EVERY_MS + 10 * 60000;
+                usersAt = Date.now() - USERS_EVERY_MS + 10 * 60_000;
             }
         }
     }

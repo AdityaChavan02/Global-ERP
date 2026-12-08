@@ -4,7 +4,7 @@ import { Response } from "express";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { HrmsRequest } from "../middleware/rbac";
-import { planPayslipMail, sendPayslipMail, confirmPayroll, getConfirmation, buildPdfData, fullEarningsForPdf } from "../services/payslipMail.service";
+import { planPayslipMail, sendPayslipMail, confirmPayroll, markReviewed, clearReviews, getConfirmation, buildPdfData, fullEarningsForPdf } from "../services/payslipMail.service";
 import { renderPayslipPdf } from "../services/payslipPdf.service";
 import { isValidEmail, getMailStatus } from "../services/mailService";
 
@@ -60,7 +60,21 @@ export const unconfirmPayrollController = async (req: HrmsRequest, res: Response
         return res.status(403).json({ success: false, message: "Only the person who confirms payroll can withdraw a confirmation." });
     }
     await prisma.payrollConfirmation.deleteMany({ where: { organizationId: DEFAULT_ORG_ID, payMonth: my.month, payYear: my.year } });
+    await clearReviews(my.month, my.year);
     return res.json({ success: true, confirmation: await getConfirmation(my.month, my.year) });
+};
+
+export const reviewPayslipController = async (req: HrmsRequest, res: Response) => {
+    const my = monthYear(req.body);
+    const empNo = String(req.body?.empNo ?? "").trim().slice(0, 40);
+    if (!my || !empNo) return res.status(400).json({ success: false, message: "Choose a month, year and payslip." });
+    try {
+        await markReviewed(my.month, my.year, empNo, req.employee?.EMPNO ?? req.user?.email ?? "unknown");
+        const plan = await planPayslipMail(my.month, my.year);
+        return res.json({ success: true, review: plan.review });
+    } catch (e: any) {
+        return res.status(400).json({ success: false, message: e?.message ?? "Could not mark it checked." });
+    }
 };
 
 export const getMailLogController = async (req: HrmsRequest, res: Response) => {
