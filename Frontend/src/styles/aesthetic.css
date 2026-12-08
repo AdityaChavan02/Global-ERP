@@ -706,3 +706,34 @@ html:not(.dark) [data-shell-navbar]::after {
 @media (prefers-reduced-motion: reduce) {
   .viz-in, .viz-fill, .viz-ring, .viz-pulse, .viz-shimmer { animation: none !important; }
 }
+
+/* ── Right-side panels: calm, ordered content ───────────────────────────────
+   Every drawer (ResizableDrawer and the drawer form of Dialog) gets the same
+   rhythm: a roomier header and body, bordered rounded tables, a quiet
+   header row, and soft row dividers. Shared here so each panel inherits it. */
+[data-slot="drawer-panel"] > div:first-of-type:not([class*="overflow"]),
+[data-slot="drawer-panel"] > div.border-b { background: color-mix(in oklab, var(--muted) 45%, var(--card)); }
+[data-slot="drawer-panel"] > div.border-b { padding-block: 1rem; }
+[data-slot="drawer-panel"] > div.overflow-y-auto > * + * { margin-top: 1rem; }
+
+[data-slot="drawer-panel"] [data-slot="table-container"],
+[data-slot="dialog-content"][data-drawer] [data-slot="table-container"] {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden auto;
+  background: var(--card);
+}
+[data-slot="drawer-panel"] table,
+[data-slot="dialog-content"][data-drawer] table { border-collapse: separate; border-spacing: 0; }
+[data-slot="drawer-panel"] thead th,
+[data-slot="dialog-content"][data-drawer] thead th {
+  background: color-mix(in oklab, var(--muted) 60%, var(--card));
+  font-weight: 600; letter-spacing: 0.01em; padding-block: 0.65rem;
+}
+[data-slot="drawer-panel"] tbody tr + tr td,
+[data-slot="dialog-content"][data-drawer] tbody tr + tr td { border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+/* a bare <table> (not the shared component) gets the same outline from its wrapper */
+[data-slot="drawer-panel"] div.overflow-x-auto:not([data-slot="table-container"]):has(> table),
+[data-slot="dialog-content"][data-drawer] div.overflow-x-auto:not([data-slot="table-container"]):has(> table) {
+  border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden auto;
+}
