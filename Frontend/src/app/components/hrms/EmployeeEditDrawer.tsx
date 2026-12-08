@@ -11,12 +11,13 @@ import { DatePicker } from "../ui/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 import { notify } from "../ui/notify";
-import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
+import { getEmployeeByEmpNo, updateEmployee, getEmployeeFilterOptions, EmployeeData } from "../../services/adminApi";
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { EmployeeDocumentsPanel } from "./EmployeeDocumentsPanel";
 import { ManagerSelect } from "./ManagerSelect";
 import { CompanyNumberField } from "./CompanyNumberField";
-import { usePeople, GENDER_LABEL } from "../../utils/reportingManager";
+import { usePeople, GENDER_LABEL, levelOf, suggestManager } from "../../utils/reportingManager";
+import { DepartmentMultiSelect } from "./DepartmentMultiSelect";
 import { getCurrentUser, canEditArea } from "../../utils/auth";
 
 const rupee = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
@@ -44,6 +45,8 @@ export function EmployeeEditDrawer({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ctcInput, setCtcInput] = useState("");
+  // An old pay grade ("B") is shown as a level but not saved back unless HR picks a level, so it never changes a login by accident.
+  const [legacyGrade, setLegacyGrade] = useState<{ shown: string } | null>(null);
 
   useEffect(() => {
     if (!open || !empNo) return;
@@ -55,7 +58,12 @@ export function EmployeeEditDrawer({
         if (cancelled) return;
         if (emp) {
           const rec = (emp as { data?: EmployeeData }).data ?? (emp as EmployeeData);
-          setData(rec);
+          // Only three levels exist. An old pay grade (such as "B") counts as Junior, and shows as Junior.
+          const lv = levelOf(rec.grade);
+          const grade = lv === "SENIOR" ? "Senior Management" : lv === "MANAGER" ? "Manager" : "Junior";
+          const deps = rec.departments?.length ? rec.departments : rec.department ? [rec.department] : [];
+          setLegacyGrade(["Junior", "Manager", "Senior Management"].includes(String(rec.grade)) ? null : { shown: grade });
+          setData({ ...rec, grade, departments: deps });
           setCtcInput(String(rec.ctcPA ?? ""));
           setError(null);
         } else {
@@ -68,6 +76,11 @@ export function EmployeeEditDrawer({
     };
   }, [open, empNo]);
 
+  const [deptOptions, setDeptOptions] = useState<string[]>(DEPARTMENT_OPTIONS);
+  useEffect(() => {
+    if (!open) return;
+    getEmployeeFilterOptions().then((r) => setDeptOptions([...new Set([...DEPARTMENT_OPTIONS, ...(r.data?.departments ?? [])])])).catch(() => undefined);
+  }, [open]);
   const loading = open && !!empNo && loadedFor !== empNo && !error;
   const set = (field: keyof EmployeeData, value: string) => setData((p) => ({ ...p, [field]: value }));
 
@@ -115,6 +128,7 @@ export function EmployeeEditDrawer({
     try {
       // The CTC is saved as typed; payroll recalculates from it on the server. The old derived breakdown is no longer stored.
       const { ctcBreakdown: _stale, ...rest } = data as Partial<EmployeeData> & { ctcBreakdown?: unknown };
+      if (legacyGrade && rest.grade === legacyGrade.shown) delete (rest as { grade?: string }).grade;
       const patch: Partial<EmployeeData> = ctcInput.trim() && canEditArea(getCurrentUser(), "payroll") ? { ...rest, ctcPA: ctcInput.trim() } : rest;
       await updateEmployee(empNo, patch);
       notify.success("Employee record updated.");
@@ -215,7 +229,20 @@ export function EmployeeEditDrawer({
                       <Input value={data.EMPNO || empNo || ""} disabled />
                     </div>
                     <Field label="Designation" value={data.designation} onChange={(v) => set("designation", v)} />
-                    <SelectField label="Department" value={data.department} options={DEPARTMENT_OPTIONS} onChange={(v) => set("department", v)} />
+                    <div>
+                      <Label className="text-label">Departments</Label>
+                      <DepartmentMultiSelect
+                        value={data.departments ?? []}
+                        options={deptOptions}
+                        onChange={(deps) => setData((p) => {
+                          const next: any = { ...p, departments: deps, department: deps[0] ?? "" };
+                          // A new department hands the person to that department's head (saving does the same on the server).
+                          const s = deps.length ? suggestManager({ empNo: empNo ?? undefined, department: deps[0], level: people.find((x) => x.empNo === empNo)?.level ?? p.grade }, people) : null;
+                          if (s && deps.join("|") !== (p.departments ?? []).join("|")) { next.reportingManagerId = s.empNo; next.reportingManagerIds = [s.empNo]; }
+                          return next;
+                        })}
+                      />
+                    </div>
                     <SelectField label="Level" value={data.grade} options={LEVEL_OPTIONS} onChange={(v) => set("grade", v)} />
                     <div>
                       <Label className="text-label">Reporting Manager</Label>

@@ -1,3 +1,4 @@
+import { capsToWords } from "./middleware/capsToWords";
 import { openFile } from "./config/fileVault";
 import { safeLinks } from "./middleware/safeLinks";
 import { sanitizeInput } from "./middleware/sanitizeInput";
@@ -104,6 +105,7 @@ app.use(
 );
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ limit: "15mb", extended: true }));
+app.use(["/api/employee", "/api/employees", "/api/recruitment", "/api/recruitment-requests", "/api/hiring", "/api/onboarding", "/api/candidates", "/api/public", "/api/profile", "/api/my-profile"], capsToWords);
 // Sign-in: 10 tries per 15 minutes per address and account, 30 per account from anywhere, 100 per address. Public token pages: 40 a minute. Everything else: 900 a minute.
 app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 10, key: (req) => `${req.ip}|${String(req.body?.email ?? req.body?.username ?? "").toLowerCase()}`, message: "Too many sign-in attempts. Please wait 15 minutes and try again." }));
 const askedEmail = (req: express.Request) => String(req.body?.email ?? req.body?.username ?? "").trim().toLowerCase();

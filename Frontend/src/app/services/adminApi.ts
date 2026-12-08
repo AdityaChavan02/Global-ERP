@@ -21,6 +21,7 @@ export interface OnboardingSubmissionData {
 
 export interface EmployeeData {
   EMPNO: string;
+  departments?: string[];
   name: string;
   email?: string;
   createdBy?: string;

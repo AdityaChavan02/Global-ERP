@@ -1,3 +1,4 @@
+import { departmentsOf, inAnyDepartment } from "../utils/employeeDepartments";
 import { Response, NextFunction } from "express";
 import { Role } from "@prisma/client";
 import prisma from "../prisma/client";
@@ -136,7 +137,7 @@ export const loadEmployeeContext = async (req: HrmsRequest, res: Response, next:
         }
         const employee = await prisma.employee.findUnique({
             where: { EMPNO: req.user.employee_id },
-            select: { EMPNO: true, reportingManagerId: true, status: true, department: true },
+            select: { EMPNO: true, reportingManagerId: true, status: true, department: true, departments: true },
         });
         req.employee = employee;
         if (employee) {
@@ -151,7 +152,7 @@ export const loadEmployeeContext = async (req: HrmsRequest, res: Response, next:
                 const mates = await prisma.employee.findMany({
                     where: {
                         deletedAt: null,
-                        department: { equals: employee.department, mode: "insensitive" },
+                        ...inAnyDepartment(departmentsOf(employee as { department?: string | null; departments?: string[] })),
                         NOT: { EMPNO: employee.EMPNO },
                     },
                     select: { EMPNO: true },

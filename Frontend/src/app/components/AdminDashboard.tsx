@@ -182,7 +182,8 @@ export default function AdminDashboard({
   const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
   const [masterSearch, setMasterSearch] = useState("");
   // Senior management are listed in a table of their own, not among the employees.
-  const [masterGroup, setMasterGroup] = useState<"staff" | "senior">("staff");
+  // Senior management are never listed in the Employee Master.
+  const masterGroup = "staff" as const;
   const [masterPage, setMasterPage] = useState(0);
   const [masterLimit] = useState(20);
   const [masterTotal, setMasterTotal] = useState<number | null>(null);
@@ -865,15 +866,6 @@ export default function AdminDashboard({
                 <Button write size="sm" variant="outline" onClick={() => setFillManagers(true)}>Set them from department</Button>
               </div>
             )}
-            <div className="mb-3 inline-flex rounded-field border border-border bg-card p-0.5" role="tablist" aria-label="Who to list">
-              {([["staff", "Employees"], ["senior", "Senior management"]] as const).map(([k, label]) => (
-                <button key={k} type="button" role="tab" aria-selected={masterGroup === k}
-                  onClick={() => { setMasterGroup(k); setMasterPage(0); }}
-                  className={`rounded-[calc(var(--radius-field,8px)-2px)] px-3 py-1.5 text-body font-medium transition-colors ${masterGroup === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
             <TableToolbar
               search={masterSearch}
               onSearch={(v) => { setMasterSearch(v); setMasterPage(0); }}
@@ -953,7 +945,7 @@ export default function AdminDashboard({
                           <span className="truncate text-body font-semibold text-foreground">{record.form.name || "N/A"}</span>
                           <span className="shrink-0 text-caption text-muted-foreground tabular">{shownEmpNo(record.form)}</span>
                         </span>
-                        <span className="block truncate text-body text-muted-foreground">{[record.form.designation, record.form.department].filter(Boolean).join(" · ") || "-"}</span>
+                        <span className="block truncate text-body text-muted-foreground">{[record.form.designation, ((record.form as any).departments?.length ? (record.form as any).departments.join(", ") : record.form.department)].filter(Boolean).join(" · ") || "-"}</span>
                         {managerName(record.form) !== "-" && <span className="block truncate text-caption text-muted-foreground">Reports to {managerName(record.form)}</span>}
                       </button>
                       {showMasterActions && <RowActions moreActions={masterActions(record)} />}
@@ -978,7 +970,7 @@ export default function AdminDashboard({
                       <button type="button" onClick={(e) => { e.stopPropagation(); openProfile(row.original.id); }} className="text-left font-medium hover:text-primary hover:underline">{(getValue() as string) || "N/A"}</button>
                     ) },
                     { id: "designation", header: "Designation", accessorFn: (r) => r.form.designation || "", cell: ({ getValue }) => (getValue() as string) || "-" },
-                    { id: "department", header: "Department", accessorFn: (r) => r.form.department || "", cell: ({ getValue }) => (getValue() as string) || "-" },
+                    { id: "department", header: "Department", accessorFn: (r) => ((r.form as any).departments?.length ? (r.form as any).departments.join(", ") : r.form.department) || "", cell: ({ getValue }) => (getValue() as string) || "-" },
                     { id: "manager", header: "Reporting Manager", accessorFn: (r) => r.managerLabel, cell: ({ getValue }) => getValue() as string },
                     ...(showMasterActions ? [{
                       id: "actions", header: "", enableSorting: false, enableHiding: false, meta: { columnsMenu: true },
@@ -1076,6 +1068,8 @@ export default function AdminDashboard({
           setMasterData((prev) => prev.map((r) => (r.id === empNo
             ? { ...r, ctcPA: patch.ctcPA ?? r.ctcPA, form: { ...r.form, ...patch, name: patch.name ?? r.form.name } }
             : r)));
+          // The server may have handed them to a department head or tidied capitals: show what was actually saved.
+          fetchMasterPage(masterPage, masterLimit, masterSearch);
         }}
       />
 

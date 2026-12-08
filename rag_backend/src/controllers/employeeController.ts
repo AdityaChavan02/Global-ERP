@@ -1,5 +1,6 @@
 import { addJoiningDocuments, fillFromHiring, knownAboutHire } from "../services/hiringRecord.service";
 import { isHeadOf } from "../utils/headScope";
+import { cleanDepartments, departmentsOf, suggestManagerFor, inDepartment } from "../utils/employeeDepartments";
 import { NotificationService } from "../services/notification.service";
 import { parseHhmm } from "../utils/customShift";
 import { setContractorWorkerRate, reviseStructureForCtc } from "../services/salaryStructure.service";
@@ -28,6 +29,7 @@ const EMPLOYEE_BASIC_FIELDS = {
     name: true,
     designation: true,
     department: true,
+    departments: true,
     dateOfJoining: true,
     status: true,
     employmentType: true,
@@ -445,7 +447,7 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
         ? {}
         : { status: { not: "EXITED" as any } };
 
-    const departmentClause = department ? { department } : {};
+    const departmentClause = department ? inDepartment(department) : {};
     const designationClause = designation ? { designation } : {};
 
     const scopeClause = isEmployeeMasterReader
@@ -479,7 +481,10 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
     // Senior management are not employees on the roster: Employee Master has them in a table of their own
     // (group=senior); group=staff leaves them out. Without a group everyone is returned (pickers need them).
     const seniorClause = { OR: [{ grade: { contains: "senior", mode: "insensitive" as any } }, { department: "Management" }] };
-    const groupClause = group === "senior" ? seniorClause : group === "staff" ? { NOT: seniorClause } : {};
+    const groupClause = group === "senior" ? seniorClause : group === "staff"
+      // A blank Level or department must stay in the list (a plain NOT would drop them: NOT of NULL is NULL).
+      ? { AND: [{ OR: [{ grade: null }, { NOT: { grade: { contains: "senior", mode: "insensitive" as any } } }] }, { OR: [{ department: null }, { NOT: { department: "Management" } }] }] }
+      : {};
 
     const where = {
       AND: [searchClause, statusClause, departmentClause, designationClause, scopeClause, companyClause, typeClause, modeClause, classClause, levelClause, groupClause],
@@ -695,35 +700,69 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       }
     }
 
-    // Several managers may be chosen (senior management); the first is the main one the rest of the system uses.
-    if ("reportingManagerIds" in updateData) {
-      const ids: string[] = [...new Set((Array.isArray(updateData.reportingManagerIds) ? updateData.reportingManagerIds : []).map((x: unknown) => String(x).trim()).filter(Boolean))] as string[];
-      if (ids.length > 10) return res.status(400).json({ message: "Choose at most 10 reporting managers." });
-      if (ids.includes(empNo as string)) return res.status(400).json({ message: "A person cannot report to themselves." });
-      if (ids.length) {
-        const found = await prisma.employee.count({ where: { EMPNO: { in: ids } } });
-        if (found !== ids.length) return res.status(400).json({ message: "One of those reporting managers is not in Employee Master." });
-        for (const id of ids) {
-          if (await wouldCreateManagerCycle(empNo as string, id)) return res.status(400).json({ message: "Assigning these reporting managers would create a reporting-line cycle." });
+    // Departments: a person can be in several. The first is the main one and is also kept in `department`.
+    let departmentsChanged = false;
+    if ("departments" in updateData || "department" in updateData) {
+        const sent = "departments" in updateData ? cleanDepartments(updateData.departments) : [];
+        const list = sent.length ? sent : cleanDepartments([updateData.department ?? existing.department]);
+        // A single `department` sent alone (older screens) replaces the main one and keeps the others.
+        const merged = !("departments" in updateData) && "department" in updateData
+            ? departmentsOf({ department: String(updateData.department ?? ""), departments: (existing.departments ?? []).filter((d) => d.toLowerCase() !== String(existing.department ?? "").toLowerCase()) })
+            : list;
+        updateData.departments = merged;
+        updateData.department = merged[0] ?? null;
+        departmentsChanged = departmentsOf({ department: updateData.department, departments: merged }).join("|").toLowerCase() !== departmentsOf(existing).join("|").toLowerCase();
+    }
+
+    // Reporting managers. The form sends both the single manager and the list; they can disagree (the list is empty on
+    // records made before it existed, or is left over from before the single one was changed). Work out what was meant
+    // instead of letting an empty or stale list wipe or undo the manager.
+    const sentSingle = "reportingManagerId" in updateData ? String(updateData.reportingManagerId ?? "").trim() : undefined;
+    let sentIds: string[] | undefined = "reportingManagerIds" in updateData
+        ? [...new Set((Array.isArray(updateData.reportingManagerIds) ? updateData.reportingManagerIds : []).map((x: unknown) => String(x).trim()).filter(Boolean))] as string[]
+        : undefined;
+    if (sentIds !== undefined || sentSingle !== undefined) {
+        if (sentIds === undefined) sentIds = sentSingle ? [sentSingle] : [];
+        else if (sentSingle !== undefined) {
+            if (!sentIds.length) sentIds = sentSingle ? [sentSingle] : [];
+            else if (sentSingle !== sentIds[0] && sentSingle !== (existing.reportingManagerId ?? "")) sentIds = sentSingle ? [sentSingle] : [];
         }
-      }
-      updateData.reportingManagerIds = ids;
-      updateData.reportingManagerId = ids[0] ?? null;
+        if (sentIds.length > 10) return res.status(400).json({ message: "Choose at most 10 reporting managers." });
+        if (sentIds.includes(empNo as string)) return res.status(400).json({ message: "A person cannot report to themselves." });
+        if (sentIds.length) {
+            const found = await prisma.employee.count({ where: { EMPNO: { in: sentIds } } });
+            if (found !== sentIds.length) return res.status(400).json({ message: "One of those reporting managers is not in Employee Master." });
+            for (const id of sentIds) {
+                if (await wouldCreateManagerCycle(empNo as string, id)) return res.status(400).json({ message: "Assigning these reporting managers would create a reporting-line cycle." });
+            }
+        }
+        updateData.reportingManagerIds = sentIds;
+        updateData.reportingManagerId = sentIds[0] ?? null;
+    }
+
+    // A change of department hands the person to that department's head, unless the manager was chosen by hand in the same save.
+    const managerPickedNow = "reportingManagerId" in updateData && (updateData.reportingManagerId ?? null) !== (existing.reportingManagerId ?? null);
+    if (departmentsChanged && !managerPickedNow) {
+        const head = await suggestManagerFor(empNo as string, (updateData.departments as string[]) ?? [], (updateData.grade as string | undefined) ?? existing.grade);
+        if (head && head.empNo !== existing.reportingManagerId && !(await wouldCreateManagerCycle(empNo as string, head.empNo))) {
+            updateData.reportingManagerId = head.empNo;
+            updateData.reportingManagerIds = [head.empNo];
+        }
     }
 
     // The chosen manager is the record; the old free-text name follows it, and is left as it was when there is none.
     if ("reportingManagerId" in updateData) {
-      updateData.reportingManagerId = updateData.reportingManagerId || null;
-      if (updateData.reportingManagerId) {
-        const manager = await prisma.employee.findUnique({ where: { EMPNO: updateData.reportingManagerId }, select: { name: true } });
-        if (!manager) return res.status(400).json({ message: "That reporting manager is not in Employee Master." });
-        updateData.reportingManager = manager.name;
-      } else if (existing.reportingManagerId) {
-        updateData.reportingManager = "";
-      }
-      if (await wouldCreateManagerCycle(empNo as string, updateData.reportingManagerId)) {
-        return res.status(400).json({ message: "Assigning this reporting manager would create a reporting-line cycle (A reports to B who reports to A)." });
-      }
+        updateData.reportingManagerId = updateData.reportingManagerId || null;
+        if (updateData.reportingManagerId) {
+            const manager = await prisma.employee.findUnique({ where: { EMPNO: updateData.reportingManagerId }, select: { name: true } });
+            if (!manager) return res.status(400).json({ message: "That reporting manager is not in Employee Master." });
+            updateData.reportingManager = manager.name;
+        } else if (existing.reportingManagerId) {
+            updateData.reportingManager = "";
+        }
+        if (await wouldCreateManagerCycle(empNo as string, updateData.reportingManagerId)) {
+            return res.status(400).json({ message: "Assigning this reporting manager would create a reporting-line cycle (A reports to B who reports to A)." });
+        }
     }
 
     const willBeCustom = (updateData.employeeClass ?? existing.employeeClass) === "CUSTOM";
@@ -765,6 +804,9 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       }
     }
 
+    if (departmentsChanged && updateData.department) {
+      await prisma.user.updateMany({ where: { employee_id: empNo as string }, data: { department_id: resolveDepartmentId(String(updateData.department)) } }).catch(() => undefined);
+    }
     if ("grade" in updateData) await syncLoginLevel(empNo as string, updateData.grade as string);
 
     let numberNote: string | null = null;

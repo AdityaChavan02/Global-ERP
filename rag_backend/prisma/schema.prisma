@@ -612,6 +612,8 @@ model Employee {
   manager                Employee?      @relation("EmployeeManager", fields: [reportingManagerId], references: [EMPNO], onDelete: SetNull)
   directReports          Employee[]     @relation("EmployeeManager")
   department             String?
+  // Every department the person works in (the first is the main one, also kept in `department`). Empty = just `department`.
+  departments            String[]       @default([])
   dateOfBirth            String?
   dateOfJoining          DateTime?
   gender                 Gender?

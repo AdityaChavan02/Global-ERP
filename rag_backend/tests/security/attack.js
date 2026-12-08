@@ -240,6 +240,45 @@ async function main() {
     check("EM4", "and an ordinary employee still cannot list people", (await call("GET", "/api/employees", as(A))).status === 403);
     await db.user.update({ where: { id: users.EMP902.id }, data: { areaAccess: {} } });
 
+    // ── Staff list keeps people whose Level is blank ──────────────────────────
+    const staffList = await call("GET", "/api/employees?group=staff&limit=50", as(HR));
+    check("GR1", "people with no Level stay in the Employees list", staffList.status === 200 && ["EMP901", "EMP903", "EMP904"].every((n) => staffList.json.data.some((e) => e.EMPNO === n)), staffList.status + " " + (staffList.json?.data ?? []).map((e) => e.EMPNO).join());
+    // ── Reporting manager, departments, capitals, payslip hold ───────────────
+    const editEmp = (empno, body) => call("PUT", `/api/employee/${empno}`, { ...as(HR), body });
+    const mgrOf = async (empno) => (await db.employee.findUnique({ where: { EMPNO: empno } }));
+    const kept = await editEmp("EMP901", { reportingManagerIds: [], reportingManagerId: "EMP903", designation: "Operator" });
+    check("MG1", "saving with an empty manager list keeps the manager", kept.status === 200 && (await mgrOf("EMP901")).reportingManagerId === "EMP903", kept.status + " " + kept.text);
+    const swapped = await editEmp("EMP901", { reportingManagerId: "EMP904", reportingManagerIds: ["EMP903"] });
+    check("MG2", "choosing a new manager is not undone by an old list", swapped.status === 200 && (await mgrOf("EMP901")).reportingManagerId === "EMP904", swapped.status + " " + swapped.text);
+    const cleared = await editEmp("EMP901", { reportingManagerId: "", reportingManagerIds: ["EMP904"] });
+    check("MG3", "clearing the manager really clears it", cleared.status === 200 && (await mgrOf("EMP901")).reportingManagerId === null, cleared.status);
+    await editEmp("EMP901", { departments: ["HR"], department: "HR" });
+    const moved = await editEmp("EMP901", { departments: ["Operations", "HR"], department: "Operations" });
+    const e901 = await mgrOf("EMP901");
+    check("DP1", "a person can be in several departments", moved.status === 200 && e901.department === "Operations" && e901.departments.join() === "Operations,HR", moved.status + " " + moved.text);
+    check("DP2", "a new department hands them to its head", e901.reportingManagerId === "EMP903", e901.reportingManagerId);
+    const hand = await editEmp("EMP901", { departments: ["HR"], department: "HR", reportingManagerId: "EMP904" });
+    check("DP3", "a manager chosen in the same save wins", hand.status === 200 && (await mgrOf("EMP901")).reportingManagerId === "EMP904", hand.status);
+    await editEmp("EMP901", { departments: ["Operations"], department: "Operations" });
+    const caps = await editEmp("EMP901", { name: "ASHA TEST", presentAddress: "12 MADE UP ROAD", panNo: "ABCDE1234F" });
+    const afterCaps = await mgrOf("EMP901");
+    check("CP1", "names typed in capitals are saved as words", caps.status === 200 && afterCaps.name === "Asha Test" && afterCaps.presentAddress === "12 Made Up Road", afterCaps.name + " / " + afterCaps.presentAddress);
+    await editEmp("EMP901", { name: "McDonald Rao" });
+    check("CP3", "mixed-case names are left exactly as typed", (await mgrOf("EMP901")).name === "McDonald Rao");
+    const nowIst = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+    const slipBack = new Date(nowIst.getFullYear(), nowIst.getMonth() - 2, 1);
+    const slip = (m, y) => ({ empNo: "EMP901", employeeName: "Asha Test", payMonth: m, payYear: y, totalDays: 30, paidDays: 30, annualCtc: 1, basicSalary: 1, hra: 1, conveyance: 1, medicalAllowance: 1, flexiAllowance: 1, grossEarnings: 5, epf: 0, pt: 0, esi: 0, tds: 0, totalDeductions: 0, employerEpf: 0, employerEsi: 0, netPayable: 5 });
+    await db.payslip.create({ data: slip(nowIst.getMonth() + 1, nowIst.getFullYear()) });
+    await db.payslip.create({ data: slip(slipBack.getMonth() + 1, slipBack.getFullYear()) });
+    const mySlips = await call("GET", "/api/payslips/EMP901", as(A));
+    const months = (mySlips.json?.data ?? []).map((p) => p.payYear * 100 + p.payMonth);
+    check("PS1", "this month's payslip is held back from the employee", mySlips.status === 200 && !months.includes(nowIst.getFullYear() * 100 + nowIst.getMonth() + 1) && months.includes(slipBack.getFullYear() * 100 + slipBack.getMonth() + 1), months.join());
+    check("PS2", "opening it directly is refused too", (await call("GET", `/api/payslip/EMP901/${nowIst.getMonth() + 1}/${nowIst.getFullYear()}`, as(A))).status === 403);
+    await db.user.update({ where: { id: users.EMP904.id }, data: { areaAccess: { assets: { level: "edit", scope: "ALL" }, payroll: { level: "view", scope: "ALL" } } } });
+    await new Promise((r) => setTimeout(r, 11000)); // access is cached for ten seconds
+    const hrSees = await call("GET", "/api/payslips/EMP901", as(HR));
+    check("PS3", "payroll still sees it at once", (hrSees.json?.data ?? []).length === 2, hrSees.status);
+
     // ── Pending documents, training plans, reviews ───────────────────────────
     check("PD1", "an ordinary employee cannot see who owes documents", (await call("GET", "/api/documents/pending", as(A))).status === 403);
     const owed = await call("GET", "/api/documents/pending", as(HR));
