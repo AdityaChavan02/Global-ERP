@@ -668,6 +668,8 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
     // (a client that fetched the masked "XXXX XXXX 1234" and PUTs it back
     // unmodified must not overwrite the real stored value with the mask).
     delete updateData.EMPNO;
+    // Only real employee columns are saved: what the screen shows besides (login state, computed values) is dropped, not sent to the database.
+    for (const key of Object.keys(updateData)) if (!(key in Prisma.EmployeeScalarFieldEnum)) delete updateData[key];
     if (typeof updateData.aadhaar === "string" && updateData.aadhaar.startsWith("XXXX")) delete updateData.aadhaar;
     if (typeof updateData.panNo === "string" && /^X+/.test(updateData.panNo)) delete updateData.panNo;
 

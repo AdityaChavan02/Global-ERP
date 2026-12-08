@@ -875,6 +875,30 @@ export async function reassessRecord(employeeId: string, day: Date): Promise<voi
     attendanceChanged();
 }
 
+
+const directionCache = new Map<string, { at: number; sends: boolean }>();
+/**
+ * True when this terminal has ever reported a check-out key (status 1 or 5) in the last 60 days. Its status 0 then
+ * really means "check in" (the key was pressed); a terminal that sends 0 for every scan says nothing about direction.
+ */
+async function deviceSendsDirection(serial: string): Promise<boolean> {
+    const hit = directionCache.get(serial);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.sends;
+    const n = await prisma.biometricPunch.count({ where: { deviceSerial: serial, deviceStatus: { in: ["1", "5"] }, punchAt: { gte: new Date(Date.now() - 60 * 86_400_000) } } });
+    directionCache.set(serial, { at: Date.now(), sends: n > 0 });
+    return n > 0;
+}
+
+/** The way in or out the person chose, when the scan carries it: the phone buttons, or a terminal's In/Out keys. */
+function directionOf(p: { verifyMode: string | null; deviceStatus: string | null }, deviceSendsKeys: boolean): "IN" | "OUT" | undefined {
+    const st = p.deviceStatus;
+    if (p.verifyMode?.startsWith("PHONE")) return st === "0" ? "IN" : st === "1" ? "OUT" : undefined;
+    if (st === "1" || st === "5") return "OUT";
+    if (st === "4") return "IN";
+    if (st === "0" && deviceSendsKeys) return "IN";
+    return undefined;
+}
+
 export async function foldEmployeeDay(employeeId: string, day: Date): Promise<void> {
     const dayStart = startOfDay(day); // attendance-day midnight (the record's `date`)
 
@@ -894,9 +918,11 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         orderBy: { punchAt: "asc" },
     });
     // Only a phone punch carries a direction the person chose; a terminal's own code is not reliable.
+    const trustedDevices = new Set<string>();
+    for (const serial of new Set(stored.map((p) => p.deviceSerial))) if (await deviceSendsDirection(serial)) trustedDevices.add(serial);
     const raw = stored.map((p) => ({
         ...p,
-        dir: p.verifyMode?.startsWith("PHONE") && (p.deviceStatus === "0" || p.deviceStatus === "1") ? (p.deviceStatus === "0" ? ("IN" as const) : ("OUT" as const)) : undefined,
+        dir: directionOf(p, trustedDevices.has(p.deviceSerial)),
     }));
     const patternRow = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { shiftPattern: true } });
     const isDouble = patternRow?.shiftPattern === "DOUBLE";
