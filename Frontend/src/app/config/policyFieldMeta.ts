@@ -22,6 +22,7 @@ const PENALTY_OPTIONS = [
 ];
 
 export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
+  "access.configurer_empno": { label: "Access administrator", description: "The person who manages Access & Roles and the rules on this page." },
   "leave.cl.annual_days": { label: "Casual Leave: days per year", description: "Casual Leave an employee earns over a full year (1 per month = 12). It is earned month by month, not granted up front.", unit: "days" },
   "leave.cl.monthly_accrual": { label: "Casual Leave: monthly accrual", description: "Casual Leave credited to every employee each month. It accumulates, so unused days stay available.", unit: "days/month" },
   "leave.cl.lapse_at_year_end": { label: "Casual Leave: lapse at year end", description: "Off: unused Casual Leave carries into the next year and keeps accumulating. On: the balance resets to zero every 1 January." },

@@ -11,6 +11,8 @@ import { Switch } from "../ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
+import { useReactTable, getCoreRowModel, flexRender, type ColumnDef } from "@tanstack/react-table";
+import { usePeople } from "../../utils/reportingManager";
 import { notify } from "../ui/notify";
 import { hrmsApi, PolicyConfigRow, Holiday, HolidayType } from "../../services/hrmsApi";
 import { fieldMeta, CONTROLLED_BY, isSwitchKey } from "../../config/policyFieldMeta";
@@ -36,7 +38,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   bonus: "Diwali Bonus",
   holiday: "Holiday Settings",
   mail: "Email",
-  access: "Access and sign-in",
+  access: "Access administrator",
 };
 
 const CATEGORY_ICON: Record<string, LucideIcon> = {
@@ -80,9 +82,11 @@ export default function PolicyConfigHrms() {
   const [edits, setEdits] = useState<Record<string, string | boolean>>({});
   const [rowError, setRowError] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const { people } = usePeople(true);
 
   // Holiday calendar: HR adds every holiday themselves.
-  const [holidayYear, setHolidayYear] = useState(new Date().getFullYear());
+  // A financial year runs April to March; holidayYear is the year it starts in.
+  const [holidayYear, setHolidayYear] = useState(() => { const d = new Date(); return d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; });
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [holidaysLoading, setHolidaysLoading] = useState(true);
   const [holidayName, setHolidayName] = useState("");
@@ -94,8 +98,10 @@ export default function PolicyConfigHrms() {
   async function loadHolidays(year: number) {
     setHolidaysLoading(true);
     try {
-      const res = await hrmsApi.listHolidays(year);
-      setHolidays((res.data ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)));
+      const [a, b] = await Promise.all([hrmsApi.listHolidays(year), hrmsApi.listHolidays(year + 1)]);
+      const from = `${year}-04-01`, to = `${year + 1}-03-31`;
+      const all = [...(a.data ?? []), ...(b.data ?? [])].filter((h) => h.date.slice(0, 10) >= from && h.date.slice(0, 10) <= to);
+      setHolidays(all.sort((x, y) => x.date.localeCompare(y.date)));
     } catch (e) {
       console.error("Failed to load holidays", e);
     } finally {
@@ -104,11 +110,13 @@ export default function PolicyConfigHrms() {
   }
   useEffect(() => { loadHolidays(holidayYear); }, [holidayYear]);
 
+  const fyText = `April ${holidayYear} to March ${holidayYear + 1}`;
+
   async function addHoliday() {
     const name = holidayName.trim().replace(/\s+/g, " ");
     if (!name || !holidayDate) { setHolidayError("Type the holiday name and pick a date."); return; }
-    if (new Date(holidayDate).getFullYear() !== holidayYear) {
-      setHolidayError(`That date is not in ${holidayYear}. Change the year above, or pick a date in ${holidayYear}.`);
+    if (holidayDate < `${holidayYear}-04-01` || holidayDate > `${holidayYear + 1}-03-31`) {
+      setHolidayError(`That date is outside ${fyText}. Change the year above, or pick a date inside it.`);
       return;
     }
     if (holidays.some((h) => h.date.slice(0, 10) === holidayDate)) {
@@ -268,11 +276,15 @@ export default function PolicyConfigHrms() {
   }, [pending.length]);
 
   return (
-    <PageContainer title="Policy Configuration">
-      <div className="sticky top-0 z-20 mb-4 grid grid-cols-2 gap-2 bg-background/95 py-2 backdrop-blur md:flex md:justify-start">
-        <Button write disabled={saving || pending.length === 0} onClick={saveAll}>{saving ? "Saving..." : pending.length > 0 ? `Save changes (${pending.length})` : "Save changes"}</Button>
-        <Button variant="outline" disabled={saving || pending.length === 0} onClick={discard}>Discard</Button>
-      </div>
+    <PageContainer
+      title="Policy Configuration"
+      actions={(
+        <div className="flex items-center gap-2">
+          <Button variant="outline" disabled={saving || pending.length === 0} onClick={discard}>Discard</Button>
+          <Button write disabled={saving || pending.length === 0} onClick={saveAll}>{saving ? "Saving..." : pending.length > 0 ? `Save changes (${pending.length})` : "Save changes"}</Button>
+        </div>
+      )}
+    >
       {error && (
         <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
@@ -325,7 +337,7 @@ export default function PolicyConfigHrms() {
         <div className="min-w-0 space-y-6">
           {activeSection === "holidays" && (
             <Card id="holidays" className="border-border scroll-mt-6">
-              <CardContent className="pt-6 space-y-4">
+              <CardContent className="space-y-5 pt-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
@@ -333,32 +345,39 @@ export default function PolicyConfigHrms() {
                     </div>
                     <div>
                       <div className="text-section font-bold text-foreground">Holiday Calendar</div>
+                      <div className="text-caption text-muted-foreground">{holidays.length} holiday{holidays.length === 1 ? "" : "s"} in {fyText}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 rounded-field border border-border">
-                    <button type="button" onClick={() => setHolidayYear((y) => y - 1)} className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-l-field transition-colors" aria-label="Previous year">
+                    <button type="button" onClick={() => setHolidayYear((y) => y - 1)} className="rounded-l-field p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" aria-label="Previous year">
                       <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <span className="w-14 text-center text-body font-semibold tabular text-foreground">{holidayYear}</span>
-                    <button type="button" onClick={() => setHolidayYear((y) => y + 1)} className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-r-field transition-colors" aria-label="Next year">
+                    <span className="w-24 text-center text-body font-semibold tabular text-foreground">{holidayYear}–{String(holidayYear + 1).slice(2)}</span>
+                    <button type="button" onClick={() => setHolidayYear((y) => y + 1)} className="rounded-r-field p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" aria-label="Next year">
                       <ChevronRight className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-4 md:flex-row md:flex-wrap md:items-end">
-                  <div className="md:min-w-[14rem] md:flex-1">
-                    <label className="block text-caption font-bold text-muted-foreground mb-1">Holiday name</label>
+                <div className="flex flex-wrap items-center gap-2 text-caption">
+                  {(["GOVT", "COMPANY", "OPTIONAL"] as HolidayType[]).map((t) => (
+                    <Badge key={t} variant={HOLIDAY_TYPE_BADGE[t]}>{holidays.filter((h) => h.type === t).length} {t === "GOVT" ? "Govt" : t === "COMPANY" ? "Company" : "Optional"}</Badge>
+                  ))}
+                </div>
+
+                <div className="grid gap-3 rounded-card border border-border bg-muted/30 p-4 md:grid-cols-[1fr_11rem_10rem_auto] md:items-end">
+                  <div>
+                    <label className="mb-1 block text-caption font-semibold text-muted-foreground">Holiday name</label>
                     <Input value={holidayName} onChange={(e) => setHolidayName(e.target.value)} placeholder="For example Gudi Padwa" maxLength={80} />
                   </div>
                   <div>
-                    <label className="block text-caption font-bold text-muted-foreground mb-1">Date</label>
-                    <Input type="date" value={holidayDate} onChange={(e) => setHolidayDate(e.target.value)} className="w-40" />
+                    <label className="mb-1 block text-caption font-semibold text-muted-foreground">Date</label>
+                    <Input type="date" value={holidayDate} min={`${holidayYear}-04-01`} max={`${holidayYear + 1}-03-31`} onChange={(e) => setHolidayDate(e.target.value)} />
                   </div>
                   <div>
-                    <label className="block text-caption font-bold text-muted-foreground mb-1">Type</label>
+                    <label className="mb-1 block text-caption font-semibold text-muted-foreground">Type</label>
                     <Select value={holidayType} onValueChange={(v) => setHolidayType(v as HolidayType)}>
-                      <SelectTrigger className="h-10 w-full md:h-9 md:w-36"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-10 w-full md:h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="GOVT">Govt holiday</SelectItem>
                         <SelectItem value="OPTIONAL">Optional</SelectItem>
@@ -367,29 +386,43 @@ export default function PolicyConfigHrms() {
                     </Select>
                   </div>
                   <Button write className="w-full md:w-auto" disabled={addingHoliday} onClick={addHoliday}>{addingHoliday ? "Adding..." : "Add holiday"}</Button>
-                  {holidayError && <span className="basis-full text-caption text-destructive">{holidayError}</span>}
+                  {holidayError && <span className="text-caption text-destructive md:col-span-4">{holidayError}</span>}
                 </div>
 
                 {holidaysLoading ? (
-                  <div className="text-body text-muted-foreground py-6 text-center">Loading holidays...</div>
-                ) : holidays.length === 0 ? (
-                  <div className="text-body text-muted-foreground py-6 text-center">No holidays added for {holidayYear} yet.</div>
+                  <div className="py-6 text-center text-body text-muted-foreground">Loading holidays...</div>
                 ) : (
-                  <div className="divide-y divide-border border border-border rounded-card overflow-hidden">
-                    {holidays.map((h) => (
-                      <div key={h.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/40 transition-colors">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="text-caption font-mono text-muted-foreground whitespace-nowrap">
-                            {new Date(h.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
-                          </span>
-                          <span className="text-body font-medium text-foreground truncate">{h.name}</span>
-                          <Badge variant={HOLIDAY_TYPE_BADGE[h.type]}>{h.type}</Badge>
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {[4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3].map((m) => {
+                      const y = m >= 4 ? holidayYear : holidayYear + 1;
+                      const list = holidays.filter((h) => Number(h.date.slice(5, 7)) === m);
+                      return (
+                        <div key={m} className="overflow-hidden rounded-card border border-border">
+                          <div className="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-2">
+                            <span className="text-body font-semibold text-foreground">{new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long" })} <span className="font-normal text-muted-foreground">{y}</span></span>
+                            <span className="text-caption tabular text-muted-foreground">{list.length || ""}</span>
+                          </div>
+                          {list.length === 0 ? (
+                            <div className="px-3 py-3 text-caption text-muted-foreground/70">No holidays</div>
+                          ) : (
+                            <ul className="divide-y divide-border">
+                              {list.map((h) => (
+                                <li key={h.id} className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/40">
+                                  <span className="w-7 shrink-0 text-center text-body font-semibold tabular text-foreground">{h.date.slice(8, 10)}</span>
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-body text-foreground">{h.name}</span>
+                                    <Badge variant={HOLIDAY_TYPE_BADGE[h.type]} className="mt-0.5">{h.type}</Badge>
+                                  </span>
+                                  <WriteButton onClick={() => removeHoliday(h)} className="shrink-0 rounded-field p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label={`Remove ${h.name}`}>
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </WriteButton>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                         </div>
-                        <WriteButton onClick={() => removeHoliday(h)} className="shrink-0 p-1.5 rounded-field text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" aria-label={`Remove ${h.name}`}>
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </WriteButton>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </CardContent>
@@ -409,64 +442,128 @@ export default function PolicyConfigHrms() {
                   </div>
                   <div className="text-section font-bold text-foreground">{label}</div>
                 </div>
-                <div className="space-y-1">
-                  {catRows.map((row) => {
-                    const meta = fieldMeta(row.key);
-                    const kind = valueKind(row.value);
-                    const val = current(row);
-                    const controller = CONTROLLED_BY[row.key];
-                    const locked = controller ? !switchOn(controller) : false;
-                    const isHead = isSwitchKey(row.key);
-                    const dirty = pending.some((p) => p.row.key === row.key);
-                    return (
-                      <div
-                        key={row.key}
-                        className={`flex flex-col gap-2 py-3.5 border-b border-border last:border-0 md:flex-row md:items-start md:justify-between md:gap-4 ${isHead ? "mt-2 bg-muted/40 -mx-2 px-2 rounded-field" : ""} ${locked ? "opacity-50" : ""}`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className={`text-body text-foreground ${isHead ? "font-semibold" : "font-medium"} ${controller ? "pl-3" : ""}`}>
-                            {meta.label} {dirty && <span className="text-caption text-primary font-normal">(changed)</span>}
-                          </div>
-                          {meta.description && <div className={`text-caption text-muted-foreground mt-0.5 ${controller ? "pl-3" : ""}`}>{meta.description}</div>}
-                          {locked && <div className="text-caption text-muted-foreground mt-1 pl-3">Switch on the setting above to edit this.</div>}
-                          {rowError[row.key] && <div className="text-caption text-destructive mt-1">{rowError[row.key]}</div>}
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {meta.readOnly ? (
-                            <Badge variant="outline" className="text-muted-foreground">
-                              {meta.options?.find((o) => o.value === row.value)?.label ?? String(row.value)}
-                            </Badge>
-                          ) : kind === "boolean" ? (
-                            <Switch checked={val === true} disabled={locked} onCheckedChange={(checked) => setEdit(row.key, checked)} aria-label={meta.label} />
-                          ) : meta.options ? (
-                            <Select value={String(val)} disabled={locked} onValueChange={(v) => setEdit(row.key, v)}>
-                              <SelectTrigger className="h-10 w-full text-body md:h-8 md:w-56"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                {meta.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <>
-                              <Input
-                                className={`w-36 h-8 text-body ${rowError[row.key] ? "border-destructive" : ""}`}
-                                value={asText(val)}
-                                disabled={locked}
-                                inputMode={kind === "number" ? "decimal" : undefined}
-                                onChange={(e) => setEdit(row.key, e.target.value)}
-                              />
-                              {meta.unit && <span className="text-caption text-muted-foreground whitespace-nowrap">{meta.unit}</span>}
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <SettingsTable
+                  rows={catRows}
+                  current={current}
+                  switchOn={switchOn}
+                  pendingKeys={new Set(pending.map((p) => p.row.key))}
+                  rowError={rowError}
+                  setEdit={setEdit}
+                  people={people}
+                />
               </CardContent>
             </Card>
           ))}
         </div>
       </div>
     </PageContainer>
+  );
+}
+
+/** The first sentence only, kept to one line; the full text stays in the tooltip. */
+const oneLine = (d: string) => {
+  const first = d.split(/(?<=[.!?])\s/)[0];
+  return first.length > 72 ? `${first.slice(0, first.lastIndexOf(" ", 69))}…` : first;
+};
+
+interface SettingsTableProps {
+  rows: PolicyConfigRow[];
+  current: (row: PolicyConfigRow) => unknown;
+  switchOn: (key: string) => boolean;
+  pendingKeys: Set<string>;
+  rowError: Record<string, string>;
+  setEdit: (key: string, raw: string | boolean) => void;
+  people: { empNo: string; name: string }[];
+}
+
+/** Headless table: the setting and its one-line note on the left, the control in a fixed column on the right. */
+function SettingsTable({ rows, current, switchOn, pendingKeys, rowError, setEdit, people }: SettingsTableProps) {
+  const columns = useMemo<ColumnDef<PolicyConfigRow>[]>(() => [
+    {
+      id: "setting",
+      header: "Setting",
+      cell: ({ row: { original: row } }) => {
+        const meta = fieldMeta(row.key);
+        const controller = CONTROLLED_BY[row.key];
+        const locked = controller ? !switchOn(controller) : false;
+        return (
+          <div className={`min-w-0 ${controller ? "pl-4" : ""}`}>
+            <div className={`truncate text-body text-foreground ${isSwitchKey(row.key) ? "font-semibold" : "font-medium"}`}>
+              {meta.label} {pendingKeys.has(row.key) && <span className="text-caption font-normal text-primary">(changed)</span>}
+            </div>
+            {meta.description && <div className="truncate text-caption text-muted-foreground" title={meta.description}>{locked ? "Switch on the setting above to edit this." : oneLine(meta.description)}</div>}
+            {rowError[row.key] && <div className="text-caption text-destructive">{rowError[row.key]}</div>}
+          </div>
+        );
+      },
+    },
+    {
+      id: "value",
+      header: "Value",
+      cell: ({ row: { original: row } }) => {
+        const meta = fieldMeta(row.key);
+        const kind = valueKind(row.value);
+        const val = current(row);
+        const controller = CONTROLLED_BY[row.key];
+        const locked = controller ? !switchOn(controller) : false;
+        if (meta.readOnly) {
+          return <Badge variant="outline" className="text-muted-foreground">{meta.options?.find((o) => o.value === row.value)?.label ?? String(row.value)}</Badge>;
+        }
+        if (kind === "boolean") return <Switch checked={val === true} disabled={locked} onCheckedChange={(checked) => setEdit(row.key, checked)} aria-label={meta.label} />;
+        if (row.key === "access.configurer_empno") {
+          return (
+            <Select value={String(val)} onValueChange={(v) => setEdit(row.key, v)}>
+              <SelectTrigger className="h-9 w-full text-body"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(people.some((p) => p.empNo === String(val)) ? people : [{ empNo: String(val), name: String(val) }, ...people]).map((p) => <SelectItem key={p.empNo} value={p.empNo}>{p.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          );
+        }
+        if (meta.options) {
+          return (
+            <Select value={String(val)} disabled={locked} onValueChange={(v) => setEdit(row.key, v)}>
+              <SelectTrigger className="h-9 w-full text-body"><SelectValue /></SelectTrigger>
+              <SelectContent>{meta.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+            </Select>
+          );
+        }
+        return (
+          <div className="flex items-center gap-2">
+            <Input
+              className={`h-9 w-28 text-body ${rowError[row.key] ? "border-destructive" : ""}`}
+              value={asText(val)}
+              disabled={locked}
+              inputMode={kind === "number" ? "decimal" : undefined}
+              onChange={(e) => setEdit(row.key, e.target.value)}
+            />
+            {meta.unit && <span className="truncate text-caption text-muted-foreground">{meta.unit}</span>}
+          </div>
+        );
+      },
+    },
+  ], [current, switchOn, pendingKeys, rowError, setEdit, people]);
+
+  const table = useReactTable({ data: rows, columns, getCoreRowModel: getCoreRowModel(), getRowId: (r) => r.key });
+  return (
+    <table className="w-full table-fixed border-collapse">
+      <colgroup><col /><col className="w-[17rem] max-md:w-[11.5rem]" /></colgroup>
+      <thead>
+        <tr>
+          {table.getHeaderGroups()[0].headers.map((h) => (
+            <th key={h.id} className="border-b border-border pb-2 text-left text-caption font-semibold uppercase tracking-wide text-muted-foreground">{flexRender(h.column.columnDef.header, h.getContext())}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {table.getRowModel().rows.map((r) => (
+          <tr key={r.id} className={`border-b border-border last:border-0 ${isSwitchKey(r.original.key) ? "bg-muted/40" : ""} ${CONTROLLED_BY[r.original.key] && !switchOn(CONTROLLED_BY[r.original.key]) ? "opacity-50" : ""}`}>
+            {r.getVisibleCells().map((c) => (
+              <td key={c.id} className="py-3 pr-4 align-middle last:pr-0">{flexRender(c.column.columnDef.cell, c.getContext())}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
