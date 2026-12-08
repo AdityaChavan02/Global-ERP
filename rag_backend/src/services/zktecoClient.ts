@@ -20,6 +20,8 @@ const CMD_PREPARE_BUFFER = 1503;
 const CMD_READ_BUFFER = 1504;
 const CMD_PREPARE_DATA = 1500;
 const CMD_ATTLOG_RRQ = 13;
+const CMD_USERTEMP_RRQ = 9;
+const FCT_USER = 5;
 const CMD_AUTH = 1102;
 const CMD_OPTIONS_RRQ = 11;
 const CMD_GET_FREE_SIZES = 50;
@@ -109,6 +111,13 @@ export interface RawZkAttendanceRecord {
     deviceUserId: string;
     punchAt: Date;
     verifyMode: number;
+}
+
+export interface RawZkUser {
+    deviceUserId: string;
+    name: string;
+    privilege: number;
+    cardNo: number;
 }
 
 export class ZKTecoTcpClient {
@@ -341,6 +350,23 @@ export class ZKTecoTcpClient {
             records.push({ deviceUserId: normalizeCode(userId), punchAt: decodeZkTime(timestamp), verifyMode });
         }
         return records;
+    }
+
+    /** The people enrolled on the terminal, with the names held there (72-byte records, or 28-byte on older firmware). */
+    async getUsers(): Promise<RawZkUser[]> {
+        const buffer = await this.readWithBuffer(CMD_USERTEMP_RRQ, FCT_USER);
+        const data = buffer.length >= 4 ? buffer.subarray(4) : Buffer.alloc(0);
+        const size = data.length % 72 === 0 ? 72 : data.length % 28 === 0 ? 28 : 72;
+        const text = (b: Buffer) => b.toString("utf8").replace(/\u0000[\s\S]*$/, "").trim();
+        const users: RawZkUser[] = [];
+        for (let o = 0; o + size <= data.length; o += size) {
+            const r = data.subarray(o, o + size);
+            const user = size === 72
+                ? { id: text(r.subarray(48, 72)) || String(r.readUInt16LE(0)), name: text(r.subarray(11, 35)), pri: r.readUInt8(2), card: r.readUInt32LE(35) }
+                : { id: String(r.readUInt32LE(24)), name: text(r.subarray(8, 16)), pri: r.readUInt8(2), card: r.readUInt32LE(16) };
+            if (user.id) users.push({ deviceUserId: normalizeCode(user.id), name: user.name, privilege: user.pri, cardNo: user.card });
+        }
+        return users;
     }
 
     async disconnect(): Promise<void> {

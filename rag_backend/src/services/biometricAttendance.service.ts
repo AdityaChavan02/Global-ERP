@@ -903,8 +903,32 @@ async function deviceSendsDirection(serial: string): Promise<boolean> {
     return n > 0;
 }
 
+const stateCache = new Map<string, { at: number; holds: boolean }>();
+/**
+ * The office punch agent reads the terminal over the network and files the terminal's punch state (0 in, 1 out, 4 overtime
+ * in, 5 overtime out) in the verify column, with a status of 0. A terminal is read that way when its recent scans
+ * have only those values there, and both 0 and 1 among them.
+ */
+async function verifyHoldsState(serial: string): Promise<boolean> {
+    const hit = stateCache.get(serial);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.holds;
+    const since = new Date(Date.now() - 60 * 86_400_000);
+    const [ins, outs, other] = await Promise.all([
+        prisma.biometricPunch.count({ where: { deviceSerial: serial, verifyMode: "0", punchAt: { gte: since } } }),
+        prisma.biometricPunch.count({ where: { deviceSerial: serial, verifyMode: "1", punchAt: { gte: since } } }),
+        prisma.biometricPunch.count({ where: { deviceSerial: serial, verifyMode: { notIn: ["0", "1", "4", "5"] }, NOT: { verifyMode: null }, punchAt: { gte: since } } }),
+    ]);
+    const holds = ins > 0 && outs > 0 && other === 0;
+    stateCache.set(serial, { at: Date.now(), holds });
+    return holds;
+}
+
 /** The way in or out the person chose, when the scan carries it: the phone buttons, or a terminal's In/Out keys. */
-function directionOf(p: { verifyMode: string | null; deviceStatus: string | null }, deviceSendsKeys: boolean): "IN" | "OUT" | undefined {
+function directionOf(p: { verifyMode: string | null; deviceStatus: string | null }, deviceSendsKeys: boolean, stateInVerify = false): "IN" | "OUT" | undefined {
+    if (stateInVerify && !p.verifyMode?.startsWith("PHONE")) {
+        if (p.verifyMode === "0" || p.verifyMode === "4") return "IN";
+        if (p.verifyMode === "1" || p.verifyMode === "5") return "OUT";
+    }
     const st = p.deviceStatus;
     if (p.verifyMode?.startsWith("PHONE")) return st === "0" ? "IN" : st === "1" ? "OUT" : undefined;
     if (st === "1" || st === "5") return "OUT";
@@ -934,10 +958,11 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     });
     // Only a phone punch carries a direction the person chose; a terminal's own code is not reliable.
     const trustedDevices = new Set<string>();
-    for (const serial of new Set(stored.map((p) => p.deviceSerial))) if (await deviceSendsDirection(serial)) trustedDevices.add(serial);
+    const stateDevices = new Set<string>();
+    for (const serial of new Set(stored.map((p) => p.deviceSerial))) { if (await deviceSendsDirection(serial)) trustedDevices.add(serial); if (await verifyHoldsState(serial)) stateDevices.add(serial); }
     const raw = stored.map((p) => ({
         ...p,
-        dir: directionOf(p, trustedDevices.has(p.deviceSerial)),
+        dir: directionOf(p, trustedDevices.has(p.deviceSerial), stateDevices.has(p.deviceSerial)),
     }));
     const patternRow = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { shiftPattern: true } });
     const isDouble = patternRow?.shiftPattern === "DOUBLE";
@@ -949,7 +974,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         // Read back far enough to find where a run of shifts starts, and use the roster and approved corrections as anchors.
         const back = new Date(dayStart.getTime() - 10 * 86_400_000);
         const older = await prisma.biometricPunch.findMany({ where: { employeeId, punchAt: { gte: back, lt: fromAt } }, orderBy: { punchAt: "asc" } });
-        chainRaw = [...older.map((p) => ({ ...p, dir: directionOf(p, trustedDevices.has(p.deviceSerial)) })), ...raw];
+        chainRaw = [...older.map((p) => ({ ...p, dir: directionOf(p, trustedDevices.has(p.deviceSerial), stateDevices.has(p.deviceSerial)) })), ...raw];
         const rosterRows = await prisma.shiftAssignment.findMany({
             where: { employeeId, date: { gte: new Date(back.getTime() - 86_400_000), lte: new Date(dayStart.getTime() + 2 * 86_400_000) } },
             select: { date: true, shiftProfile: { select: { crossesMidnight: true } } },
