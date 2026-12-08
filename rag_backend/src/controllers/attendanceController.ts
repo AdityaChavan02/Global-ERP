@@ -1,3 +1,4 @@
+import { confirmShiftKind, ShiftConfirmError } from "../services/shiftConfirm.service";
 import { Response } from "express";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { resolveVisibleEmpnos } from "../middleware/accessScope";
@@ -260,6 +261,19 @@ export const createHrRegularisationController = async (req: HrmsRequest, res: Re
             return res.status(400).json({ success: false, message: error.message });
         }
         console.error("HR regularisation error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const confirmShiftKindController = async (req: HrmsRequest, res: Response) => {
+    try {
+        const { date, to, kind, reason } = req.body as { date?: string; to?: string; kind?: string; reason?: string };
+        if (!date || (kind !== "DAY" && kind !== "NIGHT")) return res.status(400).json({ success: false, message: "date and kind (DAY or NIGHT) are required." });
+        const out = await confirmShiftKind({ actorEmpno: req.employee?.EMPNO ?? null, userId: (req as { user?: { id?: number } }).user?.id, empNo: req.params.empNo as string, from: date, to, kind, reason: reason ?? "" });
+        return res.json({ success: true, data: out });
+    } catch (error) {
+        if (error instanceof ShiftConfirmError) return res.status(400).json({ success: false, message: error.message });
+        console.error("Confirm shift error:", error);
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
 };

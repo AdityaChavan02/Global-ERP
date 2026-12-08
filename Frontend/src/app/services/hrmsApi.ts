@@ -581,6 +581,7 @@ export interface ComplianceDetail {
   todayHoursWorked?: number | null;
   heatStrip: {
     date: string;
+    shiftReview?: "day" | "night" | null;
     status: "FUTURE" | "WEEKEND" | "OFF_UNPAID" | "HOLIDAY" | "ON_LEAVE" | "ON_LEAVE_UNPAID" | "ABSENT" | "LATE" | "GRACE_LATE" | "SHORT_LEAVE" | "NO_PUNCH_OUT" | "PRESENT";
     punchIn?: string | null;
     punchOut?: string | null;
@@ -950,6 +951,9 @@ export const hrmsApi = {
   accessAudit: () => request<{ success: boolean; data: AccessAuditRow[] }>(`/access/audit`),
   createHrRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
     request<ApiResponse<AttendanceRegularisation>>(`/employee/${encodeURIComponent(empNo)}/attendance/regularise`, { method: "POST", body: JSON.stringify(input) }),
+
+  confirmShiftKind: (empNo: string, input: { date: string; to?: string; kind: "DAY" | "NIGHT"; reason: string }) =>
+    request<ApiResponse<{ days: number; shift: string }>>(`/employee/${encodeURIComponent(empNo)}/attendance/confirm-shift`, { method: "POST", body: JSON.stringify(input) }),
 
   getEmployeeComplianceDetail: (empNo: string, month?: string, timeframe?: string) => {
     const params = new URLSearchParams();

@@ -1071,6 +1071,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     if (all.length > 2 && !isDouble) reasons.push(`${all.length} scans in the day`);
     if (isDouble && pair2 && (!pair2.inAt || !pair2.outAt)) reasons.push("night shift has a missing scan");
     if (hoursWorked !== null && hoursWorked > (isDouble ? 25 : MAX_PLAUSIBLE_HOURS)) reasons.push(`implausible span (${hoursWorked.toFixed(1)}h)`);
+    if (dayRes.unsure && !approved) reasons.push(`shift not confirmed: read as a ${dayRes.unsure} shift from the clock`);
     if (hadFuturePunch) reasons.push("future-dated punch ignored");
     if (dayRes.mixedUp) reasons.push("In/Out buttons pressed the wrong way round: read by time");
     if (emp?.status === "EXITED" || (emp?.exitDate && deviceFirst.getTime() > emp.exitDate.getTime())) {
