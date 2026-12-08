@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import prisma from "../prisma/client";
 import { buildMonthlyRegister, MonthlyRegister, RegisterRow } from "./attendanceRegister.service";
-import { addSheet, AWAY_FILL, excelStyle } from "./attendanceRegisterExcel";
+import { addSheet, AWAY_FILL, excelStyle, shownCode } from "./attendanceRegisterExcel";
 import { onePerDay } from "../utils/dayRows";
 import { contractorPaidHoliday, isDiwaliHoliday } from "../utils/contractorHolidays";
 import { CODE_STYLE, DayCode } from "../utils/attendanceRegisterCore";
@@ -125,7 +125,7 @@ function writePunchGrid(
         const bottom = ws.getCell(4, col);
         bottom.value = d.day;
         for (const c of [top, bottom]) {
-            c.font = { bold: true, size: 9, ...(holiday ? { color: white } : {}) };
+            c.font = { bold: true, size: 9 };
             c.alignment = center;
             c.fill = solid(holiday ? AWAY_FILL : d.isWeeklyOff ? CODE_STYLE.WO.fill : "DCE6F1");
             c.border = thin;
@@ -160,7 +160,8 @@ function writePunchGrid(
         });
         r.cells.forEach((cell, i) => {
             const col = GRID_DAY_COL + i;
-            const style = cell.code ? excelStyle(cell.code as Exclude<DayCode, "">) : null;
+            const shown = shownCode(cell);
+            const style = shown ? excelStyle(shown as Exclude<DayCode, ""> | "AR" | "UL") : null;
             const paint = (c: ExcelJS.Cell, value: string, isLast: boolean) => {
                 c.value = value;
                 c.alignment = { ...center, wrapText: true };
@@ -170,7 +171,7 @@ function writePunchGrid(
             };
             if (!cell.lines) {
                 ws.mergeCells(first, col, last, col);
-                paint(ws.getCell(first, col), cell.code, true);
+                paint(ws.getCell(first, col), shown, true);
                 ws.getCell(first, col).font = { bold: true, size: 10, ...(style ? { color: { argb: `FF${style.font}` } } : {}) };
             } else {
                 cell.lines.forEach((value, li) => paint(ws.getCell(first + li, col), value, li === n - 1));

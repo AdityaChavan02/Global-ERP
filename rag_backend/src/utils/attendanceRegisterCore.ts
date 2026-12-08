@@ -9,7 +9,7 @@
  * Totals follow the existing sheet exactly:
  *   PR = P + 0.5 x HA          (pro-rata days actually worked)
  *   AB = A + 0.5 x HA          (days lost)
- *   TD = PR + WO + PH + LV + Arrears    (days payable)
+ *   TD = PR + weekly offs worked (arrears) + WO + PH + LV + Arrears used    (days payable)
  */
 
 export type DayCode = "P" | "A" | "HA" | "WO" | "PH" | "LV" | "";
@@ -98,7 +98,13 @@ export interface RegisterTotals {
     arrearsEarned: number;
     /** Unpaid leave days (already inside ab). */
     unpaid: number;
+    /** Weekly-off days worked that earned an arrear (1 per full day, 0.5 per half day). Paid like the weekly off, not counted as days present. */
+    weeklyOffWorked: number;
 }
+
+/** A worked weekly off that earned an arrear: shown and counted as an arrear, not as a present day. */
+export const isArrearDay = (c: DayCell): boolean =>
+    !!c.weeklyOffDay && (c.code === "P" ? (c.arrearCredit ?? 1) > 0 : c.code === "HA" && !c.halfLeave ? (c.arrearCredit ?? 0.5) > 0 : false);
 
 /**
  * Weekly offs and holidays are paid only if the person was not absent on BOTH the working day
@@ -124,15 +130,15 @@ export function applySandwichRule(cells: DayCell[]): void {
 const r1 = (n: number) => Math.round(n * 100) / 100;
 
 export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
-    let p = 0, a = 0, haPlain = 0, haLeave = 0, haLeaveCut = 0, wo = 0, ph = 0, lvFull = 0, offLoss = 0, arrearsEarned = 0, unpaid = 0;
+    let p = 0, woWorked = 0, a = 0, haPlain = 0, haLeave = 0, haLeaveCut = 0, wo = 0, ph = 0, lvFull = 0, offLoss = 0, arrearsEarned = 0, unpaid = 0;
     for (const c of cells) {
         unpaid += c.unpaidLeave ?? 0;
         switch (c.code) {
-            case "P": p++; if (c.weeklyOffDay) arrearsEarned += c.arrearCredit ?? 1; break;
+            case "P": if (isArrearDay(c)) woWorked += 1; else p++; if (c.weeklyOffDay) arrearsEarned += c.arrearCredit ?? 1; break;
             case "A": a++; break;
             case "HA":
                 if (c.halfLeave) { if (c.lateCut) haLeaveCut++; else haLeave++; }
-                else { haPlain++; if (c.weeklyOffDay) arrearsEarned += c.arrearCredit ?? 0.5; }
+                else { if (isArrearDay(c)) woWorked += 0.5; else haPlain++; if (c.weeklyOffDay) arrearsEarned += c.arrearCredit ?? 0.5; }
                 break;
             case "WO": if (c.noPay) break; if (c.unpaidOff) offLoss++; else wo++; break;
             case "PH": if (c.noPay) break; if (c.holidayWorked) p++; if (c.unpaidOff) offLoss++; else ph++; break;
@@ -142,7 +148,7 @@ export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
     const pr = p + 0.5 * (haPlain + haLeave);
     const ab = a + 0.5 * haPlain + 0.5 * haLeaveCut;
     const lv = lvFull + 0.5 * haLeave + 0.5 * haLeaveCut;
-    const td = pr + wo + ph + lv + arrears;
+    const td = pr + woWorked + wo + ph + lv + arrears;
     return {
         ha: haPlain + haLeave + haLeaveCut,
         pr: r1(pr),
@@ -155,17 +161,18 @@ export function summariseCells(cells: DayCell[], arrears = 0): RegisterTotals {
         offLoss,
         arrearsEarned: r1(arrearsEarned),
         unpaid: r1(unpaid),
+        weeklyOffWorked: r1(woWorked),
     };
 }
 
 export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** Colours copied from the HR sheet (ARGB without alpha). */
+/** Sheet colours (RGB). Absent is the only strong colour; everything else is soft so the red stands out. */
 export const CODE_STYLE: Record<Exclude<DayCode, "">, { fill: string; font: string; label: string }> = {
     P: { fill: "FFFFFF", font: "000000", label: "Present" },
     A: { fill: "FF0000", font: "FFFFFF", label: "Absent" },
-    HA: { fill: "333399", font: "FFFFFF", label: "Half day (half present, half absent)" },
-    WO: { fill: "FFFF00", font: "000000", label: "Weekly off (Thursday)" },
-    PH: { fill: "FFCC00", font: "000000", label: "Paid holiday" },
-    LV: { fill: "9FC5E8", font: "000000", label: "Approved leave (paid)" },
+    HA: { fill: "FCE4D6", font: "000000", label: "Half day (half present, half absent)" },
+    WO: { fill: "FFF2CC", font: "000000", label: "Weekly off (Thursday)" },
+    PH: { fill: "E2EFDA", font: "000000", label: "Paid holiday" },
+    LV: { fill: "DDEBF7", font: "000000", label: "Approved leave (paid)" },
 };
