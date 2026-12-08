@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { UserPlus, MoreVertical, Users2 } from "lucide-react";
+import { UserPlus, MoreVertical, Users2, ChevronDown, ChevronRight } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { formatHM } from "../../utils/hoursFormat";
 import { Card, CardContent } from "../ui/card";
@@ -17,7 +17,7 @@ const time = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("e
  * People who punch on a device but have no profile yet. Every scan is kept; this shows who they are (employee number
  * and the name held on the device) with their punches for the day, until HR adds their details.
  */
-function useUnassigned(date?: string) {
+function useUnassigned(date?: string, onChanged?: () => void) {
   const [rows, setRows] = useState<UnmappedPunchGroup[]>([]);
   const [target, setTarget] = useState<{ code: string; name: string } | null>(null);
   const [opts, setOpts] = useState<{ departments: string[]; companies: { value: string; label: string }[] }>({ departments: [], companies: [] });
@@ -32,22 +32,24 @@ function useUnassigned(date?: string) {
   // Only people seen recently: a code with no scan in the last 90 days is old history (see Biometric devices).
   const recent = rows.filter((r) => Date.now() - new Date(r.lastAt).getTime() < 90 * 86_400_000);
   const dialog = (
-    <AddEmployeeDialog open={target !== null} onClose={() => setTarget(null)} onCreated={() => { setTarget(null); load(); }} departments={opts.departments} companies={opts.companies} initial={target ? { name: target.name, biometricCode: target.code } : undefined} />
+    <AddEmployeeDialog open={target !== null} onClose={() => setTarget(null)} onCreated={() => { setTarget(null); load(); onChanged?.(); }} departments={opts.departments} companies={opts.companies} initial={target ? { name: target.name, biometricCode: target.code } : undefined} />
   );
   return { recent, setTarget, dialog };
 }
 
 /** The same people as rows of the daily attendance table, each with a three-dot menu to add them as an employee. */
-export function UnassignedAttendanceRows({ date, colSpan = 7 }: { date: string; colSpan?: number }) {
-  const { recent, setTarget, dialog } = useUnassigned(date);
+export function UnassignedAttendanceRows({ date, colSpan = 7, onChanged }: { date: string; colSpan?: number; onChanged?: () => void }) {
+  const { recent, setTarget, dialog } = useUnassigned(date, onChanged);
+  const [open, setOpen] = useState(true);
   const onDay = recent.filter((g) => (g.countOnDay ?? 0) > 0);
   if (onDay.length === 0) return <>{dialog}</>;
   return (
     <>
-      <TableRow className="bg-amber-500/5 border-y-2 border-amber-500/20">
+      <TableRow className="bg-amber-500/5 hover:bg-amber-500/10 cursor-pointer select-none border-y-2 border-amber-500/20" onClick={() => setOpen(!open)}>
         <TableCell colSpan={colSpan} className="py-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-foreground font-semibold">
+              {open ? <ChevronDown className="h-4 w-4 text-amber-600" /> : <ChevronRight className="h-4 w-4 text-amber-600" />}
               <Users2 className="h-4 w-4 text-amber-600" />
               <span>Not in Employee Master</span>
               <Badge variant="outline" className="ml-2 font-normal text-caption border-amber-300 text-amber-700">{onDay.length} on this date</Badge>
@@ -56,7 +58,7 @@ export function UnassignedAttendanceRows({ date, colSpan = 7 }: { date: string; 
           </div>
         </TableCell>
       </TableRow>
-      {onDay.map((g) => {
+      {open && onDay.map((g) => {
         const many = (g.countOnDay ?? 0) > 1;
         const hours = many && g.firstOnDay && g.lastOnDay ? (new Date(g.lastOnDay).getTime() - new Date(g.firstOnDay).getTime()) / 3_600_000 : null;
         return (
@@ -89,8 +91,9 @@ export function UnassignedAttendanceRows({ date, colSpan = 7 }: { date: string; 
   );
 }
 
-export default function UnassignedDevicePeople({ date }: { date?: string }) {
-  const { recent, setTarget, dialog } = useUnassigned(date);
+export default function UnassignedDevicePeople({ date, onChanged }: { date?: string; onChanged?: () => void }) {
+  const { recent, setTarget, dialog } = useUnassigned(date, onChanged);
+  const [open, setOpen] = useState(true);
   if (recent.length === 0) return <>{dialog}</>;
   const today = recent.filter((r) => (r.countOnDay ?? 0) > 0).length;
 
@@ -99,10 +102,12 @@ export default function UnassignedDevicePeople({ date }: { date?: string }) {
       {dialog}
       <Card className="border-border shadow-none hover:shadow-none mb-4">
         <CardContent className="p-5">
-          <div className="mb-1 flex items-center gap-2">
+          <button type="button" className="mb-1 flex w-full items-center gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+            {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             <span className="text-section font-semibold text-foreground">Not yet in Employee Master</span>
             <Badge variant="warning">{recent.length} on the device{today ? `, ${today} punched on this date` : ""}</Badge>
-          </div>
+          </button>
+          {open && (<>
           <p className="mb-3 text-caption text-muted-foreground">Every scan is saved. Add their details and the earlier punches join their attendance at once.</p>
           <div className="overflow-x-auto min-w-0">
             <Table>
@@ -135,6 +140,7 @@ export default function UnassignedDevicePeople({ date }: { date?: string }) {
               </TableBody>
             </Table>
           </div>
+          </>)}
         </CardContent>
       </Card>
     </>

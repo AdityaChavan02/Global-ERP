@@ -186,7 +186,7 @@ const shift = useOfficeShift();  const classOpts = EMPLOYEE_CLASS_OPTS.map((o) =
 
   return (
     <PageContainer title="Employee Master">
-      <UnassignedDevicePeople />
+      <UnassignedDevicePeople onChanged={() => setRefreshKey((k) => k + 1)} />
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="flex flex-col gap-4 @md:flex-row @md:items-center @md:justify-between mb-4">

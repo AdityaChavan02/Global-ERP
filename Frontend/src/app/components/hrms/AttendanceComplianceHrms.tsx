@@ -1277,7 +1277,7 @@ export default function AttendanceComplianceHrms() {
                       {shivanyaOpen &&
                         renderContractorRows(shivanyaActive, shivanyaInactive, shivanyaInactiveOpen, setShivanyaInactiveOpen)}
 
-                      <UnassignedAttendanceRows date={selectedDate} />
+                      <UnassignedAttendanceRows date={selectedDate} onChanged={() => loadDataForDate(selectedDate)} />
                     </>
                   )}
                 </TableBody>
