@@ -11,6 +11,7 @@ import AddEmployeeDialog from "./hrms/AddEmployeeDialog";
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import { notify } from "./ui/notify";
 import { TableToolbar } from "./ui/table-toolbar";
+import { GridTable } from "./ui/grid-table";
 import { RowActions } from "./ui/row-actions";
 import { EmployeeDocumentPreviewDrawer, PreviewDoc } from "./hrms/EmployeeDocumentPreviewDrawer";
 import { EmployeeDocumentDownloadDrawer } from "./hrms/EmployeeDocumentDownloadDrawer";
@@ -943,69 +944,45 @@ export default function AdminDashboard({
                   ))}
                 </ul>
               )}
-              <div className={phone ? "hidden" : "min-w-0 flex-1 overflow-x-auto"}>
-                <table className="w-full text-body">
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">S.No</th>
-                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee No.</th>
-                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee Name</th>
-                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Designation</th>
-                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Department</th>
-                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Reporting Manager</th>
-                      {showMasterActions && <th className="px-4 py-3 w-12" aria-label="Row actions" />}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {masterLoading ? (
-                      <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-body text-muted-foreground">
-                          Loading employees...
-                        </td>
-                      </tr>
-                    ) : filteredMasterData.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-body text-muted-foreground">
-                          {masterData.length === 0 ? "No employees saved yet" : "No employees match these filters"}
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredMasterData.map((record, idx) => (
-                        <tr key={record.id} className="hover:bg-muted cursor-pointer" onClick={() => openProfile(record.id)}>
-                          <td className="px-4 py-3 text-muted-foreground tabular">{masterPage * masterLimit + idx + 1}</td>
-                          <td className="px-4 py-3 text-foreground">{record.form.employeeNumber || "-"}</td>
-                          <td className="px-4 py-3 text-foreground font-medium">
-                            <button
-                              type="button"
-                              onClick={(e) => { e.stopPropagation(); openProfile(record.id); }}
-                              className="hover:text-primary hover:underline text-left"
-                            >
-                              {record.form.name || "N/A"}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3 text-foreground">{record.form.designation || "-"}</td>
-                          <td className="px-4 py-3 text-foreground">{record.form.department || "-"}</td>
-                          <td className="px-4 py-3 text-foreground">{managerName(record.form)}</td>
-                          {showMasterActions && (
-                          <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                            <RowActions
-                              moreActions={[
-                                { kind: "view", label: "Preview", onClick: () => openDocDrawer(record, "preview") },
-                                { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
-                                { kind: "custom", write: true, label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
-                                ...(hasArea(getCurrentUser(), "payroll") ? [{ kind: "custom" as const, label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) }] : []),
-                                { kind: "custom", write: true, label: sendingLoginFor === record.id ? "Sending..." : "Send login details", icon: KeyRound, iconClassName: "text-good", disabled: sendingLoginFor === record.id, onClick: () => handleSendLoginDetails(record) },
-                                { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
-                              ]}
-                            />
-                          </td>
-                          )}
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              {!phone && (
+                <GridTable<MasterRecord>
+                  className="flex-1 !rounded-none !border-0"
+                  storageKey="employee-master"
+                  data={filteredMasterData}
+                  getRowId={(r) => r.id}
+                  loading={masterLoading}
+                  loadingText="Loading employees..."
+                  emptyText={masterData.length === 0 ? "No employees saved yet" : "No employees match these filters"}
+                  onRowClick={(r) => openProfile(r.id)}
+                  columns={[
+                    { id: "sno", header: "S.No", enableSorting: false, enableHiding: false, cell: ({ row, table }) => <span className="text-muted-foreground tabular">{masterPage * masterLimit + table.getRowModel().rows.findIndex((r) => r.id === row.id) + 1}</span> },
+                    { id: "empNo", header: "Employee No.", accessorFn: (r) => r.form.employeeNumber || "", cell: ({ getValue }) => (getValue() as string) || "-" },
+                    { id: "name", header: "Employee Name", enableHiding: false, accessorFn: (r) => r.form.name || "", cell: ({ row, getValue }) => (
+                      <button type="button" onClick={(e) => { e.stopPropagation(); openProfile(row.original.id); }} className="text-left font-medium hover:text-primary hover:underline">{(getValue() as string) || "N/A"}</button>
+                    ) },
+                    { id: "designation", header: "Designation", accessorFn: (r) => r.form.designation || "", cell: ({ getValue }) => (getValue() as string) || "-" },
+                    { id: "department", header: "Department", accessorFn: (r) => r.form.department || "", cell: ({ getValue }) => (getValue() as string) || "-" },
+                    { id: "manager", header: "Reporting Manager", accessorFn: (r) => managerName(r.form), cell: ({ getValue }) => getValue() as string },
+                    ...(showMasterActions ? [{
+                      id: "actions", header: "", enableSorting: false, enableHiding: false,
+                      cell: ({ row }: { row: { original: MasterRecord } }) => { const record = row.original; return (
+                        <div className="w-8" onClick={(e) => e.stopPropagation()}>
+                          <RowActions
+                            moreActions={[
+                              { kind: "view", label: "Preview", onClick: () => openDocDrawer(record, "preview") },
+                              { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
+                              { kind: "custom", write: true, label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
+                              ...(hasArea(getCurrentUser(), "payroll") ? [{ kind: "custom" as const, label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) }] : []),
+                              { kind: "custom", write: true, label: sendingLoginFor === record.id ? "Sending..." : "Send login details", icon: KeyRound, iconClassName: "text-good", disabled: sendingLoginFor === record.id, onClick: () => handleSendLoginDetails(record) },
+                              { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
+                            ]}
+                          />
+                        </div>
+                      ); },
+                    }] : []),
+                  ]}
+                />
+              )}
               <div className="flex flex-col gap-3 border-t border-border bg-muted px-4 py-3 @md:flex-row @md:items-center @md:justify-between">
                 <p className="text-caption text-muted-foreground">
                   {masterTotal === null
