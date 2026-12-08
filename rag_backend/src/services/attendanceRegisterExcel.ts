@@ -3,7 +3,7 @@ import { MonthlyRegister, RegisterRow } from "./attendanceRegister.service";
 import { CODE_STYLE, DayCode, DayCell, isArrearDay } from "../utils/attendanceRegisterCore";
 
 const FIRST_DAY_COL = 4; // A=Sr.No., B=Emp code, C=Name, D.. = days
-const SUMMARY_HEADERS = ["HA", "PR", "AB", "LV", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "WO", "PH", "TD"];
+const SUMMARY_HEADERS = ["HA", "PR", "AB", "LV", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "Leave Adjusted", "Leave Left", "WO", "PH", "TD"];
 
 const solid = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb: `FF${argb}` } });
 const thin: Partial<ExcelJS.Borders> = {
@@ -104,13 +104,14 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
         });
         const t = r.totals;
         const ledger = (r as { arrears?: { earned: number; closing: number } }).arrears;
-        [t.ha, t.pr, t.ab, t.lv, t.unpaid, ledger ? ledger.earned : t.arrearsEarned, t.arrears, ledger ? ledger.closing : "", t.wo, t.ph, t.td].forEach((v, i) => {
+        const lvl = (r as { leaveLedger?: { adjusted: number; closing: number } }).leaveLedger;
+        [t.ha, t.pr, t.ab, t.lv, t.unpaid, ledger ? ledger.earned : t.arrearsEarned, t.arrears, ledger ? ledger.closing : "", lvl ? lvl.adjusted : "", lvl ? lvl.closing : "", t.wo, t.ph, t.td].forEach((v, i) => {
             const c = row.getCell(sumStart + i);
             c.value = v;
             c.alignment = center;
             c.border = thin;
-            c.font = { bold: i === 10 };
-            if (i === 10 && typeof v === "number" && v < reg.daysInMonth) c.fill = solid("FCE4D6");
+            c.font = { bold: i === 12 };
+            if (i === 12 && typeof v === "number" && v < reg.daysInMonth) c.fill = solid("FCE4D6");
         });
     });
 
@@ -132,7 +133,8 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
     const notes = [
         "PR = P + half of HA (days present; a weekly off worked is an arrear, shown as AR, not counted here)   AB = A + half of HA (days lost, unpaid leave included)",
         "UL = unpaid leave days (already inside AB).  Arrears Earned = weekly offs worked and saved; Arrears Used = used this month against lost days; Arrears Left = still available.",
-        "TD = PR + weekly offs worked (AR) + WO + PH + LV + Arrears Used (days payable)",
+        "Leave Adjusted = lost days made good from the earned-leave balance this month (as on the payslip); Leave Left = earned-leave balance after this month.",
+        "TD = PR + weekly offs worked (AR) + WO + PH + LV + Arrears Used + Leave Adjusted (days payable)",
         "Contractors: paid holidays are 26 Jan and 15 Aug; Diwali (and its Thursday) only with the required attendance. A paid holiday worked counts twice. Any other Thursday counts only if worked.",
     ];
     notes.forEach((n) => {
@@ -145,7 +147,7 @@ export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: Regis
     ws.getColumn(2).width = 9;
     ws.getColumn(3).width = 30;
     for (let c = FIRST_DAY_COL; c <= lastDayCol; c++) ws.getColumn(c).width = 4.6;
-    SUMMARY_HEADERS.forEach((_, i) => { ws.getColumn(sumStart + i).width = i >= 5 && i <= 7 ? 9 : 6; });
+    SUMMARY_HEADERS.forEach((_, i) => { ws.getColumn(sumStart + i).width = i >= 5 && i <= 9 ? 9 : 6; });
     ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
 }
 

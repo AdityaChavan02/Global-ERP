@@ -54,8 +54,8 @@ describe("register workbook", () => {
 
         // summary header after the 31 day columns
         const sum = 4 + 31;
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => ws.getCell(3, sum + i).value)).toEqual(
-            ["HA", "PR", "AB", "LV", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "WO", "PH", "TD"]);
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => ws.getCell(3, sum + i).value)).toEqual(
+            ["HA", "PR", "AB", "LV", "UL", "Arrears Earned", "Arrears Used", "Arrears Left", "Leave Adjusted", "Leave Left", "WO", "PH", "TD"]);
     });
 
     it("shows a weekly off worked as an arrear (AR), not as a present day, and unpaid leave as UL", async () => {

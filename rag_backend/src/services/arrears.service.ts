@@ -147,12 +147,22 @@ export async function arrearsLedger(
 export async function withArrears(reg: MonthlyRegister) {
     const empnos = reg.rows.filter((r) => !r.contract).map((r) => r.empNo);
     const ledger = empnos.length ? await arrearsLedger(empnos, reg.year, reg.month) : new Map<string, ArrearsPosition>();
+    // Same ledger the payslip uses, so the sheet and the payslip agree on days made good from leave.
+    const { payrollLedger } = await import("./payrollLedger.service");
+    const payroll = empnos.length ? await payrollLedger(empnos, reg.year, reg.month).catch(() => null) : null;
     return {
         ...reg,
         rows: reg.rows.map((r) => {
             const a = ledger.get(r.empNo)?.current;
-            if (!a) return { ...r, arrears: undefined };
-            return { ...r, arrears: a, totals: { ...r.totals, arrears: a.adjusted, td: Math.round((r.totals.td + a.adjusted) * 100) / 100 } };
+            if (!a) return { ...r, arrears: undefined, leaveLedger: undefined };
+            const lv = payroll?.get(r.empNo)?.leave;
+            const leaveAdjusted = lv?.adjusted ?? 0;
+            return {
+                ...r,
+                arrears: a,
+                leaveLedger: lv ? { adjusted: lv.adjusted, closing: lv.closing } : undefined,
+                totals: { ...r.totals, arrears: a.adjusted, leaveAdjusted, td: Math.round((r.totals.td + a.adjusted + leaveAdjusted) * 100) / 100 },
+            };
         }),
     };
 }
