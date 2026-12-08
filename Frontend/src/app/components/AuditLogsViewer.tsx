@@ -111,6 +111,8 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
   const [targetEmpno, setTargetEmpno] = useState("");
   const [department, setDepartment] = useState(fixedDepartment || "");
   const [module, setModule] = useState("");
+  const [area, setArea] = useState("");
+  const [archive, setArchive] = useState<{ month: string; rows: number; sizeBefore: number; sizeStored: number }[] | null>(null);
   const [entityType, setEntityType] = useState("");
   const [field, setField] = useState("");
   const [action, setAction] = useState("");
@@ -125,6 +127,7 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
     if (targetEmpno) params.set("targetEmpno", targetEmpno);
     if (department) params.set("department", department);
     if (module) params.set("module", module);
+    if (area) params.set("area", area);
     if (entityType) params.set("entityType", entityType);
     if (field) params.set("field", field);
     if (action) params.set("action", action);
@@ -152,7 +155,7 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
   useEffect(() => {
     fetchLogs();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, actor, targetEmpno, department, module, entityType, field, action, startDate, endDate, offset]);
+  }, [q, actor, targetEmpno, department, module, area, entityType, field, action, startDate, endDate, offset]);
 
   // Any filter change resets to the first page.
   const setFilter = (setter: (v: string) => void) => (v: string) => {
@@ -174,6 +177,15 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
           </div>
           <div className="flex gap-2">
             <Button onClick={fetchLogs} variant="secondary">Refresh</Button>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                if (archive) { setArchive(null); return; }
+                try { setArchive((await request<{ months: { month: string; rows: number; sizeBefore: number; sizeStored: number }[] }>("/audit-logs/archive")).months); } catch { setArchive([]); }
+              }}
+            >
+              {archive ? "Hide archive" : "Older months"}
+            </Button>
             <a
               href={exportHref}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-label font-medium rounded-field shadow-raised hover:opacity-90 transition-opacity"
@@ -183,6 +195,22 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
             </a>
           </div>
         </div>
+
+        {archive && (
+          <div className="rounded-field border border-border p-3 text-body">
+            <p className="text-muted-foreground mb-2">Months older than 6 months are packed small and kept here. Each file holds every entry of that month.</p>
+            {archive.length === 0 ? <p>No months are archived yet.</p> : (
+              <ul className="flex flex-wrap gap-2">
+                {archive.map((m) => (
+                  <li key={m.month}>
+                    <a className="underline text-primary" href={`${API_BASE}/audit-logs/archive/${m.month}`}>{m.month}</a>
+                    <span className="text-muted-foreground"> ({m.rows} entries, {Math.max(1, Math.round(m.sizeStored / 1024))} KB)</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-3">
           <Input type="text" placeholder="Search..." className="w-full md:w-48" value={q} onChange={(e) => setFilter(setQ)(e.target.value)} />
@@ -204,6 +232,18 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
               <SelectItem value="EXPORT">EXPORT</SelectItem>
             </SelectContent>
           </Select>
+          <select aria-label="Area" value={area} onChange={(e) => setFilter(setArea)(e.target.value)} className="h-9 w-48 rounded-field border border-border bg-input-background px-2 text-body">
+            <option value="">All areas</option>
+            <option value="corrections">Attendance corrections</option>
+            <option value="attendance">Attendance</option>
+            <option value="leave">Leave</option>
+            <option value="payroll">Payroll and salary</option>
+            <option value="employees">Employee records</option>
+            <option value="access">Access and roles</option>
+            <option value="signin">Sign-ins</option>
+            <option value="approvals">Approvals</option>
+            <option value="exports">Exports</option>
+          </select>
           <Input type="text" placeholder="Module..." className="w-36" value={module} onChange={(e) => setFilter(setModule)(e.target.value)} />
           <Input type="text" placeholder="Entity type..." className="w-36" value={entityType} onChange={(e) => setFilter(setEntityType)(e.target.value)} />
           <Input type="text" placeholder="Field..." className="w-32" value={field} onChange={(e) => setFilter(setField)(e.target.value)} />

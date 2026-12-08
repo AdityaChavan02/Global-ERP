@@ -926,8 +926,20 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const deviceLast = punches[punches.length - 1].punchAt;
     // A day that starts in the evening is a night shift: judge lateness and hours against it.
     // (Never for day-shift staff: their lone evening scan is a way out with no way in.)
-    const evening = !!pair1.inAt && istMinutesOf(pair1.inAt.punchAt) >= 15 * 60;
-    const nightWorked = evening && (mode === "AUTO" || (mode === "DAY" && !(await isDayShiftOnly(employeeId, dayStart, pair1.inAt!.punchAt))));
+    // An approved correction is what the person worked: it wins over the scans, so a later re-read cannot undo it.
+    const approved = await prisma.attendanceRegularisation.findFirst({
+        where: { employeeId, date: dayStart, status: "APPROVED" },
+        orderBy: [{ decidedAt: "desc" }, { createdAt: "desc" }],
+        select: { requestedPunchIn: true, requestedPunchOut: true },
+    });
+    const fixedIn = approved?.requestedPunchIn ?? null;
+    let fixedOut = approved?.requestedPunchOut ?? null;
+    const arrivalAt = fixedIn ?? pair1.inAt?.punchAt ?? null;
+    if (fixedOut && (fixedIn ?? pair1.inAt?.punchAt) && fixedOut.getTime() <= (fixedIn ?? pair1.inAt!.punchAt).getTime()) {
+        fixedOut = new Date(fixedOut.getTime() + 24 * 3_600_000); // a night shift ends the next morning
+    }
+    const evening = !!arrivalAt && istMinutesOf(arrivalAt) >= 15 * 60;
+    const nightWorked = evening && (mode === "AUTO" || (mode === "DAY" && !(await isDayShiftOnly(employeeId, dayStart, arrivalAt!))));
     const shiftForDay = nightWorked ? await nightShiftFor() : shift;
     // Day-shift staff: the in and out come from the day's own scans; the in is blank when only an evening scan exists.
     const noMorningScan = !pair1.inAt && !!pair1.outAt;
@@ -941,7 +953,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     ]);
 
     const manualHadData = !!existing && existing.source === "manual" && (!!existing.punchIn || !!existing.punchOut);
-    const source = manualHadData ? "mixed" : "device";
+    const source = manualHadData || !!approved || existing?.source === "mixed" ? "mixed" : "device";
 
     const futureCut = now + FUTURE_SKEW_MS;
     const okTime = (p: { punchAt: Date } | null) => (p && p.punchAt.getTime() <= futureCut ? p.punchAt : null);
@@ -956,6 +968,8 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         if (existing.punchIn && (!punchIn || existing.punchIn < punchIn)) punchIn = existing.punchIn;
         if (existing.punchOut && (!punchOut || existing.punchOut > punchOut)) punchOut = existing.punchOut;
     }
+    if (fixedIn) punchIn = fixedIn;
+    if (fixedOut) punchOut = fixedOut;
 
     // Hours are the time actually between the way in and the way out of each pair (never first scan to last scan).
     const span = (a: Date | null, b: Date | null) => (a && b ? (b.getTime() - a.getTime()) / 3_600_000 : 0);

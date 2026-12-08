@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth } from "../middleware/rbac";
 import { attachRlsDb } from "../middleware/rlsContext";
-import { getAuditLogs, exportAuditLogsCsv, getEmployeeTimeline } from "../controllers/auditController";
+import { getAuditLogs, exportAuditLogsCsv, getEmployeeTimeline, listAuditArchive, downloadAuditArchive } from "../controllers/auditController";
 
 const router = Router();
 
@@ -17,6 +17,9 @@ router.get("/", ...globalMiddlewares, getAuditLogs);
 
 // Same filters, as a CSV download
 router.get("/export.csv", ...globalMiddlewares, exportAuditLogsCsv);
+
+router.get("/archive", ...globalMiddlewares, listAuditArchive);
+router.get("/archive/:month", ...globalMiddlewares, downloadAuditArchive);
 
 // Fetch audit timeline for a specific employee
 router.get("/employee/:empId", ...globalMiddlewares, getEmployeeTimeline);
