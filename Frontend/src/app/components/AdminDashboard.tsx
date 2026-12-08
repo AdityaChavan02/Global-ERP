@@ -181,6 +181,8 @@ export default function AdminDashboard({
   const [filterOptions, setFilterOptions] = useState<{ departments: string[]; companies: { value: string; label: string }[]; levels: { value: string; label: string }[] }>({ departments: [], companies: [], levels: [] });
   const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
   const [masterSearch, setMasterSearch] = useState("");
+  // Senior management are listed in a table of their own, not among the employees.
+  const [masterGroup, setMasterGroup] = useState<"staff" | "senior">("staff");
   const [masterPage, setMasterPage] = useState(0);
   const [masterLimit] = useState(20);
   const [masterTotal, setMasterTotal] = useState<number | null>(null);
@@ -306,6 +308,7 @@ export default function AdminDashboard({
         employmentType: masterTypeFilter === "All Types" ? undefined : masterTypeFilter,
         employeeClass: masterClassFilter === "All Shifts" ? undefined : masterClassFilter,
         level: masterLevelFilter === "All Levels" ? undefined : masterLevelFilter,
+        group: masterGroup,
         includeExited: false, // exited people are not in the master list (their history stays in payroll and attendance)
         limit,
         offset,
@@ -375,7 +378,7 @@ export default function AdminDashboard({
       fetchMasterPage(masterPage, masterLimit, masterSearch);
     }, 300);
     return () => clearTimeout(t);
-  }, [masterPage, masterLimit, masterSearch, masterDeptFilter, masterCompanyFilter, masterTypeFilter, masterClassFilter, masterLevelFilter]);
+  }, [masterPage, masterLimit, masterSearch, masterDeptFilter, masterCompanyFilter, masterTypeFilter, masterClassFilter, masterLevelFilter, masterGroup]);
 
   // Filter options (departments, companies, levels), loaded once from the employee master itself.
   const loadFilterOptions = () =>
@@ -862,6 +865,15 @@ export default function AdminDashboard({
                 <Button write size="sm" variant="outline" onClick={() => setFillManagers(true)}>Set them from department</Button>
               </div>
             )}
+            <div className="mb-3 inline-flex rounded-field border border-border bg-card p-0.5" role="tablist" aria-label="Who to list">
+              {([["staff", "Employees"], ["senior", "Senior management"]] as const).map(([k, label]) => (
+                <button key={k} type="button" role="tab" aria-selected={masterGroup === k}
+                  onClick={() => { setMasterGroup(k); setMasterPage(0); }}
+                  className={`rounded-[calc(var(--radius-field,8px)-2px)] px-3 py-1.5 text-body font-medium transition-colors ${masterGroup === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
             <TableToolbar
               search={masterSearch}
               onSearch={(v) => { setMasterSearch(v); setMasterPage(0); }}

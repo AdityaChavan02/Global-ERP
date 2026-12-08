@@ -204,6 +204,9 @@ async function main() {
     }
 
     // ── Assets: parts, breakdowns and invoices ───────────────────────────────
+    // Assets are opt-in for HR: grant it explicitly, as an administrator would.
+    await db.user.update({ where: { id: users.EMP904.id }, data: { areaAccess: { assets: { level: "edit", scope: "ALL" } } } });
+    await new Promise((r) => setTimeout(r, 11000)); // access is cached for ten seconds
     const lathe = await call("POST", "/api/asset-register/items", { ...as(HR), body: { name: "Test machine", category: "MACHINE", department: "HR", purchaseCost: 500000 } });
     const machine = lathe.json?.data?.id;
     check("AS0", "the asset manager can add a machine", !!machine, lathe.status + " " + lathe.text);
@@ -301,10 +304,11 @@ async function main() {
     await new Promise((r) => setTimeout(r, 5500));
     check("S2", "other devices are signed out by it (access token)", (await call("GET", "/api/notifications", as(A))).status === 401);
     check("S3", "other devices are signed out by it (refresh token)", (await call("POST", "/api/refresh", as(A))).status === 401);
-    const first = await call("POST", "/api/refresh", as(B));
-    check("S4", "refresh rotates the token", first.status === 200 && first.cookie !== B.cookie, first.status);
+    const B2 = await login(mail("EMP902"));
+    const first = await call("POST", "/api/refresh", as(B2));
+    check("S4", "refresh rotates the token", first.status === 200 && first.cookie !== B2.cookie, first.status);
     await new Promise((r) => setTimeout(r, 21000));
-    const replay = await call("POST", "/api/refresh", as(B));
+    const replay = await call("POST", "/api/refresh", as(B2));
     check("S5", "an old refresh token is refused", replay.status === 401, replay.status);
     check("S6", "and using it ends that person's sessions", (await call("POST", "/api/refresh", { cookies: first.cookie })).status === 401);
     await db.employee.update({ where: { EMPNO: "EMP903" }, data: { status: "EXITED" } });

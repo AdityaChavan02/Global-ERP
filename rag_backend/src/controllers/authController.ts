@@ -54,6 +54,10 @@ export async function finishLogin(req: Request, res: Response, user: SessionUser
         ? await prisma.employee.findUnique({ where: { EMPNO: user.employee_id }, select: { photoDataUrl: true } })
         : null;
 
+    // One sign-in at a time per login: signing in here ends the sessions on every other device. The shared Director
+    // login (people sign in under their own name) is the exception, since several people use it.
+    if (!actorName) await revokeSessions(user.id);
+
     const accessToken = signAccessToken(user, actorName);
     const refreshToken = crypto.randomBytes(40).toString("hex");
     const expiresAt = new Date(Date.now() + IDLE_MS);
