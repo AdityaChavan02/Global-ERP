@@ -25,9 +25,11 @@ export type RightPanelCtx = {
 export const RightPanelContext = React.createContext<RightPanelCtx | null>(null);
 
 /** A panel pushes the page aside only while the page still has this much room; otherwise it lies over it. */
-const PAGE_MIN_PX = 1000;
+const PAGE_MIN_PX = 380;
 /** The left navigation and the gaps around the page. */
 const NAV_PX = 280;
+/** A drawer is never wider than this, so the page always keeps room beside it (mirrors the maxWidth the drawers set). */
+export const clampPanel = (w: number) => (typeof window === "undefined" ? w : Math.min(w, Math.max(360, window.innerWidth - 720)));
 const canPush = (panel: number) => typeof window !== "undefined" && window.innerWidth - NAV_PX - panel >= PAGE_MIN_PX;
 
 export function useRightPanelReservation() {
@@ -40,7 +42,8 @@ export function useRightPanelReservation() {
  * Safe to use with no provider (it no-ops) - public pages render drawers
  * outside the shell.
  */
-export function useReserveRightPanel(active: boolean, width: number) {
+export function useReserveRightPanel(active: boolean, rawWidth: number) {
+  const width = clampPanel(rawWidth);
   const ctx = React.useContext(RightPanelContext);
   const id = React.useId();
 
