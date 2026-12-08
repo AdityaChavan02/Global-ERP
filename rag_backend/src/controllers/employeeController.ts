@@ -11,6 +11,7 @@ import { syncLoginLevel } from "../utils/loginLevel";
 import { syncLoginNumber } from "../utils/loginNumber";
 import { Request, Response } from "express";
 import { Prisma, Role } from "@prisma/client";
+import { closeLoginsOf } from "./employeeLoginController";
 import { recomputePenalties } from "../services/attendancePenalty.service";
 import { markPayrollDirty } from "../services/payrollRefreshQueue";
 import prisma from "../prisma/client";
@@ -839,6 +840,8 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       })().catch((e) => console.error("[employee.update] re-judging attendance failed:", e));
     }
 
+    if (updateData.status === "EXITED" && existing.status !== "EXITED") await closeLoginsOf(empNo as string, req.user?.id).catch(() => undefined);
+
     // Coming back from EXITED/ON_LEAVE to ACTIVE re-opens biometric folding
     // for this EMPNO - pick up anything that was held while they were out.
     if (updateData.status === "ACTIVE" && existing.status !== "ACTIVE") {
@@ -917,6 +920,9 @@ export const deleteEmployee = async (req: AuthRequest, res: Response) => {
       },
     });
 
+    // Someone who has left cannot sign in or hold any access; only their record and documents stay with HR.
+    const closedLogins = await closeLoginsOf(empNo as string, req.user?.id).catch(() => 0);
+
     await AuditService.logAction({
       userId: req.user?.id,
       action: "Exited Employee (Soft Delete)",
@@ -927,7 +933,7 @@ export const deleteEmployee = async (req: AuthRequest, res: Response) => {
       entityId: empNo as string,
       fieldName: "status",
       previousValue: existing,
-      newValue: exited,
+      newValue: { ...exited, loginsClosed: closedLogins },
       ipAddress: req.ip,
       userAgent: req.headers["user-agent"],
     });

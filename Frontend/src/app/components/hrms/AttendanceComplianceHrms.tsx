@@ -8,7 +8,7 @@ import Loader from "../ui/loader";
 import { useIsMobile } from "../ui/use-mobile";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { formatHM } from "../../utils/hoursFormat";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { Bars, Trend, Donut } from "../charts/kit";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -695,15 +695,19 @@ export default function AttendanceComplianceHrms() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   };
 
+  // Changing the day swaps the figures in place: the table, cards and charts stay on screen (dimmed) until the new day arrives.
+  const loadId = useRef(0);
+  const [refreshing, setRefreshing] = useState(false);
   async function loadDataForDate(dateStr: string) {
-    setLoading(true);
+    const mine = ++loadId.current;
+    setRefreshing(true);
     try {
       const res = await hrmsApi.getOrgAttendanceOverview(dateStr);
-      setOrgOverview(measured(res.data ?? []));
+      if (mine === loadId.current) setOrgOverview(measured(res.data ?? []));
     } catch {
-      setOrgOverview([]);
+      if (mine === loadId.current) setOrgOverview([]);
     } finally {
-      setLoading(false);
+      if (mine === loadId.current) { setLoading(false); setRefreshing(false); }
     }
   }
 
@@ -887,8 +891,10 @@ export default function AttendanceComplianceHrms() {
 
   const isToday = selectedDate === getTodayIso();
 
-  const presentCount = filtered.filter((r) => r.punchInToday).length;
-  const lateCount = filtered.filter((r) => r.punchInToday && r.isLateToday).length;
+  // The cards and charts describe the whole day: searching or filtering the list below never changes them.
+  const presentCount = orgOverview.filter((r) => r.punchInToday).length;
+  const lateCount = orgOverview.filter((r) => r.punchInToday && r.isLateToday).length;
+  const totalCount = orgOverview.length;
 
   if (phone) {
     // Phone: the day, three counts, search and filter, then one small card per person. Tap a card for the full record.
@@ -901,7 +907,7 @@ export default function AttendanceComplianceHrms() {
           <button type="button" aria-label="Next day" onClick={() => changeDateBy(1)} className="m-line flex h-10 w-10 items-center justify-center"><ArrowRight className="h-4 w-4" /></button>
         </div>
         <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-          {([["Present", presentCount, "text-good"], ["Late", lateCount, "text-warn"], ["Not in", filtered.length - presentCount, "text-crit"]] as const).map(([label, n, tone]) => (
+          {([["Present", presentCount, "text-good"], ["Late", lateCount, "text-warn"], ["Not in", totalCount - presentCount, "text-crit"]] as const).map(([label, n, tone]) => (
             <div key={label} className="m-card !py-2">
               <div className={`text-section font-bold tabular ${tone}`}>{n}</div>
               <div className="text-caption text-muted-foreground">{label}</div>
@@ -971,9 +977,9 @@ export default function AttendanceComplianceHrms() {
         {/* Headline numbers and two charts */}
         <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
           {([
-            ["Present", presentCount, `of ${filtered.length} people`, "text-good"],
+            ["Present", presentCount, `of ${totalCount} people`, "text-good"],
             ["Late", lateCount, presentCount ? `${Math.round((lateCount / presentCount) * 100)}% of those in` : "nobody in yet", "text-warn"],
-            ["Not in", filtered.length - presentCount, "no punch yet", "text-crit"],
+            ["Not in", totalCount - presentCount, "no punch yet", "text-crit"],
             ["Average compliance", `${avgScore}%`, "across everyone, this month", "text-foreground"],
           ] as const).map(([label, n, hint, tone]) => (
             <div key={label} className="rounded-xl border border-border bg-card p-5">
@@ -987,8 +993,8 @@ export default function AttendanceComplianceHrms() {
           <div className="rounded-xl border border-border bg-card p-5 @3xl:col-span-2">
             <div className="mb-2 text-section font-semibold text-foreground">Today at a glance</div>
             <Donut
-              data={[{ name: "On time", value: Math.max(presentCount - lateCount, 0), tone: "green" as const }, { name: "Late", value: lateCount, tone: "amber" as const }, { name: "Not in", value: filtered.length - presentCount, tone: "rose" as const }].filter((d) => d.value > 0)}
-              center={{ value: String(filtered.length), label: "people" }}
+              data={[{ name: "On time", value: Math.max(presentCount - lateCount, 0), tone: "green" as const }, { name: "Late", value: lateCount, tone: "amber" as const }, { name: "Not in", value: totalCount - presentCount, tone: "rose" as const }].filter((d) => d.value > 0)}
+              center={{ value: String(totalCount), label: "people" }}
               height={200}
             />
           </div>
@@ -1099,7 +1105,7 @@ export default function AttendanceComplianceHrms() {
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className={refreshing ? "opacity-60 transition-opacity" : "transition-opacity"}>
                   {loading && (
                     <TableRow>
                       <TableCell colSpan={7} className="text-center text-muted-foreground py-8">

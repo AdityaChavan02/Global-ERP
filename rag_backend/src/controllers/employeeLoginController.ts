@@ -32,17 +32,32 @@ export const giveLogin = async (req: AuthRequest, res: Response) => {
     if (clash.length) return res.status(409).json({ success: false, message: "That mobile number already signs in as someone else. Use a number of their own." });
 
     const email = await generateCompanyEmail(emp.name, async (e) => !!(await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: e } } })));
-    const user = await prisma.user.create({
-        data: {
-            organizationId: DEFAULT_ORG_ID, employee_id: empNo, department_id: resolveDepartmentId(emp.department), username: emp.name, email,
-            password_hash: await hashPassword(`${crypto.randomBytes(24).toString("base64url")}aA1!`), role: "JUNIOR" as never, mustChangePassword: false,
-        },
-    });
+    // A login that was closed earlier is opened again (one row per person), not created a second time.
+    const closed = await prisma.user.findFirst({ where: { employee_id: empNo, organizationId: DEFAULT_ORG_ID }, select: { id: true } });
+    const fresh = { department_id: resolveDepartmentId(emp.department), username: emp.name, email, password_hash: await hashPassword(`${crypto.randomBytes(24).toString("base64url")}aA1!`), role: "JUNIOR" as never, mustChangePassword: false };
+    if (closed) await prisma.user.update({ where: { id: closed.id }, data: fresh });
+    else await prisma.user.create({ data: { organizationId: DEFAULT_ORG_ID, employee_id: empNo, ...fresh } });
     const problem = await syncLoginNumber(empNo);
     clearAccessCache();
     await AuditService.logAction({ userId: req.user?.id, action: "Gave login access", moduleName: "AccessControl", recordId: empNo, targetEmpno: empNo, entityType: "Employee", entityId: empNo, newValue: { email, signInNumber: number } });
     return res.status(201).json({ success: true, signInNumber: number, warning: problem, message: `${emp.name} can sign in now with ${number}. The first PIN is the company's starting PIN; they choose their own on first sign-in.` });
 };
+
+/** Closes every open login of this person: no sign-in, no PIN, no sessions, no access. The employee record stays. */
+export async function closeLoginsOf(empNo: string, exceptUserId?: number): Promise<number> {
+    const users = await prisma.user.findMany({ where: { employee_id: empNo, NOT: { email: { endsWith: "@closed.invalid" } } }, select: { id: true } });
+    let n = 0;
+    for (const u of users) {
+        if (u.id === exceptUserId) continue;
+        await prisma.user.update({ where: { id: u.id }, data: { email: `closed-${u.id}@closed.invalid`, role: "JUNIOR" as never, department_id: null, is_ceo: false, password_hash: await hashPassword(`${crypto.randomBytes(24).toString("base64url")}aA1!`) } });
+        await prisma.$executeRaw`delete from login_mobiles where user_id = ${u.id}`;
+        await clearPin(u.id);
+        await revokeSessions(u.id);
+        n++;
+    }
+    if (n) clearAccessCache();
+    return n;
+}
 
 export const removeLogin = async (req: AuthRequest, res: Response) => {
     const empNo = String(req.params.empNo);

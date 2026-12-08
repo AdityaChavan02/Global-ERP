@@ -531,7 +531,11 @@ html:not(.dark) [data-shell-navbar]::after {
 /* Route swap: the shell stays put, the incoming screen fades in as one piece.
    Any per-section settling is done by .flow-children inside the page. */
 .route-enter {
-  animation: global-erp-fade var(--dur-base) var(--ease-out) both;
+  animation: route-settle var(--dur-fast) var(--ease-out) both;
+}
+@keyframes route-settle {
+  from { opacity: 0.92; }
+  to { opacity: 1; }
 }
 
 /* The rail's "open sidebar" double-arrow: a gentle rightward nudge so the
