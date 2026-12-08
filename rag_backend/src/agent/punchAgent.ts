@@ -6,7 +6,7 @@
  *   node dist/agent/punchAgent.js <settings file>      (see deploy/cloud/punch-agent.env.example)
  */
 import fs from "fs";
-import { ZKTecoTcpClient, type RawZkAttendanceRecord } from "../services/zktecoClient";
+import { ZKTecoTcpClient, type RawZkAttendanceRecord, type RawZkUser } from "../services/zktecoClient";
 
 const BATCH = 100;
 
@@ -58,6 +58,17 @@ async function send(c: Settings, rows: RawZkAttendanceRecord[]): Promise<void> {
     if (!accepted(res.status, body)) throw new Error(`server did not accept the batch (${res.status} ${body.slice(0, 40)})`);
 }
 
+async function sendUsers(c: Settings, users: RawZkUser[]): Promise<void> {
+    const body = users.map((u) => `USER PIN=${u.deviceUserId}\tName=${u.name}\tPri=${u.privilege}\tCard=${u.cardNo}`).join("\n");
+    const res = await fetch(`${c.api}/iclock/cdata?SN=${encodeURIComponent(c.serial)}&table=USERINFO`, {
+        method: "POST",
+        headers: { "content-type": "text/plain", "x-adms-key": c.key },
+        body,
+        signal: AbortSignal.timeout(60_000),
+    });
+    if (res.status !== 200) throw new Error(`server did not accept the people list (${res.status})`);
+}
+
 // Asking the terminal how many records it holds takes a fraction of a second; downloading them all takes about eight.
 // So the count is asked often and the log is read only when it changed (and now and then regardless, to be safe).
 const FULL_READ_MS = 60 * 60_000;
@@ -66,20 +77,28 @@ const HEARTBEAT_MS = 10 * 60_000;
 let seenCount: number | null = null;
 let readAt = 0;
 let toldAt = 0;
+// The names held on the terminal are sent now and then, so people appear by name before they have a profile.
+const USERS_EVERY_MS = 6 * 60 * 60_000;
+let usersAt = 0;
 
 async function cycle(c: Settings): Promise<void> {
     const client = new ZKTecoTcpClient(c.ip, c.port, c.commKey);
     let logs: RawZkAttendanceRecord[] | null = null;
     let count: number | null = null;
+    let users: RawZkUser[] | null = null;
     try {
         await client.connect();
         const serial = await client.getSerialNumber();
         if (serial !== c.serial) throw new Error(`terminal says serial ${serial}, settings say ${c.serial}: nothing sent`);
         count = await client.getRecordCount();
         if (count === null || count !== seenCount || Date.now() - readAt >= FULL_READ_MS) logs = await client.getAttendanceLogs();
+        if (Date.now() - usersAt >= USERS_EVERY_MS) {
+            try { users = await client.getUsers(); } catch (e) { console.error(`${new Date().toISOString()} could not read the terminal's people: ${e instanceof Error ? e.message : e}`); usersAt = Date.now() - USERS_EVERY_MS + 10 * 60_000; }
+        }
     } finally {
         await client.disconnect().catch(() => undefined);
     }
+    if (users && users.length) { await sendUsers(c, users); usersAt = Date.now(); console.log(`${new Date().toISOString()} sent ${users.length} people with names`); }
     if (!logs) {
         if (Date.now() - toldAt >= HEARTBEAT_MS) { await send(c, []); toldAt = Date.now(); }
         return;
