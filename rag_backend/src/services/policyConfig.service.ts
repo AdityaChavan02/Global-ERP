@@ -70,9 +70,8 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // Short leave: on a short day, leaving at or after this time (and not arriving after the late cut-off) counts as a full day,
     // `attendance.short_day.monthly_allowance` times a month.
     "attendance.short_leave.cutoff_time": "15:00",
-    // A worked day of at least this many hours is a full day. A shorter day is a half day,
-    // except `monthly_allowance` such day(s) a month are forgiven.
-    "attendance.short_day.min_full_hours": 6,
+    // The least time worked that is a full day is set per shift class under attendance.class.*.full_day_min_time.
+    // A shorter day is a half day, except `monthly_allowance` such day(s) a month are forgiven.
     "attendance.short_day.monthly_allowance": 1,
     // The office rules above apply from this India date (2026 onward). Earlier months keep their stored values.
     "attendance.rules.effective_from": "2026-01-01",
@@ -170,6 +169,14 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "attendance.class.operator_night.end_time": "08:00",
     "attendance.class.contractor.start_time": "08:00",
     "attendance.class.contractor.end_time": "20:00",
+    // The least time worked (hours:minutes) that counts as a full day, per class. Less is a half day.
+    "attendance.class.office.full_day_min_time": "06:00",
+    "attendance.class.housekeeping.full_day_min_time": "08:00",
+    "attendance.class.operator_day.full_day_min_time": "08:30",
+    "attendance.class.operator_night.full_day_min_time": "11:30",
+    "attendance.class.contractor.full_day_min_time": "08:00",
+    // Custom shifts (set per person): a full day is the shift length less this many minutes (12 h shift, 30 -> 11:30).
+    "attendance.class.custom.full_day_shortfall_minutes": 30,
     // Leave types on or off
     "leave.cl.enabled": true,
     "leave.sl.enabled": true,
@@ -236,7 +243,7 @@ export function validatePolicyValue(key: string, value: unknown): string | null 
     }
     if (typeof def === "string") {
         if (typeof value !== "string") return "This must be text.";
-        if (/(_time|cutoff)$/.test(key) && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return "Use 24-hour time like 09:30.";
+        if (/(_time|cutoff)$/.test(key) && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return key.endsWith("full_day_min_time") ? "Use hours and minutes like 11:30." : "Use 24-hour time like 09:30.";
         if (key.endsWith("effective_from") && Number.isNaN(Date.parse(value))) return "Use a date like 2026-01-01.";
         return null;
     }
