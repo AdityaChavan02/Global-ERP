@@ -8,6 +8,7 @@ import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
 import { canEditArea, getCurrentUser } from "../../utils/auth";
 import { formatPayMonth } from "../../utils/payslipCalculator";
+import { formatHM, parseHM } from "../../utils/hoursFormat";
 
 interface Row { empNo: string; name: string; department: string | null; enabled: boolean; afterHours: number | null }
 
@@ -63,9 +64,9 @@ export default function OvertimeWho({ onChanged }: { onChanged: () => void }) {
                 {r.enabled && (
                   <label className="flex items-center gap-1.5 text-caption text-muted-foreground">
                     after
-                    <Input aria-label={`Hours after which overtime starts for ${r.name}`} inputMode="decimal" defaultValue={r.afterHours ?? 8} disabled={!canEdit || busy === r.empNo} className="w-16 text-right"
-                      onBlur={(e) => { const v = Number(e.target.value); if (v !== (r.afterHours ?? 8)) void save(r, true, v); }} />
-                    h
+                    <Input aria-label={`Hours after which overtime starts for ${r.name}`} inputMode="decimal" key={r.afterHours ?? 8} defaultValue={formatHM(r.afterHours ?? 8)} disabled={!canEdit || busy === r.empNo} className="w-16 text-right"
+                      onBlur={(e) => { const v = parseHM(e.target.value); if (v == null || v <= 0 || v > 24) { notify.error("Enter hours and minutes, like 8.30 for 8 hours 30 minutes."); e.target.value = formatHM(r.afterHours ?? 8); return; } if (Math.round(v * 60) !== Math.round((r.afterHours ?? 8) * 60)) void save(r, true, v); }} />
+                    h.mm
                   </label>
                 )}
                 <Switch aria-label={`Overtime for ${r.name}`} checked={r.enabled} disabled={!canEdit || busy === r.empNo} onCheckedChange={(on) => void save(r, on, r.afterHours ?? 8)} />
