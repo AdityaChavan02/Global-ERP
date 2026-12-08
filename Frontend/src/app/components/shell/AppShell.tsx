@@ -137,20 +137,18 @@ function AppShellInner() {
           className="flex-1 min-w-0 min-h-0 flex overflow-hidden transition-[padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ paddingRight: reserved }}
         >
-          <div
-            key={`${location.pathname}:${accessTick}`}
-            ref={setPage}
-            className="m-page route-enter @container h-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden scroll-thin bg-card border border-border rounded-md"
-          >
-            <Suspense
-              fallback={
-                <Loader className="h-full" />
-
-              }
+          {/* One loading boundary for the whole page area, outside the keyed page: moving between screens keeps the
+              old screen up until the new one is ready, instead of blanking to a spinner. Only the route (not an access
+              refresh) remounts the page, so a refresh in the background never resets what the person is looking at. */}
+          <Suspense fallback={<Loader className="h-full min-w-0 flex-1" />}>
+            <div
+              key={location.pathname}
+              ref={setPage}
+              className="m-page route-enter @container h-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden scroll-thin bg-card border border-border rounded-md"
             >
               <AreaGate><Outlet /></AreaGate>
-            </Suspense>
-          </div>
+            </div>
+          </Suspense>
         </main>
       </div>
 
