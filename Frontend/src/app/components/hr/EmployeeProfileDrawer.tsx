@@ -1,3 +1,4 @@
+import { EmployeeDocumentsView } from "../hrms/EmployeeDocumentsView";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
@@ -211,7 +212,7 @@ export function EmployeeProfileDrawer({
               <div className="grid grid-cols-1 gap-x-6 @md:grid-cols-2">
                 <Field label="Email" value={employee.presentEmail} />
                 <Field label="Phone" value={employee.presentMobile} />
-                <Field label="Emergency contact name" value={(employee as any).emergencyContactPerson} />
+                <Field label="Emergency contact name" value={[(employee as any).emergencyContactPerson, (employee as any).emergencyContactRelation ? `(${(employee as any).emergencyContactRelation})` : ""].filter(Boolean).join(" ") || null} />
                 <Field label="Emergency phone" value={(employee as any).emergencyMobile} />
               </div>
             </Section>
@@ -242,6 +243,10 @@ export function EmployeeProfileDrawer({
             <Listed title="Earlier jobs" value={(employee as any).employment} />
             <Listed title="Languages" value={(employee as any).languages} />
             <Listed title="References" value={(employee as any).references} />
+
+            <Section title="Documents">
+              <EmployeeDocumentsView empNo={employee.EMPNO} />
+            </Section>
 
             <MedicalPolicy empNo={employee.EMPNO} />
 

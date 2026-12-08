@@ -657,6 +657,8 @@ model Employee {
   permanentMobile        String?
   permanentEmail         String?
   emergencyContactPerson String?
+  // How the emergency contact is related (Father, Mother, Brother, Wife, Friend ...).
+  emergencyContactRelation String?
   emergencyMobile        String?
   emergencyAddress       String?
 

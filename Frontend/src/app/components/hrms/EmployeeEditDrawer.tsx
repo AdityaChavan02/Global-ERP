@@ -252,6 +252,7 @@ export function EmployeeEditDrawer({
               )}
 
               <div className="space-y-8">
+                <PhotoField name={data.name} photo={(data as any).photoDataUrl} onChange={(url) => setData((p) => ({ ...p, photoDataUrl: url } as any))} />
                 
                 <section>
                   <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Personal Information</h3>
@@ -396,6 +397,7 @@ export function EmployeeEditDrawer({
                       <Field label="Personal email (payslips are sent here)" kind="email" value={data.presentEmail} onChange={(v) => set("presentEmail", v)} />
                     </div>
                     <Field label="Emergency contact name" kind="name" value={data.emergencyContactPerson} onChange={(v) => set("emergencyContactPerson", v)} />
+                    <SelectField label="Emergency contact is their" value={(data as any).emergencyContactRelation} options={RELATIONS} onChange={(v) => setData((p) => ({ ...p, emergencyContactRelation: v } as any))} />
                     <Field label="Emergency contact mobile" kind="phone10" value={data.emergencyMobile} onChange={(v) => set("emergencyMobile", v)} />
                   </div>
                 </section>
@@ -577,6 +579,43 @@ function SignInSection({ empNo, data, onChanged }: { empNo: string | null; data:
   );
 }
 
+/** A passport-style picture, shrunk in the browser to a small JPEG before it is saved with the record. */
+async function shrinkPhoto(file: File, side = 360): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+function PhotoField({ name, photo, onChange }: { name?: string | null; photo?: string | null; onChange: (url: string | null) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (file: File) => {
+    if (!file.type.startsWith("image/")) return notify.error("Choose a picture (JPG or PNG).");
+    setBusy(true);
+    try { onChange(await shrinkPhoto(file)); } catch { notify.error("Could not read that picture."); } finally { setBusy(false); if (ref.current) ref.current.value = ""; }
+  };
+  const initials = String(name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
+  return (
+    <div className="flex items-center gap-4">
+      {photo
+        ? <img src={photo} alt={name ? `${name}'s photo` : "Photo"} className="h-20 w-20 rounded-full border border-border object-cover" />
+        : <div className="flex h-20 w-20 items-center justify-center rounded-full border border-dashed border-border bg-muted text-section font-semibold text-muted-foreground">{initials}</div>}
+      <div className="space-y-1.5">
+        <div className="flex gap-2">
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => ref.current?.click()}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}{photo ? "Change photo" : "Upload photo"}</Button>
+          {photo && <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>Remove</Button>}
+        </div>
+        <p className="text-caption text-muted-foreground">A clear face picture, JPG or PNG. It is shrunk before saving.</p>
+      </div>
+      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
+    </div>
+  );
+}
+
 const DRAFT_KEY = (empNo: string) => `employee-draft:${empNo}`;
 /** Salary and the identity or bank numbers are never put in the browser's draft; everything else is. */
 const NEVER_DRAFT = ["aadhaar", "panNo", "bankAccountNumber", "ctcPA", "ctcBreakdown"];
@@ -610,6 +649,7 @@ function BreakRow({ label, value, tone }: { label: string; value?: number; tone?
   );
 }
 
+const RELATIONS = ["Father", "Mother", "Brother", "Sister", "Husband", "Wife", "Son", "Daughter", "Uncle", "Aunt", "Friend", "Relative", "Other"];
 const MARITAL_OPTIONS = ["Single", "Married", "Divorced", "Widowed"];
 const BLOOD_OPTIONS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const LEVEL_OPTIONS = ["Junior", "Manager", "Senior Management"];

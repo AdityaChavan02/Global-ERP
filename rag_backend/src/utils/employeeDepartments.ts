@@ -85,3 +85,21 @@ export function fromCaps(v: string): string {
     return s.toLowerCase().replace(/(^|[\s\-/(.'])([a-z])/g, (_m, sep: string, ch: string) => sep + ch.toUpperCase())
         .replace(/\b(And|Of|The|For|In|At|To)\b/g, (w, _x, off) => (off > 0 && TITLE_SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w));
 }
+
+/** Roles whose holders are junior staff: they see nothing about senior management. */
+export const JUNIOR_ROLES = ["JUNIOR", "EMPLOYEE"];
+
+/**
+ * A filter that leaves out senior management (Level "Senior Management", the Management department, or a senior login).
+ * Used wherever a junior is shown a list of people.
+ */
+export async function withoutSeniorManagement(): Promise<{ AND: object[] }> {
+    const seniors = await prisma.user.findMany({ where: { role: { in: ["MANAGEMENT", "SENIOR_MANAGER", "DIRECTOR"] as never } }, select: { employee_id: true } });
+    return {
+        AND: [
+            { OR: [{ grade: null }, { NOT: { grade: { contains: "senior", mode: "insensitive" } } }] },
+            { OR: [{ department: null }, { NOT: { department: { equals: "Management", mode: "insensitive" } } }] },
+            { NOT: { EMPNO: { in: seniors.map((s) => s.employee_id).filter(Boolean) as string[] } } },
+        ],
+    };
+}

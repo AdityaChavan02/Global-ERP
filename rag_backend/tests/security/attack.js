@@ -313,6 +313,18 @@ async function main() {
     const hrSees = await call("GET", "/api/payslips/EMP901", as(HR));
     check("PS3", "payroll still sees it at once", (hrSees.json?.data ?? []).length === 2, hrSees.status);
 
+    // ── Own payslip held for everyone; juniors do not see senior management ──
+    await db.payslip.create({ data: { ...slip(nowIst.getMonth() + 1, nowIst.getFullYear()), empNo: "EMP904", employeeName: "Devan Hr" } });
+    const ownList = await call("GET", "/api/payslips/EMP904", as(HR));
+    check("PS4", "even payroll does not see their own current month early", ownList.status === 200 && !(ownList.json?.data ?? []).some((p) => p.payMonth === nowIst.getMonth() + 1 && p.payYear === nowIst.getFullYear()), ownList.status);
+    const rel = await editEmp("EMP901", { emergencyContactRelation: "Brother" });
+    check("RL1", "the emergency contact relation is saved", rel.status === 200 && (await mgrOf("EMP901")).emergencyContactRelation === "Brother", rel.status);
+    await db.employee.create({ data: { EMPNO: "EMP907", name: "Senior Person", status: "ACTIVE", department: "Management", grade: "Senior Management" } });
+    const juniorDir = await call("GET", "/api/tasks/directory", as(A));
+    const hrDir = await call("GET", "/api/tasks/directory", as(HR));
+    check("SM1", "a junior's people list leaves out senior management", juniorDir.status === 200 && !(juniorDir.json?.employees ?? []).some((e) => e.EMPNO === "EMP907") && (juniorDir.json?.employees ?? []).some((e) => e.EMPNO === "EMP902"), juniorDir.status);
+    check("SM2", "HR still sees them", (hrDir.json?.employees ?? []).some((e) => e.EMPNO === "EMP907"));
+
     // ── Pending documents, training plans, reviews ───────────────────────────
     check("PD1", "an ordinary employee cannot see who owes documents", (await call("GET", "/api/documents/pending", as(A))).status === 403);
     const owed = await call("GET", "/api/documents/pending", as(HR));

@@ -1,6 +1,7 @@
 import { WriteButton } from "../ui/view-only";
 import { useEffect, useRef, useState } from "react";
-import { Download, FileText, Loader2, Trash2, Upload } from "lucide-react";
+import { Download, Eye, FileText, Loader2, Trash2, Upload } from "lucide-react";
+import { DocumentPreview } from "./EmployeeDocumentsView";
 
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
@@ -28,6 +29,7 @@ export function EmployeeDocumentsPanel({ empNo }: { empNo: string | null }) {
   const [docType, setDocType] = useState<EmployeeDocumentType>("OFFER_LETTER");
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [at, setAt] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -111,13 +113,14 @@ export function EmployeeDocumentsPanel({ empNo }: { empNo: string | null }) {
         <p className="py-8 text-center text-caption text-muted-foreground">No documents uploaded for this employee yet.</p>
       ) : (
         <ul className="divide-y divide-border rounded-field border border-border">
-          {docs.map((d) => (
+          {docs.map((d, i) => (
             <li key={d.id} className="flex items-center gap-2.5 px-3 py-2.5">
               <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-caption text-foreground" title={d.filename}>{d.filename}</div>
                 <div className="text-caption text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.documentType]} · {fmtSize(d.size)}</div>
               </div>
+              <button type="button" onClick={() => setAt(i)} aria-label={`Preview ${d.filename}`} title="Preview" className="shrink-0 rounded-field p-1 text-blue-600 transition-colors hover:bg-blue-50"><Eye className="h-3.5 w-3.5" /></button>
               <a
                 href={d.downloadURL}
                 target="_blank"
@@ -140,6 +143,7 @@ export function EmployeeDocumentsPanel({ empNo }: { empNo: string | null }) {
           ))}
         </ul>
       )}
+      <DocumentPreview docs={docs} index={at} onIndex={setAt} onClose={() => setAt(null)} />
     </div>
   );
 }
