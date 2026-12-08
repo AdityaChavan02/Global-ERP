@@ -66,7 +66,7 @@ const TEXT_FIELDS = [
     "bankName", "bankAccountNumber", "bankIfscCode", "uanNumber", "weddingAnniversary",
     "presentAddress", "presentTelephone", "presentMobile", "presentEmail",
     "permanentAddress", "permanentTelephone", "permanentMobile", "permanentEmail",
-    "emergencyContactPerson", "emergencyMobile", "emergencyAddress", "ctcPA", "companyMobile",
+    "emergencyContactPerson", "emergencyContactRelation", "emergencyMobile", "emergencyAddress", "ctcPA", "companyMobile",
     "presentAddressLine", "presentCity", "presentState", "presentPincode", "permanentAddressLine", "permanentCity", "permanentState", "permanentPincode",
 ] as const;
 

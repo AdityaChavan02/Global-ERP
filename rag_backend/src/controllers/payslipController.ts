@@ -1,5 +1,5 @@
 import type { HrmsRequest } from "../middleware/rbac";
-import { payslipReleased, PAYSLIP_HELD_MESSAGE } from "../utils/payslipRelease";
+import { payslipReleased, PAYSLIP_HELD_MESSAGE, seesEarly } from "../utils/payslipRelease";
 import { payrollLevelFor } from "../utils/areaAccess";
 import { refreshOvertime } from "../services/biometricAttendance.service";
 import { protect } from "../prisma/fieldCrypto";
@@ -305,8 +305,7 @@ export const getPayslipsByEmployee = async (req: Request, res: Response) => {
       orderBy: [{ payYear: "desc" }, { payMonth: "desc" }],
     });
     // Everyone but payroll sees a month only once it is over and the 3rd of the next month has passed.
-    const all = (await payrollLevelFor(req as HrmsRequest)) !== null;
-    return res.json({ success: true, data: all ? payslips : payslips.filter((p) => payslipReleased(p.payMonth, p.payYear)) });
+    return res.json({ success: true, data: (await seesEarly(req as HrmsRequest, empNo)) ? payslips : payslips.filter((p) => payslipReleased(p.payMonth, p.payYear)) });
   } catch (error: any) {
     console.error("Failed to fetch employee payslips:", error);
     return res.status(500).json({ success: false, message: error.message || "Failed to fetch employee payslips" });
@@ -329,7 +328,7 @@ export const getPayslip = async (req: Request, res: Response) => {
     if (!payslip) {
       return res.status(404).json({ success: false, message: "Payslip not found" });
     }
-    if (!payslipReleased(month, year) && (await payrollLevelFor(req as HrmsRequest)) === null) {
+    if (!payslipReleased(month, year) && !(await seesEarly(req as HrmsRequest, empNo))) {
       return res.status(403).json({ success: false, message: PAYSLIP_HELD_MESSAGE });
     }
     

@@ -1,15 +1,17 @@
 import { Router, Request, Response } from "express";
 import prisma from "../prisma/client";
-import { authMiddleware } from "../middleware/authMiddleware";
+import { JUNIOR_ROLES, withoutSeniorManagement } from "../utils/employeeDepartments";
+import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
 import { requireAuth } from "../middleware/rbac";
 
 /** Names and departments of active employees, for the people pickers. Anyone signed in; nothing else about a person. */
 const router = Router();
 
-router.get("/tasks/directory", authMiddleware, requireAuth, async (_req: Request, res: Response) => {
+router.get("/tasks/directory", authMiddleware, requireAuth, async (req: Request, res: Response) => {
     try {
+        const junior = JUNIOR_ROLES.includes(String((req as AuthRequest).user?.role));
         const rows = await prisma.employee.findMany({
-            where: { status: "ACTIVE" },
+            where: { status: "ACTIVE", ...(junior ? await withoutSeniorManagement() : {}) },
             select: { EMPNO: true, name: true, department: true },
             orderBy: { name: "asc" },
         });

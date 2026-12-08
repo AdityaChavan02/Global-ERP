@@ -1,9 +1,9 @@
 /**
- * A month's payslip is released to the employee only once the month is over and the 3rd of the next month has passed
- * (from the 4th, India time). Payroll staff see payslips as soon as they are made.
+ * A month's payslip is released to the employee only once the month is over and the 5th of the next month has passed
+ * (from the 6th, India time: the payslip of December is held until 5 January has passed). Payroll staff still see everyone else's on the payroll screens as soon as they are made, but nobody sees their own current month early.
  */
 export function payslipReleaseDate(month: number, year: number): { y: number; m: number; d: number } {
-    return month >= 12 ? { y: year + 1, m: 1, d: 4 } : { y: year, m: month + 1, d: 4 };
+    return month >= 12 ? { y: year + 1, m: 1, d: 6 } : { y: year, m: month + 1, d: 6 };
 }
 
 export function payslipReleased(month: number, year: number, now: Date = new Date()): boolean {
@@ -13,4 +13,16 @@ export function payslipReleased(month: number, year: number, now: Date = new Dat
     return today >= r.y * 10000 + r.m * 100 + r.d;
 }
 
-export const PAYSLIP_HELD_MESSAGE = "This month's payslip is available from the 4th of next month.";
+export const PAYSLIP_HELD_MESSAGE = "This month's payslip is available from the 6th of next month.";
+
+import type { HrmsRequest } from "../middleware/rbac";
+import { payrollLevelFor } from "./areaAccess";
+
+/**
+ * Only payroll, and only for someone else's payslip, may open the current month early (to check the run). Nobody sees
+ * their own payslip for the month before it is released, whatever access they hold.
+ */
+export async function seesEarly(req: HrmsRequest, ofEmpNo: string): Promise<boolean> {
+    const mine = String(req.user?.employee_id ?? req.user?.empno ?? "") === ofEmpNo;
+    return !mine && (await payrollLevelFor(req)) !== null;
+}

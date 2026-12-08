@@ -1,3 +1,4 @@
+import { JUNIOR_ROLES, withoutSeniorManagement } from "../utils/employeeDepartments";
 import { protect } from "../prisma/fieldCrypto";
 import { Router, Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
@@ -24,10 +25,11 @@ router.use(authMiddleware, requireAuth, attachRlsDb);
  * purpose -- Employee is RLS-locked to HR, but a task assignee list needs
  * to name anyone.
  */
-router.get("/directory", async (_req: Request, res: Response) => {
+router.get("/directory", async (req: Request, res: Response) => {
   try {
+    const junior = JUNIOR_ROLES.includes(String((req as AuthRequest).user?.role));
     const rows = await bypassPrisma.employee.findMany({
-      where: { status: "ACTIVE" },
+      where: { status: "ACTIVE", ...(junior ? await withoutSeniorManagement() : {}) },
       select: { EMPNO: true, name: true, department: true, photoDataUrl: true },
       orderBy: { name: "asc" },
     });

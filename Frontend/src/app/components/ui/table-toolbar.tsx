@@ -135,7 +135,7 @@ export function TableToolbar({
                 activeFilterCount > 0 ? "text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <SlidersHorizontal className="size-3.5" />
+              <SlidersHorizontal className="size-5" />
               Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
             </button>
           </PopoverTrigger>
