@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 import React, { useState, useEffect, useMemo } from "react";
 import { FileText, Plus, Save, Trash2, Pencil, Hash } from "lucide-react";
 import {
@@ -480,7 +481,7 @@ export default function DepartmentDeliverablesSchedule({
           <div className="bg-primary/5 border border-primary/20 rounded-card px-4 py-3">
             <div className="flex items-center gap-2 mb-1">
               <Hash className="w-4 h-4 text-primary" />
-              <span className="text-overline text-primary">Engineering Cluster Pune Document Number (Auto-Composed)</span>
+              <span className="text-overline text-primary">{COMPANY_INFO.name} Document Number (Auto-Composed)</span>
             </div>
             <div className="font-mono text-body font-semibold text-primary bg-card px-3 py-2 rounded-field border border-primary/20 tracking-wider">
               {editingItem ? dwgNo : composedDocNo}

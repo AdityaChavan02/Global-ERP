@@ -1,3 +1,4 @@
+import { judgeFinishedDays } from "../jobs/missingPunchOut.job";
 import { payrollLevelFor, effectiveAreas } from "../utils/areaAccess";
 import { Response } from "express";
 import { AuthRequest } from "../middleware/authMiddleware";
@@ -12,6 +13,17 @@ const AREA_OF_PREFIX: Record<string, string> = {
     notice_period: "separation", grievance: "grievance",
 };
 const areaOfKey = (k: string) => AREA_OF_PREFIX[k.split(".")[0]] ?? "company_settings"; // mail, notification, access, hr...
+
+/** An attendance rule switched or changed shows at once on last month and this one; a month finance confirmed stays as it is. */
+async function applyToOpenMonths(keys: string[]): Promise<void> {
+    if (!keys.some((k) => k.startsWith("attendance."))) return;
+    const now = new Date();
+    try {
+        await judgeFinishedDays(now, new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    } catch (error) {
+        console.error("applying the changed attendance rules failed:", error);
+    }
+}
 
 export const listPolicyConfig = async (req: AuthRequest, res: Response) => {
     const rows = await PolicyConfigService.listAll();
@@ -48,6 +60,7 @@ export const updatePolicyConfig = async (req: AuthRequest, res: Response) => {
             actorLabel: req.user?.email,
         });
         if (Object.keys(out.errors).length > 0) return res.status(400).json({ success: false, message: Object.values(out.errors)[0], errors: out.errors });
+        await applyToOpenMonths([String(key)]);
         res.status(200).json({ success: true });
     } catch (error: any) {
         res.status(400).json({ success: false, message: error?.message ?? "We couldn't update policy config just now. Please try again." });
@@ -71,6 +84,7 @@ export const updatePolicyConfigBatch = async (req: AuthRequest, res: Response) =
         if (Object.keys(out.errors).length > 0) {
             return res.status(400).json({ success: false, message: "Some values are not valid. Nothing yet was saved.", errors: out.errors });
         }
+        await applyToOpenMonths(changes.map((c) => String(c.key)));
         return res.status(200).json({ success: true, saved: out.saved });
     } catch (error: any) {
         console.error("policy batch save failed:", error);

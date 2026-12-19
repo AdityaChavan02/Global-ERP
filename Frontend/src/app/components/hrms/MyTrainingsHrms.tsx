@@ -126,8 +126,8 @@ export default function MyTrainingsHrms() {
                   <div className="border-t border-border pt-3 space-y-2">
                     <div className="text-label text-foreground">How was it?</div>
                     <div className="flex gap-1">{[1, 2, 3, 4, 5].map((n) => <button key={n} onClick={() => setRating(n)} className={`h-8 w-8 rounded-full border text-caption ${rating === n ? "bg-primary text-primary-foreground border-primary" : "border-border"}`}>{n}</button>)}</div>
-                    <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="Anything to add (optional)" className="w-full rounded-field border border-border bg-background px-3 py-2 text-caption resize-none" />
-                    <Button size="sm" disabled={!rating} onClick={() => feedback(open)}>Send feedback</Button>
+                    <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="Your remark (required)" className="w-full rounded-field border border-border bg-background px-3 py-2 text-caption resize-none" />
+                    <Button size="sm" disabled={!rating || !comment.trim()} onClick={() => feedback(open)}>Send feedback</Button>
                   </div>
                 )}
               </div>

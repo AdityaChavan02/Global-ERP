@@ -84,6 +84,7 @@ function MyDocumentsSection() {
   });
 
   async function handleUpload(file: File) {
+    if (!reason) { setUploadError("Choose the reason for this upload first."); return; }
     setUploading(true);
     setUploadError(null);
     try {
@@ -257,11 +258,11 @@ function MyDocumentsSection() {
             </Select>
           </div>
           <div>
-            <Label className="mb-1.5">Reason for upload <span className="text-muted-foreground font-normal">(optional)</span></Label>
+            <Label className="mb-1.5">Reason for upload (required)</Label>
             <Select value={reason || "none"} onValueChange={(v) => setReason(v === "none" ? "" : v)}>
               <SelectTrigger><SelectValue placeholder="Choose a reason" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">Not specified</SelectItem>
+                <SelectItem value="none" disabled>Choose a reason</SelectItem>
                 {UPLOAD_REASONS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
             </Select>

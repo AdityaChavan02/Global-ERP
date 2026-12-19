@@ -81,8 +81,8 @@ export function AdvanceAccountDialog({ person, onClose, onChanged }: { person: {
                   <div><Label className="mb-1">Paid back (₹)</Label><Input type="number" min={0} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
                   <div><Label className="mb-1">On</Label><Input type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></div>
                 </div>
-                <div><Label className="mb-1">Note (optional)</Label><Input value={note} onChange={(e) => setNote(e.target.value)} /></div>
-                <Button write className="w-full" disabled={saving || !(Number(amount) > 0)} onClick={save}>{saving ? "Saving..." : "Record repayment"}</Button>
+                <div><Label className="mb-1">Note (required)</Label><Input value={note} onChange={(e) => setNote(e.target.value)} /></div>
+                <Button write className="w-full" disabled={saving || !(Number(amount) > 0) || !note.trim()} onClick={save}>{saving ? "Saving..." : "Record repayment"}</Button>
               </div>
             )}
           </div>

@@ -578,7 +578,7 @@ export default function LeaveHrms() {
               </div>
 
               <div>
-                <Label className="mb-1.5">Reason (optional)</Label>
+                <Label className="mb-1.5">Reason (required)</Label>
                 <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
               </div>
 
@@ -591,7 +591,7 @@ export default function LeaveHrms() {
                 </div>
               )}
 
-              <Button type="submit" disabled={applySubmitting} className="max-md:w-full">
+              <Button type="submit" disabled={applySubmitting || !reason.trim()} className="max-md:w-full">
                 {applySubmitting ? "Sending..." : "Apply for leave"}
               </Button>
             </form>

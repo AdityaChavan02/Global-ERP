@@ -70,9 +70,9 @@ function Items({ hr, version }: { hr: boolean; version: number }) {
             <div className="space-y-1"><Label>Quantity</Label><Input type="number" min={1} value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} /></div>
             <div className="space-y-1"><Label>Issued on</Label><Input type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} /></div>
             <div className="space-y-1"><Label>Replace after (months)</Label><Input inputMode="numeric" value={f.months} onChange={(e) => setF({ ...f, months: e.target.value.replace(/\D/g, "") })} /></div>
-            <div className="space-y-1 @lg:col-span-2"><Label>Remarks</Label><Input value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} /></div>
+            <div className="space-y-1 @lg:col-span-2"><Label>Remarks (required)</Label><Input value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} /></div>
           </div>
-          <div className="flex gap-2"><Button write size="sm" onClick={issue} disabled={!f.emp}><Plus className="w-3.5 h-3.5" /> Record issue</Button><Button size="sm" variant="outline" onClick={remind}><Bell className="w-3.5 h-3.5" /> Remind those due</Button></div>
+          <div className="flex gap-2"><Button write size="sm" onClick={issue} disabled={!f.emp || !f.remarks.trim()}><Plus className="w-3.5 h-3.5" /> Record issue</Button><Button size="sm" variant="outline" onClick={remind}><Bell className="w-3.5 h-3.5" /> Remind those due</Button></div>
         </div>
       )}
       <div className="rounded-card border border-border overflow-x-auto"><Table className="w-full text-caption"><TableHeader><TableRow className="text-left text-muted-foreground bg-muted/40"><TableHead className="px-3 py-2">Person</TableHead><TableHead className="px-3 py-2">Item</TableHead><TableHead className="px-3 py-2">Issued</TableHead><TableHead className="px-3 py-2">Replace by</TableHead><TableHead className="px-3 py-2">Status</TableHead>{hr && <TableHead className="px-3 py-2" />}</TableRow></TableHeader>
@@ -114,8 +114,8 @@ function Compliance({ hr, version }: { hr: boolean; version: number }) {
               <button key={k} type="button" aria-pressed={f.type === k} onClick={() => setF({ ...f, type: k })} className={`h-9 rounded-full px-3 text-label font-medium ${f.type === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>{label}</button>
             ))}
           </div>
-          <Input placeholder="Remark (optional)" value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} />
-          <Button className="w-full" disabled={!f.emp || saving} onClick={logWithPhoto}>{saving ? "Saving..." : "Record"}</Button>
+          <Input placeholder="Remark (required)" value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} />
+          <Button className="w-full" disabled={!f.emp || !f.remarks.trim() || saving} onClick={logWithPhoto}>{saving ? "Saving..." : "Record"}</Button>
         </div>
         {data.data.length === 0 ? <p className="py-4 text-center text-caption text-muted-foreground">Nothing yet in the last 30 days.</p> : data.data.map((e) => (
           <div key={e.id} className="m-card flex items-center gap-3">

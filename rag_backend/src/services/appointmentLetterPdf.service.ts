@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
 import { ENGINEERING_CLUSTER_LOGO } from "../config/companyLogos";
 
@@ -109,7 +110,7 @@ export function appointmentTerms(d: AppointmentLetterData): { heading: string; i
 export async function renderAppointmentLetter(d: AppointmentLetterData): Promise<Buffer> {
     const doc = await PDFDocument.create();
     doc.setTitle(`Appointment letter - ${safe(d.candidateName)}`);
-    doc.setAuthor("Engineering Cluster Pune");
+    doc.setAuthor(`${companyName}`);
     const reg = await doc.embedFont(StandardFonts.Helvetica);
     const bold = await doc.embedFont(StandardFonts.HelveticaBold);
     const W = 595.28, H = 841.89, M = 56, CW = W - M * 2;
@@ -124,7 +125,7 @@ export async function renderAppointmentLetter(d: AppointmentLetterData): Promise
     const letterhead = (p: PDFPage) => {
         if (logos.left) { const h = 34, w = Math.min((logos.left.width / logos.left.height) * h, 120); p.drawImage(logos.left, { x: M, y: H - 78, width: w, height: h }); }
         if (logos.right) { const h = 30, w = Math.min((logos.right.width / logos.right.height) * h, 110); p.drawImage(logos.right, { x: W - M - w, y: H - 76, width: w, height: h }); }
-        const t = "ENGINEERING CLUSTER PUNE";
+        const t = `${companyName.toUpperCase()}`;
         p.drawText(t, { x: (W - bold.widthOfTextAtSize(t, 11)) / 2, y: H - 56, size: 11, font: bold, color: INK });
         const a = "J535, Near Gavali Matha, MIDC, Bhosari, Pune, Pimpri-Chinchwad, Maharashtra 411026";
         p.drawText(a, { x: (W - reg.widthOfTextAtSize(a, 7.5)) / 2, y: H - 70, size: 7.5, font: reg, color: MUTED });
@@ -210,7 +211,7 @@ export async function renderAppointmentLetter(d: AppointmentLetterData): Promise
 
     para("Please sign and return a copy of this letter as your acceptance of the terms above. We look forward to working with you.", 10, reg, INK, 16);
     ensure(90);
-    para("For Engineering Cluster Pune", 10, bold, INK, 36);
+    para(`For ${companyName}`, 10, bold, INK, 36);
     page.drawLine({ start: { x: M, y: y + 22 }, end: { x: M + 150, y: y + 22 }, thickness: 0.7, color: MUTED });
     para(`${safe(d.signatoryName) || "Authorised signatory"}${d.signatoryTitle ? "\n" + safe(d.signatoryTitle) : "\nHuman Resources"}`, 9.5, reg, INK, 14);
     ensure(50);

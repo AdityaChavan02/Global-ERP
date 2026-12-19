@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { syncLoginNumber } from "../utils/loginNumber";
 import { parseHhmm } from "../utils/customShift";
 import { setContractorWorkerRate } from "../services/salaryStructure.service";
@@ -300,7 +301,7 @@ export const getEmployeeFilterOptions = async (_req: AuthRequest, res: Response)
             designations: designations.map((d) => d.designation).filter(Boolean),
             addresses: { cities: uniq(places.flatMap((p) => [p.presentCity, p.permanentCity])), states: uniq(places.flatMap((p) => [p.presentState, p.permanentState])), pinsByCity },
             employeeClasses: classes.map((c) => c.employeeClass).filter(Boolean),
-            companies: [{ value: "sukhakarta", label: "Engineering Cluster Pune" }, ...contractors.map((c) => ({ value: `contractor:${c.id}`, label: c.name }))],
+            companies: [{ value: "sukhakarta", label: `${companyName}` }, ...contractors.map((c) => ({ value: `contractor:${c.id}`, label: c.name }))],
             levels: [
                 { value: "JUNIOR", label: "Junior" },
                 { value: "MANAGER", label: "Manager" },

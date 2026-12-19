@@ -418,6 +418,7 @@ registerQuickDecider("leave_approval_pending", async (leaveApplicationId, ctx) =
         decidingEmpno: ctx.empno,
         decidingRole: ctx.role,
         decision: ctx.decision,
+        reason: ctx.remark,
     });
 });
 

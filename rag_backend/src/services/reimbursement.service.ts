@@ -295,6 +295,6 @@ registerQuickDecider("reimbursement_pending", async (reimbursementId, ctx) => {
         reimbursementId,
         decidingEmpno: ctx.empno,
         decision: ctx.decision,
-        rejectReason: ctx.decision === "REJECTED" ? "Not approved from the notification inbox." : undefined,
+        rejectReason: ctx.decision === "REJECTED" ? ctx.remark : undefined,
     });
 });

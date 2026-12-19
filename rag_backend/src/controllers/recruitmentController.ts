@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { Response } from "express";
 import crypto from "crypto";
 import prisma from "../prisma/client";
@@ -58,7 +59,7 @@ async function emailForm(opts: {
       </p>
       <p style="font-size:12px;color:#6b7280">If the button does not work, paste this link into your browser:<br>${opts.url}</p>
     </div>`;
-  return sendEmail({ to: opts.to, subject: `Engineering Cluster Pune - ${opts.formLabel}`, html, department: "HR", purpose: "recruitment" });
+  return sendEmail({ to: opts.to, subject: `${companyName} - ${opts.formLabel}`, html, department: "HR", purpose: "recruitment" });
 }
 
 // ── Roles ────────────────────────────────────────────────────────────────
@@ -94,7 +95,7 @@ async function notifyJdRequest(role: { id: string; title: string; department: st
   if (to) {
     fireAndForget(() => sendEmail({
       to,
-      subject: `Engineering Cluster Pune - Job description requested: ${role.title}`,
+      subject: `${companyName} - Job description requested: ${role.title}`,
       html: `<div>
         <h2 style="margin:0 0 12px 0;font-size:20px;color:#1a448c;">Job description requested</h2>
         <p>HR has asked you for the job description for <strong>${role.title}</strong>${role.department ? ` (${role.department})` : ""}.</p>

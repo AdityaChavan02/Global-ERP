@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { ENGINEERING_CLUSTER_LOGO } from "../config/companyLogos";
 
@@ -28,7 +29,7 @@ const imgBytes = (url?: string | null) => { const m = /^data:image\/(png|jpe?g);
 export async function renderIdCard(d: IdCardData): Promise<Buffer> {
     const doc = await PDFDocument.create();
     doc.setTitle(`ID card - ${safe(d.name)}`);
-    doc.setAuthor("Engineering Cluster Pune");
+    doc.setAuthor(`${companyName}`);
     const reg = await doc.embedFont(StandardFonts.Helvetica);
     const bold = await doc.embedFont(StandardFonts.HelveticaBold);
     let logo: any = null;
@@ -39,7 +40,7 @@ export async function renderIdCard(d: IdCardData): Promise<Buffer> {
     f.drawRectangle({ x: 0, y: 0, width: W, height: H, color: rgb(1, 1, 1) });
     f.drawRectangle({ x: 0, y: H - 38, width: W, height: 38, color: ACCENT });
     if (logo) { const h = 26, w = Math.min((logo.width / logo.height) * h, 90); f.drawRectangle({ x: 8, y: H - 33, width: w + 8, height: 28, color: rgb(1, 1, 1) }); f.drawImage(logo, { x: 12, y: H - 32, width: w, height: h }); }
-    f.drawText("ENGINEERING CLUSTER PUNE", { x: W - 8 - bold.widthOfTextAtSize("ENGINEERING CLUSTER PUNE", 7.5), y: H - 22, size: 7.5, font: bold, color: rgb(1, 1, 1) });
+    f.drawText(`${companyName.toUpperCase()}`, { x: W - 8 - bold.widthOfTextAtSize(`${companyName.toUpperCase()}`, 7.5), y: H - 22, size: 7.5, font: bold, color: rgb(1, 1, 1) });
     // photo
     f.drawRectangle({ x: 12, y: 22, width: 64, height: 78, borderColor: rgb(0.8, 0.83, 0.9), borderWidth: 0.8, color: rgb(0.96, 0.97, 0.99) });
     try {
@@ -65,7 +66,7 @@ export async function renderIdCard(d: IdCardData): Promise<Buffer> {
     b.drawRectangle({ x: 0, y: H - 20, width: W, height: 20, color: ACCENT });
     b.drawText("IF FOUND, PLEASE RETURN TO", { x: 10, y: H - 14, size: 7, font: bold, color: rgb(1, 1, 1) });
     const t = (s: string, y: number, size = 6.8, font = reg, color = INK) => b.drawText(safe(s), { x: 10, y, size, font, color });
-    t("Engineering Cluster Pune", H - 36, 8, bold);
+    t(`${companyName}`, H - 36, 8, bold);
     t("J535, Near Gavali Matha, MIDC, Bhosari, Pune 411026", H - 47, 6.3, reg, MUTED);
     t("training@enggclusterpune.com  |  www.enggclusterpune.com", H - 56, 6.3, reg, MUTED);
     if (d.emergencyContact || d.emergencyMobile) { t("Emergency contact", H - 76, 6, reg, MUTED); t(`${d.emergencyContact ?? ""} ${d.emergencyMobile ?? ""}`, H - 86, 7.4, bold); }

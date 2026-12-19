@@ -1,3 +1,5 @@
+import { companyName } from "../config/companyName";
+import { applySheet, monthKey, reconciledMonths } from "./reconciledMonths.service";
 import { managementEmpnos } from "../utils/managementScope";
 import prisma from "../prisma/client";
 import {
@@ -84,7 +86,7 @@ export function companyOf(emp: {
     const cName = emp.contractor?.name ?? "";
     const lower = cName.toLowerCase();
     if (!emp.contractorId && emp.employmentType !== "CONTRACTOR_LABOR") {
-        return { key: "sukhakarta", label: "Engineering Cluster Pune" };
+        return { key: "sukhakarta", label: `${companyName}` };
     }
     if (lower.includes("swami")) return { key: "swami", label: cName };
     if (lower.includes("shivanya")) return { key: "shivanya", label: cName };
@@ -250,6 +252,8 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     }
     const fullOtDays = parseFullOvertimeDays(await PolicyConfigService.get<string>("payroll.overtime.full_days"));
     const tolerance = Number(await PolicyConfigService.get<number>("attendance.short_day.tolerance_minutes")) || 0;
+    const arrearRequestOn = (await PolicyConfigService.get<boolean>("attendance.weekly_off.arrear_request.enabled")) !== false;
+    const diwaliRuleOn = (await PolicyConfigService.get<boolean>("attendance.contractor.diwali_rule.enabled")) !== false;
     const [sandwichOn, halfCutOn, firstHalfCut, secondHalfCut, birthdayOn] = await Promise.all([
         PolicyConfigService.get<boolean>("attendance.sandwich_rule.enabled"),
         PolicyConfigService.get<boolean>("attendance.half_day_leave_late_cut.enabled"),
@@ -260,6 +264,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
     const hhmm = (s: string, fallback: number) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s ?? ""); return m ? Number(m[1]) * 60 + Number(m[2]) : fallback; };
     const firstHalfCutMin = hhmm(firstHalfCut, SECOND_HALF_LATE_MINUTES);
     const secondHalfCutMin = hhmm(secondHalfCut, SECOND_SESSION_CUTOFF);
+    const sheetRows = (await reconciledMonths())[monthKey(year, month)] ?? {};
     const rows: RegisterRow[] = filtered.map((emp) => {
         const joinKey = emp.dateOfJoining ? key(new Date(emp.dateOfJoining)) : firstSeen.get(emp.EMPNO) ?? null;
         const exitKey = emp.exitDate ? key(new Date(emp.exitDate)) : null;
@@ -282,7 +287,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
             if (isContractorStaff && d.key > todayKey) return { code: "" as const };
             let contractHoliday = isContractorStaff && cameThisMonth ? contractorPaidHoliday(d.key, d.isWeeklyOff, d.holidayName, diwaliKeys) : null;
             // Without the attendance, a Diwali day is not paid: worked it is an ordinary day, not worked it shows as an unpaid holiday.
-            const diwaliUnpaid = !!contractHoliday && needsDiwaliAttendance(d.key, contractHoliday) && !diwali?.eligible;
+            const diwaliUnpaid = !!contractHoliday && diwaliRuleOn && needsDiwaliAttendance(d.key, contractHoliday) && !diwali?.eligible;
             const unpaidHolidayShown = diwaliUnpaid && !d.isWeeklyOff && !rec?.punchIn;
             if (diwaliUnpaid && !unpaidHolidayShown) contractHoliday = null;
             const cell = classifyDay({
@@ -320,7 +325,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                     // Paid for those hours as overtime, so no arrear day as well.
                     if (fullOtDays.get(emp.EMPNO) === (new Date(`${allDays[i].key}T00:00:00Z`).getUTCDay() || 7)) c.arrearCredit = 0;
                 }
-                if (allDays[i].key >= ARREAR_REQUESTS_FROM && (c.code === "P" || c.code === "HA" || c.code === "WO")) {
+                if (arrearRequestOn && allDays[i].key >= ARREAR_REQUESTS_FROM && (c.code === "P" || c.code === "HA" || c.code === "WO")) {
                     const got = approvedOff.get(`${emp.EMPNO}|${allDays[i].key}`);
                     c.code = got ? (got >= 1 ? "P" : "HA") : "WO";
                     c.arrearCredit = got ?? 0;
@@ -328,7 +333,9 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
             }
         });
         if (sandwichOn !== false && !isContractorStaff) applySandwichRule(padded);
-        const cells: DayCell[] = padded.slice(PAD, PAD + daysInMonth);
+        let cells: DayCell[] = padded.slice(PAD, PAD + daysInMonth);
+        let totals = summariseCells(cells, 0);
+        if (sheetRows[emp.EMPNO]) ({ cells, totals } = applySheet(cells, totals, sheetRows[emp.EMPNO]));
 
         const c = companyOf(emp);
         return {
@@ -345,7 +352,7 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
             contract: isContractorStaff,
             diwali,
             cells,
-            totals: summariseCells(cells, 0),
+            totals,
         };
     });
 

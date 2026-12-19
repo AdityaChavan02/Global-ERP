@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { inquiryApi } from "../services/apiClient";
@@ -377,7 +378,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         <div className="border-l border-card/30 pl-5">
                             <h1 className="text-section font-bold">Air Freight Inquiry Form</h1>
                             <p className="text-caption opacity-70">
-                                Engineering Cluster Pune &nbsp;|&nbsp; EPC &amp; Merchandise Exporter &nbsp;|&nbsp; Export-Import &amp; Logistics Supply Chain Division
+                                {COMPANY_INFO.name} &nbsp;|&nbsp; EPC &amp; Merchandise Exporter &nbsp;|&nbsp; Export-Import &amp; Logistics Supply Chain Division
                             </p>
                         </div>
                     </div>
@@ -892,7 +893,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
 
                 {/* Footer */}
                 <div className="text-center py-4 text-caption text-muted-foreground/70 uppercase tracking-wider">
-                    Confidential - Engineering Cluster Pune | Mumbai, India
+                    Confidential - {COMPANY_INFO.name} | Mumbai, India
                 </div>
             </div>
         </div>

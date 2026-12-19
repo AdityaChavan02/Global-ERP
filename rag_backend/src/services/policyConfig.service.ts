@@ -171,6 +171,21 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "attendance.half_day_leave_late_cut.first_half_cutoff": "13:30",
     "attendance.half_day_leave_late_cut.second_half_cutoff": "10:00",
     "attendance.missing_punch_in.counts_as_late": true,
+    "attendance.phone_punch.managers_out.enabled": true,
+    "payroll.payslips.visible_from": "2026-12",
+    "attendance.late.penalty.enabled": true,
+    "attendance.short_day.penalty.enabled": true,
+    "attendance.half_day.absent_floor.enabled": true,
+    "attendance.half_day.excused.enabled": true,
+    "attendance.missing_punch_out.half_day.enabled": true,
+    "attendance.weekly_off.no_late.enabled": true,
+    "attendance.weekly_off.arrear_request.enabled": true,
+    "attendance.contractor.diwali_rule.enabled": true,
+    "attendance.long_shift_full_day.enabled": true,
+    "attendance.long_shift_full_day.shift_hours": 12,
+    "attendance.long_shift_full_day.min_hours": 8,
+    "attendance.long_shift_full_day.per_month": 1,
+    "attendance.long_shift_full_day.from": "2026-09-01",
     "attendance.birthday_paid_leave.enabled": true,
     // Shift times by class (24-hour HH:MM)
     "attendance.class.office.start_time": "09:30",
@@ -232,6 +247,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
 // Bookkeeping keys the system writes for itself; never shown on the Policy Configuration screen.
 const INTERNAL_KEYS = new Set([
     "holiday.auto_seeded_years",
+    "attendance.reconciled_months",
     "attendance.phone_punch.enabled", "attendance.phone_punch.legal_checklist_done", "attendance.phone_punch.face_threshold", "attendance.phone_punch.max_accuracy_m",
     // Not shown until the rule behind them is built: a setting on the screen must take effect the moment it is saved.
     "leave.anniversary_bonus.days", "leave.anniversary_bonus.enabled", "leave.birthday_bonus.days", "leave.birthday_bonus.enabled",

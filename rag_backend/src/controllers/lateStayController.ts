@@ -35,7 +35,8 @@ export const createRequest = async (req: HrmsRequest, res: Response) => {
             await askSeniors({ type: "late_stay_senior", title: `${emp?.name?.trim() ?? empno} stayed ${hrs} h late`, body: ask, entityType: "LateStayGrace", entityId: row.id, key: `late_stay_senior:${row.id}` }, empno);
             await inform("late_stay", { title: "A manager asked for late-stay grace", body: ask, entityType: "LateStayGrace", entityId: row.id, key: `late_stay_fyi:${row.id}` }, [empno]);
         }
-        const hr = manager ? [] : await usersHolding("late_stay", "edit");
+        // A waiver goes to HR and Finance only.
+        const hr = manager ? [] : [...(await usersHolding("late_stay", "edit")), ...(await usersHolding("payroll", "edit"))];
         for (const id of [...new Set(hr.map((h) => h.employee_id).filter(Boolean) as string[])]) {
             await NotificationService.send({
                 recipientEmployeeId: id, type: "late_stay_request", title: `${emp?.name?.trim() ?? empno} stayed ${hrs} h late`,
@@ -85,8 +86,18 @@ export const decideRequest = async (req: HrmsRequest, res: Response) => {
 // Senior management decides a manager's request from their Decisions list.
 registerQuickDecider("late_stay_senior", async (id, ctx) => {
     if (!(await isDirectorEmpno(ctx.empno))) throw new SeniorOnlyError();
-    const row = await decideGrace(id, ctx.decision, ctx.empno);
+    const row = await decideGrace(id, ctx.decision, ctx.empno, { note: ctx.remark });
     const title = ctx.decision === "APPROVED" ? "Your late-stay grace was approved" : "Your late-stay request was not approved";
     await NotificationService.send({ recipientEmployeeId: row.employeeId, type: "late_stay_decided", title, body: `Senior management decided your request for ${row.appliesOn}.`, relatedEntityType: "LateStayGrace", relatedEntityId: row.id, dedupeKey: `late_stay_decided:${row.id}` }).catch(() => undefined);
     await inform("late_stay", { title: `Late-stay grace ${ctx.decision.toLowerCase()} by senior management`, body: `For ${row.appliesOn}.`, entityType: "LateStayGrace", entityId: row.id, key: `late_stay_done:${row.id}` }, [row.employeeId]);
+});
+
+// HR or Finance decides an employee's waiver from their Decisions list.
+registerQuickDecider("late_stay_request", async (id, ctx) => {
+    const allowed = [...(await usersHolding("late_stay", "edit")), ...(await usersHolding("payroll", "edit"))].some((u) => u.employee_id === ctx.empno);
+    if (!allowed) throw new Error("A waiver is decided by HR or Finance.");
+    const asked = await prisma.lateStayGrace.findUnique({ where: { id }, select: { employeeId: true } });
+    if (asked && (await isManagerApplicant(asked.employeeId))) throw new SeniorOnlyError();
+    const row = await decideGrace(id, ctx.decision, ctx.empno, { note: ctx.remark });
+    await NotificationService.send({ recipientEmployeeId: row.employeeId, type: "late_stay_decided", title: ctx.decision === "APPROVED" ? "Your late-stay grace was approved" : "Your late-stay request was not approved", body: `For ${row.appliesOn}. Remark: ${ctx.remark}`, relatedEntityType: "LateStayGrace", relatedEntityId: row.id, dedupeKey: `late_stay_decided:${row.id}` }).catch(() => undefined);
 });

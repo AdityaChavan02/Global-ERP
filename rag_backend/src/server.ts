@@ -1,3 +1,4 @@
+import { loadCompanyName } from "./config/companyName";
 // Must stay first: it sets the keys the other modules read.
 import "./config/bundledKeys";
 import app from "./app";
@@ -71,6 +72,10 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     registerCompOffExpiryJob();
     registerProbationLeaveExpiryJob();
     registerPhoneTemplateCleanupJob();
+    // The company name printed everywhere; re-read so every running copy follows Company Settings.
+    const refreshName = () => loadCompanyName().catch(() => undefined);
+    void refreshName();
+    setInterval(refreshName, 5 * 60_000).unref();
     registerLeaveYearEndJob();
 
     registerLeaveAccrualJob();

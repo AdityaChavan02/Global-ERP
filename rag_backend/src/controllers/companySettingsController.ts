@@ -1,3 +1,4 @@
+import { loadCompanyName } from "../config/companyName";
 import { propagateShiftSettings } from "../services/shiftSettings.service";
 import { PolicyConfigService } from "../services/policyConfig.service";
 import { Response } from "express";
@@ -59,6 +60,7 @@ export const updateOrganizationSettings = async (req: HrmsRequest, res: Response
             ...(attendanceDayCutoffHour !== undefined ? { attendanceDayCutoffHour } : {}),
         },
     });
+    if (name !== undefined) await loadCompanyName();
     // The shift is the same thing as the Policy Configuration shift keys: keep them in step.
     const shiftChanged: Record<string, unknown> = {};
     if (defaultShiftStartTime !== undefined) shiftChanged["attendance.shift.start_time"] = defaultShiftStartTime;

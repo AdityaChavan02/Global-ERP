@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../../lib/docTemplates/companyInfo";
 import { WriteButton } from "../ui/view-only";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { InsightsSection } from "../ui/insights-section";
@@ -665,13 +666,13 @@ function RequestJdDialog({ role, onClose, onDone }: { role: RecruitmentRole; onC
             />
           </div>
           <div className="space-y-1">
-            <Label>Note (optional)</Label>
+            <Label>Note (required)</Label>
             <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you need in the JD" />
           </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} disabled={busy}>{busy ? "Sending." : "Send request"}</Button>
+          <Button onClick={submit} disabled={busy || !note.trim()}>{busy ? "Sending." : "Send request"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -765,7 +766,7 @@ function NewRoleDialog({
           <HiringTypeFields hiringType={hiring.hiringType} months={hiring.months} onChange={setHiring} />
           <RoleBriefFields value={brief} onChange={setBrief} />
           <div className="space-y-1">
-            <Label>Notes (optional)</Label>
+            <Label>Notes (required)</Label>
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Context for this opening" />
           </div>
           <div className="rounded-field border border-border p-3 space-y-2">
@@ -781,14 +782,14 @@ function NewRoleDialog({
             </div>
             {jdFrom && (
               <>
-                <Input value={jdNote} onChange={(e) => setJdNote(e.target.value)} placeholder="Note for them (optional)" />
+                <Input value={jdNote} onChange={(e) => setJdNote(e.target.value)} placeholder="Note for them (required)" />
               </>
             )}
           </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} disabled={busy}>{busy ? "Opening." : jdFrom ? "Open role and request JD" : "Open role"}</Button>
+          <Button onClick={submit} disabled={busy || !notes.trim() || (!!jdFrom && !jdNote.trim())}>{busy ? "Opening." : jdFrom ? "Open role and request JD" : "Open role"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1103,7 +1104,7 @@ function SendOfferDialog({
         ) : (
           <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
             <div className="rounded-field border border-border bg-muted/40 p-4 space-y-1.5 text-caption">
-              <p className="text-label text-foreground">Engineering Cluster Pune - Offer of Employment</p>
+              <p className="text-label text-foreground">{COMPANY_INFO.name} - Offer of Employment</p>
               <p>Dear {candidate.name},</p>
               <p>We are pleased to offer you the position of <b>{designation}</b>{candidate.department ? ` in ${candidate.department}` : ""} at an annual CTC of <b>INR {ctcNum ? ctcNum.toLocaleString("en-IN") : "-"}</b>, with a start date of <b>{joining || "-"}</b>. The full salary structure, including statutory deductions and your net take-home, is set out below.</p>
               <p className="text-muted-foreground">The candidate receives this by email with a link to accept. Acceptance is recorded with a typed-name signature and timestamp.</p>

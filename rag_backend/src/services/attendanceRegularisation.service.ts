@@ -227,7 +227,12 @@ export async function decideRegularisation(
 }
 
 registerQuickDecider("regularisation_senior", async (id, ctx) => {
-    await decideRegularisation(id, { empno: ctx.empno, isHr: false }, ctx.decision, ctx.decision === "REJECTED" ? "Declined by senior management" : undefined);
+    await decideRegularisation(id, { empno: ctx.empno, isHr: false }, ctx.decision, ctx.remark);
+});
+registerQuickDecider("attendance_regularisation_pending", async (id, ctx) => {
+    const { usersHolding } = await import("../utils/areaAccess");
+    const isHr = (await usersHolding("attendance", "edit")).some((u) => u.employee_id === ctx.empno);
+    await decideRegularisation(id, { empno: ctx.empno, isHr }, ctx.decision, ctx.remark);
 });
 
 /**

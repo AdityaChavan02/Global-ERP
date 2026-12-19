@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
 import { ENGINEERING_CLUSTER_LOGO } from "../config/companyLogos";
 
@@ -102,7 +103,7 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
     const doc = await PDFDocument.create();
     const monthName = MONTHS[Math.min(11, Math.max(0, (d.payMonth || 1) - 1))];
     doc.setTitle(`Payslip ${safe(d.employeeName)} ${monthName} ${d.payYear}`);
-    doc.setAuthor("Engineering Cluster Pune");
+    doc.setAuthor(`${companyName}`);
     doc.setSubject(`Payslip for ${monthName} ${d.payYear}`);
     const page = doc.addPage([595.28, 841.89]);
     const reg = await doc.embedFont(StandardFonts.Helvetica);
@@ -135,7 +136,7 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
             page.drawImage(img, { x: M, y: y - 26, width: Math.min(w, 120), height: h });
         }
     } catch { /* logos are decoration only */ }
-    textCenter("ENGINEERING CLUSTER PUNE", W / 2, y - 6, 11, bold, INK);
+    textCenter(`${companyName.toUpperCase()}`, W / 2, y - 6, 11, bold, INK);
     textCenter("J535, Near Gavali Matha, MIDC, Bhosari, Pune, Pimpri-Chinchwad, Maharashtra 411026", W / 2, y - 20, 7.5, reg, MUTED);
     y -= 44;
     rule(y, M, W - M, ACCENT, 1.4);

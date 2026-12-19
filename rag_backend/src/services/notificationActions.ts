@@ -21,6 +21,8 @@ export type QuickDecideContext = {
      * MANAGER stage is then authorised by reportingManagerId). */
     role: "EMPLOYEE" | "HR";
     decision: "APPROVED" | "REJECTED";
+    /** Why: every decision carries a remark. */
+    remark: string;
 };
 
 export type QuickDecider = (entityId: string, ctx: QuickDecideContext) => Promise<void>;

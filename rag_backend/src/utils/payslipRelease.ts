@@ -13,10 +13,17 @@ export function payslipReleased(month: number, year: number, now: Date = new Dat
     return today >= r.y * 10000 + r.m * 100 + r.d;
 }
 
-export const PAYSLIP_HELD_MESSAGE = "This month's payslip is available from the 6th of next month.";
+export const PAYSLIP_HELD_MESSAGE = "This payslip is not available yet. A month's payslip opens from the 6th of the next month.";
+
+/** Released, and not older than the month employees may see from (Policy Configuration: payslips visible from). */
+export async function payslipOpen(month: number, year: number): Promise<boolean> {
+    const from = String((await PolicyConfigService.get<string>("payroll.payslips.visible_from")) || "");
+    return payslipReleased(month, year) && `${year}-${String(month).padStart(2, "0")}` >= from;
+}
 
 import type { HrmsRequest } from "../middleware/rbac";
 import { payrollLevelFor } from "./areaAccess";
+import { PolicyConfigService } from "../services/policyConfig.service";
 
 /**
  * Only payroll, and only for someone else's payslip, may open the current month early (to check the run). Nobody sees

@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../../lib/docTemplates/companyInfo";
 import { formatDisplayDate } from "../../utils/dateFormat";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
@@ -100,7 +101,7 @@ export default function OfferAcceptPage() {
             html={() => buildOfferLetterDoc(offer, { rows: ctcRows })}
           />
           <p className="text-caption text-muted-foreground">
-            By accepting, you confirm your intent to join Engineering Cluster Pune on the terms above. This
+            By accepting, you confirm your intent to join {COMPANY_INFO.name} on the terms above. This
             acceptance and its timestamp are recorded.
           </p>
           <div className="space-y-1">

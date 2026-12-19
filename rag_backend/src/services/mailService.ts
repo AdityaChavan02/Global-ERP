@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import axios from "axios";
 import dotenv from "dotenv";
 import { ENGINEERING_CLUSTER_LOGO } from "../config/companyLogos";
@@ -89,12 +90,12 @@ export function getMailStatus() {
 
 // ─── SUKHAKARTA BRANDING ──────────────────────────────────────────────────────
 
-const BRAND_NAME = "Engineering Cluster Pune";
+
 const BRAND_ADDRESS = "J535, Near Gavali Matha, MIDC, Bhosari, Pune, Maharashtra 411026";
 
 /** Puts old placeholders and the old product name right, so no mail ever carries a template token. */
 const fixBrandText = (s: string) =>
-    s.replace(/\{\{ORGANIZATION_NAME\}\}/g, BRAND_NAME).replace(/Global-ERP Team/g, `${BRAND_NAME} Team`).replace(/Global-ERP/g, BRAND_NAME);
+    s.replace(/\{\{ORGANIZATION_NAME\}\}/g, companyName).replace(/Global-ERP Team/g, `${companyName} Team`).replace(/Global-ERP/g, companyName);
 
 /** Wraps a message body in the company letterhead: logo on top, clean card, company footer. */
 export function brandedHtml(inner: string, preheader = ""): string {
@@ -105,12 +106,12 @@ export function brandedHtml(inner: string, preheader = ""): string {
 <table role="presentation" width="620" cellpadding="0" cellspacing="0" style="max-width:620px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(16,40,90,0.08);font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2937;">
 <tr><td style="background:#1a448c;padding:22px 28px;">
 <table role="presentation" width="100%"><tr>
-<td><img src="cid:ecp-logo" alt="Engineering Cluster Pune" height="40" style="display:block;height:40px;background:#ffffff;border-radius:6px;padding:4px 8px;"></td>
-<td align="right" style="color:#dbe6fb;font-size:12px;letter-spacing:0.4px;">${BRAND_NAME}</td>
+<td><img src="cid:ecp-logo" alt="${companyName}" height="40" style="display:block;height:40px;background:#ffffff;border-radius:6px;padding:4px 8px;"></td>
+<td align="right" style="color:#dbe6fb;font-size:12px;letter-spacing:0.4px;">${companyName}</td>
 </tr></table></td></tr>
 <tr><td style="padding:30px 32px 26px 32px;font-size:15px;line-height:1.6;">${inner}</td></tr>
 <tr><td style="background:#f6f8fc;padding:18px 32px;border-top:1px solid #e3e8f2;font-size:12px;line-height:1.5;color:#6b7280;">
-<strong style="color:#374151;">${BRAND_NAME}</strong><br>${BRAND_ADDRESS}<br>This is an automated message. Replies reach our HR and Finance team.
+<strong style="color:#374151;">${companyName}</strong><br>${BRAND_ADDRESS}<br>This is an automated message. Replies reach our HR and Finance team.
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -282,11 +283,11 @@ export const emailTemplates = {
         links: { portal: string; onboarding: string; esi: string; epf: string; nomination: string },
         terms?: string
     ) => ({
-        subject: `Welcome to Engineering Cluster Pune - your joining forms`,
+        subject: `Welcome to ${companyName} - your joining forms`,
         html: `
       <h2 style="margin:0 0 4px 0;font-size:22px;color:#1a448c;">Welcome aboard, ${candidateName}</h2>
       <p style="margin:0 0 16px 0;color:#6b7280;font-size:13px;">${department ? department + " department" : "Joining forms"}</p>
-      <p>We are delighted that you are joining Engineering Cluster Pune.${terms ? " " + terms : ""} Your appointment letter is attached to this email. Please read it, sign it and bring or return a copy.</p>
+      <p>We are delighted that you are joining ${companyName}.${terms ? " " + terms : ""} Your appointment letter is attached to this email. Please read it, sign it and bring or return a copy.</p>
       <p>To finish your joining, please fill the forms below. Your details are carried from one form to the next, so you only type them once.</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px 0;">${[
         ["1", "Candidate portal", "Upload your documents and see your progress.", "L.portal", "Open"],
@@ -301,7 +302,7 @@ export const emailTemplates = {
       }).join("")}</table>
       <p style="background:#fff8e6;border-left:4px solid #d4a017;padding:12px 14px;border-radius:6px;font-size:13px;margin:16px 0;">Please complete the forms within a few days. They are needed for your employment records and benefits.</p>
       <p style="color:#6b7280;font-size:13px;">If a link does not open or you need help, reply to this email and our HR team will help you.</p>
-      <p style="margin-top:22px;">Warm regards,<br><strong>HR Team</strong><br>Engineering Cluster Pune</p>
+      <p style="margin-top:22px;">Warm regards,<br><strong>HR Team</strong><br>${companyName}</p>
     `,
         text: `Welcome ${candidateName}! Please complete your joining forms. Portal: ${links.portal}  Employee form: ${links.onboarding}  ESI: ${links.esi}  EPF: ${links.epf}  Nomination: ${links.nomination}`,
     }),

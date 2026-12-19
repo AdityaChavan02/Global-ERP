@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -1139,7 +1140,7 @@ export default function VendorRegistrationForm({
               <Building2 className="w-4 h-4 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-caption text-primary-foreground/60 font-semibold tracking-widest uppercase">Engineering Cluster Pune</p>
+              <p className="text-caption text-primary-foreground/60 font-semibold tracking-widest uppercase">{COMPANY_INFO.name}</p>
               <p className="text-caption font-semibold text-primary-foreground">Vendor Onboarding</p>
             </div>
           </div>

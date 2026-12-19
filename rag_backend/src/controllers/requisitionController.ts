@@ -188,6 +188,6 @@ registerQuickDecider("requisition_senior", async (id, ctx) => {
     let message = "";
     const res = { status: (c: number) => { status = c; return res; }, json: (b: { message?: string }) => { message = b?.message ?? ""; return res; } } as unknown as Response;
     const user = await prisma.user.findFirst({ where: { employee_id: ctx.empno }, select: { id: true, role: true, department_id: true, employee_id: true } });
-    await decideRequisition({ params: { id }, body: { decision: ctx.decision, note: ctx.decision === "REJECTED" ? "Declined by senior management" : "" }, user } as unknown as HrmsRequest, res);
+    await decideRequisition({ params: { id }, body: { decision: ctx.decision, note: ctx.remark }, user } as unknown as HrmsRequest, res);
     if (status >= 300) throw new Error(message || "We couldn't save the decision just now. Please try again.");
 });

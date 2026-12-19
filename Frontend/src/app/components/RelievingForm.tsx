@@ -62,13 +62,13 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                             { label: "Last Working Day *", key: "lastWorkingDay", type: "date", placeholder: "" },
                             { label: "Relieving Date *", key: "relievingDate", type: "date", placeholder: "" },
                             { label: "Reporting Manager *", key: "reportingManager", type: "text", placeholder: "Enter reporting manager" },
-                            { label: "Reason / Remarks", key: "reason", type: "text", placeholder: "Optional reason or remarks" },
+                            { label: "Reason / Remarks *", key: "reason", type: "text", placeholder: "Reason or remarks" },
                         ].map((field) => (
                             <div key={field.key} className={field.key === "reason" ? "@lg:col-span-2 space-y-1.5" : "space-y-1.5"}>
                                 <Label className="text-label">{field.label}</Label>
                                 <Input
                                     type={field.type}
-                                    required={field.key !== "reason"}
+                                    required
                                     value={(formData as any)[field.key]}
                                     onChange={(e) => set(field.key, e.target.value)}
                                     placeholder={field.placeholder}

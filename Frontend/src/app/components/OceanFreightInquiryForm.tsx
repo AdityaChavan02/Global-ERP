@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { inquiryApi } from "../services/apiClient";
@@ -276,7 +277,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             <div className="border-l border-card/30 pl-5">
               <h1 className="text-section font-bold">Ocean Freight Inquiry Form</h1>
               <p className="text-caption opacity-70">
-                Engineering Cluster Pune &nbsp;|&nbsp; FCL - 20/40/ODC &amp; LCL Consolidation (NVOCC) &nbsp;|&nbsp; Export-Import &amp; Logistics Division
+                {COMPANY_INFO.name} &nbsp;|&nbsp; FCL - 20/40/ODC &amp; LCL Consolidation (NVOCC) &nbsp;|&nbsp; Export-Import &amp; Logistics Division
               </p>
             </div>
           </div>
@@ -811,7 +812,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
 
         {/* Footer */}
         <div className="text-center py-4 text-caption text-muted-foreground/70 uppercase tracking-wider">
-          Confidential - Engineering Cluster Pune | Mumbai, India
+          Confidential - {COMPANY_INFO.name} | Mumbai, India
         </div>
       </div>
     </div>

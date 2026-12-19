@@ -1,3 +1,4 @@
+import { companyName, loadCompanyName } from "./config/companyName";
 import { tallyAdminRoutes, tallyAgentRoutes } from "./routes/tallyConnection.routes";
 import { erpMasterRoutes } from "./routes/erpMaster.routes";
 import { capsToWords } from "./middleware/capsToWords";
@@ -129,6 +130,8 @@ if (process.env.PIN_ONLY === "true") {
 app.use(["/api/forgot-password", "/api/verify-reset-code", "/api/reset-password"], rateLimit({ windowMs: 15 * 60_000, max: 20, message: slowDown }));
 app.use("/api/forgot-password", rateLimit({ windowMs: 60 * 60_000, max: 5, key: askedEmail, message: slowDown }));
 app.use("/api/public", rateLimit({ windowMs: 60_000, max: 40 }));
+// Printed on the public forms before anyone signs in.
+app.get("/api/public/company", async (_req, res) => { res.json({ name: await loadCompanyName().catch(() => companyName) }); });
 app.use("/api", rateLimit({ windowMs: 60_000, max: 900, key: personOrAddress }));
 // The product runs as HR only. The other modules' addresses stay switched off unless deliberately turned on, so they
 // cannot be used to reach data. Public uploads (candidates attach documents without a login) are limited tightly.

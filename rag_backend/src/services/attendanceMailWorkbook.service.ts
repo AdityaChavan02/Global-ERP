@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { ARREAR_REQUESTS_FROM } from "../utils/weeklyOffWork";
 import { onePerDay } from "../utils/dayRows";
 import ExcelJS from "exceljs";
@@ -269,7 +270,7 @@ export async function buildAttendanceWorkbook(
     }
 
     const wb = new ExcelJS.Workbook();
-    wb.creator = "Engineering Cluster Pune";
+    wb.creator = `${companyName}`;
     const used = new Set<string>();
     const rows = empNos.map((e) => reg.rows.find((r) => r.empNo === e)).filter(Boolean) as any[];
 

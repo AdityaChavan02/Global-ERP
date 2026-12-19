@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../../lib/docTemplates/companyInfo";
 import { UnassignedAttendanceRows } from "./UnassignedDevicePeople";
 import { formatDisplayDate } from "../../utils/dateFormat";
 import { CorrectionReason } from "./CorrectionReason";
@@ -1225,7 +1226,7 @@ export default function AttendanceComplianceHrms() {
                                 <ChevronRight className="h-4 w-4 text-orange-600" />
                               )}
                               <Building2 className="h-4 w-4 text-orange-600" />
-                              <span>Engineering Cluster Pune</span>
+                              <span>{COMPANY_INFO.name}</span>
                               <Badge variant="outline" className="ml-2 font-normal text-caption border-orange-300 text-orange-700">
                                 {sukhakartaRows.length} Permanent Staff
                               </Badge>
@@ -1387,7 +1388,7 @@ export default function AttendanceComplianceHrms() {
                 <Label className="text-caption block">Companies</Label>
                 <div className="space-y-2 rounded-field border border-border bg-card p-3">
                   {[
-                    { key: "sukhakarta", label: "Engineering Cluster Pune (company payroll)" },
+                    { key: "sukhakarta", label: `${COMPANY_INFO.name} (company payroll)` },
                     { key: "swami", label: "Swami Manpower" },
                     { key: "shivanya", label: "Shivanya Enterprises" },
                   ].map((c) => (

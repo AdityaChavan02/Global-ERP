@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import ExcelJS from "exceljs";
 import prisma from "../prisma/client";
 import { buildMonthlyRegister, MonthlyRegister, RegisterRow } from "./attendanceRegister.service";
@@ -40,7 +41,7 @@ function safeName(name: string): string {
 }
 
 const COMPANY_TITLE: Record<WorkbookCompany, string> = {
-    sukhakarta: "ENGINEERING CLUSTER PUNE",
+    sukhakarta: `${companyName.toUpperCase()}`,
     swami: "SWAMI MANPOWER",
     shivanya: "SHIVANYA ENTERPRISES",
 };

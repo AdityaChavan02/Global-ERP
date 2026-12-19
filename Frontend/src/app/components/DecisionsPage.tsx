@@ -1,33 +1,54 @@
-import { dayGroup } from "../utils/notificationThreads";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveRefresh } from "../hooks/useLiveRefresh";
 import { useNavigate } from "react-router";
 import { Check, X, ExternalLink } from "lucide-react";
 import PageContainer from "./shell/PageContainer";
 import { AllArrearRequests } from "./hrms/ArrearRequests";
 import { notify } from "./ui/notify";
+import { askRemark } from "./ui/ask-remark";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { hrmsApi, HrmsNotification } from "../services/hrmsApi";
 import { notificationHref } from "../utils/notificationLink";
 
-function ago(iso: string): string {
-  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return `${Math.floor(s / 86400)} d ago`;
-}
+// Only things somebody asked for. Device, reminder and system alerts stay in the notification bell.
+const REQUEST_TYPES: Record<string, string> = {
+  leave_approval_pending: "Leave",
+  attendance_regularisation_pending: "Attendance correction",
+  regularisation_senior: "Attendance correction",
+  punch_review: "Missed punch",
+  punch_missing: "Missed punch",
+  late_stay_request: "Waiver",
+  late_stay_senior: "Waiver",
+  comp_off_work_pending: "Comp-off",
+  arrear_head: "Arrear",
+  arrear_hr: "Arrear",
+  reimbursement_pending: "Reimbursement",
+  requisition_pending: "Hiring",
+  requisition_senior: "Hiring",
+  recruitment_final_approval: "Hiring",
+  recruitment_application_review: "Hiring",
+  jd_request: "Job description",
+  salary_proposal: "Salary",
+  training_requested: "Training",
+  training_senior: "Training",
+  pin_reset_requested: "PIN reset",
+  grievance_submitted: "Issue",
+};
 
-/**
- * The Director's one list of things waiting for a decision. Anything that asks the person to decide shows here;
- * where it can be settled in one click it has Approve and Decline, otherwise it opens the screen where it is decided.
- */
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** One table of requests waiting for this person. Where a request can be settled here it has Approve and Reject, each with a remark. */
 export default function DecisionsPage() {
   const navigate = useNavigate();
   const [items, setItems] = useState<HrmsNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const [kind, setKind] = useState("All");
 
   const load = useCallback(async () => {
-    setLoading((v) => v);
     try {
       const res = await hrmsApi.listNotifications({ limit: 300 });
       setItems(res.data ?? []);
@@ -43,13 +64,24 @@ export default function DecisionsPage() {
   }, [load]);
   useLiveRefresh(() => void load());
 
-  const waiting = useMemo(() => items.filter((n) => n.requiresAction && !n.actionTakenAt), [items]);
+  const waiting = useMemo(
+    () => items.filter((n) => n.requiresAction && !n.actionTakenAt && REQUEST_TYPES[n.type]).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
+    [items],
+  );
+  const kinds = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const n of waiting) count.set(REQUEST_TYPES[n.type], (count.get(REQUEST_TYPES[n.type]) ?? 0) + 1);
+    return [["All", waiting.length] as const, ...count];
+  }, [waiting]);
+  const rows = kind === "All" ? waiting : waiting.filter((n) => REQUEST_TYPES[n.type] === kind);
 
   const decide = async (n: HrmsNotification, decision: "APPROVED" | "REJECTED") => {
     if (busy) return;
+    const remark = await askRemark(decision, n.title);
+    if (!remark) return;
     setBusy(n.id);
     try {
-      await hrmsApi.quickDecideNotification(n.id, decision);
+      await hrmsApi.quickDecideNotification(n.id, decision, remark);
       notify.success(decision === "APPROVED" ? "Approved." : "Rejected.");
       setItems((prev) => prev.filter((x) => x.id !== n.id));
     } catch (e) {
@@ -61,44 +93,50 @@ export default function DecisionsPage() {
 
   return (
     <PageContainer title="Decisions">
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-body text-muted-foreground">
-          {loading ? "Loading…" : waiting.length === 0 ? "Nothing is waiting for you." : `${waiting.length} waiting for your decision`}
-        </p>
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Request type">
+        {kinds.map(([name, n]) => (
+          <Button key={name} size="sm" variant={kind === name ? "default" : "outline"} aria-pressed={kind === name} onClick={() => setKind(name)}>
+            {name} <span className="tabular-nums opacity-70">{n}</span>
+          </Button>
+        ))}
       </div>
-      <div className="rounded-md border border-border bg-card divide-y divide-border">
-        {[...waiting].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).map((n, index, all) => {
-          const href = notificationHref(n);
-          const day = dayGroup(n.createdAt);
-          return (
-            <Fragment key={n.id}>
-            {(index === 0 || dayGroup(all[index - 1].createdAt) !== day) && <div className="bg-muted px-4 py-1.5 text-body font-semibold text-foreground">{day}</div>}
-            <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="w-full min-w-0 md:w-auto md:flex-1">
-                <div className="text-body font-medium text-foreground">{n.title}</div>
-                {n.body && <div className="text-body text-muted-foreground line-clamp-2">{n.body}</div>}
-                <div className="text-caption text-muted-foreground mt-0.5">{ago(n.createdAt)}</div>
-              </div>
-              {n.quickDecidable && (
-                <>
-                  <button disabled={!!busy} onClick={() => decide(n, "APPROVED")} className="inline-flex min-h-11 items-center gap-1 rounded-md bg-primary px-3 py-1.5 md:min-h-0 text-body text-primary-foreground disabled:opacity-50">
-                    <Check className="h-4 w-4" /> Approve
-                  </button>
-                  <button disabled={!!busy} onClick={() => decide(n, "REJECTED")} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 py-1.5 md:min-h-0 text-body text-foreground disabled:opacity-50">
-                    <X className="h-4 w-4" /> Reject
-                  </button>
-                </>
-              )}
-              {href && (
-                <button onClick={() => navigate(href)} className="inline-flex min-h-11 items-center gap-1 px-1 text-body text-muted-foreground hover:text-foreground md:min-h-0">
-                  <ExternalLink className="h-4 w-4" /> Open
-                </button>
-              )}
-            </div>
-            </Fragment>
-          );
-        })}
-        {!loading && waiting.length === 0 && <div className="px-4 py-10 text-center text-body text-muted-foreground">All caught up.</div>}
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Type</TableHead>
+              <TableHead>Request</TableHead>
+              <TableHead>Details</TableHead>
+              <TableHead>Received</TableHead>
+              <TableHead className="text-right">Decision</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((n) => {
+              const href = notificationHref(n);
+              return (
+                <TableRow key={n.id}>
+                  <TableCell><Badge variant="secondary">{REQUEST_TYPES[n.type]}</Badge></TableCell>
+                  <TableCell className="min-w-48 whitespace-normal font-medium">{n.title}</TableCell>
+                  <TableCell className="min-w-64 max-w-md whitespace-normal text-muted-foreground"><span className="line-clamp-2" title={n.body}>{n.body}</span></TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">{when(n.createdAt)}</TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-2">
+                      {n.quickDecidable && (
+                        <>
+                          <Button size="sm" disabled={!!busy} onClick={() => decide(n, "APPROVED")}><Check /> Approve</Button>
+                          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => decide(n, "REJECTED")}><X /> Reject</Button>
+                        </>
+                      )}
+                      {href && <Button size="sm" variant="ghost" onClick={() => navigate(href)}><ExternalLink /> Open</Button>}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {(loading || rows.length === 0) && <div className="px-4 py-10 text-center text-body text-muted-foreground">{loading ? "Loading…" : "Nothing is waiting for you."}</div>}
       </div>
       <AllArrearRequests />
     </PageContainer>

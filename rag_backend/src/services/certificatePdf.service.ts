@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { ENGINEERING_CLUSTER_LOGO } from "../config/companyLogos";
 
@@ -11,7 +12,7 @@ const safe = (s: unknown) => String(s ?? "").replace(/[‘’]/g, "'").replace(/
 export async function renderCertificate(d: { name: string; training: string; certificateNo: string; date: Date; hours?: number | null; trainer?: string | null }): Promise<Buffer> {
     const doc = await PDFDocument.create();
     doc.setTitle(`Certificate - ${safe(d.name)}`);
-    doc.setAuthor("Engineering Cluster Pune");
+    doc.setAuthor(`${companyName}`);
     const reg = await doc.embedFont(StandardFonts.Helvetica);
     const bold = await doc.embedFont(StandardFonts.HelveticaBold);
     const ital = await doc.embedFont(StandardFonts.HelveticaOblique);
@@ -24,7 +25,7 @@ export async function renderCertificate(d: { name: string; training: string; cer
         const m = /^data:image\/png;base64,(.+)$/.exec(ENGINEERING_CLUSTER_LOGO);
         if (m) { const img = await doc.embedPng(Uint8Array.from(Buffer.from(m[1], "base64"))); const h = 50, w = Math.min((img.width / img.height) * h, 170); page.drawImage(img, { x: (W - w) / 2, y: H - 100, width: w, height: h }); }
     } catch { /* decoration only */ }
-    center("ENGINEERING CLUSTER PUNE", H - 122, 13, bold);
+    center(`${companyName.toUpperCase()}`, H - 122, 13, bold);
     center("CERTIFICATE OF COMPLETION", H - 170, 26, bold, ACCENT);
     center("This is to certify that", H - 215, 12, ital, MUTED);
     center(d.name, H - 258, 28, bold);

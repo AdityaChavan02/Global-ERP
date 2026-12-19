@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../../lib/docTemplates/companyInfo";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Plus, X, Paperclip, FileText } from "lucide-react";
@@ -285,7 +286,7 @@ export default function InterviewApplicationForm() {
           <Field label="Career objective (next 3 to 5 years)">
             <textarea value={f.careerObjective} onChange={set("careerObjective")} rows={2} placeholder="What you are working towards" className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption" />
           </Field>
-          <Field label="Why do you want to join Engineering Cluster Pune?">
+          <Field label={`Why do you want to join ${COMPANY_INFO.name}?`}>
             <textarea value={f.whyJoin} onChange={set("whyJoin")} rows={2} placeholder="Your reasons" className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption" />
           </Field>
         </section>

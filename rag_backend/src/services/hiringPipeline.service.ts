@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { issueLetter, LETTER_SERIES } from "./letterNumber.service";
 import crypto from "crypto";
 import prisma from "../prisma/client";
@@ -166,7 +167,7 @@ export class HiringPipeline {
         };
         const emailed = await sendEmail({
             to: sub.email,
-            subject: "Engineering Cluster Pune - Complete your onboarding",
+            subject: `${companyName} - Complete your onboarding`,
             html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
         <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>

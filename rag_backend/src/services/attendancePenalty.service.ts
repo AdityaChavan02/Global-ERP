@@ -1,3 +1,4 @@
+import { reconciledMonths } from "./reconciledMonths.service";
 import prisma from "../prisma/client";
 import { graceMapFor } from "./lateStay.service";
 import { PolicyConfigService } from "./policyConfig.service";
@@ -5,7 +6,7 @@ import { customShiftOf, nightArrivalFrom, setCustomShortfallMinutes } from "../u
 import { wholeMonths } from "../utils/monthRange";
 import { istWeekday, parseFullOvertimeDays } from "../utils/payrollRules";
 import {
-    classifyOfficeMonth,
+    classifyOfficeMonth, applyLongShiftFullDay,
     hhmmToMinutes,
     OfficePenaltyRules,
     PenaltyKind,
@@ -103,6 +104,8 @@ export function isMissingPunchOut(
     return istDateKey(r.date) < lastOpenDay;
 }
 
+export interface PenaltyChange { employeeId: string; date: string; hours: number | null; from: string; to: string }
+
 /**
  * Re-derive penalties for the given employees. Office staff follow the rules in
  * utils/attendancePenaltyRules; everyone else keeps the older red-day ladder.
@@ -113,8 +116,29 @@ export function isMissingPunchOut(
 export async function recomputePenalties(
     employeeIds: string[],
     range?: { from: Date; to: Date },
+    /** Given: nothing is written; every change that would be made is added to the list. */
+    preview?: PenaltyChange[],
 ): Promise<{ changed: number }> {
     if (employeeIds.length === 0) return { changed: 0 };
+    const tallied = await reconciledMonths();
+    const save = async (r: { id: string; date: Date; penalty: unknown; hoursWorked: number | null }, employeeId: string, data: { penalty: string; isLate?: boolean; isShortHours?: boolean; isRedDay?: boolean }) => {
+        if (tallied[istDateKey(r.date).slice(0, 7)]?.[employeeId]) return; // tallied with HR's sheet: closed
+        if (preview) preview.push({ employeeId, date: istDateKey(r.date), hours: r.hoursWorked, from: String(r.penalty), to: data.penalty });
+        else await prisma.attendanceRecord.update({ where: { id: r.id }, data: data as never });
+    };
+    const on = async (key: string) => (await PolicyConfigService.get<boolean>(key)) !== false;
+    const [lateOn, shortOn, floorOn, excusedOn, missingOutOn, weekOffNoLate, longOn] = await Promise.all([
+        on("attendance.late.penalty.enabled"), on("attendance.short_day.penalty.enabled"), on("attendance.half_day.absent_floor.enabled"),
+        on("attendance.half_day.excused.enabled"), on("attendance.missing_punch_out.half_day.enabled"), on("attendance.weekly_off.no_late.enabled"),
+        on("attendance.long_shift_full_day.enabled"),
+    ]);
+    const switches = { latePenalty: lateOn, shortPenalty: shortOn, absentFloor: floorOn, noLateOnWeeklyOff: weekOffNoLate, ...(excusedOn ? {} : { shortDayAllowance: 0 }) };
+    const [longShiftHours, longMinHours, longPerMonth, longFrom] = await Promise.all([
+        PolicyConfigService.get<number>("attendance.long_shift_full_day.shift_hours"),
+        PolicyConfigService.get<number>("attendance.long_shift_full_day.min_hours"),
+        PolicyConfigService.get<number>("attendance.long_shift_full_day.per_month"),
+        PolicyConfigService.get<string>("attendance.long_shift_full_day.from"),
+    ]);
 
     const [freeDays, day4, day5, day6, effectiveFrom, rules, holidays, employees, org] = await Promise.all([
         PolicyConfigService.get<number>("attendance.late_escalation.free_days_per_month"),
@@ -143,7 +167,7 @@ export async function recomputePenalties(
     ]);
     const fullOtDays = parseFullOvertimeDays(fullOtRaw);
     const missingOutFrom = (await PolicyConfigService.get<string>("attendance.missing_punch_out.half_day_from")) || "";
-    const missingOut = (r: Parameters<typeof isMissingPunchOut>[0]) => !!missingOutFrom && istDateKey(r.date) >= missingOutFrom && isMissingPunchOut(r);
+    const missingOut = (r: Parameters<typeof isMissingPunchOut>[0]) => missingOutOn && !!missingOutFrom && istDateKey(r.date) >= missingOutFrom && isMissingPunchOut(r);
     const missingInLateOn = (await PolicyConfigService.get<boolean>("attendance.missing_punch_in.counts_as_late")) !== false;
     const hoursBased = await hoursBasedEmpnos();
     // Contract workers, and company-payroll people paid on hours like them, have no late or short-day cuts.
@@ -154,6 +178,15 @@ export async function recomputePenalties(
     const customByEmp = new Map<string, ReturnType<typeof customShiftOf>>();
     for (const e of employees) { const c = customShiftOf(e); if (c) customByEmp.set(e.EMPNO, c); }
     const officeIds = new Set(employees.filter((e) => e.employeeClass === "OFFICE_STAFF" || customByEmp.has(e.EMPNO)).map((e) => e.EMPNO));
+
+    const applyLong = (monthRecs: { date: Date; hoursWorked: number | null }[], result: Map<string, { penalty: string; isShortHours: boolean }>) => {
+        const days = monthRecs.filter((r) => istDateKey(r.date) >= longFrom)
+            .map((r) => ({ hoursWorked: r.hoursWorked, res: result.get(istDateKey(r.date))! }))
+            .filter((d) => d.res)
+            .map((d) => ({ hoursWorked: d.hoursWorked, penalty: d.res.penalty, isShortHours: d.res.isShortHours, res: d.res }));
+        applyLongShiftFullDay(days, longMinHours, longPerMonth);
+        for (const d of days) d.res.penalty = d.penalty;
+    };
 
     let changed = 0;
     for (const employeeId of employeeIds) {
@@ -167,7 +200,7 @@ export async function recomputePenalties(
             // Contractors are paid for the days they work: no lateness penalties.
             for (const r of recs) {
                 if (r.penalty !== "NONE") {
-                    await prisma.attendanceRecord.update({ where: { id: r.id }, data: { penalty: "NONE" } });
+                    await save(r, employeeId, { penalty: "NONE" });
                     changed++;
                 }
             }
@@ -194,6 +227,7 @@ export async function recomputePenalties(
                 }
                 : rules;
             const graceMap = await graceMapFor([employeeId], effectiveFrom || "2000-01-01", "2100-01-01");
+            const longShift = longOn && !!custom && custom.lengthHours >= longShiftHours;
             for (const monthRecs of byMonth.values()) {
                 const newRules = !!excusedFrom && istDateKey(monthRecs[0].date).slice(0, 7) >= excusedFrom.slice(0, 7);
                 const result = classifyOfficeMonth(
@@ -209,16 +243,14 @@ export async function recomputePenalties(
                         missingPunchOut: missingOut(r),
                         graceMinutes: graceMap.get(`${employeeId}|${istDateKey(r.date)}`) ?? 0,
                     })),
-                    newRules ? { ...empRules, excuseAnyHalfDay: true, fullDayToleranceMinutes: Number.isFinite(toleranceMinutes) ? toleranceMinutes : 15 } : empRules,
+                    newRules ? { ...empRules, ...switches, excuseAnyHalfDay: excusedOn, fullDayToleranceMinutes: Number.isFinite(toleranceMinutes) ? toleranceMinutes : 15 } : { ...empRules, ...switches },
                 );
+                if (longShift) applyLong(monthRecs, result);
                 for (const r of monthRecs) {
                     const want = result.get(istDateKey(r.date));
                     if (!want) continue;
                     if (r.isLate === want.isLate && r.isShortHours === want.isShortHours && r.isRedDay === want.isRedDay && r.penalty === want.penalty) continue;
-                    await prisma.attendanceRecord.update({
-                        where: { id: r.id },
-                        data: { isLate: want.isLate, isShortHours: want.isShortHours, isRedDay: want.isRedDay, penalty: want.penalty as never },
-                    });
+                    await save(r, employeeId, { isLate: want.isLate, isShortHours: want.isShortHours, isRedDay: want.isRedDay, penalty: want.penalty });
                     changed++;
                 }
             }
@@ -232,13 +264,15 @@ export async function recomputePenalties(
         const floorHours = floorLen / 2 + extraMinutes / 60;
         const floorGrace = rules.halfDayGraceMinutes ?? 30;
         const rank = (k: string) => (k === "FULL_DAY" ? 2 : k === "HALF_DAY" ? 1 : 0);
+        const longLadder = longOn && empRow?.employeeClass !== "HOUSEKEEPING" && (await classLengthHours("operator_day", ["08:00", "20:00"])) >= longShiftHours;
+        const wanted: { r: (typeof recs)[number]; date: string; hoursWorked: number | null; isShortHours: boolean; missingPunchOut: boolean; penalty: string }[] = [];
         let ordinal = 0;
         let month = -1;
         for (const r of recs) {
             const m = r.date.getFullYear() * 12 + r.date.getMonth();
             if (m !== month) { month = m; ordinal = 0; }
             let want: PenaltyKind | string = "NONE";
-            if (countsAllRedDays ? r.isRedDay : r.isLate) {
+            if (countsAllRedDays ? (r.isRedDay && ((lateOn && r.isLate) || (shortOn && r.isShortHours) || (!r.isLate && !r.isShortHours))) : lateOn && r.isLate) {
                 ordinal++;
                 if (ordinal <= freeDays) want = "NONE";
                 else if (ordinal === freeDays + 1) want = day4;
@@ -247,14 +281,18 @@ export async function recomputePenalties(
             }
             if (want === "NONE" && missingOut(r) && !holidayKeys.has(istDateKey(r.date)) && !isWeekOff(istDateKey(r.date))) want = "HALF_DAY";
             // Not even half the shift worked (with the grace): the day does not count. Shorter than a half day's time, at best a half day.
-            if (r.isShortHours && r.hoursWorked !== null && !holidayKeys.has(istDateKey(r.date)) && !isWeekOff(istDateKey(r.date))) {
-                const floor: PenaltyKind = r.hoursWorked < floorHours - floorGrace / 60 ? "FULL_DAY" : r.hoursWorked < floorHours ? "HALF_DAY" : "NONE";
+            if (shortOn && r.isShortHours && r.hoursWorked !== null && !holidayKeys.has(istDateKey(r.date)) && !isWeekOff(istDateKey(r.date))) {
+                const floor: PenaltyKind = floorOn && r.hoursWorked < floorHours - floorGrace / 60 ? "FULL_DAY" : r.hoursWorked < floorHours ? "HALF_DAY" : "NONE";
                 if (rank(floor) > rank(want)) want = floor;
             }
-            if (r.penalty !== want) {
-                await prisma.attendanceRecord.update({ where: { id: r.id }, data: { penalty: want as never } });
-                changed++;
-            }
+            wanted.push({ r, date: istDateKey(r.date), hoursWorked: r.hoursWorked, isShortHours: r.isShortHours, missingPunchOut: missingOut(r), penalty: String(want) });
+        }
+        if (longLadder) {
+            for (const month of new Set(wanted.map((w) => w.date.slice(0, 7))))
+                applyLongShiftFullDay(wanted.filter((w) => w.date.startsWith(month) && w.date >= longFrom), longMinHours, longPerMonth);
+        }
+        for (const w of wanted) {
+            if (w.r.penalty !== w.penalty) { await save(w.r, employeeId, { penalty: w.penalty }); changed++; }
         }
     }
     return { changed };

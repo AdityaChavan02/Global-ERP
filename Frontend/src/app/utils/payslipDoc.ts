@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 /* src/app/utils/payslipDoc.ts
  * Professional company payslip rendering + PDF download engine.
  * Company Brand Colors: Orange (#EA580C / #C2410C) & Black/Charcoal (#1E1E1E / #0F172A).
@@ -349,7 +350,7 @@ export function buildPayslipHtml(p: Payslip | any): string {
     <table class="header-table">
       <tr>
         <td class="logo-left-cell">
-          <img src="${ENGINEERING_CLUSTER_LOGO}" alt="Engineering Cluster Pune" class="logo-left-img" />
+          <img src="${ENGINEERING_CLUSTER_LOGO}" alt="${COMPANY_INFO.name}" class="logo-left-img" />
         </td>
         <td class="company-center-cell">
           <div class="company-title">SUKHKARTA GEN. ENGG CLUSTER PRIVATE LIMITED</div>

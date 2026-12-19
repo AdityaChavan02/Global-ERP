@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../../../lib/docTemplates/companyInfo";
 import { Input } from "../../ui/input";
 import { AREA, asList, asObj, Card, Choices, type Obj } from "./ExitUi";
 
@@ -11,7 +12,7 @@ const AREAS = [
 ];
 const RATINGS = ["Excellent", "Good", "Average", "Poor"];
 const TEXTS: [string, string][] = [
-  ["enjoyedMost", "What did you enjoy most about working at Engineering Cluster Pune?"],
+  ["enjoyedMost", `What did you enjoy most about working at ${COMPANY_INFO.name}?`],
   ["factorsInfluencing", "What factors influenced your decision to leave?"],
   ["improvements", "What improvements would you recommend?"],
   ["additionalComments", "Anything else?"],
@@ -49,7 +50,7 @@ export default function InterviewQuestions({ value, onChange }: { value: unknown
           </label>
         ))}
         <div className="space-y-1.5">
-          <div className="text-body text-foreground">Would you rejoin Engineering Cluster Pune?</div>
+          <div className="text-body text-foreground">Would you rejoin {COMPANY_INFO.name}?</div>
           <Choices columns={3} label="Would rejoin" options={["Yes", "No", "Maybe"]} picked={data.wouldRejoin ? [String(data.wouldRejoin)] : []} onPick={(v) => set("wouldRejoin", v)} />
         </div>
         <div className="space-y-1.5">

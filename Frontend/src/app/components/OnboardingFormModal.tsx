@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { X, ChevronLeft, ChevronRight, Check, Upload } from 'lucide-react';
 import { useFormNavigation } from "../hooks/useFormNavigation";
@@ -876,7 +877,7 @@ export default function OnboardingFormModal({
         <div className="flex items-center justify-between px-8 py-6 border-b border-border flex-shrink-0">
           <div>
             <h2 className="text-section text-foreground">
-              Engineering Cluster Pune
+              {COMPANY_INFO.name}
             </h2>
             <p className="text-caption text-muted-foreground mt-0.5">Employee Information Form</p>
           </div>

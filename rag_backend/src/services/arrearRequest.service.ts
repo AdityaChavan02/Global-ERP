@@ -145,6 +145,6 @@ export async function unclaimedDays(empno: string) {
         .map((r) => ({ workDate: istDate(r.date), timeIn: hm(r.punchIn), timeOut: hm(r.punchOut) }));
 }
 
-const quick = async (id: string, ctx: { empno: string; decision: "APPROVED" | "REJECTED" }) => { await decideArrearRequest(id, ctx.empno, { decision: ctx.decision }); };
+const quick = async (id: string, ctx: { empno: string; decision: "APPROVED" | "REJECTED"; remark: string }) => { await decideArrearRequest(id, ctx.empno, { decision: ctx.decision, remark: ctx.remark }); };
 registerQuickDecider("arrear_head", quick);
 registerQuickDecider("arrear_hr", quick);

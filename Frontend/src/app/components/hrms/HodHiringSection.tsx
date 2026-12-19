@@ -76,7 +76,7 @@ function OpenRoleDialog({ open, onOpenChange, titles, onDone }: { open: boolean;
             <Input type="number" min={1} value={headcount} onChange={(e) => setHeadcount(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label>Notes (optional)</Label>
+            <Label>Notes (required)</Label>
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything HR should know" />
           </div>
           <label className="flex cursor-pointer items-center justify-center gap-2 rounded-field border border-dashed border-border px-3 py-3 text-caption text-muted-foreground hover:border-primary hover:text-foreground">
@@ -87,7 +87,7 @@ function OpenRoleDialog({ open, onOpenChange, titles, onDone }: { open: boolean;
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} disabled={busy}>{busy ? "Opening." : "Open role"}</Button>
+          <Button onClick={submit} disabled={busy || !notes.trim()}>{busy ? "Opening." : "Open role"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

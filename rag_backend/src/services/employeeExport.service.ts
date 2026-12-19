@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
@@ -56,7 +57,7 @@ const img = (url?: string | null) => { const m = /^data:image\/(png|jpe?g);base6
 async function employeePdf(e: Record<string, any>): Promise<Uint8Array> {
   const [p, members] = await Promise.all([policyOf(e.EMPNO), listMembers(e.EMPNO)]);
   const doc = await PDFDocument.create();
-  doc.setTitle(`Employee master - ${safe(e.name)}`); doc.setAuthor("Engineering Cluster Pune");
+  doc.setTitle(`Employee master - ${safe(e.name)}`); doc.setAuthor(`${companyName}`);
   const reg = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const W = 595, H = 842, M = 40, INK = rgb(0.12, 0.14, 0.2), MUTED = rgb(0.42, 0.45, 0.52);
   let page: PDFPage = doc.addPage([W, H]), y = H - M;

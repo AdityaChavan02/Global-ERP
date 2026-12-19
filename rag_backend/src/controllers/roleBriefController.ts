@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import crypto from "crypto";
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
@@ -15,7 +16,7 @@ export const COMPANY_SITE = process.env.COMPANY_WEBSITE || "https://www.enggclus
 /** What the candidate sees: from the role, never the internal notes. */
 export function briefOf(role: any, candidateName: string) {
     return {
-        company: "Engineering Cluster Pune",
+        company: `${companyName}`,
         website: COMPANY_SITE,
         candidateName,
         title: role.title,
@@ -67,7 +68,7 @@ export const sendRoleBrief = async (req: AuthRequest, res: Response) => {
         const url = `${origin(req)}/role-brief?token=${token}`;
         const brief = briefOf(role, candidate.name);
         const emailed = await sendEmail({
-            to: candidate.email, subject: `${role.title} at Engineering Cluster Pune - role details and tentative pay`,
+            to: candidate.email, subject: `${role.title} at ${companyName} - role details and tentative pay`,
             html: briefEmailHtml(brief, url), purpose: "recruitment", department: "HR",
         });
         const updated = await db(req).recruitmentCandidate.update({

@@ -153,13 +153,13 @@ function ApplicationReviewDrawer({
               </div>
             ) : (
               <div className="rounded-field border border-border p-3 space-y-2">
-                <Label className="text-caption">Your note (optional)</Label>
+                <Label className="text-caption">Your note (required)</Label>
                 <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything for HR" />
                 <div className="flex gap-2">
-                  <Button size="sm" className="text-good" variant="secondary" onClick={() => decide("Approved")} disabled={busy}>
+                  <Button size="sm" className="text-good" variant="secondary" onClick={() => decide("Approved")} disabled={busy || !note.trim()}>
                     <ThumbsUp className="w-3.5 h-3.5" /> Approve
                   </Button>
-                  <Button size="sm" className="text-crit" variant="secondary" onClick={() => decide("Rejected")} disabled={busy}>
+                  <Button size="sm" className="text-crit" variant="secondary" onClick={() => decide("Rejected")} disabled={busy || !note.trim()}>
                     <ThumbsDown className="w-3.5 h-3.5" /> Reject
                   </Button>
                 </div>

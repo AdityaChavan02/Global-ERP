@@ -1,5 +1,5 @@
 import { renderPayrollWorkbook } from "../services/payrollWorkbook.service";
-import { payslipReleased, PAYSLIP_HELD_MESSAGE, seesEarly } from "../utils/payslipRelease";
+import { payslipOpen, PAYSLIP_HELD_MESSAGE, seesEarly } from "../utils/payslipRelease";
 import { payrollLevelFor } from "../utils/areaAccess";
 import { Response } from "express";
 import prisma from "../prisma/client";
@@ -90,7 +90,7 @@ export const getPayslipPdfController = async (req: HrmsRequest, res: Response) =
     const empNo = String(req.params.empNo);
     const my = monthYear({ month: req.params.month, year: req.params.year });
     if (!my) return res.status(400).json({ success: false, message: "Bad month or year." });
-    if (!payslipReleased(my.month, my.year) && !(await seesEarly(req, empNo))) return res.status(403).json({ success: false, message: PAYSLIP_HELD_MESSAGE });
+    if (!(await payslipOpen(my.month, my.year)) && !(await seesEarly(req, empNo))) return res.status(403).json({ success: false, message: PAYSLIP_HELD_MESSAGE });
     const data = await buildPdfData(empNo, my.month, my.year, isOwn(req, empNo));
     if (!data) return res.status(404).json({ success: false, message: "We couldn't find payslip. It may have been moved or removed." });
     const pdf = await renderPayslipPdf(data);
@@ -110,7 +110,7 @@ export const renderPayslipPdfController = async (req: HrmsRequest, res: Response
         // Your own payslip is drawn from the saved record, with your bank and statutory details in full.
         const empNo = String(b.empNo ?? b.employeeCode ?? "");
         const my = monthYear({ month: b.payMonth, year: b.payYear });
-        if (my && isOwn(req, empNo) && !payslipReleased(my.month, my.year) && !(await seesEarly(req, empNo))) return res.status(403).json({ success: false, message: PAYSLIP_HELD_MESSAGE });
+        if (my && isOwn(req, empNo) && !(await payslipOpen(my.month, my.year)) && !(await seesEarly(req, empNo))) return res.status(403).json({ success: false, message: PAYSLIP_HELD_MESSAGE });
         const saved = my && isOwn(req, empNo) ? await buildPdfData(empNo, my.month, my.year, true) : null;
         const pdf = await renderPayslipPdf(saved ?? {
             employeeName: s(b.employeeName ?? b.name) ?? "Employee",

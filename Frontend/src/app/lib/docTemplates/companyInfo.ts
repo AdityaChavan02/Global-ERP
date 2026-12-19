@@ -7,8 +7,15 @@
  */
 // Edit these with your own company's real details - they print on every
 // generated offer letter, NDA, and vendor/export document.
+// The name comes from Company Settings (fetched once, remembered on the device).
+let companyName = (typeof localStorage !== "undefined" && localStorage.getItem("companyName")) || "Sukhakarta Engineering Cluster Pune";
+export async function loadCompanyName(apiBase: string): Promise<void> {
+  const name = (await fetch(`${apiBase}/api/public/company`).then((r) => r.json()).catch(() => null))?.name;
+  if (name) { companyName = name; localStorage.setItem("companyName", name); }
+}
+
 export const COMPANY_INFO = {
-  name: "Engineering Cluster Pune",
+  get name() { return companyName; },
   gstin: "",
   addressLines: [
     "J535, Near Gavali Matha, MIDC, Bhosari, Pune, Pimpri-Chinchwad, Maharashtra 411026",

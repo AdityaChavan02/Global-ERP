@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { ENGINEERING_CLUSTER_LOGO } from "../config/companyLogos";
 
@@ -23,7 +24,7 @@ const dmy = (k?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(k
 export async function renderSalaryLetter(d: SalaryLetterData): Promise<Buffer> {
     const doc = await PDFDocument.create();
     doc.setTitle(`${d.kind === "PROMOTION" ? "Promotion" : "Salary revision"} letter - ${safe(d.name)}`);
-    doc.setAuthor("Engineering Cluster Pune");
+    doc.setAuthor(`${companyName}`);
     const reg = await doc.embedFont(StandardFonts.Helvetica);
     const bold = await doc.embedFont(StandardFonts.HelveticaBold);
     const page = doc.addPage([595.28, 841.89]);
@@ -32,7 +33,7 @@ export async function renderSalaryLetter(d: SalaryLetterData): Promise<Buffer> {
         const m = /^data:image\/png;base64,(.+)$/.exec(ENGINEERING_CLUSTER_LOGO);
         if (m) { const img = await doc.embedPng(Uint8Array.from(Buffer.from(m[1], "base64"))); const h = 36; page.drawImage(img, { x: M, y: H - 80, width: Math.min((img.width / img.height) * h, 130), height: h }); }
     } catch { /* decoration only */ }
-    const title = "ENGINEERING CLUSTER PUNE";
+    const title = `${companyName.toUpperCase()}`;
     page.drawText(title, { x: (W - bold.widthOfTextAtSize(title, 12)) / 2, y: H - 56, size: 12, font: bold, color: INK });
     const addr = "J535, Near Gavali Matha, MIDC, Bhosari, Pune, Maharashtra 411026";
     page.drawText(addr, { x: (W - reg.widthOfTextAtSize(addr, 7.5)) / 2, y: H - 70, size: 7.5, font: reg, color: MUTED });
@@ -70,7 +71,7 @@ export async function renderSalaryLetter(d: SalaryLetterData): Promise<Buffer> {
     para("All other terms and conditions of your employment remain the same. Your salary is subject to statutory deductions. This revision is confidential: please do not share it.");
     para("We wish you continued success with us.");
     y -= 18;
-    page.drawText("For Engineering Cluster Pune", { x: M, y, size: 10.5, font: bold, color: INK }); y -= 40;
+    page.drawText(`For ${companyName}`, { x: M, y, size: 10.5, font: bold, color: INK }); y -= 40;
     page.drawLine({ start: { x: M, y: y + 14 }, end: { x: M + 150, y: y + 14 }, thickness: 0.7, color: MUTED });
     page.drawText("Authorised signatory, Human Resources", { x: M, y, size: 9.5, font: reg, color: INK });
     const foot = "This is a computer-generated letter. Email: training@enggclusterpune.com  |  www.enggclusterpune.com";

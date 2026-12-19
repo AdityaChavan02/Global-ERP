@@ -1,3 +1,4 @@
+import { askRemark } from "../ui/ask-remark";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { canChat, getCurrentUser as chatUser } from "../../utils/auth";
 import { chatAbout } from "../../utils/chatAbout";
@@ -85,11 +86,13 @@ export default function NotificationBell() {
   };
   const quickDecide = async (n: HrmsNotification, decision: "APPROVED" | "REJECTED") => {
     if (deciding.has(n.id)) return;
+    const remark = await askRemark(decision, n.title);
+    if (!remark) return;
     setDeciding((s) => new Set(s).add(n.id));
     const snapshot = items;
     setItems((prev) => prev.filter((x) => x.id !== n.id));
     try {
-      await hrmsApi.quickDecideNotification(n.id, decision);
+      await hrmsApi.quickDecideNotification(n.id, decision, remark);
       notify.success(decision === "APPROVED" ? "Approved." : "Rejected.");
       loadCounts();
     } catch (e) {

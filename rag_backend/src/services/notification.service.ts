@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { pushTo } from "./push.service";
 import prisma from "../prisma/client";
 import { getQuickDecider } from "./notificationActions";
@@ -5,7 +6,7 @@ import { getQuickDecider } from "./notificationActions";
 // Template placeholders must never reach a person: the company name goes in their place.
 /** Dates are written DD/MM/YYYY wherever a person reads them; ids and links (a date after a slash or dash) are left alone. */
 export const indianDates = (s: string) => s.replace(/(?<![\w/=.:-])(20\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\w/-])/g, "$3/$2/$1");
-const cleanText = (s: string) => indianDates(String(s ?? "").replace(/{{ORGANIZATION_NAME}}/g, "Engineering Cluster Pune"));
+const cleanText = (s: string) => indianDates(String(s ?? "").replace(/{{ORGANIZATION_NAME}}/g, `${companyName}`));
 
 export type NotificationCategory = "mentions" | "approvals" | "reminders" | "tasks" | "system";
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = ["mentions", "approvals", "reminders", "tasks", "system"];
@@ -25,6 +26,8 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     approval_update: "system",
     review_submitted: "system",
     attendance_late: "system",
+    late_stay_request: "approvals",
+    punch_missing: "system",
     comp_off_work_pending: "approvals",
     attendance_regularisation_pending: "approvals",
     management_reminder: "approvals",

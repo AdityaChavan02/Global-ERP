@@ -1,3 +1,4 @@
+import { companyName } from "../config/companyName";
 import { countedOvertime } from "../utils/payrollRules";
 import { overtimeMinimumMinutes } from "./policyConfig.service";
 import { onePerDay } from "../utils/dayRows";
@@ -451,7 +452,7 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
             : null;
 
         const contractorName = emp.contractor?.name ?? (emp.contractorId ? "Contractor" : null);
-        const companyGroup = isContractor ? (contractorName ?? "Contractors") : "Engineering Cluster Pune";
+        const companyGroup = isContractor ? (contractorName ?? "Contractors") : `${companyName}`;
 
         return {
             empNo: emp.EMPNO,
@@ -843,7 +844,7 @@ export async function exportAttendanceRecords(params: {
         const d = new Date(r.date);
         const dayName = DAY_NAMES[d.getDay()];
         const dateStr = `${toISODateKey(d)} (${dayName})`;
-        const company = emp?.contractor?.name ?? "Engineering Cluster Pune";
+        const company = emp?.contractor?.name ?? `${companyName}`;
 
         let status = "ABSENT";
         if (r.punchIn) {

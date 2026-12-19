@@ -1,3 +1,4 @@
+import { askRemark } from "./ui/ask-remark";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { canChat, getCurrentUser } from "../utils/auth";
 import { chatAbout } from "../utils/chatAbout";
@@ -141,9 +142,11 @@ export default function InboxPage() {
 
   const quickDecide = async (n: HrmsNotification, decision: "APPROVED" | "REJECTED") => {
     if (deciding) return;
+    const remark = await askRemark(decision, n.title);
+    if (!remark) return;
     setDeciding(true);
     try {
-      await hrmsApi.quickDecideNotification(n.id, decision);
+      await hrmsApi.quickDecideNotification(n.id, decision, remark);
       notify.success(decision === "APPROVED" ? "Approved." : "Rejected.");
       setItems((prev) => prev.filter((x) => x.id !== n.id));
       setSelectedId(null);

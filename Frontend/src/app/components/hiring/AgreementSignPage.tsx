@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../../lib/docTemplates/companyInfo";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import PublicFormShell from "../recruitment/PublicFormShell";
@@ -72,7 +73,7 @@ export default function AgreementSignPage() {
             html={() => buildAgreementDoc(ag as unknown as Record<string, unknown>)}
           />
           <p className="text-caption text-muted-foreground">
-            This is your employment agreement with Engineering Cluster Pune and Build. Your typed name below is your
+            This is your employment agreement with {COMPANY_INFO.name} and Build. Your typed name below is your
             signature; it is recorded with a timestamp.
           </p>
           <div className="space-y-1">

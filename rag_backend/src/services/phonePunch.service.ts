@@ -1,3 +1,4 @@
+import { isManagerApplicant } from "./seniorOnly.service";
 import crypto from "crypto";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
@@ -156,12 +157,18 @@ export async function settings() {
     return { enabled: !!enabled && !!checklist, switchedOn: !!enabled, checklistDone: !!checklist, threshold: Number(threshold) || 0.5, maxAccuracy: Number(maxAcc) || 100 };
 }
 
-export type Profile = { employee_id: string; enabled: boolean; method: string; site_ids: string[]; consent_version: string | null; consent_at: Date | null; refused_at: Date | null; template_enc: string | null; enrolled_at: Date | null };
+export type Profile = { outOnly?: boolean; employee_id: string; enabled: boolean; method: string; site_ids: string[]; consent_version: string | null; consent_at: Date | null; refused_at: Date | null; template_enc: string | null; enrolled_at: Date | null };
 export async function getProfile(empno: string): Promise<Profile | null> {
     // Phone punch is only for the people an administrator switches on, one by one (owner's decision, 2026-11-28).
     // Nobody is switched on by default; everyone else keeps punching on the office device.
-    const rows = await prisma.$queryRaw<Profile[]>`select * from hr_phone_profiles where employee_id = ${empno}`;
-    return rows[0] ?? null;
+    // Department heads and managers may also punch OUT from their phone (leaving from outside), when that switch is on.
+    let row = (await prisma.$queryRaw<Profile[]>`select * from hr_phone_profiles where employee_id = ${empno}`)[0];
+    if (row?.enabled || (await PolicyConfigService.get<boolean>("attendance.phone_punch.managers_out.enabled")) === false || !(await isManagerApplicant(empno))) return row ?? null;
+    if (!row) {
+        await prisma.$executeRaw`insert into hr_phone_profiles (employee_id, enabled, method, site_ids, updated_at) values (${empno}, false, 'FACE', '{}', now()) on conflict (employee_id) do nothing`;
+        row = (await prisma.$queryRaw<Profile[]>`select * from hr_phone_profiles where employee_id = ${empno}`)[0];
+    }
+    return { ...row, enabled: true, outOnly: true };
 }
 
 /** Whether this person is shown phone punch at all: the company switch is on and they have been switched on. */
@@ -237,6 +244,7 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     const reject = async (reason: string, status = 400): Promise<PunchOutcome> => { await log(empno, "REJECTED", { reason, method, ip: inp.ip }); return { ok: false, status, result: "REJECTED", message: reason }; };
 
     const direction = inp.direction === "IN" || inp.direction === "OUT" ? inp.direction : null;
+    if (p.outOnly && direction === "IN") return reject("Phone punch is for punching out only. Punch in on the office device.");
     if (!direction) return reject("Choose In or Out. If you can't yet see the choice, close the app and open it again.");
     const lat = Number(inp.lat), lng = Number(inp.lng), acc = Number(inp.accuracy);
     if (![lat, lng, acc].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || acc < 0) return reject("Your location could not be read. Turn location on and try again.");

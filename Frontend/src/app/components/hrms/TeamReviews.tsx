@@ -187,7 +187,7 @@ function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamRevi
 
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button write disabled={saving} onClick={save}>{saving ? "Saving..." : "Save review"}</Button>
+        <Button write disabled={saving || !comment.trim()} onClick={save}>{saving ? "Saving..." : "Save review"}</Button>
       </div>
 
       {row.computed && row.computed.score !== null && (

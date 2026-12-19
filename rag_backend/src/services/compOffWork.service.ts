@@ -144,5 +144,6 @@ registerQuickDecider("comp_off_work_pending", async (creditId, ctx) => {
         decidingEmpno: ctx.empno,
         decidingRole: ctx.role,
         decision: ctx.decision,
+        reason: ctx.remark,
     });
 });

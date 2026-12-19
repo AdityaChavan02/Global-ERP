@@ -63,6 +63,11 @@ export interface OfficePenaltyRules {
     fullDayToleranceMinutes?: number;
     /** Owner's rule (from Nov 2026): the month's first half day, whatever caused it, is not cut (`shortDayAllowance` of them). */
     excuseAnyHalfDay?: boolean;
+    /** Switches from Policy Configuration; each rule applies unless its switch is off. */
+    latePenalty?: boolean;
+    shortPenalty?: boolean;
+    absentFloor?: boolean;
+    noLateOnWeeklyOff?: boolean;
 }
 
 export interface OfficeDayResult {
@@ -114,12 +119,12 @@ export function classifyOfficeMonth(
             continue;
         }
         // No fixed hours on a weekly off: come and go at any time, so no late mark and no cut.
-        if (d.isWeeklyOff && d.key >= NO_LATE_ON_WEEKLY_OFF_FROM) {
+        if (d.isWeeklyOff && rules.noLateOnWeeklyOff !== false && d.key >= NO_LATE_ON_WEEKLY_OFF_FROM) {
             out.set(d.key, { isLate: false, isShortHours: false, isRedDay: false, penalty: "NONE" });
             continue;
         }
         if (d.isWeeklyOff) {
-            const late = arrival > rules.lateCutoffMinutes;
+            const late = arrival > rules.lateCutoffMinutes && rules.latePenalty !== false;
             out.set(d.key, { isLate: late, isShortHours: false, isRedDay: late, penalty: late ? "HALF_DAY" : "NONE" });
             continue;
         }
@@ -131,7 +136,7 @@ export function classifyOfficeMonth(
         let penalty: PenaltyKind = "NONE";
 
         const afterCutoff = arrival > rules.lateCutoffMinutes + g;
-        if (isLate) {
+        if (isLate && rules.latePenalty !== false) {
             if (afterCutoff && !freeAfterCutoff) {
                 penalty = "HALF_DAY";
             } else {
@@ -141,10 +146,10 @@ export function classifyOfficeMonth(
             }
         }
 
-        if (isShortHours) {
+        if (isShortHours && rules.shortPenalty !== false) {
             const floor = rules.halfDayMinHours;
             const worked = d.hoursWorked ?? 0;
-            if (floor !== undefined && worked < floor - (rules.halfDayGraceMinutes ?? 0) / 60 - g / 60) {
+            if (rules.absentFloor !== false && floor !== undefined && worked < floor - (rules.halfDayGraceMinutes ?? 0) / 60 - g / 60) {
                 // Not even half the shift (with the grace): the day does not count.
                 penalty = "FULL_DAY";
             } else if (penalty !== "NONE") { /* already a half day for lateness: no short leave is used up */ }
@@ -168,4 +173,22 @@ export function classifyOfficeMonth(
     }
 
     return out;
+}
+
+/**
+ * Staff on a long (12 hour) shift: a day with at least `minHours` worked is a full day instead of a half day,
+ * `perMonth` times a month. A day of that length already let off by another rule uses the same allowance,
+ * so the month never gets more than `perMonth` of them. `days` is one person's one month, in date order.
+ */
+export function applyLongShiftFullDay(
+    days: { hoursWorked: number | null; penalty: string; isShortHours: boolean; missingPunchOut?: boolean }[],
+    minHours: number,
+    perMonth: number,
+): void {
+    const long = (d: (typeof days)[number]) => (d.hoursWorked ?? 0) >= minHours && !d.missingPunchOut;
+    let used = days.filter((d) => long(d) && d.isShortHours && d.penalty === "NONE").length;
+    for (const d of days) {
+        if (used >= perMonth) return;
+        if (d.penalty === "HALF_DAY" && long(d)) { d.penalty = "NONE"; used++; }
+    }
 }

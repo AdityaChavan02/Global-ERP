@@ -6,9 +6,11 @@ import { ThemeProvider } from "./theme/theme-provider.tsx";
 import { applySavedTheme } from "./theme/themes.ts";
 import { installChunkReload } from "./app/lib/chunkReload.ts";
 import "./styles/index.css";
+import { loadCompanyName } from "./app/lib/docTemplates/companyInfo";
 import { confirmSession, endSessionIfWebsiteWasClosed } from "./app/utils/sessionPresence";
 
 applySavedTheme();
+void loadCompanyName("");
 installChunkReload();
 
 /** Last-resort boundary. The router has its own friendlier error element for

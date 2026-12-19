@@ -20,7 +20,7 @@ export function CorrectionReason({ value, onChange, className = "" }: { value: s
     if (value === "") { setReason(""); setDetail(""); }
   }, [value]);
 
-  const push = (r: string, d: string) => onChange(r ? (d.trim() ? `${r} - ${d.trim()}` : r) : "");
+  const push = (r: string, d: string) => onChange(r ? (d.trim() ? `${r} - ${d.trim()}` : r === "Other" ? " " : r) : "");
   const field = "w-full rounded-field border border-border bg-input-background px-3 py-2 text-body outline-none focus:border-primary";
 
   return (
@@ -38,7 +38,7 @@ export function CorrectionReason({ value, onChange, className = "" }: { value: s
         <input
           value={detail}
           onChange={(e) => { setDetail(e.target.value); push(reason, e.target.value); }}
-          placeholder={reason === "Other" ? "Write the reason" : "Add detail (optional)"}
+          placeholder={reason === "Other" ? "Write the reason" : "Add detail"}
           className={field}
         />
       )}

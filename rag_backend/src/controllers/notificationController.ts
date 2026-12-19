@@ -111,6 +111,8 @@ export const quickDecideNotification = async (req: HrmsRequest, res: Response) =
     if (decision !== "APPROVED" && decision !== "REJECTED") {
         return res.status(400).json({ success: false, message: "decision must be APPROVED or REJECTED." });
     }
+    const remark = String(req.body?.remark ?? "").trim().slice(0, 500);
+    if (remark.length < 3) return res.status(400).json({ success: false, message: "Write a remark for your decision." });
     if (!n.relatedEntityId) {
         return res.status(400).json({ success: false, message: "This notification has no linked request." });
     }
@@ -121,7 +123,8 @@ export const quickDecideNotification = async (req: HrmsRequest, res: Response) =
     }
 
     try {
-        await decide(n.relatedEntityId, { empno, role: approverRole(req), decision });
+        await decide(n.relatedEntityId, { empno, role: approverRole(req), decision, remark });
+        await prisma.notification.update({ where: { id: n.id }, data: { body: `${n.body}\nRemark: ${remark}` } }).catch(() => undefined);
     } catch (error) {
         const message = error instanceof Error ? error.message : "Could not record the decision.";
         const status = error instanceof AlreadyDecidedError ? 409 : 400;

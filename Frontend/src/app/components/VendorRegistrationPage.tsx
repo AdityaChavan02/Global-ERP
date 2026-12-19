@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Building2, Clock, Mail } from "lucide-react";
@@ -73,7 +74,7 @@ export default function VendorRegistrationPage() {
             </div>
             <div>
               <p className="text-caption text-primary-foreground/60 font-medium tracking-widest uppercase">
-                Engineering Cluster Pune
+                {COMPANY_INFO.name}
               </p>
               <h1 className="text-body font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
@@ -108,7 +109,7 @@ export default function VendorRegistrationPage() {
             </div>
             <div>
               <p className="text-caption text-primary-foreground/60 font-medium tracking-widest uppercase">
-                Engineering Cluster Pune
+                {COMPANY_INFO.name}
               </p>
               <h1 className="text-body font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
@@ -162,7 +163,7 @@ export default function VendorRegistrationPage() {
             </div>
             <div>
               <p className="text-caption text-primary-foreground/60 font-medium tracking-widest uppercase">
-                Engineering Cluster Pune
+                {COMPANY_INFO.name}
               </p>
               <h1 className="text-body font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>

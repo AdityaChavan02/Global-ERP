@@ -115,7 +115,7 @@ export function RequestTraining() {
           <DialogHeader><DialogTitle>Request training</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div><Label className="mb-1">Training needed</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-            <div><Label className="mb-1">Why (optional)</Label><Textarea rows={2} value={about} onChange={(e) => setAbout(e.target.value)} /></div>
+            <div><Label className="mb-1">Why (required)</Label><Textarea rows={2} value={about} onChange={(e) => setAbout(e.target.value)} /></div>
             <div><Label className="mb-1">Preferred date (optional)</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
             <div>
               <Label className="mb-1">Who should attend</Label>
@@ -124,7 +124,7 @@ export function RequestTraining() {
                 {chosen.map((id) => <Badge key={id} variant="secondary" className="cursor-pointer" onClick={() => setChosen(chosen.filter((x) => x !== id))}>{data.people.find((p) => p.EMPNO === id)?.name ?? id} ×</Badge>)}
               </div>
             </div>
-            <Button className="w-full" disabled={busy || !title.trim() || chosen.length === 0} onClick={send}>{busy ? "Sending..." : "Send to HR"}</Button>
+            <Button className="w-full" disabled={busy || !title.trim() || !about.trim() || chosen.length === 0} onClick={send}>{busy ? "Sending..." : "Send to HR"}</Button>
           </div>
         </DialogContent>
       </Dialog>

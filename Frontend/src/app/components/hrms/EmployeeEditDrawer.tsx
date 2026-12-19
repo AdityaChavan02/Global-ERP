@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../../lib/docTemplates/companyInfo";
 import { MedicalPolicyEditor } from "../hr/MedicalPolicy";
 import { PdfView } from "../ui/pdf-view";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
@@ -100,7 +101,7 @@ export function EmployeeEditDrawer({
     setFsOpen(false); setFq("");
   };
   const [deptOptions, setDeptOptions] = useState<string[]>(DEPARTMENT_OPTIONS);
-  const [companies, setCompanies] = useState<{ value: string; label: string }[]>([{ value: "sukhakarta", label: "Engineering Cluster Pune" }]);
+  const [companies, setCompanies] = useState<{ value: string; label: string }[]>([{ value: "sukhakarta", label: `${COMPANY_INFO.name}` }]);
   useEffect(() => {
     if (!open) return;
     getEmployeeFilterOptions().then((r) => {

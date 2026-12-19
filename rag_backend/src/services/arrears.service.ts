@@ -1,3 +1,4 @@
+import { monthKey, reconciledMonths } from "./reconciledMonths.service";
 import prisma from "../prisma/client";
 import { buildMonthlyRegister, MonthlyRegister } from "./attendanceRegister.service";
 import { PolicyConfigService } from "./policyConfig.service";
@@ -58,7 +59,7 @@ export function fyLabel(fyStart: number): string {
 
 /** Pure arithmetic for one person's financial year, so it can be tested without a database. */
 export function runArrearsYear(
-    months: { year: number; month: number; earned: number; manualCredit?: number; absences: number; leaveDays?: number; unpaidDays?: number }[],
+    months: { year: number; month: number; earned: number; manualCredit?: number; absences: number; leaveDays?: number; unpaidDays?: number; used?: number }[],
 ): ArrearsMonth[] {
     const out: ArrearsMonth[] = [];
     let balance = 0;
@@ -66,8 +67,9 @@ export function runArrearsYear(
         const manual = m.manualCredit ?? 0;
         const earned = r2(m.earned + manual);
         const available = balance + earned;
-        const adjusted = r2(Math.min(Math.max(0, m.absences), available));
-        const closing = r2(available - adjusted);
+        // A tallied month uses exactly the arrear days the sheet used, even if fewer had been recorded as earned.
+        const adjusted = m.used ?? r2(Math.min(Math.max(0, m.absences), available));
+        const closing = r2(Math.max(0, available - adjusted));
         out.push({
             year: m.year, month: m.month, opening: r2(balance), earned, manualCredit: manual,
             absences: r2(m.absences), adjusted, closing, leaveDays: m.leaveDays ?? 0, unpaidDays: m.unpaidDays ?? 0,
@@ -110,7 +112,8 @@ export async function arrearsLedger(
         select: { employeeId: true, workDate: true, days: true },
     });
 
-    const perEmp = new Map<string, { year: number; month: number; earned: number; manualCredit: number; absences: number; leaveDays: number; unpaidDays: number }[]>();
+    const perEmp = new Map<string, { year: number; month: number; earned: number; manualCredit: number; absences: number; leaveDays: number; unpaidDays: number; used?: number }[]>();
+    const tallied = await reconciledMonths();
     for (const p of periods) {
         const reg = await buildMonthlyRegister({ year: p.y, month: p.m, empnos, today });
         for (const row of reg.rows) {
@@ -125,6 +128,7 @@ export async function arrearsLedger(
                 absences: row.totals.ab + row.totals.offLoss - row.totals.unpaid,
                 unpaidDays: row.totals.unpaid,
                 leaveDays: row.totals.lv,
+                used: tallied[monthKey(p.y, p.m)]?.[row.empNo]?.arrears,
             });
             perEmp.set(row.empNo, list);
         }

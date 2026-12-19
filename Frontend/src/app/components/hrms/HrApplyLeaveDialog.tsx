@@ -90,12 +90,12 @@ export default function HrApplyLeaveDialog({ open, onOpenChange, onDone }: { ope
               </Select>
             )}
           </div>
-          <div className="space-y-1"><Label>Reason (optional)</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+          <div className="space-y-1"><Label>Reason (required)</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
           {error && <div className="text-caption text-destructive">{error}</div>}
         </div>
         <DialogFooter>
           <Button variant="ghost" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={busy} onClick={submit}>{busy ? "Applying..." : "Apply and approve"}</Button>
+          <Button disabled={busy || !reason.trim()} onClick={submit}>{busy ? "Applying..." : "Apply and approve"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams, Link } from "react-router";
 import { CheckCircle2, Circle, ArrowRight, FileText, Landmark, Shield, User } from "lucide-react";
@@ -191,7 +192,7 @@ export default function CandidatePortal() {
         <div className="bg-card rounded-card shadow-flat border border-border p-6 mb-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <div>
-              <h1 className="text-section font-semibold text-primary">Engineering Cluster Pune</h1>
+              <h1 className="text-section font-semibold text-primary">{COMPANY_INFO.name}</h1>
               <p className="text-caption text-muted-foreground mt-0.5">Candidate Onboarding Portal</p>
             </div>
           </div>
