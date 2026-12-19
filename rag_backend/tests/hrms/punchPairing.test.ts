@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { dayShiftPunches } from "../../src/services/biometricAttendance.service";
-import { shiftPunches } from "../../src/utils/punchPairing";
+import { readByTimes as shiftPunches } from "../../src/utils/punchPairing";
 import { customShiftOf } from "../../src/utils/customShift";
 
 // India time to an instant
@@ -119,5 +119,17 @@ describe("a wrong key then the right one", () => {
         expect(r.inAt!.dir).toBe("IN");
         expect(r.inAt!.punchAt.toISOString()).toBe(new Date("2026-11-30T08:31:00+05:30").toISOString());
         expect(r.outAt!.dir).toBe("OUT");
+    });
+});
+
+describe("a night run with a wrong key pressed on one morning", () => {
+    // In about 19:50, out about 08:05 the next morning. The first morning's scan was marked In by mistake.
+    const s = (day: string, time: string, dir: "IN" | "OUT") => ({ punchAt: new Date(`2026-12-${day}T${time}:00+05:30`), dir });
+    const scans = [s("04", "19:48", "IN"), s("05", "08:03", "IN"), s("05", "19:44", "IN"), s("06", "08:07", "OUT"), s("06", "19:51", "IN"), s("07", "08:05", "OUT"), s("07", "19:46", "IN"), s("08", "08:07", "OUT")];
+    it("every way out stays with the night it ended, on every day after the wrong key", () => {
+        for (const [day, out] of [["04", "05T08:03"], ["05", "06T08:07"], ["06", "07T08:05"], ["07", "08T08:07"]]) {
+            const r = shiftPunches(scans, `2026-12-${day}`, "AUTO").pairs[0];
+            expect(r.outAt!.punchAt.toISOString()).toBe(new Date(`2026-12-${out}:00+05:30`).toISOString());
+        }
     });
 });

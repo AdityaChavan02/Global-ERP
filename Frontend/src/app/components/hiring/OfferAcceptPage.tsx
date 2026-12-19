@@ -36,7 +36,7 @@ export default function OfferAcceptPage() {
     setBusy(true);
     try {
       const r = await publicHiringApi.declineOffer(token, reason, note.trim());
-      if (r.success) setDeclined(true); else setError(r.error ?? "Could not record your reply.");
+      if (r.success) setDeclined(true); else setError(r.error ?? "We couldn't record your reply just now. Please try again.");
     } catch { setError("Could not reach the server."); }
     finally { setBusy(false); }
   };
@@ -62,7 +62,7 @@ export default function OfferAcceptPage() {
     try {
       const r = await publicHiringApi.acceptOffer(token, name.trim());
       if (r.success) setState("submitted");
-      else setError(r.error ?? "Could not record your acceptance.");
+      else setError(r.error ?? "We couldn't record your acceptance just now. Please try again.");
     } catch {
       setError("Could not reach the server.");
     } finally {

@@ -1,4 +1,6 @@
+import { renderCell } from "../ui/cell";
 import { WriteButton } from "../ui/view-only";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useEffect, useMemo, useState } from "react";
 import {
   Trash2, ChevronLeft, ChevronRight, CalendarDays, Fingerprint, Clock3, Landmark, Wallet, DoorOpen, BellRing,
@@ -98,7 +100,7 @@ export default function PolicyConfigHrms() {
   const [holidayError, setHolidayError] = useState<string | null>(null);
 
   async function loadHolidays(year: number) {
-    setHolidaysLoading(true);
+    setHolidaysLoading((v) => v);
     try {
       const [a, b] = await Promise.all([hrmsApi.listHolidays(year), hrmsApi.listHolidays(year + 1)]);
       const from = `${year}-04-01`, to = `${year + 1}-03-31`;
@@ -132,7 +134,7 @@ export default function PolicyConfigHrms() {
       setHolidayName(""); setHolidayDate(""); setHolidayType("GOVT");
       await loadHolidays(holidayYear);
     } catch (e) {
-      setHolidayError(e instanceof Error ? e.message : "Failed to add holiday.");
+      setHolidayError(e instanceof Error ? e.message : "We couldn't add holiday just now. Please try again.");
     } finally {
       setAddingHoliday(false);
     }
@@ -144,19 +146,19 @@ export default function PolicyConfigHrms() {
     try {
       await hrmsApi.deleteHoliday(h.id);
     } catch (e) {
-      console.error("Failed to delete holiday", e);
+      console.error("We couldn't remove holiday just now. Please try again.", e);
       await loadHolidays(holidayYear);
     }
   }
 
   async function load(silent = false) {
-    if (!silent) setLoading(true);
+    if (!silent) setLoading((v) => v);
     setError(null);
     try {
       const res = await hrmsApi.listPolicyConfig();
       setRows(res.data ?? []);
     } catch (e: any) {
-      setError(e?.message ?? "Failed to load policy configuration.");
+      setError(e?.message ?? "We couldn't load policy configuration just now. Please try again in a moment.");
     } finally {
       setLoading(false);
     }
@@ -250,7 +252,7 @@ export default function PolicyConfigHrms() {
       const res = await hrmsApi.savePolicyChanges(changes);
       if (!res.ok) {
         setRowError(res.errors ?? {});
-        notify.error(res.message || "Nothing was saved.");
+        notify.error(res.message || "No changes to save.");
         return;
       }
       notify.success(`Saved ${res.saved ?? changes.length} change${(res.saved ?? changes.length) === 1 ? "" : "s"}.`);
@@ -258,7 +260,7 @@ export default function PolicyConfigHrms() {
       setRowError({});
       await load(true);
     } catch (e: any) {
-      notify.error(e?.message ?? "Could not save. Nothing was changed.");
+      notify.error(e?.message ?? "Could not save. Nothing yet was changed.");
     } finally {
       setSaving(false);
     }
@@ -546,26 +548,26 @@ function SettingsTable({ rows, current, switchOn, pendingKeys, rowError, setEdit
     },
   ], [current, switchOn, pendingKeys, rowError, setEdit, people]);
 
-  const table = useReactTable({ data: rows, columns, getCoreRowModel: getCoreRowModel(), getRowId: (r) => r.key });
+  const table = useReactTable({ autoResetAll: false, data: rows, columns, getCoreRowModel: getCoreRowModel(), getRowId: (r) => r.key });
   return (
-    <table className="w-full table-fixed border-collapse">
+    <Table className="w-full table-fixed border-collapse">
       <colgroup><col /><col className="w-[17rem] max-md:w-[11.5rem]" /></colgroup>
-      <thead>
-        <tr>
+      <TableHeader>
+        <TableRow>
           {table.getHeaderGroups()[0].headers.map((h) => (
-            <th key={h.id} className="border-b border-border pb-2 text-left text-caption font-semibold uppercase tracking-wide text-muted-foreground">{flexRender(h.column.columnDef.header, h.getContext())}</th>
+            <TableHead key={h.id} className="border-b border-border pb-2 text-left text-caption font-semibold uppercase tracking-wide text-muted-foreground">{flexRender(h.column.columnDef.header, h.getContext())}</TableHead>
           ))}
-        </tr>
-      </thead>
-      <tbody>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {table.getRowModel().rows.map((r) => (
-          <tr key={r.id} className={`border-b border-border last:border-0 ${isSwitchKey(r.original.key) ? "bg-muted/40" : ""} ${CONTROLLED_BY[r.original.key] && !switchOn(CONTROLLED_BY[r.original.key]) ? "opacity-50" : ""}`}>
+          <TableRow key={r.id} className={`border-b border-border last:border-0 ${isSwitchKey(r.original.key) ? "bg-muted/40" : ""} ${CONTROLLED_BY[r.original.key] && !switchOn(CONTROLLED_BY[r.original.key]) ? "opacity-50" : ""}`}>
             {r.getVisibleCells().map((c) => (
-              <td key={c.id} className="py-3 pr-4 align-middle last:pr-0">{flexRender(c.column.columnDef.cell, c.getContext())}</td>
+              <TableCell key={c.id} className="py-3 pr-4 align-middle last:pr-0">{renderCell(c.column.columnDef.cell, c.getContext())}</TableCell>
             ))}
-          </tr>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

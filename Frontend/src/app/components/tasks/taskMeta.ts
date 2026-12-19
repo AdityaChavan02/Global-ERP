@@ -19,7 +19,7 @@ export const STATUS_META: Record<TaskStatus, { label: string; dot: string; bg: s
   PLANNING:        { label: "Planning",        dot: "bg-chart-5",             bg: "bg-chart-5/15",             text: "text-chart-5",         iconColor: "text-chart-5",          tint: "bg-chart-5/[0.06]",  icon: Clock3 },
   IN_PROGRESS:     { label: "In Progress",     dot: "bg-primary",             bg: "bg-primary/[0.12]",         text: "text-primary",         iconColor: "text-primary",          tint: "bg-primary/[0.055]", icon: Clock8 },
   AT_RISK:         { label: "At Risk",         dot: "bg-crit",                bg: "bg-crit/[0.13]",            text: "text-crit",            iconColor: "text-crit",             tint: "bg-crit-soft",       icon: ClockAlert },
-  UPDATE_REQUIRED: { label: "Update Required", dot: "bg-warn",                bg: "bg-warn/15",                text: "text-warn",            iconColor: "text-warn",             tint: "bg-warn-soft",       icon: ClockAlert },
+  UPDATE_REQUIRED: { label: "Needs an update", dot: "bg-warn",                bg: "bg-warn/15",                text: "text-warn",            iconColor: "text-warn",             tint: "bg-warn-soft",       icon: ClockAlert },
   ON_HOLD:         { label: "On Hold",         dot: "bg-chart-4",             bg: "bg-chart-4/15",             text: "text-chart-4",         iconColor: "text-chart-4",          tint: "bg-chart-4/[0.07]",  icon: PauseCircle },
   COMPLETE:        { label: "Complete",        dot: "bg-good",                bg: "bg-good/15",                text: "text-good",            iconColor: "text-good",             tint: "bg-good-soft",       icon: CheckCircle2 },
 };

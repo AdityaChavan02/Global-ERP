@@ -18,7 +18,7 @@ export const listHolidays = async (req: AuthRequest, res: Response) => {
     return res.status(200).json({ success: true, data: holidays });
   } catch (error: any) {
     console.error("Error listing holidays:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to list holidays" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't list holidays." });
   }
 };
 
@@ -46,7 +46,7 @@ export const createHoliday = async (req: AuthRequest, res: Response) => {
       return res.status(409).json({ success: false, message: "A holiday with this date and name already exists." });
     }
     console.error("Error creating holiday:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to create holiday" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't create holiday just now. Please try again." });
   }
 };
 

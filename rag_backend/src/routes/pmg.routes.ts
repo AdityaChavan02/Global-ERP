@@ -182,7 +182,7 @@ router.post('/projects', async (req: Request, res: Response) => {
   try {
     const { projectName } = req.body;
     if (!projectName || !projectName.trim()) {
-      return res.status(400).json({ success: false, error: 'Project name is required' });
+      return res.status(400).json({ success: false, error: 'Please add project name.' });
     }
 
     // Auto-generate 4-digit numeric Project ID
@@ -507,7 +507,7 @@ router.post('/scrum-tasks', async (req: Request, res: Response) => {
   try {
     const { projectId, projectName, task, department, assignedTo, dueDate, status, source, deliverableId, movedBy } = req.body;
     if (!task || !task.trim()) {
-      return res.status(400).json({ success: false, error: 'Task description is required' });
+      return res.status(400).json({ success: false, error: 'Please add task description.' });
     }
 
     const newTask = await req.db!.pmgScrumTask.create({
@@ -608,7 +608,7 @@ router.post('/premortems', async (req: Request, res: Response) => {
   try {
     const { projectId, projectName, riskDescription, potentialFailureMode, severity, mitigationPlan, owner, targetDate } = req.body;
     if (!riskDescription || !riskDescription.trim()) {
-      return res.status(400).json({ success: false, error: 'Risk description is required' });
+      return res.status(400).json({ success: false, error: 'Please add risk description.' });
     }
 
     const count = await req.db!.pmgPremortem.count();
@@ -720,7 +720,7 @@ router.post('/www-items', async (req: Request, res: Response) => {
   try {
     const { projectId, projectName, what, byWhen, byWho, status } = req.body;
     if (!what || !what.trim()) {
-      return res.status(400).json({ success: false, error: 'WHAT deliverable/action is required' });
+      return res.status(400).json({ success: false, error: 'Please add the WHAT deliverable/action.' });
     }
 
     const count = await req.db!.pmgWwwItem.count();
@@ -939,7 +939,7 @@ router.post('/deliverables', async (req: Request, res: Response) => {
     // and is filled in place. Only require drawingNo + description for the
     // legacy single-form add path (non-design callers).
     if (!isDesignRegister && (!drawingNo || !drawingNo.trim() || !description || !description.trim())) {
-      return res.status(400).json({ success: false, error: 'Drawing number and description are required' });
+      return res.status(400).json({ success: false, error: 'Please add drawing number and description.' });
     }
 
     // srNo: next within this project + department (falls back to global count).
@@ -1141,7 +1141,7 @@ router.post('/weekly-updates', async (req: Request, res: Response) => {
   try {
     const { projectId, department, weekIdentifier, currentStatus, upcomingPlan } = req.body;
     if (!projectId || !department || !weekIdentifier) {
-      return res.status(400).json({ success: false, error: 'Missing required fields: projectId, department, weekIdentifier' });
+      return res.status(400).json({ success: false, error: 'Please add required fields: projectId, department, weekIdentifier to continue.' });
     }
 
     const newUpdate = await req.db!.pmgHodWeeklyUpdate.upsert({
@@ -1202,7 +1202,7 @@ router.post('/delivery-remarks', async (req: Request, res: Response) => {
   try {
     const { projectId, weekIdentifier, remark } = req.body;
     if (!projectId || !weekIdentifier) {
-      return res.status(400).json({ success: false, error: 'Missing required fields: projectId, weekIdentifier' });
+      return res.status(400).json({ success: false, error: 'Please add required fields: projectId, weekIdentifier to continue.' });
     }
 
     const newRemark = await req.db!.pmgDeliveryHeadRemark.upsert({
@@ -1304,7 +1304,7 @@ router.post('/billing-collection/:id/months', async (req: Request, res: Response
   try {
     const { metric, month, amount, isActual } = req.body;
     if (!metric || !month || amount === undefined) {
-      return res.status(400).json({ success: false, error: 'Missing fields' });
+      return res.status(400).json({ success: false, error: 'Please add fields to continue.' });
     }
     const monthRecord = await req.db!.pmgBillingCollectionMonth.upsert({
       where: { entryId_metric_month: { entryId: req.params.id as string, metric, month } },
@@ -1340,7 +1340,7 @@ router.get('/access', loadEmployeeContext, async (req: HrmsRequest, res: Respons
 router.post('/access', loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
   try {
     if (req.user?.department_id !== 'dept-pmg') {
-      return res.status(403).json({ success: false, error: 'Only PMG can grant access' });
+      return res.status(403).json({ success: false, error: 'Grant access is done by PMG. Please ask them if you need a hand.' });
     }
     const { projectId, employeeId, visibilityLevel, canEdit } = req.body;
 
@@ -1366,14 +1366,14 @@ router.patch('/access/:id/toggle', loadEmployeeContext, async (req: HrmsRequest,
     const ruleId = String(req.params.id);
 
     const rule = await req.db!.pmgProjectAccess.findUnique({ where: { id: ruleId } });
-    if (!rule) return res.status(404).json({ success: false, error: 'Rule not found' });
+    if (!rule) return res.status(404).json({ success: false, error: 'We couldn\'t find rule. It may have been moved or removed.' });
 
     if (req.user?.department_id !== 'dept-pmg') {
       // RLS already restricts the row set to grants the caller manages
       // (their direct reports); this keeps the explicit 403 message.
       const emp = await bypassPrisma.employee.findUnique({ where: { EMPNO: rule.employeeId } });
       if (emp?.reportingManagerId !== req.user?.employee_id) {
-         return res.status(403).json({ success: false, error: 'Only HOD or PMG can toggle this access' });
+         return res.status(403).json({ success: false, error: 'Toggle this access is done by HOD or PMG. Please ask them if you need a hand.' });
       }
     }
 

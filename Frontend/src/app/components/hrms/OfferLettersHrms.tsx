@@ -111,7 +111,7 @@ export function OfferLettersPanel() {
                 setOfferLetterFormOpen(false);
                 fetchOfferLetters();
               } else {
-                console.error("Failed to create offer letter");
+                console.error("We couldn't create offer letter just now. Please try again.");
               }
             } catch (error) {
               console.error("Error creating offer letter:", error);

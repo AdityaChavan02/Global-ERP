@@ -101,7 +101,7 @@ export async function decideCompOffWorkRequest(params: {
 }) {
     const credit = await prisma.compOffCredit.findUnique({ where: { id: params.creditId } });
     if (!credit || !credit.workApprovalRequestId) {
-        throw new CompOffValidationError("Comp-off work request not found.");
+        throw new CompOffValidationError("We couldn't find comp-off work request. It may have been moved or removed.");
     }
     if (credit.status !== CompOffCreditStatus.PENDING_WORK_APPROVAL) {
         throw new CompOffValidationError("This comp-off work request has already been decided.");

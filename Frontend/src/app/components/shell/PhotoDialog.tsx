@@ -34,7 +34,7 @@ export default function PhotoDialog({ open, onClose }: { open: boolean; onClose:
       notify.success(photo ? "Photo saved." : "Photo removed.");
       window.location.reload(); // every avatar reads it from the stored user
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not save the photo.");
+      notify.error(e instanceof Error ? e.message : "We couldn't save the photo just now. Please try again.");
       setBusy(false);
     }
   };
@@ -42,7 +42,7 @@ export default function PhotoDialog({ open, onClose }: { open: boolean; onClose:
   const pick = async (f?: File) => {
     if (!f) return;
     if (!f.type.startsWith("image/")) return notify.error("Choose a picture.");
-    try { setPreview(await squareJpeg(f)); } catch { notify.error("That picture could not be read."); }
+    try { setPreview(await squareJpeg(f)); } catch { notify.error("We couldn't read that picture just now. Please try again."); }
   };
 
   return (

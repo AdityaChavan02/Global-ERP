@@ -137,7 +137,7 @@ export const sendEmailDetailed = async (options: EmailOptions): Promise<MailResu
         }
         if (!getMailStatus().configured) {
             console.error(`[MailService] Not sent ("${options.subject}"): RESEND_API_KEY is not set.`);
-            return { ok: false, error: "Email is not set up: RESEND_API_KEY is missing from the server settings." };
+            return { ok: false, error: "Email is not set up: RESEND_API_KEY is not added yet from the server settings." };
         }
 
         const fromAddress = options.from && cleanAddress(options.from).toLowerCase().endsWith(`@${ALLOWED_DOMAIN()}`)
@@ -385,7 +385,7 @@ export const emailTemplates = {
           <p style="margin: 0 0 10px; font-size: 13px; color: #555;">
             <strong>Procurement Remarks:</strong>
           </p>
-          <p style="margin: 0; font-size: 13px; color: #333; white-space: pre-line;">${reason || "Please review the submitted information and update the required fields."}</p>
+          <p style="margin: 0; font-size: 13px; color: #333; white-space: pre-line;">${reason || "Please review the submitted information and update the needed fields."}</p>
         </div>
         <p>Please use the link below to continue editing your previously submitted form:</p>
         <div style="margin: 16px 0;">
@@ -401,7 +401,7 @@ export const emailTemplates = {
         </p>
       </div>
     `,
-        text: `Your vendor registration has been reviewed. Remarks: ${reason || "Please update the required fields."}. Resume link: ${link}. Deadline: ${submissionDeadline || "N/A"}`,
+        text: `Your vendor registration has been reviewed. Remarks: ${reason || "Please update the needed fields."}. Resume link: ${link}. Deadline: ${submissionDeadline || "N/A"}`,
     }),
 
 };
@@ -882,7 +882,7 @@ export const sendInquiryRejectionEmail = async (
         <div style="background-color: #f5f5f5; padding: 15px; margin: 15px 0; border-left: 4px solid #dc3545;">
           <p><strong>Inquiry Reference:</strong> <span style="color: #dc3545; font-weight: bold;">${referenceNumber}</span></p>
           <p><strong>Inquiry Type:</strong> ${meta.title}</p>
-          <p><strong>Status:</strong> <span style="color: #dc3545; font-weight: bold;">REVISION REQUIRED</span></p>
+          <p><strong>Status:</strong> <span style="color: #dc3545; font-weight: bold;">REVISION NEEDED</span></p>
         </div>
 
         <p><strong>Feedback from our team:</strong></p>

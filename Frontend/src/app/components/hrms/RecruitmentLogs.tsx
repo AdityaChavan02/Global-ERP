@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useSearchParams } from "react-router";
 import { ArrowRight, Plus, Search, PenLine, Copy, Check, UserCheck, KeyRound, Mail } from "lucide-react";
 
@@ -184,47 +185,47 @@ function FormsTable({ search, filter }: { search: string; filter: string }) {
       </ul>
 
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-caption">
-          <thead>
-            <tr className="bg-muted/60 text-overline text-muted-foreground">
-              <th className="px-3 py-2 text-left font-medium">Form</th>
-              <th className="px-3 py-2 text-left font-medium">Candidate</th>
-              <th className="px-3 py-2 text-left font-medium">Sent to</th>
-              <th className="px-3 py-2 text-left font-medium">Status</th>
-              <th className="px-3 py-2 text-left font-medium">Sent</th>
-              <th className="px-3 py-2 text-left font-medium">Submitted</th>
-              <th className="w-8" />
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-caption">
+          <TableHeader>
+            <TableRow className="bg-muted/60 text-overline text-muted-foreground">
+              <TableHead className="px-3 py-2 text-left font-medium">Form</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Candidate</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Sent to</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Status</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Sent</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Submitted</TableHead>
+              <TableHead className="w-8" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
-              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Loading...</td></tr>
+              <TableRow><TableCell colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Loading...</TableCell></TableRow>
             ) : shown.length === 0 ? (
-              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">No forms match.</td></tr>
+              <TableRow><TableCell colSpan={7} className="px-3 py-10 text-center text-muted-foreground">No forms match.</TableCell></TableRow>
             ) : (
               shown.map((r) => (
-                <tr
+                <TableRow
                   key={r.id}
                   onClick={() => setOpenId(r.id)}
                   className="cursor-pointer border-t border-border transition-colors hover:bg-muted/40"
                 >
-                  <td className="px-3 py-2">{formLabel(r.formType)}{r.roundNumber ? ` · Round ${r.roundNumber}` : ""}</td>
-                  <td className="px-3 py-2">
+                  <TableCell className="px-3 py-2">{formLabel(r.formType)}{r.roundNumber ? ` · Round ${r.roundNumber}` : ""}</TableCell>
+                  <TableCell className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <span className="text-foreground">{r.candidateName}</span>
                       <Badge variant="outline">{r.positionTitle}</Badge>
                     </div>
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.recipientName || r.recipientEmail}</td>
-                  <td className="px-3 py-2"><Badge variant={formStatusVariant(r.status)}>{r.status}</Badge></td>
-                  <td className="px-3 py-2 tabular text-muted-foreground">{fmtDate(r.sentAt)}</td>
-                  <td className="px-3 py-2 tabular text-muted-foreground">{fmtDate(r.submittedAt)}</td>
-                  <td className="px-3 py-2 text-muted-foreground"><ArrowRight className="h-3.5 w-3.5" /></td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground">{r.recipientName || r.recipientEmail}</TableCell>
+                  <TableCell className="px-3 py-2"><Badge variant={formStatusVariant(r.status)}>{r.status}</Badge></TableCell>
+                  <TableCell className="px-3 py-2 tabular text-muted-foreground">{fmtDate(r.sentAt)}</TableCell>
+                  <TableCell className="px-3 py-2 tabular text-muted-foreground">{fmtDate(r.submittedAt)}</TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground"><ArrowRight className="h-3.5 w-3.5" /></TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <SubmissionDetailDrawer submissionId={openId} open={!!openId} onClose={() => setOpenId(null)} />
@@ -286,44 +287,44 @@ function OfferLettersTable({ search }: { search: string }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-caption">
-          <thead>
-            <tr className="bg-muted/60 text-overline text-muted-foreground">
-              <th className="px-3 py-2 text-left font-medium">Candidate</th>
-              <th className="px-3 py-2 text-left font-medium">Email</th>
-              <th className="px-3 py-2 text-left font-medium">Department</th>
-              <th className="px-3 py-2 text-left font-medium">Designation</th>
-              <th className="px-3 py-2 text-left font-medium">CTC</th>
-              <th className="px-3 py-2 text-left font-medium">Status</th>
-              <th className="w-8" />
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-caption">
+          <TableHeader>
+            <TableRow className="bg-muted/60 text-overline text-muted-foreground">
+              <TableHead className="px-3 py-2 text-left font-medium">Candidate</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Email</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Department</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Designation</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">CTC</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Status</TableHead>
+              <TableHead className="w-8" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
-              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Loading...</td></tr>
+              <TableRow><TableCell colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Loading...</TableCell></TableRow>
             ) : shown.length === 0 ? (
-              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">No offer letters match.</td></tr>
+              <TableRow><TableCell colSpan={7} className="px-3 py-10 text-center text-muted-foreground">No offer letters match.</TableCell></TableRow>
             ) : (
               shown.map((l) => (
-                <tr
+                <TableRow
                   key={l.id}
                   onClick={() => l.generated_pdf_url && setPreview({ name: l.candidate_name, url: l.generated_pdf_url })}
                   className={`border-t border-border transition-colors hover:bg-muted/40 ${l.generated_pdf_url ? "cursor-pointer" : ""}`}
                 >
-                  <td className="px-3 py-2 font-medium text-foreground">{l.candidate_name}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{l.candidate_email}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{l.department}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{l.designation}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{l.annual_ctc}</td>
-                  <td className="px-3 py-2">
+                  <TableCell className="px-3 py-2 font-medium text-foreground">{l.candidate_name}</TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground">{l.candidate_email}</TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground">{l.department}</TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground">{l.designation}</TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground">{l.annual_ctc}</TableCell>
+                  <TableCell className="px-3 py-2">
                     <Badge variant={l.sent_status ? "success" : "warning"}>{l.sent_status ? "Sent" : "Pending"}</Badge>
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{l.generated_pdf_url && <ArrowRight className="h-3.5 w-3.5" />}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground">{l.generated_pdf_url && <ArrowRight className="h-3.5 w-3.5" />}</TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <EmployeeDocumentPreviewDrawer
@@ -399,37 +400,37 @@ function AppointmentLettersTable({ search }: { search: string }) {
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto">
-        <table className="w-full text-caption">
-          <thead>
-            <tr className="bg-muted/60 text-overline text-muted-foreground">
-              <th className="px-3 py-2 text-left font-medium">Candidate</th>
-              <th className="px-3 py-2 text-left font-medium">Role</th>
-              <th className="px-3 py-2 text-left font-medium">Joining</th>
-              <th className="px-3 py-2 text-left font-medium">Status</th>
-              <th className="px-3 py-2 text-left font-medium">Signatures</th>
-              <th className="px-3 py-2 text-right font-medium">Action</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-caption">
+          <TableHeader>
+            <TableRow className="bg-muted/60 text-overline text-muted-foreground">
+              <TableHead className="px-3 py-2 text-left font-medium">Candidate</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Role</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Joining</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Status</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Signatures</TableHead>
+              <TableHead className="px-3 py-2 text-right font-medium">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
-              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading.</td></tr>
+              <TableRow><TableCell colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading.</TableCell></TableRow>
             ) : shown.length === 0 ? (
-              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No appointment letters yet. HR routes one from the Onboarding tab after approving a candidate.</td></tr>
+              <TableRow><TableCell colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No appointment letters yet. HR routes one from the Onboarding tab after approving a candidate.</TableCell></TableRow>
             ) : shown.map((a) => (
-              <tr key={a.id} className="border-t border-border">
-                <td className="px-3 py-2">
+              <TableRow key={a.id} className="border-t border-border">
+                <TableCell className="px-3 py-2">
                   <div className="text-label text-foreground">{a.candidateName}</div>
                   <div className="text-caption text-muted-foreground">{a.candidateEmail}</div>
-                </td>
-                <td className="px-3 py-2 text-muted-foreground">{a.designation || "-"}{a.department ? ` / ${a.department}` : ""}</td>
-                <td className="px-3 py-2 text-muted-foreground tabular">{a.joiningDate || "-"}</td>
-                <td className="px-3 py-2"><Badge variant={AGREEMENT_STATUS_VARIANT[a.status] ?? "secondary"}>{AGREEMENT_STATUS_LABEL[a.status] ?? a.status}</Badge></td>
-                <td className="px-3 py-2 text-caption text-muted-foreground">
+                </TableCell>
+                <TableCell className="px-3 py-2 text-muted-foreground">{a.designation || "-"}{a.department ? ` / ${a.department}` : ""}</TableCell>
+                <TableCell className="px-3 py-2 text-muted-foreground tabular">{a.joiningDate || "-"}</TableCell>
+                <TableCell className="px-3 py-2"><Badge variant={AGREEMENT_STATUS_VARIANT[a.status] ?? "secondary"}>{AGREEMENT_STATUS_LABEL[a.status] ?? a.status}</Badge></TableCell>
+                <TableCell className="px-3 py-2 text-caption text-muted-foreground">
                   {a.ceoSignedAt && <div>CEO: {a.ceoSignatureName}</div>}
                   {a.candidateSignedAt && <div>Candidate: {a.candidateSignatureName}</div>}
                   {!a.ceoSignedAt && "-"}
-                </td>
-                <td className="px-3 py-2">
+                </TableCell>
+                <TableCell className="px-3 py-2">
                   <div className="flex items-center justify-end gap-2">
                     <DownloadPdfButton
                       filename={`employment-agreement-${a.candidateName.replace(/\s+/g, "-")}`}
@@ -452,11 +453,11 @@ function AppointmentLettersTable({ search }: { search: string }) {
                     )}
                     {a.status === "Completed" && <span className="text-caption text-good">Registered</span>}
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {signId && <CeoSignDialog agreementId={signId} onClose={() => setSignId(null)} onSigned={() => { setSignId(null); load(); }} />}
@@ -474,7 +475,7 @@ function CeoSignDialog({ agreementId, onClose, onSigned }: { agreementId: string
     try {
       const r = await hiringApi.ceoSign(agreementId, name.trim());
       if (r.success) { notify.success("Agreement signed. The candidate has been emailed the signing link."); onSigned(); }
-      else notify.error(r.message || "Could not sign.");
+      else notify.error(r.message || "We couldn't sign that just now. Please try again.");
     } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
   };
   return (
@@ -514,7 +515,7 @@ function RegisterDialog({ agreement, onClose, onDone }: { agreement: Agreement; 
       notify.success(`Registered as ${empNo}.${r.login ? ` Login ${r.login.email} created.` : ""}`);
       onDone();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not register the employee.");
+      notify.error(e instanceof Error ? e.message : "We couldn't register the employee just now. Please try again.");
     } finally { setBusy(false); }
   };
   return (
@@ -587,40 +588,40 @@ function AccountAccessTable({ search }: { search: string }) {
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto">
-        <table className="w-full text-caption">
-          <thead>
-            <tr className="bg-muted/60 text-overline text-muted-foreground">
-              <th className="px-3 py-2 text-left font-medium">Event</th>
-              <th className="px-3 py-2 text-left font-medium">Employee</th>
-              <th className="px-3 py-2 text-left font-medium">Sent to</th>
-              <th className="px-3 py-2 text-left font-medium">Initiated by</th>
-              <th className="px-3 py-2 text-left font-medium">When</th>
-              <th className="px-3 py-2 text-left font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-caption">
+          <TableHeader>
+            <TableRow className="bg-muted/60 text-overline text-muted-foreground">
+              <TableHead className="px-3 py-2 text-left font-medium">Event</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Employee</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Sent to</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Initiated by</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">When</TableHead>
+              <TableHead className="px-3 py-2 text-left font-medium">Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
-              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading...</td></tr>
+              <TableRow><TableCell colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading...</TableCell></TableRow>
             ) : shown.length === 0 ? (
-              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No credential events match.</td></tr>
+              <TableRow><TableCell colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No credential events match.</TableCell></TableRow>
             ) : (
               shown.map((r) => {
                 const Icon = ACCESS_TYPE_ICON[r.type] ?? KeyRound;
                 return (
-                  <tr key={r.id} className="border-t border-border">
-                    <td className="px-3 py-2">
+                  <TableRow key={r.id} className="border-t border-border">
+                    <TableCell className="px-3 py-2">
                       <span className="inline-flex items-center gap-1.5 text-foreground">
                         <Icon className="h-3.5 w-3.5 text-muted-foreground" /> {ACCESS_TYPE_LABEL[r.type] ?? r.type}
                       </span>
-                    </td>
-                    <td className="px-3 py-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2">
                       <div className="text-foreground">{r.name}</div>
                       <div className="text-muted-foreground">{r.empno}</div>
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground">{r.sentToEmail}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{r.initiatedByEmpno ?? "Self-service"}</td>
-                    <td className="px-3 py-2 tabular text-muted-foreground">{fmtDate(r.createdAt)}</td>
-                    <td className="px-3 py-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-muted-foreground">{r.sentToEmail}</TableCell>
+                    <TableCell className="px-3 py-2 text-muted-foreground">{r.initiatedByEmpno ?? "Self-service"}</TableCell>
+                    <TableCell className="px-3 py-2 tabular text-muted-foreground">{fmtDate(r.createdAt)}</TableCell>
+                    <TableCell className="px-3 py-2">
                       {r.type === "FORGOT_PASSWORD_REQUESTED" ? (
                         r.completedAt ? (
                           <Badge variant="success">Completed</Badge>
@@ -632,13 +633,13 @@ function AccountAccessTable({ search }: { search: string }) {
                       ) : (
                         <Badge variant="secondary">Sent</Badge>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

@@ -45,7 +45,7 @@ const TTL = 10_000;
 let tplCache: { at: number; map: Map<string, Grants> } | null = null;
 const userCache = new Map<number, { at: number; grants: Record<string, Grant | "none">; packs: string[] }>();
 const subCache = new Map<string, { at: number; set: Set<string> }>();
-export function clearAccessCache() { tplCache = null; userCache.clear(); subCache.clear(); }
+export function clearAccessCache() { tplCache = null; userCache.clear(); subCache.clear(); holders.clear(); }
 
 async function templates(): Promise<Map<string, Grants>> {
   if (tplCache && Date.now() - tplCache.at < TTL) return tplCache.map;
@@ -169,7 +169,18 @@ export async function payrollLevelFor(req: HrmsRequest): Promise<Level | null> {
  * "edit" means edit for everyone; a head who edits only for the people below them is not included.
  * Use this instead of "everyone in the HR department" so a notification goes to whoever the access settings say handles it.
  */
-export async function usersHolding(area: string, level: Level = "edit"): Promise<{ employee_id: string }[]> {
+// One page can ask this several times over, and it reads every login: keep the answer as long as the other access caches.
+const holders = new Map<string, { at: number; list: Promise<{ employee_id: string }[]> }>();
+export function usersHolding(area: string, level: Level = "edit"): Promise<{ employee_id: string }[]> {
+  const key = `${area}|${level}`;
+  const hit = holders.get(key);
+  if (hit && Date.now() - hit.at < TTL) return hit.list;
+  const list = findHolders(area, level);
+  holders.set(key, { at: Date.now(), list });
+  list.catch(() => holders.delete(key));
+  return list;
+}
+async function findHolders(area: string, level: Level): Promise<{ employee_id: string }[]> {
   const users = await prisma.user.findMany({ where: { employee_id: { not: "" } }, select: { id: true, role: true, department_id: true, employee_id: true, is_ceo: true } });
   const records = await prisma.employee.findMany({ where: { EMPNO: { in: users.map((u) => u.employee_id) } }, select: { EMPNO: true, deletedAt: true, status: true } });
   const live = new Set(records.filter((e) => !e.deletedAt && e.status !== "EXITED").map((e) => e.EMPNO));

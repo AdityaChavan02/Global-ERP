@@ -79,7 +79,7 @@ export function registerProbationLeaveExpiryJob() {
                 await NotificationService.send({
                     recipientEmployeeId: emp.EMPNO,
                     type: "probation_leave_expired",
-                    title: "Your probation leave has expired",
+                    title: "Your probation leave has ended",
                     body: `Your probation period ended on ${effectiveEnd.toISOString().slice(0, 10)}. ${remaining} unused probation leave day(s) have lapsed and do not carry forward.`,
                     relatedEntityType: "LeaveBalance",
                     relatedEntityId: balance.id,

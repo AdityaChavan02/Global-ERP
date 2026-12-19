@@ -71,6 +71,6 @@ export async function renderIdCard(d: IdCardData): Promise<Buffer> {
     if (d.emergencyContact || d.emergencyMobile) { t("Emergency contact", H - 76, 6, reg, MUTED); t(`${d.emergencyContact ?? ""} ${d.emergencyMobile ?? ""}`, H - 86, 7.4, bold); }
     t(`Card no. ${d.cardNo}`, 34, 6.5, bold);
     t(`Issued ${dmy(d.issuedOn)}${d.validTo ? `   Valid till ${dmy(d.validTo)}` : ""}`, 24, 6.3, reg, MUTED);
-    t("This card is the property of the company. Lost cards must be reported to HR.", 12, 5.6, reg, MUTED);
+    t("This card is the property of the company. Lost cards need to be reported to HR.", 12, 5.6, reg, MUTED);
     return Buffer.from(await doc.save());
 }

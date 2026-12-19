@@ -32,6 +32,8 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
       return "/inbox";
     case "Rules":
       return "/hrms/insights?view=policy";
+    case "AttendanceRecord":
+      return "/hrms/attendance/compliance";
     case "AttendanceRegularisation":
       return "/hrms/leave";
     case "OnboardingSubmission":
@@ -64,6 +66,10 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
       return n.type === "asset_assigned" ? "/hrms/my-it-assets" : n.type === "asset_stock_low" ? "/hrms/asset-register" : `/hrms/asset-register?open=${id}`;
     case "ManpowerRequisition":
       return "/hrms/manpower";
+    case "PasswordHelp":
+      return "/hrms/access";
+    case "ArrearRequest":
+      return n.type === "arrear_head" || n.type === "arrear_hr" ? "/decisions" : "/hrms/my-arrear";
     case "LateStayGrace":
       return n.type === "late_stay_decided" ? "/hrms/my-late-stay" : "/hrms/late-stay";
     case "ExitCase":

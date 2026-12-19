@@ -1,3 +1,4 @@
+import { renderPayrollWorkbook } from "../services/payrollWorkbook.service";
 import { payslipReleased, PAYSLIP_HELD_MESSAGE, seesEarly } from "../utils/payslipRelease";
 import { payrollLevelFor } from "../utils/areaAccess";
 import { Response } from "express";
@@ -32,7 +33,7 @@ export const sendMailController = async (req: HrmsRequest, res: Response) => {
         return res.json({ success: report.message ? false : true, report, message: report.message });
     } catch (e: any) {
         console.error("send payslip mail failed:", e);
-        return res.status(500).json({ success: false, message: "Could not send the payslips. Nothing further was sent." });
+        return res.status(500).json({ success: false, message: "We couldn't send the payslips. Nothing further was sent just now. Please try again." });
     }
 };
 
@@ -48,7 +49,7 @@ export const confirmPayrollController = async (req: HrmsRequest, res: Response) 
         await confirmPayroll(my.month, my.year, me);
         return res.json({ success: true, confirmation: await getConfirmation(my.month, my.year) });
     } catch (e: any) {
-        return res.status(400).json({ success: false, message: e?.message ?? "Could not confirm." });
+        return res.status(400).json({ success: false, message: e?.message ?? "We couldn't confirm that just now. Please try again." });
     }
 };
 
@@ -91,7 +92,7 @@ export const getPayslipPdfController = async (req: HrmsRequest, res: Response) =
     if (!my) return res.status(400).json({ success: false, message: "Bad month or year." });
     if (!payslipReleased(my.month, my.year) && !(await seesEarly(req, empNo))) return res.status(403).json({ success: false, message: PAYSLIP_HELD_MESSAGE });
     const data = await buildPdfData(empNo, my.month, my.year, isOwn(req, empNo));
-    if (!data) return res.status(404).json({ success: false, message: "Payslip not found." });
+    if (!data) return res.status(404).json({ success: false, message: "We couldn't find payslip. It may have been moved or removed." });
     const pdf = await renderPayslipPdf(data);
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="Payslip_${empNo.replace(/[^A-Za-z0-9_-]/g, "")}_${my.month}-${my.year}.pdf"`);
@@ -158,4 +159,20 @@ export const saveDepartmentEmailsController = async (req: HrmsRequest, res: Resp
         })),
     ]);
     return res.json({ success: true, saved: clean.length });
+};
+
+/** GET /api/payslips/workbook?month=YYYY-MM - one Excel file: register, leave and arrears, punch record, OT & advance, payroll. */
+export const getPayrollWorkbookController = async (req: HrmsRequest, res: Response) => {
+    const m = /^(\d{4})-(\d{2})$/.exec(String(req.query.month ?? ""));
+    if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) return res.status(400).json({ success: false, message: "month must be YYYY-MM" });
+    try {
+        const buffer = await renderPayrollWorkbook(Number(m[1]), Number(m[2]));
+        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        res.setHeader("Content-Disposition", `attachment; filename="Payroll-${m[1]}-${m[2]}.xlsx"`);
+        res.setHeader("Content-Length", String(buffer.length));
+        return res.status(200).send(buffer);
+    } catch (error) {
+        console.error("Payroll workbook error:", error);
+        return res.status(500).json({ success: false, message: "We couldn't build the payroll workbook just now. Please try again." });
+    }
 };

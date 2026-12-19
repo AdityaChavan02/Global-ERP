@@ -147,7 +147,7 @@ export const generatePdfFromHtml = async (htmlContent: string, filename: string)
     const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
     if (!iframeDoc) {
         document.body.removeChild(iframe);
-        throw new Error('Could not create PDF generation iframe');
+        throw new Error('We couldn\'t create pDF generation iframe just now. Please try again.');
     }
     
     // Write HTML content into the iframe

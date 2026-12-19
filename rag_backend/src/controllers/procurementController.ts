@@ -216,10 +216,10 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
   console.log(`📝 saveDraftRegistration called for requestId: ${requestId}`);
 
   if (!formData) {
-    return res.status(400).json({ success: false, message: "Missing formData in request body" });
+    return res.status(400).json({ success: false, message: "Please add formData in request body to continue." });
   }
   if (!isUUID(requestId)) {
-    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
   }
 
   try {
@@ -230,7 +230,7 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
     });
 
     if (!existing) {
-      return res.status(404).json({ success: false, message: "Vendor registration request not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find vendor registration request. It may have been moved or removed." });
     }
 
     if (existing.formToken !== formToken) {
@@ -262,8 +262,8 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
         expired: true, 
         autoSubmitted: expiry.autoSubmitted,
         message: expiry.autoSubmitted
-          ? "This registration link has expired. Your saved form data has been automatically submitted for procurement review."
-          : "This registration link has expired. No vendor submission was recorded. Please contact procurement."
+          ? "This registration link has ended. Your saved form data has been automatically submitted for procurement review."
+          : "This registration link has ended. No vendor submission was recorded. Please contact procurement."
       });
     }
 
@@ -303,7 +303,7 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
     return res.json({ success: true, data: draft });
   } catch (error) {
     console.error(`❌ Error saving draft registration for ${requestId}:`, error);
-    return res.status(500).json({ success: false, message: "Failed to save draft", error: error instanceof Error ? error.message : "Unknown error" });
+    return res.status(500).json({ success: false, message: "We couldn't save draft just now. Please try again.", error: error instanceof Error ? error.message : "Unknown error" });
   }
 };
 
@@ -314,10 +314,10 @@ export const submitRegistration = async (req: Request, res: Response) => {
   const { formData, formToken } = req.body;
 
   if (!requestId) {
-    return res.status(400).json({ success: false, message: "Missing requestId" });
+    return res.status(400).json({ success: false, message: "Please add requestId to continue." });
   }
   if (!isUUID(requestId)) {
-    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
   }
 
   try {
@@ -327,7 +327,7 @@ export const submitRegistration = async (req: Request, res: Response) => {
     });
 
     if (!existing) {
-      return res.status(404).json({ success: false, message: "Vendor registration request not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find vendor registration request. It may have been moved or removed." });
     }
 
     if (existing) {
@@ -350,8 +350,8 @@ export const submitRegistration = async (req: Request, res: Response) => {
         expired: true,
         autoSubmitted: expiry.autoSubmitted,
         message: expiry.autoSubmitted
-          ? "This registration link has expired. Your saved form data has been automatically submitted for procurement review."
-          : "This registration link has expired. Please contact procurement."
+          ? "This registration link has ended. Your saved form data has been automatically submitted for procurement review."
+          : "This registration link has ended. Please contact procurement."
       });
     }
     // Save the final form data snapshot
@@ -383,7 +383,7 @@ export const submitRegistration = async (req: Request, res: Response) => {
     return res.json({ success: true, data: updated });
   } catch (error) {
     console.error(`❌ Error submitting registration ${requestId}:`, error);
-    return res.status(500).json({ success: false, message: "Failed to submit registration", error: error instanceof Error ? error.message : "Unknown error" });
+    return res.status(500).json({ success: false, message: "We couldn't submit registration just now. Please try again.", error: error instanceof Error ? error.message : "Unknown error" });
   }
 };
 
@@ -394,15 +394,15 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
     const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
     const formToken = req.query.token as string;
 
-    if (!requestId) return res.status(400).json({ success: false, message: "Missing requestId" });
-    if (!isUUID(requestId)) return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    if (!requestId) return res.status(400).json({ success: false, message: "Please add requestId to continue." });
+    if (!isUUID(requestId)) return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
 
     const registration = await db.vendorRegistrationRequest.findUnique({
       where: { id: requestId },
     });
 
     if (!registration) {
-      return res.status(404).json({ success: false, message: "Vendor registration request not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find vendor registration request. It may have been moved or removed." });
     }
 
     if (registration.formToken !== formToken) {
@@ -424,8 +424,8 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
         deadline: registration.submissionDeadline,
         vendorCompany: registration.vendorCompany,
         message: expiry.autoSubmitted || updatedReg?.autoSubmittedAt
-          ? "This registration link has expired. Your saved form data has been automatically submitted for procurement review."
-          : "This registration link has expired. Please contact procurement.",
+          ? "This registration link has ended. Your saved form data has been automatically submitted for procurement review."
+          : "This registration link has ended. Please contact procurement.",
       });
     }
 
@@ -445,7 +445,7 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
     console.error("❌ Error fetching vendor registration by requestId:", error);
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch vendor registration",
+      message: "We couldn't load vendor registration just now. Please try again in a moment.",
       error: error instanceof Error ? error.message : "Unknown error",
     });
   }
@@ -486,7 +486,7 @@ export const sweepExpiredForms = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("❌ Error sweeping expired forms:", error);
-    return res.status(500).json({ success: false, message: "Failed to sweep expired forms" });
+    return res.status(500).json({ success: false, message: "We couldn't sweep ended forms." });
   }
 };
 
@@ -522,7 +522,7 @@ export const getOnboardingVendors = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("❌ Error fetching onboarding vendors:", error);
     const errorMsg = error instanceof Error ? error.message : String(error);
-    return res.status(500).json({ success: false, message: "Failed to fetch vendors", error: errorMsg });
+    return res.status(500).json({ success: false, message: "We couldn't load vendors just now. Please try again in a moment.", error: errorMsg });
   }
 };
 
@@ -537,11 +537,11 @@ export const rejectVendor = async (req: Request, res: Response) => {
   console.log(`📝 rejectVendor called for requestId: ${requestId}, reason: ${rejectionReason}, rejectedBy: ${rejectedBy}`);
 
   if (!rejectionReason) {
-    return res.status(400).json({ success: false, message: "Rejection reason is required" });
+    return res.status(400).json({ success: false, message: "Please add rejection reason." });
   }
 
   if (!isUUID(requestId)) {
-    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
   }
 
   try {
@@ -549,7 +549,7 @@ export const rejectVendor = async (req: Request, res: Response) => {
       where: { id: requestId },
       select: { status: true, vendorEmail: true, vendorCompany: true },
     });
-    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+    if (!existing) return res.status(404).json({ success: false, message: "We couldn't find vendor. It may have been moved or removed." });
     
     if (!["SUBMITTED", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"].includes(existing.status)) {
       return res.status(400).json({ success: false, message: `Cannot reject vendor in ${existing.status} status.` });
@@ -570,7 +570,7 @@ export const rejectVendor = async (req: Request, res: Response) => {
     return res.json({ success: true, data: updated });
   } catch (error) {
     console.error(`❌ Error rejecting vendor ${requestId}:`, error);
-    return res.status(500).json({ success: false, message: "Failed to reject vendor", error: error instanceof Error ? error.message : "Unknown error" });
+    return res.status(500).json({ success: false, message: "We couldn't reject vendor just now. Please try again.", error: error instanceof Error ? error.message : "Unknown error" });
   }
 };
 
@@ -584,7 +584,7 @@ export const approveVendor = async (req: Request, res: Response) => {
   console.log(`📝 approveVendor called for requestId: ${requestId}, approvedBy: ${approvedBy}`);
 
   if (!isUUID(requestId)) {
-    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
   }
 
   try {
@@ -592,7 +592,7 @@ export const approveVendor = async (req: Request, res: Response) => {
       where: { id: requestId },
       select: { status: true },
     });
-    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+    if (!existing) return res.status(404).json({ success: false, message: "We couldn't find vendor. It may have been moved or removed." });
 
     if (!["SUBMITTED", "PENDING", "IN_REVIEW", "APPROVED"].includes(existing.status)) {
       return res.status(400).json({ success: false, message: `Cannot approve vendor in ${existing.status} status.` });
@@ -667,7 +667,7 @@ export const approveVendor = async (req: Request, res: Response) => {
     return res.json({ success: true, data: vendorMaster, registrationStatus: updated.status });
   } catch (error) {
     console.error(`❌ Error approving vendor ${requestId}:`, error);
-    return res.status(500).json({ success: false, message: "Failed to approve vendor", error: error instanceof Error ? error.message : "Unknown error" });
+    return res.status(500).json({ success: false, message: "We couldn't approve vendor just now. Please try again.", error: error instanceof Error ? error.message : "Unknown error" });
   }
 };
 
@@ -681,7 +681,7 @@ export const reapproveVendor = async (req: Request, res: Response) => {
   console.log(`📝 reapproveVendor called for requestId: ${requestId}, reapprovalReason: ${reapprovalReason}, approvedBy: ${approvedBy}`);
 
   if (!isUUID(requestId)) {
-    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
   }
 
   try {
@@ -689,7 +689,7 @@ export const reapproveVendor = async (req: Request, res: Response) => {
       where: { id: requestId },
       select: { status: true, procurementRemarks: true },
     });
-    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+    if (!existing) return res.status(404).json({ success: false, message: "We couldn't find vendor. It may have been moved or removed." });
 
     if (existing.status !== "REJECTED") {
       return res.status(400).json({ success: false, message: `Cannot reapprove vendor in ${existing.status} status. Only rejected vendors can be reapproved.` });
@@ -768,7 +768,7 @@ export const reapproveVendor = async (req: Request, res: Response) => {
     return res.json({ success: true, data: vendorMaster, registrationStatus: updated.status });
   } catch (error) {
     console.error(`❌ Error reapproving vendor ${requestId}:`, error);
-    return res.status(500).json({ success: false, message: "Failed to reapprove vendor", error: error instanceof Error ? error.message : "Unknown error" });
+    return res.status(500).json({ success: false, message: "We couldn't reapprove vendor.", error: error instanceof Error ? error.message : "Unknown error" });
   }
 };
 
@@ -785,11 +785,11 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
   console.log(`📝 requestCorrectionFromVendor called for requestId: ${requestId}, reason: ${correctionReason}`);
 
   if (!isUUID(requestId)) {
-    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
   }
 
   if (!correctionReason) {
-    return res.status(400).json({ success: false, message: "Correction reason is required" });
+    return res.status(400).json({ success: false, message: "Please add correction reason." });
   }
 
   try {
@@ -797,7 +797,7 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
       where: { id: requestId },
       select: { status: true },
     });
-    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+    if (!existing) return res.status(404).json({ success: false, message: "We couldn't find vendor. It may have been moved or removed." });
 
     if (!["SUBMITTED", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"].includes(existing.status)) {
       return res.status(400).json({ success: false, message: `Cannot request correction for vendor in ${existing.status} status.` });
@@ -852,7 +852,7 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
     return res.json({ success: true, data: updated, message: "Vendor marked for correction request and notified via email" });
   } catch (error) {
     console.error(`❌ Error requesting correction from vendor ${requestId}:`, error);
-    return res.status(500).json({ success: false, message: "Failed to request correction", error: error instanceof Error ? error.message : "Unknown error" });
+    return res.status(500).json({ success: false, message: "We couldn't request correction.", error: error instanceof Error ? error.message : "Unknown error" });
   }
 };
 
@@ -866,10 +866,10 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
   console.log(`📝 updateVendorMasterRecord called for requestId: ${requestId}`);
 
   if (!isUUID(requestId)) {
-    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
   }
   if (!formData) {
-    return res.status(400).json({ success: false, message: "Missing formData in request body" });
+    return res.status(400).json({ success: false, message: "Please add formData in request body to continue." });
   }
 
   try {
@@ -879,11 +879,11 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
     });
 
     if (!registration) {
-      return res.status(404).json({ success: false, message: "Vendor record not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find vendor record. It may have been moved or removed." });
     }
 
     if (registration.status !== "APPROVED") {
-      return res.status(400).json({ success: false, message: "Cannot edit master record for a vendor that is not APPROVED" });
+      return res.status(400).json({ success: false, message: "Cannot edit master record for a vendor that is not APPROVED." });
     }
 
     // Upsert the form data (master record edit)
@@ -956,7 +956,7 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
     console.error(`❌ Error updating vendor master record ${requestId}:`, error);
     return res.status(500).json({
       success: false,
-      message: "Failed to update vendor master record",
+      message: "We couldn't update vendor master record just now. Please try again.",
       error: error instanceof Error ? error.message : "Unknown error",
     });
   }
@@ -1075,7 +1075,7 @@ export const getVendorMasters = async (req: Request, res: Response) => {
     console.error("❌ Error fetching vendor masters:", error);
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch vendor masters",
+      message: "We couldn't load vendor masters just now. Please try again in a moment.",
       error: error instanceof Error ? error.message : "Unknown error",
     });
   }
@@ -1107,7 +1107,7 @@ export const getBlacklistedVendors = async (req: Request, res: Response) => {
     console.error("❌ Error fetching blacklisted vendors:", error);
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch blacklisted vendors",
+      message: "We couldn't load blacklisted vendors just now. Please try again in a moment.",
       error: error instanceof Error ? error.message : "Unknown error",
     });
   }
@@ -1123,16 +1123,16 @@ export const blacklistVendor = async (req: Request, res: Response) => {
   console.log(`📝 blacklistVendor called for requestId: ${requestId}, reason: ${blacklistReason}`);
 
   if (!blacklistReason || !String(blacklistReason).trim()) {
-    return res.status(400).json({ success: false, message: "Blacklist reason is required" });
+    return res.status(400).json({ success: false, message: "Please add blacklist reason." });
   }
 
   if (!isUUID(requestId)) {
-    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
   }
 
   try {
     const existing = await db.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
-    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+    if (!existing) return res.status(404).json({ success: false, message: "We couldn't find vendor. It may have been moved or removed." });
 
     const updated = await db.vendorRegistrationRequest.update({
       where: { id: requestId },
@@ -1157,7 +1157,7 @@ export const blacklistVendor = async (req: Request, res: Response) => {
     console.error(`❌ Error blacklisting vendor ${requestId}:`, error);
     return res.status(500).json({
       success: false,
-      message: "Failed to blacklist vendor",
+      message: "We couldn't set aside vendor.",
       error: error instanceof Error ? error.message : "Unknown error",
     });
   }
@@ -1183,22 +1183,22 @@ export const resendVendorLink = async (req: Request, res: Response) => {
     if (deadline) {
       const d = new Date(deadline);
       if (isNaN(d.getTime())) {
-        return res.status(400).json({ success: false, message: "Invalid deadline format. Expected YYYY-MM-DD" });
+        return res.status(400).json({ success: false, message: "Please check deadline format. Expected YYYY-MM-DD and try again." });
       }
       parsedDeadline = d;
     }
 
     if (!requestId || !vendorEmail || !link) {
-      return res.status(400).json({ success: false, message: "Missing required fields: requestId, vendorEmail, link" });
+      return res.status(400).json({ success: false, message: "Please add required fields: requestId, vendorEmail, link to continue." });
     }
 
     if (!isUUID(requestId)) {
-      return res.status(400).json({ success: false, message: "Invalid requestId format" });
+      return res.status(400).json({ success: false, message: "Please check requestId format and try again." });
     }
 
     const registration: any = await db.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
     if (!registration) {
-      return res.status(404).json({ success: false, message: "Vendor registration request not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find vendor registration request. It may have been moved or removed." });
     }
 
     if (registration.status === "BLACKLISTED") {
@@ -1254,7 +1254,7 @@ export const resendVendorLink = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("❌ Error in resendVendorLink:", error);
-    return res.status(500).json({ success: false, message: "Server error while resending vendor link", error: error instanceof Error ? error.message : "Unknown error" });
+    return res.status(500).json({ success: false, message: "Server problem while resending vendor link.", error: error instanceof Error ? error.message : "Unknown error" });
   }
 };
 
@@ -1281,7 +1281,7 @@ export const getVendorAuditLogs = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, data: logs });
   } catch (error) {
     console.error('Error fetching audit logs:', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch logs' });
+    res.status(500).json({ success: false, error: 'We couldn\'t load logs just now. Please try again in a moment.' });
   }
 };
 
@@ -1295,6 +1295,6 @@ export const getAllVendorAuditLogs = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, data: logs });
   } catch (error) {
     console.error('Error fetching all audit logs:', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch logs' });
+    res.status(500).json({ success: false, error: 'We couldn\'t load logs just now. Please try again in a moment.' });
   }
 };

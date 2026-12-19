@@ -59,7 +59,7 @@ export default function CompanyPoliciesHrms() {
   const [remindNotice, setRemindNotice] = useState<{ id: string; text: string; isError: boolean } | null>(null);
 
   async function load(silent = false) {
-    if (!silent) setLoading(true);
+    if (!silent) setLoading((v) => v);
     try {
       const res = await hrmsApi.getMyPolicyStatus();
       setDocs(res.data ?? []);
@@ -72,7 +72,7 @@ export default function CompanyPoliciesHrms() {
 
   async function loadManage() {
     if (!hrOrAdmin) return;
-    setLoadingAudit(true);
+    setLoadingAudit((v) => v);
     try {
       const [auditRes, allRes] = await Promise.all([
         hrmsApi.getPolicyAcknowledgmentAudit(),
@@ -110,11 +110,11 @@ export default function CompanyPoliciesHrms() {
       if (res.success && res.data) {
         setRemindNotice({
           id: doc.id,
-          text: res.data.unsignedCount === 0 ? "Everyone required has already signed." : `Reminded ${res.data.remindedNow} of ${res.data.unsignedCount} who haven't signed.`,
+          text: res.data.unsignedCount === 0 ? "Everyone has already signed." : `Reminded ${res.data.remindedNow} of ${res.data.unsignedCount} who haven't signed.`,
           isError: false,
         });
       } else {
-        setRemindNotice({ id: doc.id, text: res.message ?? "Could not send reminders.", isError: true });
+        setRemindNotice({ id: doc.id, text: res.message ?? "We couldn't send reminders just now. Please try again.", isError: true });
       }
     } catch (e) {
       setRemindNotice({ id: doc.id, text: e instanceof Error ? e.message : "Could not reach the server.", isError: true });
@@ -140,7 +140,7 @@ export default function CompanyPoliciesHrms() {
       await load(true);
       await loadManage();
     } catch (e) {
-      setAckError(e instanceof Error ? e.message : "Failed to record acknowledgment.");
+      setAckError(e instanceof Error ? e.message : "We couldn't record acknowledgment just now. Please try again.");
     } finally {
       setSigning(false);
     }
@@ -175,7 +175,7 @@ export default function CompanyPoliciesHrms() {
       await load(true);
       await loadManage();
     } catch (e) {
-      setUploadError(e instanceof Error ? e.message : "Failed to upload policy document.");
+      setUploadError(e instanceof Error ? e.message : "We couldn't upload policy document just now. Please try again.");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";

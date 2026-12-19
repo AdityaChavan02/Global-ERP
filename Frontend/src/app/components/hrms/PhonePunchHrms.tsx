@@ -1,4 +1,5 @@
 import { reportAttempt, flushAttempts, describeFault } from "../../utils/punchFaults";
+import { Combobox } from "../ui/combobox";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, MapPin, ShieldCheck, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -37,6 +38,8 @@ function Panel({ icon, title, children, tone }: { icon: React.ReactNode; title: 
   );
 }
 
+const PUNCH_REASONS = ["Industry visit", "General work", "Bank work", "Client Visit", "Cheque Collection", "Sample Collection", "Customer visit"];
+
 export default function PhonePunchHrms() {
   const [mine, setMine] = useState<Mine | null>(null);
   const [error, setError] = useState("");
@@ -51,6 +54,18 @@ export default function PhonePunchHrms() {
   const [place, setPlace] = useState<Place | null>(null);
   const [placeError, setPlaceError] = useState("");
   const [note, setNote] = useState("");
+  const [savedReasons, setSavedReasons] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("punch.reasons") ?? "[]"); } catch { return []; } });
+  const reasonOptions = [...PUNCH_REASONS, ...savedReasons.filter((r) => !PUNCH_REASONS.some((d) => d.toLowerCase() === r.toLowerCase()))];
+  const pickReason = (v: string) => {
+    const value = v.trim().slice(0, 200);
+    setNote(value);
+    // A reason typed in that is not in the list is kept on this phone for next time.
+    if (value && !reasonOptions.some((r) => r.toLowerCase() === value.toLowerCase())) {
+      const next = [...savedReasons, value];
+      setSavedReasons(next);
+      try { localStorage.setItem("punch.reasons", JSON.stringify(next)); } catch { /* private mode */ }
+    }
+  };
   const [direction, setDirection] = useState<"IN" | "OUT" | "">("");
   // The movement being shown, and whether it is still only being demonstrated (nothing is read meanwhile).
   const [action, setAction] = useState<FaceAction>("straight");
@@ -158,7 +173,7 @@ export default function PhonePunchHrms() {
       setStep("Saving…");
       await request("/phone-punch/enrol", { method: "POST", body: JSON.stringify({ descriptor: mean }) });
       setResult({ ok: true, text: "Your face is set up. It was checked from the front, both sides and a blink." }); await load();
-    } catch (e) { const m = e instanceof Error ? e.message : "Could not set up."; if (m) setResult({ ok: false, text: m }); }
+    } catch (e) { const m = e instanceof Error ? e.message : "We couldn't set up just now. Please try again."; if (m) setResult({ ok: false, text: m }); }
     finally { stop(); }
   };
 
@@ -173,21 +188,28 @@ export default function PhonePunchHrms() {
       where = "face";
       setAction("straight");
       setStep("Look at the camera"); setProgress(20);
-      // Three looks, averaged: one grainy picture in poor light does not decide the match.
+      // The picture is taken as soon as a face is seen: no movements, no light or posture conditions. If the face cannot
+      // be read within a few seconds, the picture is sent anyway and HR confirms the punch. Nobody is turned away.
       const shots: Float32Array[] = [];
       let selfie = "";
-      await watch(me, faceapi, true, 30, (r) => {
-        if (!r.descriptor || !isFrontal(r)) return false;
-        shots.push(r.descriptor); selfie = snapshot(videoRef.current!); setProgress(20 + shots.length * 18);
-        return shots.length >= 3;
-      });
-      const descriptor = average(shots);
+      try {
+        await watch(me, faceapi, true, 5, (r) => {
+          if (!r.descriptor) return false;
+          shots.push(r.descriptor); selfie = snapshot(videoRef.current!); setProgress(30 + shots.length * 25);
+          return shots.length >= 2;
+        }, "Hold still");
+      } catch (e) {
+        if (runId.current !== me) throw e;
+      }
+      const descriptor = shots.length ? average(shots) : undefined;
+      selfie ||= snapshot(videoRef.current!);
       stopCamera(streamRef.current); streamRef.current = null;
       setStep("Sending…"); setProgress(90);
       where = "location";
       const recent = placeRef.current && Date.now() - placeRef.current.at < 15_000 ? placeRef.current.place : await getPlace();
       where = "send";
       const res = await fetch("/api/phone-punch/punch", {
+        signal: AbortSignal.timeout(60_000),
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ descriptor, selfie, note: note.trim(), lat: recent.lat, lng: recent.lng, accuracy: recent.accuracy, challenge: ch.token, direction }),
       });
@@ -200,7 +222,7 @@ export default function PhonePunchHrms() {
         setNote(""); setDirection(""); void load();
       }
     } catch (e) {
-      const m = e instanceof Error ? e.message : "Could not punch.";
+      const m = e instanceof DOMException && e.name === "TimeoutError" ? "The network is too slow to tell whether your punch went through. Check today's punches before trying again." : e instanceof Error ? e.message : "We couldn't punch that just now. Please try again.";
       // Cancelled by the person: nothing went wrong. Anything else is written down for HR, with the step it failed at.
       if (m) { setResult({ ok: false, text: m }); void reportAttempt("FAIL", where, describeFault(e)); }
     }
@@ -289,7 +311,7 @@ export default function PhonePunchHrms() {
             {needsNote && (
               <div className="space-y-1.5">
                 <Label htmlFor="punch-note">Where are you, and why?</Label>
-                <Input id="punch-note" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Client or bank name, and the work" />
+                <Combobox id="punch-note" value={note} options={reasonOptions} allowCreate className="h-11" placeholder="Choose where you are and why" searchPlaceholder="Search, or type a new reason" onChange={pickReason} />
               </div>
             )}
             {(inAt || outAt) && (

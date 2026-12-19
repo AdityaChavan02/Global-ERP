@@ -33,7 +33,7 @@ export default function MyTrainingsHrms() {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const load = async () => {
-    setLoading(true);
+    setLoading((v) => v);
     try { const r = await request<{ success: boolean; data: Mine[] }>(`/training/mine`); if (r.success) setRows(r.data); } catch { /* shown as empty */ } finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
@@ -52,9 +52,9 @@ export default function MyTrainingsHrms() {
     try {
       const send = () => fetch(`${API_BASE}/training/assignments/${a.id}/certificate`, { credentials: "same-origin" });
       let r = await send(); if (r.status === 401 && (await refreshOnce())) r = await send();
-      if (!r.ok) { notify.error("Could not open the certificate."); return; }
+      if (!r.ok) { notify.error("We couldn't open the certificate just now. Please try again."); return; }
       const url = URL.createObjectURL(await r.blob()); window.open(url, "_blank", "noopener"); setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch { notify.error("Could not open the certificate."); }
+    } catch { notify.error("We couldn't open the certificate just now. Please try again."); }
   };
   const todo = rows.filter((r) => r.status === "ASSIGNED");
 

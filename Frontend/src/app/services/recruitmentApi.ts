@@ -58,6 +58,7 @@ export interface RecruitmentRole extends RoleJd {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+  filledAt?: string | null;
   candidateCount: number;
   activeCount: number;
   hiredCount: number;

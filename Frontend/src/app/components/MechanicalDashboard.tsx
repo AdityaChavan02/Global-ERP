@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { InsightsSection } from "./ui/insights-section";
 import {
   Wrench,
   Search,
@@ -234,6 +235,7 @@ export default function MechanicalDashboard() {
             <h1 className="text-page-title text-foreground">Mechanical Department Dashboard</h1>
             <p className="text-caption text-muted-foreground mt-0.5">HVAC & Mechanical HOD Hub · Deliverables Control</p>
           </div>
+          <InsightsSection id="mechanical">
           {/* KPI Cards */}
           <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-4">
             <StatCard icon={<Building className="w-5 h-5 text-warn" />} label="PMG Master Projects" value={pmgProjects.length} sub="Reflected from PMG Department" color="bg-warn-soft" />
@@ -241,6 +243,7 @@ export default function MechanicalDashboard() {
             <StatCard icon={<Flame className="w-5 h-5 text-good" />} label="Boiler & Utility Specs" value={8} sub="High pressure steam lines" color="bg-good-soft" />
             <StatCard icon={<CheckSquare className="w-5 h-5 text-secondary" />} label="Approved Drawings" value={12} sub="Ready for procurement" color="bg-secondary/10" />
           </div>
+          </InsightsSection>
 
           {/* Tab Navigation */}
           <div className="bg-card border border-border rounded-card shadow-flat p-1.5 flex items-center gap-1">

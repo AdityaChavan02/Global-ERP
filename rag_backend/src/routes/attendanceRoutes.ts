@@ -1,3 +1,4 @@
+import { stampCache } from "../middleware/stampCache";
 import { rateLimit } from "../middleware/security";
 import { listDeviceCommands, createDeviceCommand, retryDeviceCommand } from "../controllers/deviceCommandsController";
 import { officeShiftController } from "../controllers/officeShiftController";
@@ -18,12 +19,12 @@ import {
     listManagerRegularisationsController,
     decideRegularisationController,
     raiseTeamRegularisationController,
-    createHrRegularisationController, confirmShiftKindController,
+    createHrRegularisationController, listUndoableRegularisationsController, reverseRegularisationController, confirmShiftKindController,
 } from "../controllers/attendanceController";
 import {
     listDevices, createDevice, updateDevice, testPollDevice,
     listEnrollments, createEnrollment, deleteEnrollment,
-    ingestDeviceEvents, listUnmappedPunches, reconcileNow,
+    ingestDeviceEvents, listUnmappedPunches, unmappedHistory, reconcileNow,
     listDeviceUsers, listUnenrolledEmployees, repullDeviceRoster, remapPunchCode,
 } from "../controllers/biometricAttendanceController";
 import {
@@ -82,7 +83,7 @@ router.get("/attendance/me/arrears", ...globalMiddlewares, async (req: any, res:
         return res.json({ success: true, data: position ? { available: position.current.closing, earnedThisMonth: position.current.earned, since: position.fyLabel } : null });
     } catch (e) {
         console.error("My arrears error:", e);
-        return res.status(500).json({ success: false, message: "Could not work out arrears." });
+        return res.status(500).json({ success: false, message: "We couldn't work out arrears just now. Please try again." });
     }
 });
 router.get("/attendance/arrears", ...globalMiddlewares, requireArea("attendance"), getArrearsController);
@@ -112,6 +113,7 @@ router.post("/attendance/biometric/commands/:id/retry", ...globalMiddlewares, re
 router.get("/attendance/biometric/unenrolled-employees", ...globalMiddlewares, requireArea("attendance"), listUnenrolledEmployees);
 router.post("/attendance/biometric/devices/:id/repull-roster", ...globalMiddlewares, requireArea("attendance"), repullDeviceRoster);
 router.get("/attendance/biometric/unmapped", ...globalMiddlewares, requireArea("attendance"), listUnmappedPunches);
+router.get("/attendance/biometric/unmapped/history", ...globalMiddlewares, requireArea("attendance"), unmappedHistory);
 router.post("/attendance/biometric/remap", ...globalMiddlewares, requireArea("attendance"), remapPunchCode);
 router.post("/attendance/biometric/reconcile", ...globalMiddlewares, requireArea("attendance"), reconcileNow);
 router.post("/attendance/device-events", ...globalMiddlewares, requireArea("attendance"), ingestDeviceEvents);
@@ -122,8 +124,10 @@ router.get("/attendance/org-overview", ...globalMiddlewares, requireManagerOrAbo
 router.get("/attendance/org-dashboard", ...globalMiddlewares, requireArea("attendance"), getOrgDashboardStatsController);
 router.get("/attendance/export", ...globalMiddlewares, requireArea("attendance"), exportAttendanceRecordsController);
 // HR only: F5 compliance drawer detail for one employee.
-router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, oneAttendance, getComplianceDetailController);
+router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, oneAttendance, stampCache, getComplianceDetailController);
 // HR only: directly correct an employee's attendance for a specific day.
+router.get("/employee/:empNo/attendance/corrections", ...globalMiddlewares, requireArea("attendance"), listUndoableRegularisationsController);
+router.post("/attendance/regularisations/:id/reverse", ...globalMiddlewares, requireArea("attendance"), rateLimit({ windowMs: 60_000, max: 30 }), reverseRegularisationController);
 router.post("/employee/:empNo/attendance/regularise", ...globalMiddlewares, requireArea("attendance"), createHrRegularisationController);
 router.post("/employee/:empNo/attendance/confirm-shift", ...globalMiddlewares, requireArea("attendance"), confirmShiftKindController);
 

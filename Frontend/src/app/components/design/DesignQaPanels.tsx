@@ -139,7 +139,7 @@ export function DesignInspectionsPanel({ department, projects }: { department: s
       });
       const data = await res.json();
       if (data.success && Array.isArray(data.inspections)) setRows(data.inspections);
-      else setError(data.error || "Could not load inspections.");
+      else setError(data.error || "We couldn't load inspections just now. Please try again in a moment.");
     } catch {
       setError("Could not reach the server.");
     } finally {
@@ -219,7 +219,7 @@ export function DesignInspectionsPanel({ department, projects }: { department: s
                     size="icon"
                     className="h-7 w-7 text-muted-foreground hover:text-crit"
                     onClick={() => void write(`/api/pmg/design/inspections/${r.id}`, "DELETE")}
-                    aria-label="Delete inspection"
+                    aria-label="Remove inspection"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>
@@ -361,7 +361,7 @@ export function DesignMaterialsPanel({ department, projects }: { department: str
       });
       const data = await res.json();
       if (data.success && Array.isArray(data.materials)) setRows(data.materials);
-      else setError(data.error || "Could not load materials.");
+      else setError(data.error || "We couldn't load materials just now. Please try again in a moment.");
     } catch {
       setError("Could not reach the server.");
     } finally {
@@ -444,7 +444,7 @@ export function DesignMaterialsPanel({ department, projects }: { department: str
                     size="icon"
                     className="h-7 w-7 text-muted-foreground hover:text-crit"
                     onClick={() => void write(`/api/pmg/design/materials/${r.id}`, "DELETE")}
-                    aria-label="Delete material"
+                    aria-label="Remove material"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>

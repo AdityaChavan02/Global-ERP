@@ -44,7 +44,7 @@ export default function FinanceProjectCollections() {
   const [editNMActual, setEditNMActual] = useState("0");
 
   const loadData = async (silent = false) => {
-    if (!silent) setIsLoading(true);
+    if (!silent) setIsLoading((v) => v);
     try {
       const [res, accessRes] = await Promise.all([
         getBillingCollections(),

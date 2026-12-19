@@ -814,6 +814,7 @@ export default function OnboardingFormModal({
   const [submitted, setSubmitted] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const isEditing = Boolean(initialData);
+  const dataKey = initialData ? `${initialData.employeeNumber ?? ""}|${initialData.name ?? ""}` : "";
 
   const goNext = () => {
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
@@ -836,7 +837,8 @@ export default function OnboardingFormModal({
     setSubmitted(false);
     setStep(0);
     setForm(getSafeForm(initialData));
-  }, [open, initialData]);
+    // The parent builds a new object on every redraw; only a different record may reset what has been typed.
+  }, [open, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async () => {
     const storedForm = await buildStoredForm(form);

@@ -115,7 +115,7 @@ router.get("/:id", async (req: Request, res: Response) => {
         parent: { select: { id: true, title: true } },
       },
     });
-    if (!task) return res.status(404).json({ success: false, error: "Task not found" });
+    if (!task) return res.status(404).json({ success: false, error: "We couldn't find task. It may have been moved or removed." });
     return res.json({ success: true, task });
   } catch (error: any) {
     console.error("[Tasks] detail error:", error);
@@ -177,7 +177,7 @@ router.patch("/:id", async (req: Request, res: Response) => {
     const me = empno(req);
     const id = String(req.params.id);
     const existing = await req.db!.task.findUnique({ where: { id } });
-    if (!existing) return res.status(404).json({ success: false, error: "Task not found" });
+    if (!existing) return res.status(404).json({ success: false, error: "We couldn't find task. It may have been moved or removed." });
 
     const b = req.body ?? {};
     

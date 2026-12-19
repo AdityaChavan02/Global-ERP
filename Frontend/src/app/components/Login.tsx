@@ -90,7 +90,7 @@ export default function Login() {
         } catch (err) {
             if (err instanceof Error && err.message.includes('Director login')) setNeedsDirectorName(true);
             if (err instanceof Error && /authenticator|recovery code|code is not right/i.test(err.message)) setNeedsCode(true);
-            setError(err instanceof Error ? err.message : 'Invalid email or password');
+            setError(err instanceof Error ? err.message : 'That email or password doesn\'t match. Please try again.');
             console.error('Login error:', err);
         } finally {
             setSigningIn(false);
@@ -105,7 +105,7 @@ export default function Login() {
             return;
         }
         if (newPassword.length < 10) {
-            setError('Password must be at least 10 characters');
+            setError('Please choose a password with at least 10 characters.');
             return;
         }
         setSubmitting(true);
@@ -120,7 +120,7 @@ export default function Login() {
             }
             navigate(postLoginDestination);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Could not update your password');
+            setError(err instanceof Error ? err.message : 'We couldn\'t update your password just now. Please try again.');
         } finally {
             setSubmitting(false);
         }
@@ -138,7 +138,7 @@ export default function Login() {
             await forgotPassword(resetEmail);
             setMode('verify');
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Could not send the code');
+            setError(err instanceof Error ? err.message : 'We couldn\'t send the code just now. Please try again.');
         } finally {
             setSubmitting(false);
         }
@@ -156,7 +156,7 @@ export default function Login() {
             await verifyResetCode(resetEmail, resetCode);
             setMode('reset');
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'That code is invalid or has expired');
+            setError(err instanceof Error ? err.message : 'That code doesn\'t look right, or it has timed out. Please ask for a new one.');
         } finally {
             setSubmitting(false);
         }
@@ -170,7 +170,7 @@ export default function Login() {
             return;
         }
         if (newPassword.length < 10) {
-            setError('Password must be at least 10 characters');
+            setError('Please choose a password with at least 10 characters.');
             return;
         }
         setSubmitting(true);
@@ -179,7 +179,7 @@ export default function Login() {
             setCountdown(5);
             setMode('cooldown');
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Could not reset your password');
+            setError(err instanceof Error ? err.message : 'We couldn\'t reset your password just now. Please try again.');
         } finally {
             setSubmitting(false);
         }

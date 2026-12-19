@@ -28,7 +28,7 @@ import {
 type Choice = "none" | "view" | "edit-below" | "edit-all";
 const CHOICES: { key: Choice; label: string; hint: string }[] = [
   { key: "none", label: "No access", hint: "Does not see this at all." },
-  { key: "view", label: "View", hint: "Can look, cannot change anything." },
+  { key: "view", label: "View", hint: "Can look, can't yet change anything." },
   { key: "edit-below", label: "Edit team", hint: "Can change only the people who report to them." },
   { key: "edit-all", label: "Edit all", hint: "Can change anyone." },
 ];
@@ -96,7 +96,7 @@ function GrantGrid({ registry, value, onChange, allowInherit, disabled, effectiv
         )}
         {allowInherit && !disabled && customCount > 0 && <Button size="sm" variant="ghost" onClick={() => onChange({})}>Clear all</Button>}
       </div>
-      {groups.length === 0 && <div className="rounded-card border border-dashed border-border p-6 text-center text-body text-muted-foreground">Nothing matches.</div>}
+      {groups.length === 0 && <div className="rounded-card border border-dashed border-border p-6 text-center text-body text-muted-foreground">All caught up. Nothing matches.</div>}
       {groups.map((g) => {
         const shown = isOpen(g.name, g.modules);
         const keys = g.modules.map((m) => m.key);
@@ -194,7 +194,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
     setSel(id); setGiven(null); setFine(false);
     hrmsApi.accessUser(id).then((r) => {
       setDetail(r); setOwn(r.own ?? {}); setRole(r.user.role); setPacks(r.user.packs ?? []);
-    }).catch((e) => notify.error(e instanceof Error ? e.message : "Could not load this person."));
+    }).catch((e) => notify.error(e instanceof Error ? e.message : "We couldn't load this person just now. Please try again in a moment."));
   }, []);
 
   const dirty = useMemo(() => !!detail && (JSON.stringify(own) !== JSON.stringify(detail.own) || role !== detail.user.role || JSON.stringify([...packs].sort()) !== JSON.stringify([...(detail.user.packs ?? [])].sort())), [own, role, packs, detail]);
@@ -210,7 +210,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
       open(detail.user.id);
       setRows((x) => x && x.map((u) => (u.id === detail.user.id ? { ...u, role, packs, own: Object.keys(own).length } : u)));
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not save.");
+      notify.error(e instanceof Error ? e.message : "We couldn't save that just now. Please try again.");
     } finally { setSaving(false); }
   }
 
@@ -221,7 +221,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
       const out = await resetPin(detail.user.id);
       if (out.startingPin) setGiven(out.startingPin); else notify.success("PIN reset. They use the starting PIN again.");
       loadNumbers();
-    } catch (e) { notify.error(e instanceof Error ? e.message : "Could not reset the PIN."); }
+    } catch (e) { notify.error(e instanceof Error ? e.message : "We couldn't reset the PIN just now. Please try again."); }
   }
   const roleHint = ROLE_CHOICES.find((r) => r.value === role)?.hint;
 
@@ -356,7 +356,7 @@ function TemplateTab({ kind, registry, templates, canEdit, reload }: { kind: "RO
       await hrmsApi.saveAccessTemplate(kind, key, clean);
       notify.success("Saved. It applies to everyone with this " + (kind === "ROLE" ? "role" : "department") + " within a few seconds.");
       reload();
-    } catch (e) { notify.error(e instanceof Error ? e.message : "Could not save."); } finally { setSaving(false); }
+    } catch (e) { notify.error(e instanceof Error ? e.message : "We couldn't save that just now. Please try again."); } finally { setSaving(false); }
   }
   async function reset() {
     setSaving(true);
@@ -364,7 +364,7 @@ function TemplateTab({ kind, registry, templates, canEdit, reload }: { kind: "RO
       await hrmsApi.resetAccessTemplate(kind, key);
       notify.success(kind === "ROLE" ? "Back to the standard setting." : "Department setting removed.");
       reload();
-    } catch (e) { notify.error(e instanceof Error ? e.message : "Could not reset."); } finally { setSaving(false); }
+    } catch (e) { notify.error(e instanceof Error ? e.message : "We couldn't reset that just now. Please try again."); } finally { setSaving(false); }
   }
 
   return (
@@ -425,7 +425,7 @@ export default function AccessRolesHrms() {
   const loadTemplates = useCallback(() => { hrmsApi.accessTemplates().then(setTemplates).catch(() => undefined); }, []);
 
   useEffect(() => {
-    hrmsApi.accessRegistry().then(setRegistry).catch((e) => notify.error(e instanceof Error ? e.message : "Could not load access settings."));
+    hrmsApi.accessRegistry().then(setRegistry).catch((e) => notify.error(e instanceof Error ? e.message : "We couldn't load access settings just now. Please try again in a moment."));
     loadTemplates();
   }, [loadTemplates]);
 

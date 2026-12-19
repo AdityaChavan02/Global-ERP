@@ -166,7 +166,7 @@ export const loadEmployeeContext = async (req: HrmsRequest, res: Response, next:
         next();
     } catch (error) {
         console.error("[RBAC] Failed to load employee context:", error);
-        res.status(500).json({ success: false, message: "Failed to resolve requester context" });
+        res.status(500).json({ success: false, message: "We couldn't resolve requester context." });
     }
 };
 

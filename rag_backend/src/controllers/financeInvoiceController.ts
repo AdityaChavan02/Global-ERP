@@ -53,7 +53,7 @@ export const uploadInvoice = async (req: AuthRequest, res: Response) => {
     try {
       extracted = await extractInvoiceFields(file.buffer, file.mimetype);
     } catch (e: any) {
-      ocrError = e?.message || "OCR extraction failed";
+      ocrError = e?.message || "OCR extraction didn't go through.";
       extracted = { invoiceNumber: null, date: null, particulars: null, amount: null, raw: { error: ocrError } };
     }
 
@@ -72,7 +72,7 @@ export const uploadInvoice = async (req: AuthRequest, res: Response) => {
     });
   } catch (error: any) {
     console.error("[Finance Invoice] upload failed:", error);
-    return res.status(500).json({ success: false, error: error.message || "Upload failed" });
+    return res.status(500).json({ success: false, error: error.message || "Upload didn't go through" });
   }
 };
 
@@ -122,6 +122,6 @@ export const confirmInvoice = async (req: AuthRequest, res: Response) => {
     if (error?.code === "P2003") {
       return res.status(400).json({ success: false, error: "Unknown projectId" });
     }
-    return res.status(500).json({ success: false, error: "Could not save the record (you may not have edit rights for this project)" });
+    return res.status(500).json({ success: false, error: "We couldn't save the record (you may not have edit rights for this project) just now. Please try again." });
   }
 };

@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "./ui/table";
 import { getCurrentUser } from "../utils/auth";
 import { BarChart3, CheckCircle2, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { Card, CardContent } from "./ui/card";
@@ -118,7 +119,7 @@ export default function PMGFinancialTracker() {
   };
 
   const fetchProjectOptions = async () => {
-    setProjectsLoading(true);
+    setProjectsLoading((v) => v);
     try {
       const response = await fetch("/api/pmg/projects", { credentials: "same-origin" });
       const data = await response.json();
@@ -318,64 +319,64 @@ export default function PMGFinancialTracker() {
           <Badge variant="secondary">{portfolioEntries.length} projects</Badge>
         </div>
         <div className="overflow-x-auto min-w-0">
-          <table className="min-w-[1500px] w-full border-collapse text-left text-caption">
-            <thead>
-              <tr className="uppercase tracking-wider">
-                <th rowSpan={2} className="border-r border-border px-3 py-3">Project</th>
-                <th rowSpan={2} className="border-r border-border px-3 py-3">Location</th>
-                <th rowSpan={2} className="border-r border-border px-3 py-3 text-right">Opening Order</th>
-                <th colSpan={MONTHS.length} className="border-r border-border px-3 py-2 text-center">Billing</th>
-                <th colSpan={MONTHS.length} className="border-r border-border px-3 py-2 text-center">Collection</th>
-                <th rowSpan={2} className="border-r border-border px-3 py-3 text-right">Current Open Order</th>
-                <th rowSpan={2} className="border-r border-border px-3 py-3">Status</th>
-                <th rowSpan={2} className="px-3 py-3 text-right">Actions</th>
-              </tr>
-              <tr className="border-t border-border">
+          <Table className="min-w-[1500px] w-full border-collapse text-left text-caption">
+            <TableHeader>
+              <TableRow className="uppercase tracking-wider">
+                <TableHead rowSpan={2} className="border-r border-border px-3 py-3">Project</TableHead>
+                <TableHead rowSpan={2} className="border-r border-border px-3 py-3">Location</TableHead>
+                <TableHead rowSpan={2} className="border-r border-border px-3 py-3 text-right">Opening Order</TableHead>
+                <TableHead colSpan={MONTHS.length} className="border-r border-border px-3 py-2 text-center">Billing</TableHead>
+                <TableHead colSpan={MONTHS.length} className="border-r border-border px-3 py-2 text-center">Collection</TableHead>
+                <TableHead rowSpan={2} className="border-r border-border px-3 py-3 text-right">Current Open Order</TableHead>
+                <TableHead rowSpan={2} className="border-r border-border px-3 py-3">Status</TableHead>
+                <TableHead rowSpan={2} className="px-3 py-3 text-right">Actions</TableHead>
+              </TableRow>
+              <TableRow className="border-t border-border">
                 {MONTHS.map((month) => (
-                  <th key={`billing-${month.key}`} className="min-w-24 border-r border-border px-2 py-2 text-center">
+                  <TableHead key={`billing-${month.key}`} className="min-w-24 border-r border-border px-2 py-2 text-center">
                     {month.label}{month.isActual && <span className="ml-1 text-caption text-good">ACTUAL</span>}
-                  </th>
+                  </TableHead>
                 ))}
                 {MONTHS.map((month) => (
-                  <th key={`collection-${month.key}`} className="min-w-24 border-r border-border px-2 py-2 text-center">
+                  <TableHead key={`collection-${month.key}`} className="min-w-24 border-r border-border px-2 py-2 text-center">
                     {month.label}{month.isActual && <span className="ml-1 text-caption text-good">ACTUAL</span>}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {portfolioEntries.map((entry, index) => (
-                <tr key={entry.id} className="hover:bg-muted/40">
-                  <td className="px-3 py-3 font-semibold text-foreground">
+                <TableRow key={entry.id} className="hover:bg-muted/40">
+                  <TableCell className="px-3 py-3 font-semibold text-foreground">
                     <span className="mr-2 font-mono text-caption text-muted-foreground/70">{index + 1}</span>{entry.projectName}
                     {entry.projectId && <span className="mt-0.5 block font-mono text-caption text-primary">{entry.projectId}</span>}
-                  </td>
-                  <td className="px-3 py-3 text-muted-foreground">{entry.location || "-"}</td>
-                  <td className="px-3 py-3 text-right font-mono font-semibold text-foreground">{formatCrores(entry.openingOrder)}</td>
-                  {MONTHS.map((month) => <td key={`billing-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Billing", month)}</td>)}
-                  {MONTHS.map((month) => <td key={`collection-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Collection", month)}</td>)}
-                  <td className="px-3 py-3 text-right font-mono font-semibold text-primary">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-muted-foreground">{entry.location || "-"}</TableCell>
+                  <TableCell className="px-3 py-3 text-right font-mono font-semibold text-foreground">{formatCrores(entry.openingOrder)}</TableCell>
+                  {MONTHS.map((month) => <TableCell key={`billing-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Billing", month)}</TableCell>)}
+                  {MONTHS.map((month) => <TableCell key={`collection-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Collection", month)}</TableCell>)}
+                  <TableCell className="px-3 py-3 text-right font-mono font-semibold text-primary">
                     {formatCrores(entry.currentOpenOrder)}
                     {entry.balanceAsOf && <span className="mt-0.5 block text-caption font-medium text-muted-foreground/70">as of {entry.balanceAsOf}</span>}
-                  </td>
-                  <td className="px-3 py-3"><Badge variant={statusBadge[entry.status] || statusBadge["On Track"]}>{entry.status}</Badge></td>
-                  <td className="px-3 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="px-3 py-3"><Badge variant={statusBadge[entry.status] || statusBadge["On Track"]}>{entry.status}</Badge></TableCell>
+                  <TableCell className="px-3 py-3 text-right">
                     {!isPmg && <button onClick={() => openEditEntry(entry)} className="mr-1 rounded-field p-1 text-muted-foreground/70 hover:bg-muted hover:text-primary" aria-label={`Edit ${entry.projectName}`}><Pencil className="h-4 w-4" /></button>}
                     {!isPmg && <button onClick={() => deleteEntry(entry)} className="rounded-field p-1 text-muted-foreground/70 hover:bg-crit-soft hover:text-crit" aria-label={`Delete ${entry.projectName}`}><Trash2 className="h-4 w-4" /></button>}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-            <tfoot className="border-t-2 border-primary bg-muted/60 font-semibold text-primary">
-              <tr>
-                <td colSpan={3} className="px-3 py-3 text-right uppercase tracking-wide">Total Amount</td>
-                {MONTHS.map((month) => <td key={`billing-total-${month.key}`} className="px-2 py-3 text-center font-mono">{formatCrores(portfolioTotals("Billing", month.key))}</td>)}
-                {MONTHS.map((month) => <td key={`collection-total-${month.key}`} className="px-2 py-3 text-center font-mono">{formatCrores(portfolioTotals("Collection", month.key))}</td>)}
-                <td className="px-3 py-3 text-right font-mono">{formatCrores(portfolioEntries.reduce((sum, entry) => sum + entry.currentOpenOrder, 0))}</td>
-                <td colSpan={2} />
-              </tr>
-            </tfoot>
-          </table>
+            </TableBody>
+            <TableFooter className="border-t-2 border-primary bg-muted/60 font-semibold text-primary">
+              <TableRow>
+                <TableCell colSpan={3} className="px-3 py-3 text-right uppercase tracking-wide">Total Amount</TableCell>
+                {MONTHS.map((month) => <TableCell key={`billing-total-${month.key}`} className="px-2 py-3 text-center font-mono">{formatCrores(portfolioTotals("Billing", month.key))}</TableCell>)}
+                {MONTHS.map((month) => <TableCell key={`collection-total-${month.key}`} className="px-2 py-3 text-center font-mono">{formatCrores(portfolioTotals("Collection", month.key))}</TableCell>)}
+                <TableCell className="px-3 py-3 text-right font-mono">{formatCrores(portfolioEntries.reduce((sum, entry) => sum + entry.currentOpenOrder, 0))}</TableCell>
+                <TableCell colSpan={2} />
+              </TableRow>
+            </TableFooter>
+          </Table>
         </div>
       </section>
     );

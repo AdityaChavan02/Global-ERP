@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { createPortal } from "react-dom";
 import { Button } from "../ui/button";
 import { notify } from "../ui/notify";
@@ -18,7 +19,7 @@ const PRINT = "@media print { body > :not(.plan-sheet) { display: none !importan
 export default function TrainingPlanSheet({ empNo, onClose }: { empNo: string; onClose: () => void }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   useEffect(() => {
-    request<Plan>(`/training/plan/${encodeURIComponent(empNo)}`).then(setPlan).catch(() => { notify.error("Could not open the plan."); onClose(); });
+    request<Plan>(`/training/plan/${encodeURIComponent(empNo)}`).then(setPlan).catch(() => { notify.error("We couldn't open the plan just now. Please try again."); onClose(); });
   }, [empNo]);
   return createPortal(
     <div className="plan-sheet fixed inset-0 z-[100] overflow-auto bg-white p-4 text-black sm:p-8" style={{ pointerEvents: "auto" }}>
@@ -33,22 +34,22 @@ export default function TrainingPlanSheet({ empNo, onClose }: { empNo: string; o
           <p className="mt-1 text-body">{[plan.employee.name, plan.employee.EMPNO, plan.employee.designation, plan.employee.department].filter(Boolean).join(" · ")}</p>
           <p className="text-body">Printed on {formatDisplayDate(new Date().toISOString().slice(0, 10))}</p>
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full table-fixed border-collapse text-caption sm:text-sm">
-              <thead><tr>{["Training and topics", "Priority", "Starts", "Complete by", "Trainer", "Status"].map((h) => <th key={h} className="break-words border border-black/40 px-1 py-1 sm:px-2 text-left">{h}</th>)}</tr></thead>
-              <tbody>
+            <Table className="w-full table-fixed border-collapse text-caption sm:text-sm">
+              <TableHeader><TableRow>{["Training and topics", "Priority", "Starts", "Complete by", "Trainer", "Status"].map((h) => <TableHead key={h} className="break-words border border-black/40 px-1 py-1 sm:px-2 text-left">{h}</TableHead>)}</TableRow></TableHeader>
+              <TableBody>
                 {plan.rows.map((r) => (
-                  <tr key={r.id} className="align-top">
-                    <td className="break-words border border-black/40 px-1 py-1 sm:px-2"><b>{r.title}</b>{r.hours ? ` (${r.hours} h)` : ""}{r.topics ? <div>{r.topics}</div> : null}</td>
-                    <td className="break-words border border-black/40 px-1 py-1 sm:px-2">{r.priority.charAt(0) + r.priority.slice(1).toLowerCase()}</td>
-                    <td className="break-words border border-black/40 px-1 py-1 sm:px-2">{date(r.startDate)}</td>
-                    <td className="break-words border border-black/40 px-1 py-1 sm:px-2">{date(r.dueDate)}</td>
-                    <td className="break-words border border-black/40 px-1 py-1 sm:px-2">{r.trainer ?? "-"}</td>
-                    <td className="break-words border border-black/40 px-1 py-1 sm:px-2">{STATUS[r.status] ?? r.status}</td>
-                  </tr>
+                  <TableRow key={r.id} className="align-top">
+                    <TableCell className="break-words border border-black/40 px-1 py-1 sm:px-2"><b>{r.title}</b>{r.hours ? ` (${r.hours} h)` : ""}{r.topics ? <div>{r.topics}</div> : null}</TableCell>
+                    <TableCell className="break-words border border-black/40 px-1 py-1 sm:px-2">{r.priority.charAt(0) + r.priority.slice(1).toLowerCase()}</TableCell>
+                    <TableCell className="break-words border border-black/40 px-1 py-1 sm:px-2">{date(r.startDate)}</TableCell>
+                    <TableCell className="break-words border border-black/40 px-1 py-1 sm:px-2">{date(r.dueDate)}</TableCell>
+                    <TableCell className="break-words border border-black/40 px-1 py-1 sm:px-2">{r.trainer ?? "-"}</TableCell>
+                    <TableCell className="break-words border border-black/40 px-1 py-1 sm:px-2">{STATUS[r.status] ?? r.status}</TableCell>
+                  </TableRow>
                 ))}
-                {plan.rows.length === 0 && <tr><td colSpan={6} className="border border-black/40 px-2 py-3 text-center">No training is planned yet.</td></tr>}
-              </tbody>
-            </table>
+                {plan.rows.length === 0 && <TableRow><TableCell colSpan={6} className="border border-black/40 px-2 py-3 text-center">No training is planned yet.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
           </div>
           <div className="mt-16 flex justify-between text-body"><span>Employee</span><span>Department head</span><span>HR</span></div>
         </div>

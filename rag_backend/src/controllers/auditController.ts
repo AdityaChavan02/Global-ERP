@@ -125,7 +125,11 @@ export const getAuditLogs = async (req: AuthRequest, res: Response) => {
             db.auditLog.count({ where: whereClause }),
         ]);
 
-        return res.status(200).json({ logs, total, limit, offset });
+        // Show the person's name beside the code: one lookup for the codes on this page.
+        const codes = [...new Set(logs.map((l) => l.targetEmpno).filter(Boolean) as string[])];
+        const people = codes.length ? await prisma.employee.findMany({ where: { EMPNO: { in: codes } }, select: { EMPNO: true, name: true } }) : [];
+        const nameOf = new Map(people.map((p) => [p.EMPNO, p.name]));
+        return res.status(200).json({ logs: logs.map((l) => ({ ...l, targetName: l.targetEmpno ? nameOf.get(l.targetEmpno) ?? null : null })), total, limit, offset });
     } catch (error) {
         console.error("Error fetching audit logs:", error);
         return res.status(500).json({ message: "Server error" });
@@ -222,7 +226,7 @@ export const listAuditArchive = async (req: AuthRequest, res: Response) => {
 export const downloadAuditArchive = async (req: AuthRequest, res: Response) => {
     if (!(await areaLevelFor(req as never, "audit_log"))) return res.status(403).json({ message: "Only people holding the Audit Log can open the archive." });
     const month = String(req.params.month);
-    if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ message: "Month must look like 2026-05." });
+    if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ message: "Month needs to look like 2026-05." });
     const rows = await prisma.$queryRaw<{ data: Buffer }[]>`SELECT "data" FROM "audit_log_archive" WHERE "month" = ${month}`;
     if (!rows[0]) return res.status(404).json({ message: "That month is not archived." });
     await AuditService.logAction({ userId: req.user?.id, action: "Opened archived audit month", moduleName: "Audit", recordId: month, ipAddress: req.ip, userAgent: req.headers["user-agent"] });

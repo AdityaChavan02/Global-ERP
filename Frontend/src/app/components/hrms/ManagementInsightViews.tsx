@@ -86,7 +86,7 @@ export function CorrectionsView({ data, deep, remind, children }: { data: Manage
         <Stat label="Approved" value={c.approvalRate ?? 0} format={(x) => (c.approvalRate === null ? "-" : `${Math.round(x)}%`)} tone="violet" delay={180} hint="of decided corrections" />
       </Grid>
       {c.oldestOpenDays > 3 && <Insight kind="urgent" title={`A correction has been waiting ${days(c.oldestOpenDays)}`} action={withHr > 0 ? <RemindBtn onClick={() => remind("Attendance corrections waiting", `${withHr} attendance corrections are with HR and the oldest has waited ${days(c.oldestOpenDays)}. Please decide them today.`)} /> : undefined}>People who wait a week to hear about their own attendance stop trusting the record. A same-day answer, even a refusal, keeps trust.</Insight>}
-      {c.openNow === 0 && total > 0 && <Insight kind="good" title="Nothing is waiting">Every correction has been decided. Thank the team handling them.</Insight>}
+      {c.openNow === 0 && total > 0 && <Insight kind="good" title="All caught up. Nothing is waiting.">Every correction has been decided. Thank the team handling them.</Insight>}
       {c.avgDecisionDays !== null && c.avgDecisionDays > 2 && <Insight kind="warn" title={`Decisions take ${c.avgDecisionDays} days on average`}>Aim for one working day. Slow decisions push the same people to raise more corrections.</Insight>}
       {c.approvalRate !== null && c.approvalRate >= 95 && total >= 10 && <Insight kind="info" title={`${c.approvalRate}% of corrections are approved`}>If nearly all are approved, check whether the rule that produces the problem (shift timing, punch rules) needs changing, rather than correcting by hand each time.</Insight>}
       <Two>
@@ -122,11 +122,11 @@ export function DocumentsView({ data, deep, remind, children }: { data: Manageme
           </div>
         </div>
       </Panel>
-      {dc.percentComplete >= 100 && dc.onboardingPending.length === 0 && <Insight kind="good" title="Every file is complete">Nothing is missing and no onboarding form is waiting. This is what a clean audit looks like.</Insight>}
+      {dc.percentComplete >= 100 && dc.onboardingPending.length === 0 && <Insight kind="good" title="Every file is complete">Nothing yet is not added yet and no onboarding form is waiting. This is what a clean audit looks like.</Insight>}
       {dc.percentComplete < 100 && <Insight kind={dc.percentComplete < 60 ? "urgent" : "warn"} title={`${dc.missing.length} people have papers missing${worst ? `, most in ${worst.department} (${worst.percent}% complete)` : ""}`} action={<RemindBtn onClick={() => remind("Documents missing", `${dc.missing.length} people have required documents missing (${dc.percentComplete}% complete). Please collect them this week, starting with ${worst?.department ?? "the lowest department"}.`)} />}>A missing PAN or bank proof stops tax and salary credit; a missing offer letter weakens you in any dispute. Collecting them in one drive is faster than one by one.</Insight>}
       {oldest > 3 && <Insight kind="warn" title={`An onboarding form has waited ${days(oldest)} for HR`}>New joiners judge the company by their first week. A form left waiting says the company is slow.</Insight>}
       <Two>
-        <Panel title="Which document is most missing" subtitle="People who have it, out of everyone on payroll" delay={80}>
+        <Panel title="Which document is asked for most" subtitle="People who have it, out of everyone on payroll" delay={80}>
           <MeterRows rows={deep.documents.byType.map((t) => ({ label: t.name, value: t.have, note: `of ${t.total}` }))} max={deep.documents.byType[0]?.total || 1} format={(v) => String(v)} goodFrom={deep.documents.byType[0]?.total || 1} urgentBelow={Math.round((deep.documents.byType[0]?.total || 1) * 0.6)} />
         </Panel>
         <Panel title="Which department is behind" subtitle="Share of people with every document" delay={140}>
@@ -243,7 +243,7 @@ export function ScoresView({ scores, remind, children }: { scores: PerformanceRo
         <Stat label="Concern" value={concern.length} tone={concern.length ? "rose" : "slate"} delay={180} hint={noData ? `${noData} not scored yet` : undefined} />
       </Grid>
       {concern.length > 0 && <Insight kind="urgent" title={`${concern.length} ${concern.length === 1 ? "person is" : "people are"} in the Concern band`} action={<RemindBtn onClick={() => remind("People who need support", `These people scored in the Concern band this month: ${concern.slice(0, 8).map((c) => `${c.name} (${c.department})`).join(", ")}. Please speak to each and tell me the plan.`)}>Ask their heads to act</RemindBtn>}>{concern.slice(0, 5).map((c) => c.name).join(", ")}{concern.length > 5 ? ` and ${concern.length - 5} more` : ""}. A low score is a reason for a kind conversation first: it is often about workload or something at home.</Insight>}
-      {needs.length > 0 && <Insight kind="warn" title={`${needs.length} more ${needs.length === 1 ? "person needs" : "people need"} attention`}>A word now costs less than a resignation or a warning letter later.</Insight>}
+      {needs.length > 0 && <Insight kind="warn" title={`${needs.length} more ${needs.length === 1 ? "person needs" : "people need"} attention`}>A quick word now can save a lot of trouble later.</Insight>}
       {stars.length > 0 && <Insight kind="good" title={`${stars.length} ${stars.length === 1 ? "person is" : "people are"} doing excellently`}>{stars.slice(0, 5).map((s) => s.name).join(", ")}{stars.length > 5 ? ` and ${stars.length - 5} more` : ""}. Recognition costs nothing and keeps the best people: a thank-you from you means a great deal.</Insight>}
       <Two>
         <Panel title="How the company is spread" subtitle="People in each band" delay={80}>
@@ -279,7 +279,7 @@ export function ContractorsView({ data, deep, remind, children }: { data: Manage
         <Stat label="Overtime hours" value={ot} format={(x) => `${Math.round(x)} h`} tone={heavyOt.length ? "amber" : "sky"} delay={180} />
       </Grid>
       {projDelta !== null && projDelta >= 15 && <Insight kind="warn" title={`At this pace the contractor bill will be ${projDelta}% above last month (${short(projected)} against ${short(last)})`}>Ask whether the extra work is planned. It is easier to adjust mid-month than to dispute a bill after it arrives.</Insight>}
-      {idle.length > 0 && <Insight kind="urgent" title={`${idle.map((r) => r.name).join(", ")} ${idle.length === 1 ? "has" : "have"} workers listed but no attendance this month`} action={<RemindBtn onClick={() => remind("Contractor with no attendance", `${idle.map((r) => r.name).join(", ")} have workers on the list and no punches recorded this month. Please confirm whether the workers are on site and the bill is right.`)}>Ask HR to check</RemindBtn>}>Make sure you are never billed for people who were not here.</Insight>}
+      {idle.length > 0 && <Insight kind="urgent" title={`${idle.map((r) => r.name).join(", ")} ${idle.length === 1 ? "has" : "have"} workers listed but no attendance this month`} action={<RemindBtn onClick={() => remind("Contractor with no attendance", `${idle.map((r) => r.name).join(", ")} have workers on the list and no punches recorded this month. Please confirm whether the workers are on site and the bill is right.`)}>Ask HR to check</RemindBtn>}>Be billed only for the people who were here.</Insight>}
       {heavyOt.length > 0 && <Insight kind="warn" title={`Overtime is a fifth or more of the bill for ${heavyOt.map((r) => `${r.name} (${r.otSharePct}%)`).join(", ")}`}>Overtime is paid at a higher rate. If this is regular, adding a worker is cheaper.</Insight>}
       {!settled && rows.length > 0 && <Insight kind="info" title={`Only ${c.daysElapsed} day${c.daysElapsed === 1 ? "" : "s"} into the month`}>Pace and overtime can be judged from the first week. The figures below fill in as attendance is recorded.</Insight>}
       {settled && !idle.length && !heavyOt.length && (projDelta === null || projDelta < 15) && rows.length > 0 && <Insight kind="good" title="Contractor spend is in line">Attendance is recorded for every contractor, overtime is modest and the bill is on track.</Insight>}

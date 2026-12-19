@@ -173,7 +173,7 @@ export default function FinanceTravelClaims() {
   });
 
   const loadData = async () => {
-    setIsLoading(true);
+    setIsLoading((v) => v);
     try {
       const claimRes = await getTravelClaims();
       if (claimRes.success && claimRes.claims.length > 0) {

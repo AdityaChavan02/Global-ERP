@@ -11,7 +11,7 @@ export const getExitInterviewByToken = async (req: Request, res: Response) => {
     const xcase = await prisma.exitCase.findUnique({ where: { interviewToken: String(req.params.token) } });
     if (!xcase) return res.status(404).json({ success: false, error: "This link is not valid." });
     if (xcase.interviewTokenExpiresAt && xcase.interviewTokenExpiresAt < new Date()) {
-        return res.status(410).json({ success: false, error: "This link has expired." });
+        return res.status(410).json({ success: false, error: "This link has ended." });
     }
     // Notes HR has typed do not count: the employee has answered only when they sent it themselves.
     const done = (xcase.exitInterview as { submittedBy?: string } | null)?.submittedBy === "employee";
@@ -32,7 +32,7 @@ export const submitExitInterviewByToken = async (req: Request, res: Response) =>
     const xcase = await prisma.exitCase.findUnique({ where: { interviewToken: String(req.params.token) } });
     if (!xcase) return res.status(404).json({ success: false, error: "This link is not valid." });
     if (xcase.interviewTokenExpiresAt && xcase.interviewTokenExpiresAt < new Date()) {
-        return res.status(410).json({ success: false, error: "This link has expired." });
+        return res.status(410).json({ success: false, error: "This link has ended." });
     }
     const formData = req.body?.formData;
     if (!formData || typeof formData !== "object") {

@@ -36,7 +36,7 @@ export const PAYMENT_TERMS_LIST: PaymentTermInfo[] = [
   {
     "term": "Cash Before Shipment (CBS)",
     "code": "CBS",
-    "description": "Full payment must clear before goods are dispatched from seller's location.",
+    "description": "Full payment needs to clear before goods are dispatched from seller's location.",
     "category": "Advance"
   },
   {
@@ -138,7 +138,7 @@ export const PAYMENT_TERMS_LIST: PaymentTermInfo[] = [
   {
     "term": "Irrevocable LC",
     "code": "ILC",
-    "description": "LC that cannot be changed or cancelled without agreement of all parties. Most secure.",
+    "description": "LC that can't yet be changed or cancelled without agreement of all parties. Most secure.",
     "category": "Letter of Credit"
   },
   {

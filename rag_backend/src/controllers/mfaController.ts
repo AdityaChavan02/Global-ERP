@@ -8,9 +8,9 @@ import { finishLogin } from "./authController";
 /** Step 1 of setting the second step up: the person proved their password, so show the code to scan. */
 export const mfaSetup = async (req: Request, res: Response) => {
     const t = mfa.readSetupToken(req.body?.setupToken);
-    if (!t) return res.status(401).json({ message: "That set-up expired. Sign in again." });
+    if (!t) return res.status(401).json({ message: "That set-up ended. Sign in again." });
     const user = await prisma.user.findUnique({ where: { id: t.userId }, select: { email: true } });
-    if (!user) return res.status(401).json({ message: "That set-up expired. Sign in again." });
+    if (!user) return res.status(401).json({ message: "That set-up ended. Sign in again." });
     if (await mfa.isEnabled(t.userId)) return res.status(409).json({ message: "The second step is already set up. Sign in with your code." });
     const s = await mfa.startSetup(t.userId, user.email);
     return res.json({ success: true, secret: s.secret, qr: s.qr });
@@ -19,7 +19,7 @@ export const mfaSetup = async (req: Request, res: Response) => {
 /** Step 2: the first code proves the app is set up. Recovery codes are shown once; then the person is signed in. */
 export const mfaConfirm = async (req: Request, res: Response) => {
     const t = mfa.readSetupToken(req.body?.setupToken);
-    if (!t) return res.status(401).json({ message: "That set-up expired. Sign in again." });
+    if (!t) return res.status(401).json({ message: "That set-up ended. Sign in again." });
     const codes = await mfa.confirmSetup(t.userId, req.body?.code);
     if (!codes) return res.status(400).json({ message: "That code is not right. Check the time on your phone and try again." });
     const user = await prisma.user.findUnique({ where: { id: t.userId } });

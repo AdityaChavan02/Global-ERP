@@ -55,7 +55,7 @@ export function FillManagersDialog({
     <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>Set missing reporting managers</DialogTitle>
+          <DialogTitle>Add reporting managers who are still needed</DialogTitle>
         </DialogHeader>
         <p className="text-body text-muted-foreground">
           Each person below has no reporting manager. They get the manager of their department. Check the list before saving; any one can be changed later in Edit.
@@ -68,7 +68,7 @@ export function FillManagersDialog({
               <span className="shrink-0 font-medium">{nameOf(r.suggestion.empNo)}</span>
             </li>
           ))}
-          {!rows.length && <li className="px-3 py-4 text-center text-body text-muted-foreground">Nothing to fill in.</li>}
+          {!rows.length && <li className="px-3 py-4 text-center text-body text-muted-foreground">All caught up. Nothing to fill in.</li>}
         </ul>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>

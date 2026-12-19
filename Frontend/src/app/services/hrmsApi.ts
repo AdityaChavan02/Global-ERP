@@ -584,6 +584,7 @@ export interface ComplianceDetail {
   heatStrip: {
     date: string;
     shiftReview?: "day" | "night" | null;
+    reviewNote?: string | null;
     status: "FUTURE" | "WEEKEND" | "OFF_UNPAID" | "HOLIDAY" | "ON_LEAVE" | "ON_LEAVE_UNPAID" | "ABSENT" | "LATE" | "GRACE_LATE" | "SHORT_LEAVE" | "NO_PUNCH_OUT" | "PRESENT";
     punchIn?: string | null;
     punchOut?: string | null;
@@ -759,6 +760,9 @@ export interface AdvanceAccount { given: number; repaid: number; left: number; h
 
 export interface AdvanceDeductionRow {
   left?: number;
+  given?: number;
+  repaid?: number;
+  deductAmount?: number;
   empNo: string;
   name: string;
   department: string;
@@ -890,8 +894,11 @@ export const hrmsApi = {
     request<ApiResponse<AdvanceAccount>>(`/payroll/advances/account/${encodeURIComponent(empNo)}`, { method: "POST", body: JSON.stringify(body) }),
   getAdvanceDeductions: (month: string) =>
     request<ApiResponse<AdvanceDeductionRow[]>>(`/payroll/advances?month=${encodeURIComponent(month)}`),
-  saveAdvanceDeductions: (month: string, items: Array<{ empNo: string; amount: number; note?: string; deductFromPayslip?: boolean }>) =>
+  saveAdvanceDeductions: (month: string, items: Array<{ empNo: string; amount: number; note?: string; deductFromPayslip?: boolean; deductAmount?: number }>) =>
     request<ApiResponse<{ saved: number }>>(`/payroll/advances`, { method: "PUT", body: JSON.stringify({ month, items }) }),
+  /** One Excel file for the month's payroll: register, leave and arrears, punch record, OT and advance, payroll. */
+  downloadPayrollWorkbook: (month: string) =>
+    downloadAuthedFile(`/payslips/workbook?month=${month}`, `Payroll_${month}.xlsx`),
   /** One Excel file for the chosen companies and month: register, punch records and overtime sheets. */
   downloadAttendanceWorkbook: (month: string, companies: string[]) => {
     const q = new URLSearchParams({ month, companies: companies.join(",") });
@@ -902,7 +909,7 @@ export const hrmsApi = {
     downloadAuthedFile(`/employee/${encodeURIComponent(empNo)}/attendance/register/export?month=${encodeURIComponent(month)}`, `${empNo}_Attendance_${month}.xlsx`),
 
   // #7b: attendance regularisation - correct a working day's punch in/out.
-  createRegularisation: (input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
+  createRegularisation: (input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; clearPunchIn?: boolean; clearPunchOut?: boolean; note: string }) =>
     request<ApiResponse<AttendanceRegularisation>>(`/attendance/regularisations`, { method: "POST", body: JSON.stringify(input) }),
   listMyRegularisations: () =>
     request<ApiResponse<AttendanceRegularisation[]>>(`/attendance/regularisations/mine`),
@@ -913,7 +920,7 @@ export const hrmsApi = {
       method: "PATCH",
       body: JSON.stringify({ decision, remark }),
     }),
-  raiseTeamRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
+  raiseTeamRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; clearPunchIn?: boolean; clearPunchOut?: boolean; note: string }) =>
     request<ApiResponse<AttendanceRegularisation>>(`/attendance/team/${encodeURIComponent(empNo)}/regularisation`, { method: "POST", body: JSON.stringify(input) }),
   getManagementInsights: () =>
     request<ApiResponse<ManagementInsights>>(`/insights/management`),
@@ -951,7 +958,11 @@ export const hrmsApi = {
   saveAccessUser: (id: number, body: { grants?: AccessOwnMap; role?: string; packs?: string[]; hrDepartment?: boolean }) =>
     request<{ success: boolean; message?: string }>(`/access/users/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   accessAudit: () => request<{ success: boolean; data: AccessAuditRow[] }>(`/access/audit`),
-  createHrRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
+  listUndoableCorrections: (empNo: string) =>
+    request<ApiResponse<{ id: string; date: string; requestedPunchIn: string | null; requestedPunchOut: string | null; note: string; decidedAt: string | null }[]>>(`/employee/${encodeURIComponent(empNo)}/attendance/corrections`),
+  undoCorrection: (id: string, reason: string) =>
+    request<ApiResponse>(`/attendance/regularisations/${encodeURIComponent(id)}/reverse`, { method: "POST", body: JSON.stringify({ reason }) }),
+  createHrRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; clearPunchIn?: boolean; clearPunchOut?: boolean; note: string }) =>
     request<ApiResponse<AttendanceRegularisation>>(`/employee/${encodeURIComponent(empNo)}/attendance/regularise`, { method: "POST", body: JSON.stringify(input) }),
 
   confirmShiftKind: (empNo: string, input: { date: string; to?: string; kind: "DAY" | "NIGHT"; reason: string }) =>

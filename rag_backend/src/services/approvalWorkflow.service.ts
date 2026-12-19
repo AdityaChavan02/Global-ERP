@@ -21,7 +21,7 @@ import { fireAndForget } from "../utils/fireAndForget";
 
 export class SelfApprovalError extends Error {
     constructor() {
-        super("You cannot approve or reject your own request.");
+        super("You can't yet approve or decline your own request.");
         this.name = "SelfApprovalError";
     }
 }
@@ -48,7 +48,7 @@ export async function createApprovalRequest(params: {
     stages: ApprovalStage[];
 }) {
     if (params.stages.length === 0) {
-        throw new Error("At least one approval stage is required.");
+        throw new Error("Please add at least one approval stage.");
     }
 
     const result = await prisma.$transaction(async (tx) => {
@@ -220,7 +220,7 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
         include: { steps: true },
     });
     if (!request) {
-        throw new Error("Approval request not found.");
+        throw new Error("We couldn't find approval request. It may have been moved or removed.");
     }
     if (request.status !== ApprovalStatus.PENDING) {
         throw new Error("This approval request has already been decided.");

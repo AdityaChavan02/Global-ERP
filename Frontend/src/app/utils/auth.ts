@@ -62,6 +62,8 @@ export interface CurrentUser {
   tier?: string;
   /** True only for people switched on for face punch from their phone. */
   phonePunch?: boolean;
+  /** What this person signs in with: a mobile number, or an email when they have no mobile. */
+  loginId?: string | null;
 }
 
 /** The CEO: a MANAGEMENT user flagged is_ceo. Signs employment agreements. */
@@ -150,7 +152,7 @@ export type AreaKey =
   | "training" | "induction" | "records" | "manpower" | "recruitment" | "onboarding" | "salary_decisions"
   | "payroll" | "leave" | "documents" | "grievance" | "policies"
   | "separation" | "exit_nodues" | "exit_settlement"
-  | "contractors" | "company_settings" | "access_roles" | "assets";
+  | "contractors" | "company_settings" | "access_roles" | "assets" | "work_modules" | "finance_modules" | "erp_modules";
 
 /** True when the person holds a module (view or edit). The server decides; this only follows its answer. */
 export function hasArea(user: CurrentUser | null, area: AreaKey): boolean {
@@ -195,13 +197,14 @@ export async function refreshAccess(): Promise<boolean> {
     const raw = localStorage.getItem("user");
     if (!raw) return false;
     const u = JSON.parse(raw);
-    const before = JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner]);
+    const before = JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner, u.loginId]);
+    u.loginId = j.loginId ?? null;
     u.rulesOwner = !!j.rulesOwner;
     u.areas = j.areas ?? {};
     u.modules = j.modules ?? {};
     u.tier = j.tier;
     u.phonePunch = !!j.phonePunch;
-    if (JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner]) === before) return false;
+    if (JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner, u.loginId]) === before) return false;
     localStorage.setItem("user", JSON.stringify(u));
     // Several parts of the screen ask; whichever answer arrives first must reach the menu, not only its asker.
     window.dispatchEvent(new Event(ACCESS_CHANGED));

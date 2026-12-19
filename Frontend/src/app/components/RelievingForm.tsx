@@ -48,7 +48,7 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                     </div>
 
                     <div className="flex gap-2">
-                        {([["RELIEVING", "Relieving letter"], ["TERMINATION", "Termination letter"]] as const).map(([v, label]) => (
+                        {([["RELIEVING", "Relieving letter"], ["TERMINATION", "Exit letter"]] as const).map(([v, label]) => (
                             <Button key={v} type="button" size="sm" variant={formData.letterType === v ? "default" : "outline"} onClick={() => set("letterType", v)}>{label}</Button>
                         ))}
                     </div>

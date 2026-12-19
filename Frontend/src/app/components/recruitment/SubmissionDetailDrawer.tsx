@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -68,7 +69,7 @@ function HrReviewBlock({ submission }: { submission: SubmissionDetail }) {
       </div>
       <div className="grid gap-3 @md:grid-cols-2">
         {yn("salaryDiscussionCompleted", "Salary discussion completed")}
-        {yn("referenceCheckRequired", "Reference check required")}
+        {yn("referenceCheckRequired", "Reference check needed")}
       </div>
       <div className="space-y-1">
         <Label className="text-caption">Final approval by</Label>
@@ -145,7 +146,7 @@ export default function SubmissionDetailDrawer({
         </DialogHeader>
 
         {isLoading && <p className="text-caption text-muted-foreground">Loading.</p>}
-        {isError && <p className="text-caption text-crit">Could not load this submission.</p>}
+        {isError && <p className="text-caption text-crit">We couldn't load this submission just now. Please try again in a moment.</p>}
 
         {current && (
           <div className="space-y-4">
@@ -214,16 +215,16 @@ export default function SubmissionDetailDrawer({
                     <div key={label} className="space-y-2">
                       <h3 className="text-overline text-primary">{label}</h3>
                       <div className="rounded-card border border-border overflow-x-auto">
-                        <table className="w-full text-caption">
-                          <thead><tr className="bg-primary text-primary-foreground">{cols.map((c) => <th key={c} className="px-2.5 py-1.5 text-left font-medium">{titleCase(c)}</th>)}</tr></thead>
-                          <tbody>
+                        <Table className="w-full text-caption">
+                          <TableHeader><TableRow className="bg-primary text-primary-foreground">{cols.map((c) => <TableHead key={c} className="px-2.5 py-1.5 text-left font-medium">{titleCase(c)}</TableHead>)}</TableRow></TableHeader>
+                          <TableBody>
                             {list.map((row, i) => (
-                              <tr key={i} className="border-t border-border/60">
-                                {cols.map((c) => <td key={c} className="px-2.5 py-1.5 align-top text-foreground">{row[c] == null ? "" : String(row[c])}</td>)}
-                              </tr>
+                              <TableRow key={i} className="border-t border-border/60">
+                                {cols.map((c) => <TableCell key={c} className="px-2.5 py-1.5 align-top text-foreground">{row[c] == null ? "" : String(row[c])}</TableCell>)}
+                              </TableRow>
                             ))}
-                          </tbody>
-                        </table>
+                          </TableBody>
+                        </Table>
                       </div>
                     </div>
                   );

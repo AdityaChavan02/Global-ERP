@@ -27,7 +27,7 @@ export async function uploadPolicyDocument(params: {
     uploadedBy?: string;
 }) {
     if (!params.title.trim()) {
-        throw new PolicyDocumentError("Title is required.");
+        throw new PolicyDocumentError("Please add title.");
     }
 
     let effectiveDate: Date | null = null;
@@ -139,7 +139,7 @@ export async function listAllPolicyDocuments() {
 export async function setPolicyDocumentActive(params: { id: string; isActive: boolean; actor?: string }) {
     const doc = await prisma.policyDocument.findUnique({ where: { id: params.id } });
     if (!doc) {
-        throw new PolicyDocumentError("Policy document not found.");
+        throw new PolicyDocumentError("We couldn't find policy document. It may have been moved or removed.");
     }
     const updated = await prisma.policyDocument.update({ where: { id: params.id }, data: { isActive: params.isActive } });
 
@@ -173,7 +173,7 @@ export async function acknowledgePolicyDocument(params: {
     }
     const doc = await prisma.policyDocument.findUnique({ where: { id: params.policyDocumentId } });
     if (!doc) {
-        throw new PolicyDocumentError("Policy document not found.");
+        throw new PolicyDocumentError("We couldn't find policy document. It may have been moved or removed.");
     }
     if (!doc.isActive) {
         throw new PolicyDocumentError("This policy is no longer active.");
@@ -232,10 +232,10 @@ export async function getMyAcknowledgmentStatus(employeeId: string) {
 export async function remindPolicyDocument(params: { policyDocumentId: string; actor?: string }) {
     const doc = await prisma.policyDocument.findUnique({ where: { id: params.policyDocumentId } });
     if (!doc) {
-        throw new PolicyDocumentError("Policy document not found.");
+        throw new PolicyDocumentError("We couldn't find policy document. It may have been moved or removed.");
     }
     if (!doc.isActive) {
-        throw new PolicyDocumentError("This policy is retired - no one is required to sign it.");
+        throw new PolicyDocumentError("This policy is retired - no one is needed to sign it.");
     }
 
     const [activeEmployees, acks] = await Promise.all([

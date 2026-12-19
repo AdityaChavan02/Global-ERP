@@ -25,6 +25,7 @@ import { toCsv } from "../utils/csvExport";
 import { resolveDepartmentId } from "../utils/departments";
 import { generateCompanyEmail } from "../utils/companyEmail";
 import { reconcile, foldEmployeeDay } from "../services/biometricAttendance.service";
+import { queueTerminalDelete } from "../services/deviceCommands.service";
 import * as bcrypt from "bcrypt";
 import crypto from "crypto";
 
@@ -41,6 +42,7 @@ const EMPLOYEE_BASIC_FIELDS = {
     status: true,
     employmentType: true,
     photoDataUrl: true,
+    reportingManagerId: true,
     employeeClass: true,
     customShiftStart: true,
     customShiftEnd: true,
@@ -83,7 +85,7 @@ export const submitOnboarding = async (req: Request, res: Response) => {
     const { name, email, department, formData } = req.body;
 
     if (!name || !email || !formData) {
-      return res.status(400).json({ message: "Name, email, and formData are required." });
+      return res.status(400).json({ message: "Please add name, email, and formData." });
     }
 
     // Check if a pending submission already exists for this email
@@ -150,7 +152,7 @@ export const getOnboardingSubmissionById = async (req: Request, res: Response) =
     });
 
     if (!submission) {
-      return res.status(404).json({ message: "Submission not found" });
+      return res.status(404).json({ message: "We couldn't find submission. It may have been moved or removed." });
     }
 
     return res.status(200).json(submission);
@@ -193,7 +195,7 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
     });
 
     if (!submission) {
-      return res.status(404).json({ message: "Onboarding submission not found." });
+      return res.status(404).json({ message: "We couldn't find onboarding submission. It may have been moved or removed." });
     }
 
     // Designation, department, joining date, pay and probation are taken from the offer and hiring records where the form left them blank.
@@ -375,6 +377,16 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
       where: { onboardingCandidateId: submissionId },
       data: { stage: "Hired", employeeId: EMPNO },
     }).catch(() => {});
+    // The role is filled once as many people are hired as it asked for: stamp the day, for time-to-fill.
+    await (async () => {
+      const c = await prisma.recruitmentCandidate.findFirst({ where: { onboardingCandidateId: submissionId }, select: { roleId: true } });
+      if (!c?.roleId) return;
+      const [role, hired] = await Promise.all([
+        prisma.recruitmentRole.findUnique({ where: { id: c.roleId }, select: { headcount: true, filledAt: true } }),
+        prisma.recruitmentCandidate.count({ where: { roleId: c.roleId, stage: "Hired" } }),
+      ]);
+      if (role && !role.filledAt && hired >= role.headcount) await prisma.recruitmentRole.update({ where: { id: c.roleId }, data: { filledAt: new Date() } });
+    })().catch(() => {});
 
     // Create the empty IT-asset assignment shell so the issuance form and the
     // asset register have a row to attach to from day one (upsert: never
@@ -388,7 +400,7 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
     // A biometric device may already have pushed punches for this EMPNO
     // (the person was enrolled on the device before HR finished onboarding).
     // Resolve + fold anything that was waiting.
-    await reconcile({}).catch((e) => console.error("[employee.approve] biometric reconcile failed:", e));
+    void reconcile({ pendingOnly: true, from: new Date(Date.now() - 45 * 86_400_000) }).catch((e) => console.error("[employee.approve] biometric reconcile failed:", e));
 
     await AuditService.logAction({
       userId: req.user?.id,
@@ -518,7 +530,12 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
       prisma.employee.count({ where }),
       prisma.employee.findMany({ where, select: EMPLOYEE_BASIC_FIELDS, orderBy: { EMPNO: "asc" }, skip, take }),
     ]);
-    return res.status(200).json({ success: true, data: employees, total, scope: "direct_reports" });
+    // The person's own manager is not on their list, so the name travels with each row.
+    const mgrIds = [...new Set(employees.map((e) => e.reportingManagerId).filter((x): x is string => !!x))];
+    const mgrs = mgrIds.length ? await prisma.employee.findMany({ where: { EMPNO: { in: mgrIds } }, select: { EMPNO: true, name: true } }) : [];
+    const mgrName = new Map(mgrs.map((m) => [m.EMPNO, m.name]));
+    const rows = employees.map((e) => ({ ...e, reportingManagerName: e.reportingManagerId ? mgrName.get(e.reportingManagerId) ?? null : null }));
+    return res.status(200).json({ success: true, data: rows, total, scope: "direct_reports" });
   } catch (error) {
     console.error("Get employees error:", error);
     return res.status(500).json({ message: "Internal server error" });
@@ -550,7 +567,7 @@ export const getDesignations = async (_req: HrmsRequest, res: Response) => {
 export const getEmployeeStats = async (req: HrmsRequest, res: Response) => {
   try {
     if (!(isHrDepartmentUser(req) || isAdminDepartmentUser(req) || (await fullEmployeeMaster(req)))) {
-      return res.status(403).json({ success: false, message: "HR or Admin access required." });
+      return res.status(403).json({ success: false, message: "HR or Admin access needed." });
     }
 
     const now = new Date();
@@ -683,6 +700,12 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
     const fieldProblem = checkFields(updateData, existing as unknown as Record<string, unknown>);
     if (fieldProblem) return res.status(400).json({ message: fieldProblem });
     applyAddressParts(updateData, existing as unknown as Record<string, unknown>);
+    if ("dateOfJoining" in updateData) {
+      const raw = updateData.dateOfJoining;
+      const d = raw ? new Date(String(raw)) : null;
+      if (d && Number.isNaN(d.getTime())) return res.status(400).json({ message: "That joining date does not look right. Please check it." });
+      updateData.dateOfJoining = d;
+    }
 
     if ("presentEmail" in updateData) {
       const pe = typeof updateData.presentEmail === "string" ? updateData.presentEmail.trim() : "";
@@ -704,7 +727,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
 
     if ("companyMobile" in updateData || "useCompanyMobile" in updateData) {
       const raw = "companyMobile" in updateData ? String(updateData.companyMobile ?? "").replace(/[^0-9]/g, "").slice(-10) : String(existing.companyMobile ?? "");
-      if (raw && raw.length !== 10) return res.status(400).json({ message: "The company number must be 10 digits." });
+      if (raw && raw.length !== 10) return res.status(400).json({ message: "The company number needs to be 10 digits." });
       updateData.companyMobile = raw || null;
       // Without a company number the login simply uses the personal one.
       updateData.useCompanyMobile = !!raw && ("useCompanyMobile" in updateData ? updateData.useCompanyMobile === true : existing.useCompanyMobile);
@@ -745,7 +768,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
             else if (sentSingle !== sentIds[0] && sentSingle !== (existing.reportingManagerId ?? "")) sentIds = sentSingle ? [sentSingle] : [];
         }
         if (sentIds.length > 10) return res.status(400).json({ message: "Choose at most 10 reporting managers." });
-        if (sentIds.includes(empNo as string)) return res.status(400).json({ message: "A person cannot report to themselves." });
+        if (sentIds.includes(empNo as string)) return res.status(400).json({ message: "A person can't yet report to themselves." });
         if (sentIds.length) {
             const found = await prisma.employee.count({ where: { EMPNO: { in: sentIds } } });
             if (found !== sentIds.length) return res.status(400).json({ message: "One of those reporting managers is not in Employee Master." });
@@ -833,7 +856,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
 
     // A new shift class, custom times or shift pattern change how every past day is judged: read all of this person's
     // saved days again and re-work their penalties, so each screen and the downloaded sheets show the same result.
-    if (["employeeClass", "customShiftStart", "customShiftEnd", "shiftPattern", "overtimeEligible", "overtimeThresholdHours"].some((k) => k in updateData)) {
+    if (["employeeClass", "customShiftStart", "customShiftEnd", "shiftPattern", "overtimeEligible", "overtimeThresholdHours"].some((k) => k in updateData && String(updateData[k] ?? "") !== String((existing as unknown as Record<string, unknown>)[k] ?? ""))) {
       const empId = empNo as string;
       (async () => {
         const days = await prisma.attendanceRecord.findMany({ where: { employeeId: empId }, select: { date: true }, orderBy: { date: "asc" } });
@@ -848,7 +871,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
     // Coming back from EXITED/ON_LEAVE to ACTIVE re-opens biometric folding
     // for this EMPNO - pick up anything that was held while they were out.
     if (updateData.status === "ACTIVE" && existing.status !== "ACTIVE") {
-      await reconcile({}).catch((e) => console.error("[employee.update] biometric reconcile failed:", e));
+      void reconcile({ pendingOnly: true, from: new Date(Date.now() - 45 * 86_400_000) }).catch((e) => console.error("[employee.update] biometric reconcile failed:", e));
     }
 
     const changedKeys = Object.keys(updateData).filter((k) => k !== "updatedBy");
@@ -925,6 +948,8 @@ export const deleteEmployee = async (req: AuthRequest, res: Response) => {
 
     // Someone who has left cannot sign in or hold any access; only their record and documents stay with HR.
     const closedLogins = await closeLoginsOf(empNo as string, req.user?.id).catch(() => 0);
+    // The person is also removed from the attendance terminal (picked up by the office agent within minutes).
+    const removedFromTerminals = await queueTerminalDelete(empNo as string, req.user?.employee_id ?? null);
 
     await AuditService.logAction({
       userId: req.user?.id,
@@ -936,7 +961,7 @@ export const deleteEmployee = async (req: AuthRequest, res: Response) => {
       entityId: empNo as string,
       fieldName: "status",
       previousValue: existing,
-      newValue: { ...exited, loginsClosed: closedLogins },
+      newValue: { ...exited, loginsClosed: closedLogins, terminalRemovalsQueued: removedFromTerminals },
       ipAddress: req.ip,
       userAgent: req.headers["user-agent"],
     });

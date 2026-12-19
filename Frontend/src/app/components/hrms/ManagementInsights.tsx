@@ -133,7 +133,7 @@ export default function ManagementInsightsPage() {
       notify.success(r.message || "Reminder sent.");
       setReminder(null);
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not send the reminder.");
+      notify.error(e instanceof Error ? e.message : "We couldn't send the reminder just now. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -149,7 +149,7 @@ export default function ManagementInsightsPage() {
       setIssueNote("");
       load();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not update the issue.");
+      notify.error(e instanceof Error ? e.message : "We couldn't update the issue just now. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -178,8 +178,8 @@ export default function ManagementInsightsPage() {
           <div className="mb-4 space-y-3">
             {overdueIssues > 0 && <Insight kind="urgent" title={`${overdueIssues} employee issue${overdueIssues === 1 ? " is" : "s are"} past the deadline`} action={<Button size="xs" onClick={() => open("issues")} className="text-white">Open issues</Button>}>People are waiting for a reply. This is the first thing to clear.</Insight>}
             {w.correctionsWithHr > 0 && <Insight kind="warn" title={`${w.correctionsWithHr} attendance correction${w.correctionsWithHr === 1 ? " is" : "s are"} waiting with HR`} action={<Button size="xs" variant="outline" onClick={() => open("corrections")}>See corrections</Button>} />}
-            {data.documents.percentComplete < 100 && <Insight kind="warn" title={`Only ${data.documents.percentComplete}% of people have every document on file`} action={<Button size="xs" variant="outline" onClick={() => open("documents")}>See who is missing</Button>} />}
-            {overdueIssues === 0 && w.correctionsWithHr === 0 && data.documents.percentComplete >= 100 && <Insight kind="good" title="Nothing needs you right now">No overdue issues, no corrections waiting and every file is complete.</Insight>}
+            {data.documents.percentComplete < 100 && <Insight kind="warn" title={`Only ${data.documents.percentComplete}% of people have every document on file`} action={<Button size="xs" variant="outline" onClick={() => open("documents")}>See who still needs to add</Button>} />}
+            {overdueIssues === 0 && w.correctionsWithHr === 0 && data.documents.percentComplete >= 100 && <Insight kind="good" title="Nothing yet needs you right now.">No issues waiting, no corrections pending, and every file is complete.</Insight>}
           </div>
         </>
       )}
@@ -319,7 +319,7 @@ export default function ManagementInsightsPage() {
             <Table>
               <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>Missing</TableHead><TableHead /></TableRow></TableHeader>
               <TableBody>
-                {data.documents.missing.length === 0 && <Empty cols={3} text="Everyone has all required documents." />}
+                {data.documents.missing.length === 0 && <Empty cols={3} text="Everyone has all their documents." />}
                 {data.documents.missing.slice(0, 12).map((m) => (
                   <TableRow key={m.empNo}>
                     <TableCell className="font-medium text-foreground">{m.name}<div className="text-caption text-muted-foreground">{m.department}</div></TableCell>

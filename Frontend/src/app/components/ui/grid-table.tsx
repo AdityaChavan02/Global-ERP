@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { renderCell } from "./cell";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   useReactTable, getCoreRowModel, getSortedRowModel, flexRender,
-  type ColumnDef, type SortingState, type VisibilityState, type Row,
+  type ColumnDef, type SortingState, type VisibilityState, type Row, type RowSelectionState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
@@ -30,6 +31,10 @@ export interface GridTableProps<T> {
   /** Shown under the rows inside the card, e.g. the pager. */
   footer?: ReactNode;
   className?: string;
+  /** Adds a tick box column. `selected` holds row ids (from getRowId); the caller keeps it, so it survives data refreshes. */
+  selectable?: boolean;
+  selected?: string[];
+  onSelectedChange?: (ids: string[]) => void;
 }
 
 const labelOf = (c: { id: string; columnDef: ColumnDef<any, any> }) =>
@@ -53,7 +58,25 @@ function ColumnsMenu({ columns }: { columns: { id: string; getIsVisible: () => b
   );
 }
 
-export function GridTable<T>({ data, columns, getRowId, loading, loadingText = "Loading...", emptyText = "Nothing to show.", onRowClick, storageKey, toolbar, footer, className }: GridTableProps<T>) {
+/**
+ * One body row. It is redrawn only when its own record, its place, its tick or the columns change - so when a refresh
+ * brings back one changed record, only that row is touched and the rest of the table stays as it was.
+ */
+const BodyRow = memo(function BodyRow({ row, columns, onClick }: { row: Row<any>; columns: unknown; onClick?: (r: any) => void }) {
+  void columns;
+  return (
+    <tr onClick={onClick ? () => onClick(row.original) : undefined} className={`group ${onClick ? "cursor-pointer" : ""} hover:bg-muted/60`}>
+      {row.getVisibleCells().map((cell) => (
+        <td key={cell.id} className="border-b border-border px-4 py-3 text-foreground group-last:[&]:border-b-0">
+          {renderCell(cell.column.columnDef.cell, cell.getContext())}
+        </td>
+      ))}
+    </tr>
+  );
+}, (a, b) => a.row.original === b.row.original && a.row.id === b.row.id && a.row.index === b.row.index && a.columns === b.columns
+  && a.row.getIsSelected() === b.row.getIsSelected() && a.row.getVisibleCells().length === b.row.getVisibleCells().length && !!a.onClick === !!b.onClick);
+
+export function GridTable<T>({ data, columns, getRowId, loading, loadingText = "Loading...", emptyText = "Nothing to show.", onRowClick, storageKey, toolbar, footer, className, selectable, selected, onSelectedChange }: GridTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [hidden, setHidden] = useState<VisibilityState>(() => {
     try { return storageKey ? JSON.parse(localStorage.getItem(`datatable.${storageKey}`) ?? "{}") : {}; } catch { return {}; }
@@ -63,9 +86,24 @@ export function GridTable<T>({ data, columns, getRowId, loading, loadingText = "
     try { localStorage.setItem(`datatable.${storageKey}`, JSON.stringify(hidden)); } catch { /* private mode */ }
   }, [hidden, storageKey]);
 
+  const selection: RowSelectionState = Object.fromEntries((selected ?? []).map((id) => [id, true]));
+  const tickColumn: ColumnDef<T, any> = {
+    id: "__select", enableSorting: false, enableHiding: false,
+    header: ({ table: t }) => (
+      <Checkbox aria-label="Select all" checked={t.getIsAllRowsSelected() ? true : t.getIsSomeRowsSelected() ? "indeterminate" : false} onCheckedChange={(v) => t.toggleAllRowsSelected(v === true)} />
+    ),
+    cell: ({ row }) => <span onClick={(e) => e.stopPropagation()}><Checkbox aria-label="Select row" checked={row.getIsSelected()} onCheckedChange={(v) => row.toggleSelected(v === true)} /></span>,
+  };
   const table = useReactTable({
-    data, columns, getRowId,
-    state: { sorting, columnVisibility: hidden },
+    // No paging here, so nothing to reset. With the reset on, a fresh data list on a redraw redraws again, for ever.
+    autoResetAll: false,
+    data, columns: selectable ? [tickColumn, ...columns] : columns, getRowId,
+    enableRowSelection: !!selectable,
+    state: { sorting, columnVisibility: hidden, rowSelection: selection },
+    onRowSelectionChange: (u) => {
+      const next = typeof u === "function" ? u(selection) : u;
+      onSelectedChange?.(Object.keys(next).filter((k) => next[k]));
+    },
     onSortingChange: setSorting,
     onColumnVisibilityChange: setHidden,
     getCoreRowModel: getCoreRowModel(),
@@ -74,12 +112,18 @@ export function GridTable<T>({ data, columns, getRowId, loading, loadingText = "
 
   const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide());
   const rows = table.getRowModel().rows;
+  // Rows read these from a ref, so a new inline onRowClick does not redraw every row.
+  const latestClick = useRef(onRowClick);
+  latestClick.current = onRowClick;
+  const clickRef = onRowClick ? (r: any) => latestClick.current?.(r) : undefined;
+  // Changes when the columns, or which of them are shown, change.
+  const bodyKey = columns;
   const span = table.getVisibleLeafColumns().length || 1;
 
   return (
     <div className={`flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-card ${className ?? ""}`}>
       {toolbar && <div className="border-b border-border px-3 py-2">{toolbar}</div>}
-      <div className="min-w-0 flex-1 overflow-auto">
+      <div className="min-w-0 max-h-[calc(100dvh-7rem)] flex-1 overflow-auto">
         <table className="w-full border-separate border-spacing-0 text-body">
           <thead>
             {table.getHeaderGroups().map((hg) => (
@@ -105,19 +149,12 @@ export function GridTable<T>({ data, columns, getRowId, loading, loadingText = "
             ))}
           </thead>
           <tbody>
-            {loading ? (
+            {loading && data.length === 0 ? (
               <tr><td colSpan={span} className="px-4 py-10 text-center text-body text-muted-foreground">{loadingText}</td></tr>
             ) : rows.length === 0 ? (
               <tr><td colSpan={span} className="px-4 py-10 text-center text-body text-muted-foreground">{emptyText}</td></tr>
             ) : rows.map((row: Row<T>) => (
-              <tr key={row.id} onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                className={`group ${onRowClick ? "cursor-pointer" : ""} hover:bg-muted/60`}>
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="border-b border-border px-4 py-3 text-foreground group-last:[&]:border-b-0">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
-              </tr>
+              <BodyRow key={row.id} row={row} columns={bodyKey} onClick={clickRef} />
             ))}
           </tbody>
         </table>

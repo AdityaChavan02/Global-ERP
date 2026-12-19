@@ -189,6 +189,7 @@ export function getEmployeeFilterOptions(): Promise<{
   success: boolean;
   data: {
     departments: string[];
+    designations?: string[];
     employeeClasses: string[];
     companies: { value: string; label: string }[];
     levels: { value: string; label: string }[];

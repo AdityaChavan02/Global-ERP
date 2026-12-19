@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { InsightsSection } from "../ui/insights-section";
 import { ExternalLink, AlertTriangle, ArrowDownLeft, ArrowUpRight, MapPin, Clock, ChevronRight, Fingerprint, Hourglass, ShieldAlert, Footprints, CircleSlash, type LucideIcon } from "lucide-react";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { usePeople } from "../../utils/reportingManager";
@@ -144,6 +145,8 @@ export default function PunchPlacesHrms() {
       {!rows && !error && <p className="py-12 text-center text-muted-foreground">Loading...</p>}
       {rows && (
         <div className="space-y-4">
+          <InsightsSection id="punch-places">
+          <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {tiles.map((t) => (
               <button key={t.id} type="button" aria-pressed={view === t.id} onClick={() => setView(t.id)}
@@ -192,6 +195,8 @@ export default function PunchPlacesHrms() {
               <Trend data={dayData} xKey="day" series={[{ key: "punches", name: "Punches", tone: "indigo" }]} height={150} />
             </div>
           )}
+          </div>
+          </InsightsSection>
 
           <TableToolbar
             search={search}
@@ -208,7 +213,7 @@ export default function PunchPlacesHrms() {
           />
 
           {view === "failed" ? (
-            tries.length === 0 ? <Empty text="Nothing failed in this period." /> : (
+            tries.length === 0 ? <Empty text="Everything went through in this period." /> : (
               <ul className="grid gap-2 lg:grid-cols-2">
                 {tries.map((a) => (
                   <li key={a.id} className="rounded-card border border-warn/40 bg-warn-soft px-4 py-3">
@@ -218,7 +223,7 @@ export default function PunchPlacesHrms() {
                     </div>
                     {a.kind === "FAIL"
                       ? <p className="text-caption text-foreground break-words"><span className="font-semibold">The system reported a problem{a.step ? ` (${a.step})` : ""}:</span> {a.message}</p>
-                      : <p className="text-caption text-foreground">Opened phone punch and no punch followed. No error was reported.</p>}
+                      : <p className="text-caption text-foreground">Phone punch was opened, but no punch followed.</p>}
                     {a.device && <p className="mt-1 truncate text-caption text-muted-foreground" title={a.device}>{a.device}</p>}
                   </li>
                 ))}
@@ -338,7 +343,7 @@ export default function PunchPlacesHrms() {
               )}
               {!pictures ? null : open.has_picture
                 ? picture ? <img src={`data:image/jpeg;base64,${picture}`} alt="Picture taken at the punch" className="mx-auto w-40 rounded-field border border-border" /> : <p className="text-center text-caption text-muted-foreground">Loading picture...</p>
-                : <p className="text-center text-caption text-muted-foreground">The picture has been deleted.</p>}
+                : <p className="text-center text-caption text-muted-foreground">The picture has been removed.</p>}
               {canDecide && (
                 <div className="flex justify-end gap-2">
                   {open.result === "FLAGGED" && <Button write onClick={() => decide(open.id, "APPROVED")}>Approve</Button>}

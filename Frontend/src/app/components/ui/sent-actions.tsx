@@ -25,7 +25,7 @@ async function send(method: "PATCH" | "DELETE", kind: SentKind, id: string, body
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.message || "Could not change the request.");
+  if (!res.ok) throw new Error(json.message || "We couldn't change the request just now. Please try again.");
 }
 
 /**
@@ -50,7 +50,7 @@ export function SentActions({ kind, id, what, fields, onDone }: { kind: SentKind
       setMode(null);
       onDone();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not change the request.");
+      notify.error(e instanceof Error ? e.message : "We couldn't change the request just now. Please try again.");
     } finally {
       setBusy(false);
     }

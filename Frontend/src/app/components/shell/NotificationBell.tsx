@@ -49,7 +49,7 @@ export default function NotificationBell() {
 
   useEffect(() => {
     loadCounts();
-    const t = setInterval(loadCounts, 60_000);
+    const t = setInterval(() => { if (!document.hidden) void loadCounts(); }, 60_000);
     return () => clearInterval(t);
   }, [loadCounts]);
 
@@ -195,7 +195,7 @@ export default function NotificationBell() {
             {loading && <p className="px-4 py-8 text-caption text-muted-foreground text-center">Loading.</p>}
             {!loading && shown.length === 0 && (
               <p className="px-4 py-10 text-caption text-muted-foreground text-center">
-                {mode === "history" ? "Nothing in history yet." : filter === "all" ? "You are all caught up." : `No ${filter} notifications.`}
+                {mode === "history" ? "Nothing yet in history yet." : filter === "all" ? "You are all caught up." : `No ${filter} notifications.`}
               </p>
             )}
             {!loading && grouped.map((g) => (

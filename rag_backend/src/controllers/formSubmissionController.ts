@@ -38,7 +38,7 @@ export const submitOnboardingForm = async (req: Request, res: Response) => {
     try {
         const { candidateId, name, email, department, formData } = req.body;
         if (!candidateId || typeof candidateId !== 'string' || candidateId.trim() === '') {
-            return res.status(400).json({ success: false, message: 'Employee number (candidateId) is required' });
+            return res.status(400).json({ success: false, message: 'Please add employee number (candidateId).' });
         }
         // Allow creating onboarding submissions for candidateIds that are
         // not yet present in the master `employee` table. The candidate portal
@@ -53,7 +53,7 @@ export const submitOnboardingForm = async (req: Request, res: Response) => {
         return res.status(201).json({ success: true, data: submission });
     } catch (error) {
         console.error("Error submitting onboarding form:", error);
-        return res.status(500).json({ success: false, message: "Failed to submit onboarding form" });
+        return res.status(500).json({ success: false, message: "We couldn't submit onboarding form just now. Please try again." });
     }
 };
 
@@ -117,7 +117,7 @@ export const uploadCandidateDocuments = async (req: Request, res: Response) => {
 
         const existingSubmission = await prisma.onboardingSubmission.findUnique({ where: { id: candidateId } });
         if (!existingSubmission) {
-            return res.status(404).json({ success: false, message: 'Onboarding submission not found' });
+            return res.status(404).json({ success: false, message: 'We couldn\'t find onboarding submission. It may have been moved or removed.' });
         }
 
         const currentFormData: any = existingSubmission.formData || {};
@@ -134,7 +134,7 @@ export const uploadCandidateDocuments = async (req: Request, res: Response) => {
         return res.status(200).json({ success: true, data: updated });
     } catch (error) {
         console.error("Error uploading candidate documents:", error);
-        return res.status(500).json({ success: false, message: "Failed to upload candidate documents" });
+        return res.status(500).json({ success: false, message: "We couldn't upload candidate documents just now. Please try again." });
     }
 };
 
@@ -393,7 +393,7 @@ export const submitExportVendorRegistration = async (req: Request, res: Response
         if (existing) {
             if (existing.reviewedAt && existing.remarks) {
                 if (existing.revisionCount >= 2) {
-                    return res.status(403).json({ success: false, message: "Maximum revision limit (2) reached. Registration blocked." });
+                    return res.status(403).json({ success: false, message: "You've reached the 2-revision limit. Please contact us to continue." });
                 }
 
                 await prisma.exportVendorSubmissionRevision.create({
@@ -462,7 +462,7 @@ export const submitExportVendorRegistration = async (req: Request, res: Response
         return res.status(existing ? 200 : 201).json({ success: true, data: submission });
     } catch (error) {
         console.error("Error submitting export vendor registration:", error);
-        return res.status(500).json({ success: false, message: "Failed to submit export vendor registration" });
+        return res.status(500).json({ success: false, message: "We couldn't submit export vendor registration just now. Please try again." });
     }
 };
 
@@ -486,7 +486,7 @@ export const getAllExportVendorSubmissions = async (req: Request, res: Response)
         return res.status(200).json({ success: true, data: submissions, total });
     } catch (error) {
         console.error("Error fetching export vendor submissions:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch export vendor submissions" });
+        return res.status(500).json({ success: false, message: "We couldn't load export vendor submissions just now. Please try again in a moment." });
     }
 };
 
@@ -517,7 +517,7 @@ export const getRejectedExportVendorSubmissions = async (req: Request, res: Resp
         return res.status(200).json({ success: true, data: submissions, total });
     } catch (error) {
         console.error("Error fetching rejected export vendor submissions:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch rejected export vendor submissions" });
+        return res.status(500).json({ success: false, message: "We couldn't load rejected export vendor submissions just now. Please try again in a moment." });
     }
 };
 
@@ -528,7 +528,7 @@ export const getExportVendorSubmission = async (req: Request, res: Response) => 
         return submission ? res.status(200).json({ success: true, data: submission }) : res.status(404).json({ success: false, message: "Submission not found" });
     } catch (error) {
         console.error("Error fetching export vendor submission:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch submission" });
+        return res.status(500).json({ success: false, message: "We couldn't load submission just now. Please try again in a moment." });
     }
 };
 
@@ -539,7 +539,7 @@ export const getExportVendorSubmissionByEmail = async (req: Request, res: Respon
         return submission ? res.status(200).json({ success: true, data: submission }) : res.status(404).json({ success: false, message: "Submission not found" });
     } catch (error) {
         console.error("Error fetching export vendor submission by email:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch submission by email" });
+        return res.status(500).json({ success: false, message: "We couldn't load submission by email just now. Please try again in a moment." });
     }
 };
 
@@ -615,12 +615,12 @@ export const approveExportVendorSubmission = async (req: Request, res: Response)
             newValue: vendor,
         });
 
-        try { await sendExportVendorApprovalEmail(submission.vendorEmail, submission.vendorName, vendor.vendorId); } catch (e) { console.error("Error sending approval email", e); }
+        try { await sendExportVendorApprovalEmail(submission.vendorEmail, submission.vendorName, vendor.vendorId); } catch (e) { console.error("Problem sending approval email.", e); }
 
         return res.status(200).json({ success: true, data: { submission: updated, vendor }, message: `Vendor approved. Vendor ID: ${vendor.vendorId}` });
     } catch (error) {
         console.error("Error approving export vendor submission:", error);
-        return res.status(500).json({ success: false, message: "Failed to approve submission" });
+        return res.status(500).json({ success: false, message: "We couldn't approve submission just now. Please try again." });
     }
 };
 
@@ -651,7 +651,7 @@ export const getAllExportVendors = async (req: Request, res: Response) => {
         return res.status(200).json({ success: true, data: vendors, total });
     } catch (error) {
         console.error("Error fetching export vendor master records:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch export vendor master records" });
+        return res.status(500).json({ success: false, message: "We couldn't load export vendor master records just now. Please try again in a moment." });
     }
 };
 
@@ -677,10 +677,10 @@ export const rejectExportVendorSubmission = async (req: Request, res: Response) 
         // const { sendExportVendorRejectionEmail } = require("../services/mailService");
         // try { await sendExportVendorRejectionEmail(submission.vendorEmail, submission.vendorName, remarks); } catch (e) { console.error("Error sending rejection email", e); }
 
-        return res.status(200).json({ success: true, data: updated, message: "Submission rejected and vendor notified" });
+        return res.status(200).json({ success: true, data: updated, message: "Submission not approved and vendor notified." });
     } catch (error) {
         console.error("Error rejecting export vendor submission:", error);
-        return res.status(500).json({ success: false, message: "Failed to reject submission" });
+        return res.status(500).json({ success: false, message: "We couldn't reject submission just now. Please try again." });
     }
 };
 
@@ -709,12 +709,12 @@ export const requestRevisionExportVendorSubmission = async (req: Request, res: R
 
         // send revision email
         const { sendExportVendorRevisionEmail } = require("../services/mailService");
-        try { await sendExportVendorRevisionEmail(submission.vendorEmail, submission.vendorName, remarks, highlightedSections || []); } catch (e) { console.error("Error sending revision email", e); }
+        try { await sendExportVendorRevisionEmail(submission.vendorEmail, submission.vendorName, remarks, highlightedSections || []); } catch (e) { console.error("Problem sending revision email.", e); }
 
         return res.status(200).json({ success: true, data: updated, message: "Revision requested and vendor notified" });
     } catch (error) {
         console.error("Error requesting revision for export vendor submission:", error);
-        return res.status(500).json({ success: false, message: "Failed to request revision" });
+        return res.status(500).json({ success: false, message: "We couldn't request revision." });
     }
 };
 
@@ -728,6 +728,6 @@ export const getExportVendorSubmissionsRevisions = async (req: Request, res: Res
         return res.status(200).json({ success: true, data: revisions });
     } catch (error) {
         console.error("Error fetching export vendor submission revisions:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch revisions" });
+        return res.status(500).json({ success: false, message: "We couldn't load revisions just now. Please try again in a moment." });
     }
 };

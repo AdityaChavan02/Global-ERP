@@ -66,7 +66,7 @@ export function EmployeePayslipsDrawer({
     try {
       await fn(p);
     } catch {
-      notify.error("Could not open that payslip.");
+      notify.error("We couldn't open that payslip just now. Please try again.");
     } finally {
       setBusyId(null);
     }
@@ -77,7 +77,7 @@ export function EmployeePayslipsDrawer({
     try {
       await downloadAllPayslips(payslips);
     } catch {
-      notify.error("Could not build the zip.");
+      notify.error("We couldn't build the zip just now. Please try again.");
     } finally {
       setDownloadingAll(false);
     }

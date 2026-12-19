@@ -35,7 +35,7 @@ export default function RoleBriefPage() {
     if (!token) { setState("error"); setMsg("This link is not valid."); return; }
     request<{ success: boolean; brief: Brief; status: string }>(`/public/role-brief/${token}`)
       .then((r) => { if (r.success) { setBrief(r.brief); setStatus(r.status); setState("ready"); } else { setState("error"); setMsg("This link is not valid."); } })
-      .catch(() => { setState("error"); setMsg("This link is not valid or has expired."); });
+      .catch(() => { setState("error"); setMsg("This link is not valid or has ended."); });
   }, [token]);
 
   const send = async (decision: "accept" | "decline") => {
@@ -43,7 +43,7 @@ export default function RoleBriefPage() {
     try {
       const r = await request<{ success: boolean; error?: string }>(`/public/role-brief/${token}`, { method: "POST", body: JSON.stringify({ decision }) });
       if (r.success) { setAnswer(decision); setState("submitted"); } else setMsg(r.error || "Could not save your answer.");
-    } catch { setMsg("Could not save your answer. Please try again."); }
+    } catch { setMsg("We couldn't save your answer. Please try again just now. Please try again."); }
     finally { setBusy(false); }
   };
 

@@ -67,7 +67,7 @@ export default function TasksPage() {
   };
 
   const load = async (silent = false) => {
-    if (!silent) setLoading(true);
+    if (!silent) setLoading((v) => v);
     try {
       const res = await tasksApi.list({ 
         projectId, 

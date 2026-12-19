@@ -88,7 +88,7 @@ export const listChannels = async (req: AuthRequest, res: Response) => {
 export const createChannel = async (req: AuthRequest, res: Response) => {
   try {
     if (!isHeadRole(req)) {
-      return res.status(403).json({ success: false, error: "Only a department manager can create a channel." });
+      return res.status(403).json({ success: false, error: "Create a channel is done by a department manager. Please ask them if you need a hand." });
     }
     const b = req.body ?? {};
     if (!b.name?.trim()) return res.status(400).json({ success: false, error: "name is required" });
@@ -164,7 +164,7 @@ export const getChannel = async (req: AuthRequest, res: Response) => {
       where: { id: String(req.params.id) },
       include: { members: { select: { employeeId: true, role: true, lastReadAt: true } } },
     });
-    if (!channel) return res.status(404).json({ success: false, error: "Channel not found" });
+    if (!channel) return res.status(404).json({ success: false, error: "We couldn't find channel. It may have been moved or removed." });
     return res.json({ success: true, channel });
   } catch (error: any) {
     return res.status(500).json({ success: false, error: error.message });
@@ -174,7 +174,7 @@ export const getChannel = async (req: AuthRequest, res: Response) => {
 /** PATCH /api/channels/:id - owner edits name / description / colour / icon / archived. */
 export const updateChannel = async (req: AuthRequest, res: Response) => {
   try {
-    if (!(await mayManage(req, String(req.params.id)))) return res.status(403).json({ success: false, error: "Only the channel owner can change it." });
+    if (!(await mayManage(req, String(req.params.id)))) return res.status(403).json({ success: false, error: "Change it is done by the channel owner. Please ask them if you need a hand." });
     const b = req.body ?? {};
     const data: Record<string, unknown> = {};
     for (const f of ["name", "description", "color", "icon", "archived"]) if (f in b) data[f] = b[f];
@@ -190,7 +190,7 @@ export const updateChannel = async (req: AuthRequest, res: Response) => {
 export const addMembers = async (req: AuthRequest, res: Response) => {
   try {
     const id = String(req.params.id);
-    if (!(await mayManage(req, id))) return res.status(403).json({ success: false, error: "Only the channel owner can add people." });
+    if (!(await mayManage(req, id))) return res.status(403).json({ success: false, error: "Add people is done by the channel owner. Please ask them if you need a hand." });
     const ids: string[] = Array.isArray(req.body?.employeeIds) ? req.body.employeeIds.filter(Boolean) : [];
     for (const e of ids) {
       await db(req).channelMember.upsert({
@@ -212,7 +212,7 @@ export const removeMember = async (req: AuthRequest, res: Response) => {
   try {
     // Anyone may leave; removing someone else needs the owner.
     if (String(req.params.empno) !== me(req) && !(await mayManage(req, String(req.params.id)))) {
-      return res.status(403).json({ success: false, error: "Only the channel owner can remove people." });
+      return res.status(403).json({ success: false, error: "Remove people is done by the channel owner. Please ask them if you need a hand." });
     }
     await db(req).channelMember.delete({
       where: { channelId_employeeId: { channelId: String(req.params.id), employeeId: String(req.params.empno) } },
@@ -341,7 +341,7 @@ export const editMessage = async (req: AuthRequest, res: Response) => {
 /** DELETE /api/channels/messages/:msgId - soft delete. */
 export const deleteMessage = async (req: AuthRequest, res: Response) => {
   try {
-    if (!(await myMessage(req, String(req.params.msgId)))) return res.status(403).json({ success: false, error: "You can only delete your own messages." });
+    if (!(await myMessage(req, String(req.params.msgId)))) return res.status(403).json({ success: false, error: "You can only remove your own messages." });
     await db(req).channelMessage.update({ where: { id: String(req.params.msgId) }, data: { deletedAt: new Date(), body: "" } });
     return res.json({ success: true });
   } catch (error: any) {

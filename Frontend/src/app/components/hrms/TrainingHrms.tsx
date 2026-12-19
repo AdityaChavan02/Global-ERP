@@ -1,4 +1,5 @@
 import { formatDisplayDate } from "../../utils/dateFormat";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { getCurrentUser } from "../../utils/auth";
 import { WriteButton } from "../ui/view-only";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
@@ -120,8 +121,8 @@ function AssignDialog({ training, onClose, onDone }: { training: TrainingRow | n
     setBusy(true);
     try {
       const r = await request<{ success: boolean; added?: number; alreadyAssigned?: number; message?: string }>(`/training/trainings/${training.id}/assign`, { method: "POST", body: JSON.stringify({ scope, employeeIds: people, department: dept, ...plan }) });
-      if (r.success) { notify.success(`${r.added} assigned${r.alreadyAssigned ? `, ${r.alreadyAssigned} already had it` : ""}.`); onDone(); onClose(); } else notify.error(r.message || "Could not assign.");
-    } catch (e: any) { notify.error(e?.message || "Could not assign."); }
+      if (r.success) { notify.success(`${r.added} assigned${r.alreadyAssigned ? `, ${r.alreadyAssigned} already had it` : ""}.`); onDone(); onClose(); } else notify.error(r.message || "We couldn't assign that just now. Please try again.");
+    } catch (e: any) { notify.error(e?.message || "We couldn't assign that just now. Please try again."); }
     finally { setBusy(false); }
   };
   return (
@@ -220,7 +221,7 @@ function SkillsAndGaps({ skills, reloadSkills }: { skills: Skill[]; reloadSkills
   const renameSkill = async (s: Skill) => { const n = window.prompt("Skill name", s.name); if (!n || n === s.name) return; try { await request(`/training/skills/${s.id}`, { method: "PATCH", body: JSON.stringify({ name: n, category: s.category }) }); reloadSkills(); } catch { notify.error("Could not rename."); } };
   const delSkill = async (s: Skill) => { if (!window.confirm(`Delete "${s.name}"? Ratings for this skill are removed too.`)) return; try { await request(`/training/skills/${s.id}`, { method: "DELETE" }); reloadSkills(); loadGaps(); } catch { notify.error("Could not delete."); } };
   const assignSuggested = async (g: Gap, trainingId: string) => {
-    try { const r = await request<{ success: boolean; message?: string }>(`/training/trainings/${trainingId}/assign`, { method: "POST", body: JSON.stringify({ scope: "PEOPLE", employeeIds: [g.employeeId] }) }); if (r.success) { notify.success("Assigned."); loadGaps(); } else notify.error(r.message || "Could not assign."); } catch { notify.error("Could not assign."); }
+    try { const r = await request<{ success: boolean; message?: string }>(`/training/trainings/${trainingId}/assign`, { method: "POST", body: JSON.stringify({ scope: "PEOPLE", employeeIds: [g.employeeId] }) }); if (r.success) { notify.success("Assigned."); loadGaps(); } else notify.error(r.message || "We couldn't assign that just now. Please try again."); } catch { notify.error("We couldn't assign that just now. Please try again."); }
   };
   return (
     <div className="grid gap-5 @3xl:grid-cols-2">
@@ -266,8 +267,8 @@ export default function TrainingHrms() {
   const [assign, setAssign] = useState<TrainingRow | null>(null);
   const [people, setPeople] = useState<TrainingRow | null>(null);
   const load = async () => {
-    setLoading(true); setError(null);
-    try { const r = await request<{ success: boolean; data: TrainingRow[]; message?: string }>(`/training/trainings`); if (r.success) setRows(r.data); else setError(r.message || "Could not load."); } catch (e: any) { setError(e?.message || "Only HR can manage training."); }
+    setLoading((v) => v); setError(null);
+    try { const r = await request<{ success: boolean; data: TrainingRow[]; message?: string }>(`/training/trainings`); if (r.success) setRows(r.data); else setError(r.message || "Could not load."); } catch (e: any) { setError(e?.message || "Manage training is done by HR. Please ask them if you need a hand."); }
     finally { setLoading(false); }
   };
   const loadSkills = () => request<{ success: boolean; data: Skill[] }>(`/training/skills`).then((r) => r.success && setSkills(r.data)).catch(() => {});
@@ -324,21 +325,21 @@ export default function TrainingHrms() {
               })}
             </ul>
             <div className="hidden rounded-card border border-border overflow-x-auto md:block">
-              <table className="w-full text-caption">
-                <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Training</th><th className="px-3 py-2">When</th><th className="px-3 py-2">Trainer / vendor</th><th className="px-3 py-2">People</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Action</th></tr></thead>
-                <tbody>
-                  {rows.length === 0 ? <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">{loading ? "Loading." : "No trainings yet. Add the first one."}</td></tr> : rows.map((t) => (
-                    <tr key={t.id} className="border-t border-border align-top">
-                      <td className="px-3 py-2"><div className="text-label text-foreground">{t.title}</div><div className="text-muted-foreground">{t.kind === "EXTERNAL" ? "External" : "Internal"}{t.cost ? ` · ${inr(t.cost)}` : ""}{t.durationHours ? ` · ${t.durationHours} h` : ""}</div>{t.link && <a href={t.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><ExternalLink className="w-3 h-3" /> link</a>}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{formatDisplayDate(t.startDate) || "-"}{t.endDate && t.endDate !== t.startDate ? ` to ${formatDisplayDate(t.endDate)}` : ""}</td>
-                      <td className="px-3 py-2">{t.trainer || t.vendor || "-"}{t.trainer && t.vendor ? <div className="text-muted-foreground">{t.vendor}</div> : null}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{t.completed}/{t.assigned} done</td>
-                      <td className="px-3 py-2"><Badge variant={STATUS_TONE[t.status] ?? "secondary"}>{t.status.charAt(0) + t.status.slice(1).toLowerCase()}</Badge></td>
-                      <td className="px-3 py-2"><div className="flex flex-wrap gap-1.5">{t.status === "REQUESTED" ? (["DIRECTOR", "MANAGEMENT"].includes(String(getCurrentUser()?.role)) ? <><Button size="xs" onClick={() => decide(t, true)}>Accept</Button><Button size="xs" variant="outline" onClick={() => decide(t, false)}>Decline</Button></> : <span className="self-center text-caption text-muted-foreground">With senior management</span>) : <Button write size="xs" variant="outline" onClick={() => setAssign(t)}><Users className="w-3 h-3" /> Assign</Button>}<Button size="xs" variant="outline" onClick={() => setPeople(t)}>{t.status === "REQUESTED" ? "Who" : "Attendance"}</Button><Button size="xs" variant="ghost" onClick={() => setEdit(t)}><Pencil className="w-3 h-3" /></Button></div></td>
-                    </tr>
+              <Table className="w-full text-caption">
+                <TableHeader><TableRow className="text-left text-muted-foreground bg-muted/40"><TableHead className="px-3 py-2">Training</TableHead><TableHead className="px-3 py-2">When</TableHead><TableHead className="px-3 py-2">Trainer / vendor</TableHead><TableHead className="px-3 py-2">People</TableHead><TableHead className="px-3 py-2">Status</TableHead><TableHead className="px-3 py-2">Action</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {rows.length === 0 ? <TableRow><TableCell colSpan={6} className="px-3 py-10 text-center text-muted-foreground">{loading ? "Loading." : "No trainings yet. Add the first one."}</TableCell></TableRow> : rows.map((t) => (
+                    <TableRow key={t.id} className="border-t border-border align-top">
+                      <TableCell className="px-3 py-2"><div className="text-label text-foreground">{t.title}</div><div className="text-muted-foreground">{t.kind === "EXTERNAL" ? "External" : "Internal"}{t.cost ? ` · ${inr(t.cost)}` : ""}{t.durationHours ? ` · ${t.durationHours} h` : ""}</div>{t.link && <a href={t.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><ExternalLink className="w-3 h-3" /> link</a>}</TableCell>
+                      <TableCell className="px-3 py-2 whitespace-nowrap">{formatDisplayDate(t.startDate) || "-"}{t.endDate && t.endDate !== t.startDate ? ` to ${formatDisplayDate(t.endDate)}` : ""}</TableCell>
+                      <TableCell className="px-3 py-2">{t.trainer || t.vendor || "-"}{t.trainer && t.vendor ? <div className="text-muted-foreground">{t.vendor}</div> : null}</TableCell>
+                      <TableCell className="px-3 py-2 whitespace-nowrap">{t.completed}/{t.assigned} done</TableCell>
+                      <TableCell className="px-3 py-2"><Badge variant={STATUS_TONE[t.status] ?? "secondary"}>{t.status.charAt(0) + t.status.slice(1).toLowerCase()}</Badge></TableCell>
+                      <TableCell className="px-3 py-2"><div className="flex flex-wrap gap-1.5">{t.status === "REQUESTED" ? (["DIRECTOR", "MANAGEMENT"].includes(String(getCurrentUser()?.role)) ? <><Button size="xs" onClick={() => decide(t, true)}>Accept</Button><Button size="xs" variant="outline" onClick={() => decide(t, false)}>Decline</Button></> : <span className="self-center text-caption text-muted-foreground">With senior management</span>) : <Button write size="xs" variant="outline" onClick={() => setAssign(t)}><Users className="w-3 h-3" /> Assign</Button>}<Button size="xs" variant="outline" onClick={() => setPeople(t)}>{t.status === "REQUESTED" ? "Who" : "Attendance"}</Button><Button size="xs" variant="ghost" onClick={() => setEdit(t)}><Pencil className="w-3 h-3" /></Button></div></TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </>
         )}

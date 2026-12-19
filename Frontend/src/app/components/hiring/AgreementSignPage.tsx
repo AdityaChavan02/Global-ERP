@@ -40,7 +40,7 @@ export default function AgreementSignPage() {
     try {
       const r = await publicHiringApi.signAgreement(token, name.trim());
       if (r.success) setState("submitted");
-      else setError(r.error ?? "Could not record your signature.");
+      else setError(r.error ?? "We couldn't record your signature just now. Please try again.");
     } catch {
       setError("Could not reach the server.");
     } finally {

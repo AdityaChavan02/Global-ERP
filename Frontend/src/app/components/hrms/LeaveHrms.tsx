@@ -32,8 +32,9 @@ import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import HolidayCalendarWidget from "./HolidayCalendarWidget";
 import ReminderButton from "../reminders/ReminderButton";
 import { RegulariseDrawer } from "./RegulariseDrawer";
-import LeaveSheetHrms from "./LeaveSheetHrms";
-import ArrearsHrms from "./ArrearsHrms";
+import LeaveManagementHrms from "./LeaveManagementHrms";
+import { GridTable } from "../ui/grid-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import HrApplyLeaveDialog from "./HrApplyLeaveDialog";
 
 function getMyEmpno(): string | null {
@@ -154,7 +155,7 @@ export default function LeaveHrms() {
 
 
   async function loadMyLeave() {
-    setLoadingMyLeave(true);
+    setLoadingMyLeave((v) => v);
     try {
       const [balanceRes, appsRes, regRes] = await Promise.all([
         hrmsApi.getMyLeaveBalances(),
@@ -172,7 +173,7 @@ export default function LeaveHrms() {
   }
 
   async function loadCredits() {
-    setLoadingCredits(true);
+    setLoadingCredits((v) => v);
     try {
       const res = await hrmsApi.listMyCompOffCredits();
       setCredits(res.data ?? []);
@@ -184,7 +185,6 @@ export default function LeaveHrms() {
   }
 
   async function loadQueue() {
-    setLoadingQueue(true);
     setQueueError(null);
     try {
       const [qRes, rRes] = await Promise.all([
@@ -194,7 +194,7 @@ export default function LeaveHrms() {
       setQueue(qRes.data ?? []);
       setPendingRegs(rRes.data ?? []);
     } catch (e: any) {
-      setQueueError(e?.message ?? "Failed to load approval queue.");
+      setQueueError(e?.message ?? "We couldn't load approval queue just now. Please try again in a moment.");
     } finally {
       setLoadingQueue(false);
     }
@@ -202,7 +202,6 @@ export default function LeaveHrms() {
 
   async function loadOrgOverview() {
     if (!hrOrAdmin) return;
-    setLoadingOrgOverview(true);
     try {
       const res = await hrmsApi.getOrgLeaveOverview();
       setOrgOverview(res.data ?? []);
@@ -215,7 +214,6 @@ export default function LeaveHrms() {
 
   async function loadOrgApplications() {
     if (!hrOrAdmin) return;
-    setLoadingOrgApplications(true);
     try {
       const res = await hrmsApi.getAllLeaveApplications();
       setOrgApplications(res.data ?? []);
@@ -293,7 +291,7 @@ export default function LeaveHrms() {
   async function handleApply(e: FormEvent) {
     e.preventDefault();
     if (!startDate || !endDate) {
-      setApplyError("Start and end date are required.");
+      setApplyError("Please add start and end date.");
       return;
     }
     if (effectiveLeaveType === "COMP_OFF" && !compOffCreditId) {
@@ -322,7 +320,7 @@ export default function LeaveHrms() {
       loadMyLeave();
       loadCredits();
     } catch (e: any) {
-      setApplyError(e?.message ?? "Failed to submit leave application.");
+      setApplyError(e?.message ?? "We couldn't submit leave application just now. Please try again.");
     } finally {
       setApplySubmitting(false);
     }
@@ -339,7 +337,7 @@ export default function LeaveHrms() {
       setRemindMessageFor(null);
       setRemindMessage("");
     } catch (e) {
-      setRemindNotice({ id: applicationId, text: e instanceof Error ? e.message : "Failed to send reminder.", isError: true });
+      setRemindNotice({ id: applicationId, text: e instanceof Error ? e.message : "We couldn't send reminder just now. Please try again.", isError: true });
     } finally {
       setRemindingId(null);
     }
@@ -363,7 +361,7 @@ export default function LeaveHrms() {
     if (!reviewItem) return;
     if (decision === "REJECTED" && !rejectRemark.trim()) {
       setShowRejectRemark(true);
-      setReviewError("A remark is required to reject.");
+      setReviewError("Please add a short reason to decline.");
       return;
     }
     setReviewDeciding(true);
@@ -377,7 +375,7 @@ export default function LeaveHrms() {
       closeReview();
       loadQueue();
     } catch (e) {
-      setReviewError(e instanceof Error ? e.message : "Failed to record decision.");
+      setReviewError(e instanceof Error ? e.message : "We couldn't record decision just now. Please try again.");
     } finally {
       setReviewDeciding(false);
     }
@@ -399,7 +397,7 @@ export default function LeaveHrms() {
       }
       loadQueue();
     } catch (e) {
-      setQueueError(e instanceof Error ? e.message : "Failed to record decision.");
+      setQueueError(e instanceof Error ? e.message : "We couldn't record decision just now. Please try again.");
     }
   }
 
@@ -416,7 +414,7 @@ export default function LeaveHrms() {
       loadQueue();
     } catch (e) {
       // Could show toast here but simpler to just log/alert for now
-      alert(e instanceof Error ? e.message : "Failed to decide regularisation.");
+      alert(e instanceof Error ? e.message : "We couldn't decide regularisation.");
     }
   }
 
@@ -666,7 +664,7 @@ export default function LeaveHrms() {
                         <div className="flex flex-row flex-wrap items-center justify-end gap-1.5">
                           {a.status === "PENDING" && (
                             <SentActions kind="leave" id={a.id} what="leave request" onDone={loadMyLeave}
-                              fields={[{ name: "reason", label: "Reason (to change dates, delete this and apply again)", value: a.reason, type: "long" }]} />
+                              fields={[{ name: "reason", label: "Reason (to change dates, remove this and apply again).", value: a.reason, type: "long" }]} />
                           )}
                           {a.status === "PENDING" && (
                             <>
@@ -760,7 +758,7 @@ export default function LeaveHrms() {
                 )}
                 {!loadingQueue && queue.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nothing pending your approval.</TableCell>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">All caught up. Nothing pending your approval.</TableCell>
                   </TableRow>
                 )}
                 {!loadingQueue &&
@@ -862,6 +860,57 @@ export default function LeaveHrms() {
           )}
         </CardContent>
       </Card>
+  );
+
+  // HR view of the same queue: plain TanStack tables with no card behind them.
+  const timeOf = (v: string | null | undefined) => (v ? new Date(v).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Missed");
+  const queueColumns: ColumnDef<PendingApprovalItem, any>[] = [
+    { id: "who", header: "Applicant", accessorFn: (i) => i.applicantName, cell: ({ getValue }) => <span className="font-medium text-foreground">{getValue() as string}</span> },
+    { id: "type", header: "Type", accessorFn: (i) => (i.entityType === "LEAVE_APPLICATION" ? "Leave" : "Comp-Off Work"), cell: ({ getValue }) => <span className="text-muted-foreground">{getValue() as string}</span> },
+    { id: "detail", header: "Detail", enableSorting: false, cell: ({ row }) => { const item = row.original; return (
+      <span className="text-muted-foreground">
+        {item.entityType === "LEAVE_APPLICATION"
+          ? <>{LEAVE_TYPE_LABELS[item.leaveApplication.leaveType]} · {fmt(item.leaveApplication.startDate)}{item.leaveApplication.startDate !== item.leaveApplication.endDate ? ` - ${fmt(item.leaveApplication.endDate)}` : ""}</>
+          : <>Work on {fmt(item.compOffCredit.earnedDate)}</>}
+      </span>); } },
+    { id: "stage", header: "Stage", accessorFn: (i) => i.stage, cell: ({ getValue }) => <span className="text-muted-foreground">{getValue() as string}</span> },
+    { id: "act", header: "", enableSorting: false, enableHiding: false, cell: ({ row }) => { const item = row.original; return (
+      <div className="m-actions flex items-center justify-end gap-1">
+        <ReminderButton entityType={item.entityType === "LEAVE_APPLICATION" ? "LeaveApplication" : "CompOffCredit"} entityId={item.entityType === "LEAVE_APPLICATION" ? item.leaveApplication.id : item.compOffCredit.id} title={`Decide: ${item.applicantName}`} />
+        <Button size="icon" variant="outline" title="Look at the request" aria-label="Review" onClick={() => openReview(item)}><Eye className="h-4 w-4" /></Button>
+        {item.canDecide !== false && (<>
+          <Button size="icon" variant="outline" title="Approve" aria-label="Approve" className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => quickDecide(item, "APPROVED")}><Check className="h-4 w-4" /></Button>
+          <Button size="icon" variant="outline" title="Reject" aria-label="Reject" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => quickDecide(item, "REJECTED")}><X className="h-4 w-4" /></Button>
+        </>)}
+      </div>); } },
+  ];
+  const regColumns: ColumnDef<AttendanceRegularisation, any>[] = [
+    { id: "emp", header: "Employee", accessorFn: (r) => r.employee?.name ?? "", cell: ({ row }) => <span className="font-medium text-foreground">{row.original.employee?.name} ({row.original.employee?.EMPNO})</span> },
+    { id: "date", header: "Date", accessorFn: (r) => r.date, cell: ({ row }) => <span className="text-muted-foreground">{fmt(row.original.date)}</span> },
+    { id: "time", header: "Requested time", enableSorting: false, cell: ({ row }) => <span className="text-muted-foreground">{timeOf(row.original.requestedPunchIn)} - {timeOf(row.original.requestedPunchOut)}</span> },
+    { id: "note", header: "Note", enableSorting: false, cell: ({ row }) => <span className="block max-w-xs truncate text-muted-foreground" title={row.original.note}>{row.original.note}{row.original.hodReason && row.original.hodReason !== row.original.note ? ` - Head: ${row.original.hodReason}` : ""}</span> },
+    { id: "act", header: "", enableSorting: false, enableHiding: false, cell: ({ row }) => (
+      <div className="m-actions flex items-center justify-end gap-2">
+        <Button size="icon" variant="outline" title={managesArea(user, "attendance") ? "Approve" : "Send to HR"} aria-label={managesArea(user, "attendance") ? "Approve" : "Send to HR"} className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => decideReg(row.original.id, "APPROVED")}><Check className="h-4 w-4" /></Button>
+        <Button size="icon" variant="outline" title="Reject" aria-label="Reject" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => decideReg(row.original.id, "REJECTED")}><X className="h-4 w-4" /></Button>
+      </div>) },
+  ];
+  const hrApprovals = (
+    <div className="space-y-4">
+      {queueError && <div className="rounded-field border border-destructive/20 bg-destructive/10 px-4 py-3 text-body text-destructive">{queueError}</div>}
+      {queue.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-body font-semibold text-foreground">Approvals awaiting you</h3>
+          <GridTable<PendingApprovalItem> data={queue} columns={queueColumns} getRowId={(i) => i.approvalRequestId} />
+        </div>
+      )}
+      {pendingRegs.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-body font-semibold text-foreground">Pending regularisation requests</h3>
+          <GridTable<AttendanceRegularisation> data={pendingRegs} columns={regColumns} getRowId={(r) => r.id} />
+        </div>
+      )}
+    </div>
   );
 
   const leaveAndApplicationsCard = phone ? (
@@ -1033,38 +1082,14 @@ export default function LeaveHrms() {
   return (
     <PageContainer title="Leave & Comp-Off">
       {hrOrAdmin ? (
-        // HR Portal: pure oversight - Org Overview + every application, no
-        // personal apply-for-leave tab. HR/Admin apply for their own leave
-        // from My HR.
-        <Tabs defaultValue="approvals" className="w-full">
-          {managesArea(user, "leave") && (
-            <div className="mb-3 flex justify-end">
-              <Button write onClick={() => setHrApplyOpen(true)}>Apply leave for someone</Button>
-            </div>
-          )}
-          <TabsList>
-            <TabsTrigger value="approvals">Approvals{queue.length + pendingRegs.length > 0 ? ` (${queue.length + pendingRegs.length})` : ""}</TabsTrigger>
-            <TabsTrigger value="applications">Applications</TabsTrigger>
-            <TabsTrigger value="sheet">Leave Sheet</TabsTrigger>
-            {wholeCompany && <TabsTrigger value="arrears">Arrears</TabsTrigger>}
-            <TabsTrigger value="org">Quick View</TabsTrigger>
-          </TabsList>
-          <TabsContent value="approvals" className="mt-4">
-            {approvalsCard}
-          </TabsContent>
-          <TabsContent value="applications" className="mt-4">
-            {orgApplicationsContent}
-          </TabsContent>
-          <TabsContent value="sheet" className="mt-4">
-            <LeaveSheetHrms />
-          </TabsContent>
-          <TabsContent value="arrears" className="mt-4">
-            <ArrearsHrms />
-          </TabsContent>
-          <TabsContent value="org" className="mt-4">
-            {orgOverviewContent}
-          </TabsContent>
-        </Tabs>
+        <LeaveManagementHrms
+          approvals={queue.length + pendingRegs.length > 0 || queueError ? hrApprovals : null}
+          approvalCount={queue.length + pendingRegs.length}
+          orgOverview={orgOverview}
+          orgApplications={orgApplications}
+          loadingApplications={loadingOrgApplications}
+          onApply={managesArea(user, "leave") ? () => setHrApplyOpen(true) : undefined}
+        />
       ) : (
         myLeaveContent
       )}
@@ -1117,7 +1142,7 @@ export default function LeaveHrms() {
 
                 {showRejectRemark && (
                   <div>
-                    <Label className="mb-1.5">Reason for rejection (required)</Label>
+                    <Label className="mb-1.5">Reason for declining (please add one)</Label>
                     <Textarea value={rejectRemark} onChange={(e) => setRejectRemark(e.target.value)} rows={3} />
                   </div>
                 )}

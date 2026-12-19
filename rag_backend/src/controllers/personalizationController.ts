@@ -82,7 +82,7 @@ export const updatePersonalization = async (req: Request, res: Response) => {
         update: rest,
         create: { ...rest, user_id: userIdInt }
       });
-      console.warn("Personalization saved without ui_theme (column missing on this environment).");
+      console.warn("Personalization saved without ui_theme (column not added yet on this environment).");
       return res.status(200).json(updated);
     }
   } catch (error) {

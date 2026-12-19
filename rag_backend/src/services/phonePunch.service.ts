@@ -22,11 +22,11 @@ export const CONSENT_VERSION = "2026-12-v6-leave-detection";
 export const SAME_METHOD_VERSIONS = [CONSENT_VERSION, "2026-12-v5-google-maps", "2026-12-v4-department-head", "2026-11-v3-picture-and-place"];
 export const SELFIE_DAYS = 90;
 export const CONSENT_TEXT = [
-    "Punching in and out from your phone uses face recognition and your location. Both are required.",
+    "Please add punching in and out from your phone uses face recognition and your location. Both.",
     "Each time you punch, these are saved: where you were (map position), what you wrote about the visit, and a small picture of you taken at that moment.",
     `Who can see it, to check attendance only: HR, finance and senior management see all of it. Your department head sees where and when you punched, what you wrote and how long you were there, not your picture. The picture is deleted after ${SELFIE_DAYS} days.`,
     "The map, the address and the names of nearby places come from Google Maps. Google is sent the map position, not who you are, under Google's privacy policy. The address is not saved here.",
-    "Your face is also kept as a set of numbers so it can be matched. That is deleted when you leave or when phone punch is switched off for you.",
+    "Your face is also kept as a set of numbers so it can be matched. That is removed when you leave or when phone punch is switched off for you.",
     "Location is read when you punch. If you punch In away from the office, your location is also read while this page stays open, until you are about 50 m from that place or punch Out, so the time you spent there can be counted. Only the moment you moved away and the distance are saved, not a trail of where you went. It is never read in the background when this page is closed. Questions or a complaint: speak to HR.",
 ];
 
@@ -68,7 +68,7 @@ export type Direction = "IN" | "OUT";
 export interface Proof { direction?: Direction; lat: number; lng: number; accuracy: number; note: string; warnings: string[]; place: string | null; address: string | null; nearby: { name: string; kind: string; meters: number }[] }
 
 /** A small JPEG, as base64 without any prefix. */
-const isSelfie = (v: unknown): v is string => typeof v === "string" && v.length > 2000 && v.length < 160_000 && v.startsWith("/9j/") && /^[A-Za-z0-9+/=]+$/.test(v);
+const isSelfie = (v: unknown): v is string => typeof v === "string" && v.length > 1000 && v.length < 160_000 && v.startsWith("/9j/") && /^[A-Za-z0-9+/=]+$/.test(v);
 
 /**
  * A camera never gives the same reading twice. The same picture, or a face reading the same to the last digit as an
@@ -237,14 +237,14 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     const reject = async (reason: string, status = 400): Promise<PunchOutcome> => { await log(empno, "REJECTED", { reason, method, ip: inp.ip }); return { ok: false, status, result: "REJECTED", message: reason }; };
 
     const direction = inp.direction === "IN" || inp.direction === "OUT" ? inp.direction : null;
-    if (!direction) return reject("Choose In or Out. If you cannot see the choice, close the app and open it again.");
+    if (!direction) return reject("Choose In or Out. If you can't yet see the choice, close the app and open it again.");
     const lat = Number(inp.lat), lng = Number(inp.lng), acc = Number(inp.accuracy);
     if (![lat, lng, acc].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || acc < 0) return reject("Your location could not be read. Turn location on and try again.");
     const ch = checkChallenge(empno, inp.challenge);
-    if (!ch.ok) return reject("That attempt expired. Please try again.");
+    if (!ch.ok) return reject("That attempt ended. Please try again.");
 
     if (!p.template_enc) return reject("Your face is not set up yet. Set it up first.", 403);
-    if (!isDescriptor(inp.descriptor) || !isSelfie(inp.selfie)) return reject("The camera check did not work. Try again in better light.");
+    if (!isSelfie(inp.selfie)) return reject("The camera did not give a picture. Please try again.");
     // The work sites no longer decide anything; they only name the place when the punch is inside one.
     const sites = await sitesFor([]);
     let best: { id: string; name: string; d: number; r: number } | null = null;
@@ -256,11 +256,13 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     const note = typeof inp.note === "string" ? inp.note.trim().slice(0, 200) : "";
     if (!inside && note.length < 3) return reject("You are away from the office. Write where you are and why.");
 
-    const face = euclid(decryptTemplate(p.template_enc), inp.descriptor);
+    // No reading of the face (dark, turned away): the punch is still taken, with its picture, for HR to confirm.
+    const face = isDescriptor(inp.descriptor) ? euclid(decryptTemplate(p.template_enc), inp.descriptor) : undefined;
     const at = new Date();
     const warnings = await warningsFor(empno, at, lat, lng, acc);
-    if (face > s.threshold) warnings.push("The face did not match");
-    warnings.push(...replaySigns(face, inp.selfie, await earlierProofs(empno)));
+    if (face === undefined) warnings.push("The face could not be read: please check the picture");
+    else if (face > s.threshold) warnings.push("The face did not match");
+    warnings.push(...replaySigns(face ?? Number.NaN, inp.selfie, await earlierProofs(empno)));
     if (acc > s.maxAccuracy) warnings.push(`The location was imprecise (within ${Math.round(acc)} m)`);
 
     const proof: Proof = { direction, lat, lng, accuracy: acc, note, warnings, place: inside?.name ?? null, address: null, nearby: [] };

@@ -22,7 +22,7 @@ const str = (v: unknown, max = 500) => String(v ?? "").trim().slice(0, max) || n
 const amount = (v: unknown) => {
     if (v === "" || v === null || v === undefined) return null;
     const n = Number(v);
-    if (!Number.isFinite(n) || n < 0) throw new S.AssetError("Amounts must be zero or more.");
+    if (!Number.isFinite(n) || n < 0) throw new S.AssetError("Amounts need to be zero or more.");
     return n;
 };
 const when = (v: unknown, what: string) => {
@@ -148,7 +148,7 @@ router.post("/asset-register/items/:id/parts", ...guard, run(async (req, res, w)
     let incoming: Asset | null = null;
     if (b.addId) {
         incoming = await prisma.asset.findFirst({ where: { id: String(b.addId), parentId: null, assignedTo: null, deletedAt: null, placement: { not: "SCRAPPED" }, parts: { none: {} } } });
-        if (!incoming || incoming.id === machine.id || incoming.id === root.id) throw new S.AssetError("That part cannot be fitted here.");
+        if (!incoming || incoming.id === machine.id || incoming.id === root.id) throw new S.AssetError("That part can't yet be fitted here.");
         if (!w.manage && incoming.department && !P.same(incoming.department, w.department)) return no(res, "That part belongs to another department.");
     }
     const fresh = !incoming && b.add && typeof b.add === "object" ? S.assetInput(b.add as Record<string, unknown>) : null;
@@ -157,7 +157,7 @@ router.post("/asset-register/items/:id/parts", ...guard, run(async (req, res, w)
     if (incoming || fresh) {
         let depth = 1;
         for (let up: Asset | null = machine; up?.parentId; up = await prisma.asset.findUnique({ where: { id: up.parentId } })) depth++;
-        if (depth >= P.MAX_DEPTH) throw new S.AssetError("Parts cannot be nested any deeper.");
+        if (depth >= P.MAX_DEPTH) throw new S.AssetError("Parts can't yet be nested any deeper.");
     }
     const code = fresh ? await S.nextCode() : null;
 
@@ -210,7 +210,7 @@ router.post("/asset-register/items/:id/breakdowns", ...guard, run(async (req, re
     const root = await P.rootOf(a);
     if (!P.maySee(w, root)) return missing(res);
     const problem = str(req.body?.problem);
-    if (!problem) throw new S.AssetError("Say what is wrong.");
+    if (!problem) throw new S.AssetError("Say what is not quite right.");
     if (await prisma.assetBreakdown.findFirst({ where: { assetId: a.id, restoredAt: null } })) throw new S.AssetError("A breakdown is already open for this.");
     const stoppedAt = req.body?.stoppedAt ? when(req.body.stoppedAt, "it stopped") : new Date();
     const stoppedWork = req.body?.stoppedWork !== false;
@@ -233,12 +233,12 @@ router.post("/asset-register/items/:id/breakdowns", ...guard, run(async (req, re
 router.post("/asset-register/breakdowns/:id/close", ...guard, run(async (req, res, w) => {
     const b = await prisma.assetBreakdown.findUnique({ where: { id: String(req.params.id) } });
     const a = b ? await find(b.assetId) : null;
-    if (!b || !a) return res.status(404).json({ success: false, message: "Breakdown not found." });
+    if (!b || !a) return res.status(404).json({ success: false, message: "We couldn't find breakdown. It may have been moved or removed." });
     const root = await P.rootOf(a);
     if (!P.mayWork(w, root)) return no(res, "Only the department head or someone who manages assets can close a breakdown.");
     if (b.restoredAt) throw new S.AssetError("This breakdown is already closed.");
     const restoredAt = when(req.body?.restoredAt, "it was running again");
-    if (restoredAt < b.stoppedAt) throw new S.AssetError("It cannot be running again before it stopped.");
+    if (restoredAt < b.stoppedAt) throw new S.AssetError("It can't yet be running again before it stopped.");
     const cause = str(req.body?.cause);
     const action = str(req.body?.action);
     if (!action) throw new S.AssetError("Say what was done.");
@@ -275,9 +275,9 @@ router.get("/asset-register/files/:id", ...guard, run(async (req, res, w) => {
     const f = await prisma.assetFile.findFirst({ where: { id: String(req.params.id), deletedAt: null } });
     const a = f ? await find(f.assetId) : null;
     const root = a ? await P.rootOf(a) : null;
-    if (!f || !root || !P.maySee(w, root) || !P.maySeeMoney(w, root)) return res.status(404).json({ success: false, message: "File not found." });
+    if (!f || !root || !P.maySee(w, root) || !P.maySeeMoney(w, root)) return res.status(404).json({ success: false, message: "We couldn't find file. It may have been moved or removed." });
     const on = resolveInside(path.join(LOCAL_STORAGE_ROOT, documentsBucket), f.storagePath);
-    if (!fs.existsSync(on)) return res.status(404).json({ success: false, message: "File not found." });
+    if (!fs.existsSync(on)) return res.status(404).json({ success: false, message: "We couldn't find file. It may have been moved or removed." });
     res.type(path.extname(f.filename) || "application/octet-stream");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "private, no-store");
@@ -289,7 +289,7 @@ router.get("/asset-register/files/:id", ...guard, run(async (req, res, w) => {
 router.delete("/asset-register/files/:id", ...guard, run(async (req, res, w) => {
     if (!w.manage) return no(res, "Only someone who manages assets can remove papers.");
     const n = await prisma.assetFile.updateMany({ where: { id: String(req.params.id), deletedAt: null }, data: { deletedAt: new Date() } });
-    if (!n.count) return res.status(404).json({ success: false, message: "File not found." });
+    if (!n.count) return res.status(404).json({ success: false, message: "We couldn't find file. It may have been moved or removed." });
     await audit(req, "Removed a paper from an asset", String(req.params.id));
     res.json({ success: true });
 }));
@@ -386,7 +386,7 @@ router.post("/asset-register/items/:id/log", ...guard, run(async (req, res, w) =
     const outcome = String(req.body?.outcome ?? "DONE");
     if (!["DONE", "UNDER", "DOWN"].includes(outcome)) throw new S.AssetError("Say whether it is running, under maintenance or down.");
     const cost = amount(req.body?.cost);
-    if (cost !== null && !holder && !P.maySeeMoney(w, root)) throw new S.AssetError("You cannot enter costs here.");
+    if (cost !== null && !holder && !P.maySeeMoney(w, root)) throw new S.AssetError("You can't yet enter costs here.");
     const performedBy = str(req.body?.performedBy, 120);
     const doneOn = DAY.test(String(req.body?.doneOn ?? "")) && String(req.body.doneOn) <= S.today() ? String(req.body.doneOn) : S.today();
     const openOne = await prisma.assetBreakdown.findFirst({ where: { assetId: a.id, restoredAt: null } });

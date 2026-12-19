@@ -49,7 +49,7 @@ export function AdvanceAccountDialog({ person, onClose, onChanged }: { person: {
 
   useEffect(() => {
     setAccount(null); setAmount(""); setNote("");
-    if (person) hrmsApi.getAdvanceAccount(person.empNo).then((r) => setAccount(r.data ?? null)).catch((e) => notify.error(e instanceof Error ? e.message : "Could not load."));
+    if (person) hrmsApi.getAdvanceAccount(person.empNo).then((r) => setAccount(r.data ?? null)).catch((e) => notify.error(e instanceof Error ? e.message : "We couldn't load that just now. Please try again."));
   }, [person]);
 
   async function save() {

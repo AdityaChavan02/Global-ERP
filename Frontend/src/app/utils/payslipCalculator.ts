@@ -211,7 +211,7 @@ export function calculatePayslip(
   // PF applies to everyone on the company payroll (12% of basic when basic is under the ceiling).
   // Only contract workers, who are paid through their contractor, are left out when the structure has no PF.
   const pfOff = (!!s && !s.pfEnabled && employee.employmentType === "CONTRACTOR_LABOR") || opts?.payPolicy?.pfEnabled === false;
-  // PF follows the basic pay actually earned: capped above the ceiling, 12% below it.
+  // PF is on the full monthly basic: capped above the ceiling, 12% below it.
   const fullEpf = pfOff ? 0 : computePf(m.basicSalary || 0, pfPolicy);
   const fullPt = m.pt || 0;
   const fullEsi = m.esi || 0;
@@ -243,7 +243,8 @@ export function calculatePayslip(
   const advance = Math.max(0, opts?.advanceDeduction ?? 0);
 
   // Deductions (pro-rated, except PT which is fixed ₹200 if worked at all)
-  const adjEpf = pfOff ? 0 : computePf(adjBasic, pfPolicy);
+  // PF is on the full basic, before loss of pay (loss of pay is a deduction made after the statutory calculation).
+  const adjEpf = fullEpf;
   // Professional tax: a fixed amount for the month (February can differ) when the person was paid for any day.
   const pp = opts?.payPolicy;
   const adjPt = pp?.ptEnabled === false || paidDays <= 0 || adjGross <= 0 ? 0 : (payMonth === 2 ? (pp?.ptFebruary ?? 300) : (pp?.ptMonthly ?? 200));

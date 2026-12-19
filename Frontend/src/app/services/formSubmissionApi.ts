@@ -238,7 +238,7 @@ export const sendExportVendorRegistrationLinks = async (vendors: { email: string
         return await response.json();
     } catch (error) {
         console.error("Error sending export vendor registration links:", error);
-        return { success: false, message: "Failed to send emails" };
+        return { success: false, message: "We couldn't send emails just now. Please try again." };
     }
 };
 

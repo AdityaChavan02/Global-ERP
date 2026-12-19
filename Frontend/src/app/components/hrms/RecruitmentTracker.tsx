@@ -1,14 +1,17 @@
 import { WriteButton } from "../ui/view-only";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { InsightsSection } from "../ui/insights-section";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import ReminderButton from "../reminders/ReminderButton";
 import { hiringApi } from "../../services/hiringApi";
 import { hrmsApi } from "../../services/hrmsApi";
-import { Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, Briefcase, FileText, Clock, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Search, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, Briefcase, FileText, Clock, ThumbsUp, ThumbsDown } from "lucide-react";
 import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import PageContainer from "../shell/PageContainer";
 import { StatCard } from "../ui/stat-card";
+import { Bars } from "../charts/kit";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -121,12 +124,14 @@ export default function RecruitmentTracker() {
   const [addOpen, setAddOpen] = useState(false);
   const [newRoleOpen, setNewRoleOpen] = useState(false);
   const [detailsRole, setDetailsRole] = useState<RecruitmentRole | null>(null);
+  const [roleSearch, setRoleSearch] = useState("");
+  const [roleDept, setRoleDept] = useState("");
 
   const selectedRole = roles.find((r) => r.id === selectedRoleId) ?? null;
   const phone = useIsMobile();
 
   const fetchAll = (silent: boolean) => {
-    if (silent) setRefreshing(true); else setLoading(true);
+    if (silent) setRefreshing(true); else setLoading((v) => v);
     return Promise.all([
       recruitmentApi.listRoles(),
       selectedRoleId ? recruitmentApi.listCandidates({ stage: stageFilter, search, roleId: selectedRoleId }) : Promise.resolve(null),
@@ -138,28 +143,34 @@ export default function RecruitmentTracker() {
         if (st?.success) setStats(st.stats);
         setError(null);
       })
-      .catch(() => setError("Could not load the recruitment pipeline."))
+      .catch(() => setError("We couldn't load the recruitment pipeline just now. Please try again in a moment."))
       .finally(() => { setLoading(false); setRefreshing(false); });
   };
   useLiveRefresh(() => void fetchAll(true));
 
+  // The roles and the numbers load once (and on live refresh). Typing in a search or picking a stage only asks for candidates, so the page no longer reloads everything on each key press.
   useEffect(() => {
     let alive = true;
-    Promise.all([
-      recruitmentApi.listRoles(),
-      selectedRoleId ? recruitmentApi.listCandidates({ stage: stageFilter, search, roleId: selectedRoleId }) : Promise.resolve(null),
-      recruitmentApi.stats(),
-    ])
-      .then(([rl, list, st]) => {
+    Promise.all([recruitmentApi.listRoles(), recruitmentApi.stats()])
+      .then(([rl, st]) => {
         if (!alive) return;
         if (rl?.success) setRoles(rl.roles);
-        if (list?.success) setCandidates(list.candidates); else if (!selectedRoleId) setCandidates([]);
         if (st?.success) setStats(st.stats);
         setError(null);
       })
-      .catch(() => { if (alive) setError("Could not load the recruitment pipeline."); })
+      .catch(() => { if (alive) setError("We couldn't load the recruitment pipeline just now. Please try again in a moment."); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
+  }, []);
+  useEffect(() => {
+    if (!selectedRoleId) { setCandidates([]); return; }
+    let alive = true;
+    const t = setTimeout(() => {
+      recruitmentApi.listCandidates({ stage: stageFilter, search, roleId: selectedRoleId })
+        .then((list) => { if (alive && list?.success) setCandidates(list.candidates); })
+        .catch(() => { if (alive) setError("We couldn't load the candidates just now. Please try again in a moment."); });
+    }, search ? 250 : 0);
+    return () => { alive = false; clearTimeout(t); };
   }, [stageFilter, search, selectedRoleId]);
 
   /** Replace one candidate in place, no full refetch. */
@@ -175,29 +186,82 @@ export default function RecruitmentTracker() {
 
   const selected = candidates.find((c) => c.id === selectedId) ?? null;
 
+  // Numbers for the insights: time to fill runs from the day the role was opened to the day its last vacancy was filled.
+  const DAY = 86_400_000;
+  const daysBetween = (a: string, b: number) => Math.max(0, Math.round((b - new Date(a).getTime()) / DAY));
+  const nowMs = Date.now();
+  const openRoles = roles.filter((r) => r.status === "Open" || r.status === "JD Pending" || r.status === "On Hold");
+  const openVacancies = openRoles.reduce((n, r) => n + Math.max(0, r.headcount - r.hiredCount), 0);
+  const filledRoles = roles.filter((r) => r.filledAt);
+  const avgFill = filledRoles.length ? Math.round(filledRoles.reduce((n, r) => n + daysBetween(r.createdAt, new Date(r.filledAt!).getTime()), 0) / filledRoles.length) : null;
+  const openAges = openRoles.map((r) => ({ name: `${r.title}${r.department ? ` (${r.department})` : ""}`, days: daysBetween(r.createdAt, nowMs) })).sort((a, b) => b.days - a.days);
+  const longest = openAges[0] ?? null;
+  const fillData = [
+    ...filledRoles.map((r) => ({ name: r.title, filled: daysBetween(r.createdAt, new Date(r.filledAt!).getTime()), open: 0 })),
+    ...openAges.map((o) => ({ name: o.name, filled: 0, open: o.days })),
+  ].slice(0, 10);
+  const stageData = ["Applied", "Screening", "Interviewing", "Offer", "Onboarding", "Hired"].map((name) => ({ name, n: stats?.byStage?.find((x) => x.stage === name)?.count ?? 0 }));
+  const roleDepartments = Array.from(new Set(roles.map((r) => r.department).filter(Boolean) as string[])).sort();
+  const rq = roleSearch.trim().toLowerCase();
+  const shownRoles = roles.filter((r) => (!roleDept || r.department === roleDept) && (!rq || `${r.title} ${r.department ?? ""}`.toLowerCase().includes(rq)));
+
   return (
     <PageContainer title="Recruitment Tracker">
       <div className="space-y-5">
-        <div className="flex items-center justify-end gap-2">
-          {!selectedRoleId && (
-            <Button write size="sm" onClick={() => setNewRoleOpen(true)}>
-              <Plus className="w-3.5 h-3.5" /> New role
-            </Button>
-          )}
-        </div>
+        <InsightsSection id="recruitment">
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-4">
+              <StatCard label="Open roles" value={openRoles.length} hint={`${openVacancies} vacanc${openVacancies === 1 ? "y" : "ies"} to fill`} />
+              <StatCard label="Candidates in play" value={roles.reduce((n, r) => n + r.activeCount, 0)} tone="primary" hint={`${stats?.interviewsScheduled ?? 0} interviews coming up`} />
+              <StatCard label="Average days to fill" value={avgFill != null ? avgFill : "-"} hint={filledRoles.length ? `From ${filledRoles.length} filled role${filledRoles.length === 1 ? "" : "s"}` : "No role filled yet"} />
+              <StatCard label="Longest open" value={longest ? `${longest.days} days` : "-"} hint={longest ? longest.name : "Nothing open"} />
+            </div>
+            {(fillData.length > 0 || stageData.some((x) => x.n > 0)) && (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+                {fillData.length > 0 && (
+                  <div className="rounded-xl border border-border bg-card p-5 lg:col-span-3">
+                    <div className="mb-2 text-section font-semibold text-foreground">Days from opening a role to filling it</div>
+                    <Bars data={fillData} xKey="name" stacked layout="vertical" yWidth={150} legend height={Math.max(180, fillData.length * 34)}
+                      series={[{ key: "filled", name: "Filled in", tone: "green" }, { key: "open", name: "Open for", tone: "amber" }]} />
+                  </div>
+                )}
+                {stageData.some((x) => x.n > 0) && (
+                  <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
+                    <div className="mb-2 text-section font-semibold text-foreground">Candidates by stage</div>
+                    <Bars data={stageData} xKey="name" series={[{ key: "n", name: "Candidates", tone: "indigo" }]} height={200} />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </InsightsSection>
 
-        <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-4">
-          <StatCard label="Open roles" value={roles.filter((r) => r.status === "Open").length} hint="Currently hiring" />
-          <StatCard label="Candidates in play" value={roles.reduce((n, r) => n + r.activeCount, 0)} tone="primary" hint="Across all roles" />
-          <StatCard label="Interviews scheduled" value={stats?.interviewsScheduled ?? 0} hint="Upcoming" />
-          <StatCard label="Applications in" value={stats?.applicationsSubmitted ?? 0} hint="Submitted this cycle" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input aria-label="Search roles" placeholder="Search roles" value={roleSearch} onChange={(e) => setRoleSearch(e.target.value)} className="pl-8" />
+            </div>
+            {roleDepartments.length > 0 && (
+              <Select value={roleDept || "__all"} onValueChange={(v) => setRoleDept(v === "__all" ? "" : v)}>
+                <SelectTrigger className="w-36" aria-label="Department"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all">All departments</SelectItem>
+                  {roleDepartments.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+          <Button write size="sm" onClick={() => setNewRoleOpen(true)}>
+            <Plus className="w-3.5 h-3.5" /> New role
+          </Button>
         </div>
 
         {error && (
           <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>
         )}
 
-        <RolesTable roles={roles} loading={loading} onOpen={(id) => setSelectedRoleId(id)} onNew={() => setNewRoleOpen(true)} />
+        <RolesTable roles={shownRoles} loading={loading} onOpen={(id) => setSelectedRoleId(id)} onNew={() => setNewRoleOpen(true)} />
       </div>
 
       <ResizableDrawer
@@ -299,42 +363,43 @@ export default function RecruitmentTracker() {
 
           <div className="hidden overflow-hidden rounded-card border border-border bg-card md:block">
             <div className="overflow-x-auto">
-              <table className="w-full text-caption">
-                <thead>
-                  <tr>
-                    <th className="text-left px-3 py-2">Candidate</th>
-                    <th className="text-left px-3 py-2">Department</th>
-                    <th className="text-left px-3 py-2">Stage</th>
-                    <th className="text-left px-3 py-2">Rounds</th>
-                    <th className="text-left px-3 py-2">Updated</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full text-caption">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-left px-3 py-2">Candidate</TableHead>
+                    <TableHead className="text-left px-3 py-2">Department</TableHead>
+                    <TableHead className="text-left px-3 py-2">Stage</TableHead>
+                    <TableHead className="text-left px-3 py-2">Rounds</TableHead>
+                    <TableHead className="text-left px-3 py-2">Time to fill</TableHead>
+              <TableHead className="text-left px-3 py-2">Updated</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {loading ? (
-                    <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">Loading candidates.</td></tr>
+                    <TableRow><TableCell colSpan={5} className="px-3 py-10 text-center text-muted-foreground">Loading candidates.</TableCell></TableRow>
                   ) : candidates.length === 0 ? (
-                    <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">
+                    <TableRow><TableCell colSpan={5} className="px-3 py-10 text-center text-muted-foreground">
                       No candidates on this role yet. Add one, or send an interview application form.
-                    </td></tr>
+                    </TableCell></TableRow>
                   ) : (
                     candidates.map((c) => (
-                      <tr
+                      <TableRow
                         key={c.id}
                         onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}
                         className={`border-t border-border cursor-pointer transition-colors ${
                           c.id === selectedId ? "bg-primary/5" : "hover:bg-muted/40"
                         }`}
                       >
-                        <td className="px-3 py-2">
+                        <TableCell className="px-3 py-2">
                           <div className="flex items-center gap-2">
                             <span className="text-label text-foreground">{c.name}</span>
                             <Badge variant="outline">{c.positionTitle}</Badge>
                           </div>
                           <div className="text-caption text-muted-foreground">{c.email}{c.phone ? ` · ${c.phone}` : ""}</div>
-                        </td>
-                        <td className="px-3 py-2 text-muted-foreground">{c.department || "-"}</td>
-                        <td className="px-3 py-2"><Badge variant={STAGE_VARIANT[c.stage] ?? "secondary"}>{c.stage}</Badge></td>
-                        <td className="px-3 py-2">
+                        </TableCell>
+                        <TableCell className="px-3 py-2 text-muted-foreground">{c.department || "-"}</TableCell>
+                        <TableCell className="px-3 py-2"><Badge variant={STAGE_VARIANT[c.stage] ?? "secondary"}>{c.stage}</Badge></TableCell>
+                        <TableCell className="px-3 py-2">
                           <div className="flex items-center gap-1">
                             {c.rounds.map((r) => {
                               const b = roundBadge(r.status);
@@ -354,15 +419,15 @@ export default function RecruitmentTracker() {
                               );
                             })}
                           </div>
-                        </td>
-                        <td className="px-3 py-2 text-muted-foreground tabular">
+                        </TableCell>
+                        <TableCell className="px-3 py-2 text-muted-foreground tabular">
                           {new Date(c.updatedAt).toLocaleDateString("en-GB")}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
 
@@ -426,12 +491,9 @@ function RoleDetailsDialog({ role, onClose, onSaved }: { role: RecruitmentRole |
 function RolesTable({
   roles, loading, onOpen, onNew,
 }: { roles: RecruitmentRole[]; loading: boolean; onOpen: (id: string) => void; onNew: () => void }) {
-  const [deptFilter, setDeptFilter] = useState("");
-  const departments = Array.from(new Set(roles.map((r) => r.department).filter(Boolean) as string[])).sort();
-  const shown = deptFilter ? roles.filter((r) => r.department === deptFilter) : roles;
+  const shown = roles;
   return (
     <div className="overflow-hidden">
-{departments.length > 0 && (        <div className="flex items-center gap-2 px-3 py-2 max-w-sm">          <Combobox value={deptFilter || "__all"} onChange={(v) => setDeptFilter(v === "__all" ? "" : v)} options={["__all", ...departments].map((d) => ({ value: d, label: d === "__all" ? "All departments" : d }))} placeholder="All departments" searchPlaceholder="Search departments..." />        </div>      )}
       <div className="space-y-2 px-3 pb-3 md:hidden">
         {loading ? <p className="py-8 text-center text-muted-foreground">Loading roles.</p>
           : shown.length === 0 ? <p className="py-8 text-center text-muted-foreground">No roles yet. <WriteButton onClick={onNew} className="text-primary hover:underline">Open your first role</WriteButton>.</p>
@@ -450,46 +512,50 @@ function RolesTable({
           ))}
       </div>
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-caption">
-          <thead>
-            <tr>
-              <th className="text-left px-3 py-2">Role</th>
-              <th className="text-left px-3 py-2">Department</th>
-              <th className="text-left px-3 py-2">Hiring</th>
-              <th className="text-left px-3 py-2">Headcount</th>
-              <th className="text-left px-3 py-2">Candidates</th>
-              <th className="text-left px-3 py-2">Status</th>
-              <th className="text-left px-3 py-2">Updated</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-caption">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-left px-3 py-2">Role</TableHead>
+              <TableHead className="text-left px-3 py-2">Department</TableHead>
+              <TableHead className="text-left px-3 py-2">Hiring</TableHead>
+              <TableHead className="text-left px-3 py-2">Headcount</TableHead>
+              <TableHead className="text-left px-3 py-2">Candidates</TableHead>
+              <TableHead className="text-left px-3 py-2">Status</TableHead>
+              <TableHead className="text-left px-3 py-2">Updated</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
-              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Loading roles.</td></tr>
+              <TableRow><TableCell colSpan={8} className="px-3 py-10 text-center text-muted-foreground">Loading roles.</TableCell></TableRow>
             ) : shown.length === 0 ? (
-              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">
+              <TableRow><TableCell colSpan={8} className="px-3 py-10 text-center text-muted-foreground">
                 No roles yet. <WriteButton onClick={onNew} className="text-primary hover:underline">Open your first role</WriteButton>.
-              </td></tr>
+              </TableCell></TableRow>
             ) : (
               shown.map((r) => (
-                <tr key={r.id} onClick={() => onOpen(r.id)} className="border-t border-border cursor-pointer hover:bg-muted/40 transition-colors">
-                  <td className="px-3 py-2">
+                <TableRow key={r.id} onClick={() => onOpen(r.id)} className="border-t border-border cursor-pointer hover:bg-muted/40 transition-colors">
+                  <TableCell className="px-3 py-2">
                     <div className="inline-flex items-center gap-1.5 text-label text-foreground">
                       <Briefcase className="w-3.5 h-3.5 text-muted-foreground" /> {r.title}
                     </div>
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.department || "-"}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{hiringLabel(r.hiringType) || "-"}</td>
-                  <td className="px-3 py-2 text-muted-foreground tabular">{r.hiredCount}/{r.headcount}</td>
-                  <td className="px-3 py-2 text-muted-foreground tabular">
+                  </TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground">{r.department || "-"}</TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground">{hiringLabel(r.hiringType) || "-"}</TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground tabular">{r.hiredCount}/{r.headcount}</TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground tabular">
                     {r.activeCount} active{r.candidateCount !== r.activeCount ? ` · ${r.candidateCount} total` : ""}
-                  </td>
-                  <td className="px-3 py-2"><Badge variant={ROLE_STATUS_VARIANT[r.status]}>{r.status}</Badge></td>
-                  <td className="px-3 py-2 text-muted-foreground tabular">{new Date(r.updatedAt).toLocaleDateString("en-GB")}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="px-3 py-2"><Badge variant={ROLE_STATUS_VARIANT[r.status]}>{r.status}</Badge></TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground tabular">{(() => {
+                    const d = Math.max(0, Math.round(((r.filledAt ? new Date(r.filledAt).getTime() : Date.now()) - new Date(r.createdAt).getTime()) / 86_400_000));
+                    return r.filledAt ? `${d} days` : ["Closed"].includes(r.status) ? "-" : `${d} days so far`;
+                  })()}</TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground tabular">{new Date(r.updatedAt).toLocaleDateString("en-GB")}</TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
@@ -503,7 +569,7 @@ function RoleStatusPicker({ role, onChanged }: { role: RecruitmentRole; onChange
       onValueChange={async (v) => {
         setBusy(true);
         try { await recruitmentApi.updateRole(role.id, { status: v as RoleStatus }); onChanged(); }
-        catch { notify.error("Could not update the role."); }
+        catch { notify.error("We couldn't update the role just now. Please try again."); }
         finally { setBusy(false); }
       }}
     >
@@ -573,7 +639,7 @@ function RequestJdDialog({ role, onClose, onDone }: { role: RecruitmentRole; onC
       const name = dir.find((d) => d.EMPNO === empno)?.name;
       const res = await recruitmentApi.requestJd(role.id, { fromEmpno: empno, fromName: name, note: note.trim() || undefined });
       if (res.success) { notify.success("Job description requested."); onDone(); }
-      else notify.error("Could not send the request.");
+      else notify.error("We couldn't send the request just now. Please try again.");
     } catch { notify.error("Could not reach the server."); }
     finally { setBusy(false); }
   };
@@ -628,7 +694,7 @@ function NewRoleDialog({
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
-    if (!title.trim()) { notify.error("Role title is required."); return; }
+    if (!title.trim()) { notify.error("Please add role title."); return; }
     setBusy(true);
     try {
       const res = await recruitmentApi.createRole({
@@ -678,7 +744,7 @@ function NewRoleDialog({
                       await recruitmentApi.addRoleTitle(titleCase(title));
                       notify.success(`"${titleCase(title)}" saved to the role list.`);
                       reloadTitles();
-                    } catch { notify.error("Could not save the role."); }
+                    } catch { notify.error("We couldn't save the role just now. Please try again."); }
                   }}
                 >Save</Button>
               )}
@@ -758,7 +824,7 @@ function CandidateDetail({
         onRefreshStats();
         notify.success(typeof ok === "function" ? ok(res) : ok);
       } else {
-        notify.error(res.error || "That action was rejected.");
+        notify.error(res.error || "That action wasn't approved.");
       }
     } catch {
       notify.error("Could not reach the server.");
@@ -768,7 +834,7 @@ function CandidateDetail({
   };
 
   const sendBrief = () =>
-    run(() => recruitmentApi.sendRoleBrief(candidate.id), (r: any) => (r.emailed ? "Role details and tentative CTC sent to the candidate." : "Saved, but the email could not be sent."));
+    run(() => recruitmentApi.sendRoleBrief(candidate.id), (r: any) => (r.emailed ? "Role details and tentative CTC sent to the candidate." : "We couldn't send saved, but the email just now. Please try again."));
   const briefAccepted = !!candidate.briefAcceptedAt;
   const needsBrief = !!candidate.roleId && !briefAccepted;
 
@@ -809,7 +875,7 @@ function CandidateDetail({
             </>
           )}
           <Button write size="xs" variant="secondary" onClick={sendApplication} disabled={busy || needsBrief}
-            title={needsBrief ? "The candidate must accept the role details and CTC first" : undefined}>
+            title={needsBrief ? "The candidate needs to accept the role details and CTC first." : undefined}>
             <Send className="w-3.5 h-3.5" />
             {appSub ? "Resend application form" : "Send application form"}
           </Button>
@@ -867,7 +933,7 @@ function CandidateDetail({
             ) : candidate.finalApprovalStatus === "Pending" ? (
                <Badge variant="warning">Final approval requested</Badge>
             ) : candidate.finalApprovalStatus === "Rejected" ? (
-               <Badge variant="critical">Final approval rejected</Badge>
+               <Badge variant="critical">Final approval marked as not approved.</Badge>
             ) : (
                <>
                  <Badge variant="success">Final approval granted</Badge>
@@ -936,7 +1002,7 @@ function RequestFinalApproval({ candidate, onPatch }: { candidate: RecruitmentCa
         setOpen(false);
         notify.success("Final approval requested.");
       } else {
-        notify.error("Failed to request approval.");
+        notify.error("We couldn't request approval.");
       }
     } catch {
       notify.error("Could not reach the server.");
@@ -1004,7 +1070,7 @@ function SendOfferDialog({
         notify.success(r.emailed ? "Offer letter sent to the candidate." : "Offer created; email could not be sent.");
         onSent();
       } else {
-        notify.error(r.message || "Could not send the offer.");
+        notify.error(r.message || "We couldn't send the offer just now. Please try again.");
       }
     } catch {
       notify.error("Could not reach the server.");
@@ -1099,7 +1165,7 @@ function RoundCard({
         mode,
       });
       if (res.success) { await reloadCandidate(); notify.success(`Round ${round.roundNumber} updated.`); }
-      else notify.error("Could not update the round.");
+      else notify.error("We couldn't update the round just now. Please try again.");
     } catch { notify.error("Could not reach the server."); }
     finally { setBusy(false); }
   };
@@ -1109,7 +1175,7 @@ function RoundCard({
     try {
       const res = await recruitmentApi.setRoundOutcome(candidateId, round.roundNumber, o);
       if (res.success) { onPatch(res.candidate); onRefreshStats(); notify.success(`Round ${round.roundNumber}: ${o}.`); }
-      else notify.error("Could not record the outcome.");
+      else notify.error("We couldn't record the outcome just now. Please try again.");
     } catch { notify.error("Could not reach the server."); }
     finally { setBusy(false); }
   };
@@ -1122,7 +1188,7 @@ function RoundCard({
         interviewerName: name || undefined,
       });
       if (res.success) { await reloadCandidate(); notify.success("Feedback form sent to the interviewer."); }
-      else notify.error(res.error || "Could not send the feedback form.");
+      else notify.error(res.error || "We couldn't send the feedback form just now. Please try again.");
     } catch { notify.error("Could not reach the server."); }
     finally { setBusy(false); }
   };
@@ -1208,7 +1274,7 @@ function AddCandidateDialog({
   const submit = async () => {
     const title = role?.title ?? position.trim();
     if (!name.trim() || !email.trim() || !title) {
-      notify.error("Name, email and a role are required.");
+      notify.error("Please add name, email and a role.");
       return;
     }
     setBusy(true);

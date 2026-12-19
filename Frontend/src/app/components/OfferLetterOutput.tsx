@@ -288,7 +288,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
       setSendingEmail(true);
 
       const printArea = document.getElementById("printable-area");
-      if (!printArea) throw new Error("Could not find offer letter content");
+      if (!printArea) throw new Error("We couldn't find offer letter content just now. Please try again.");
 
       // Capture every direct child <div> page individually so we never
       // fight the scroll container's overflow clipping. The shared F0.7
@@ -382,7 +382,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   // ══════════════════════════════════════════════════════════════════════════
   const Page1 = () => (
     <div style={{ ...pageStyle, background: "#fff", marginBottom: "12px", fontSize: "14px", lineHeight: "1.8" }}>
-      <PageHeader />
+      {PageHeader()}
 
       <p style={{ marginBottom: "20px" }}>
         <strong>{formatDate(data.currentDate)}</strong>
@@ -464,7 +464,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
       </div>
 
       <div style={{ flex: 1, minHeight: "20px" }} />
-      <PageFooter />
+      {PageFooter()}
     </div >
   );
 
@@ -473,7 +473,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   // ══════════════════════════════════════════════════════════════════════════
   const Page2 = () => (
     <div style={{ ...pageStyle, background: "#fff", marginBottom: "12px", fontSize: "14px", lineHeight: "1.8" }}>
-      <PageHeader />
+      {PageHeader()}
 
       <div style={{ textAlign: "justify" }} className="space-y-4">
         <ol start={2} style={{ paddingLeft: "20px" }} className="space-y-2">
@@ -504,7 +504,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         </div>
       </div>
 
-      <PageFooter />
+      {PageFooter()}
     </div>
   );
 
@@ -513,7 +513,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   // ══════════════════════════════════════════════════════════════════════════
   const AnnexureFullTime = () => (
     <div style={{ ...pageStyle, background: "#fff", display: "flex", flexDirection: "column", height: "297mm", minHeight: "unset" }}>
-      <PageHeader />
+      {PageHeader()}
 
       <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "0", fontSize: "9.5px", tableLayout: "fixed" }}>
         <tbody>
@@ -665,9 +665,9 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
           </tr>
         </tbody>
       </table>
-      <Notes />
+      {Notes()}
       <div style={{ flex: 1, minHeight: "20px" }} />
-      <PageFooter />
+      {PageFooter()}
     </div>
   );
 
@@ -676,7 +676,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   // ══════════════════════════════════════════════════════════════════════════
   const AnnexureConsultant = () => (
     <div style={{ ...pageStyle, background: "#fff", display: "flex", flexDirection: "column", height: "297mm", minHeight: "unset" }}>
-      <PageHeader />
+      {PageHeader()}
 
       <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
         <tbody>
@@ -751,9 +751,9 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         </tbody>
       </table>
 
-      <Notes />
+      {Notes()}
       <div style={{ flex: 1, minHeight: "20px" }} />
-      <PageFooter />
+      {PageFooter()}
     </div>
   );
 
@@ -829,13 +829,13 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
             }
           `}</style>
           {/* Page 1: Offer Letter */}
-          <Page1 />
+          {Page1()}
 
           {/* Page 2: Joining Documents + Sign-off */}
-          <Page2 />
+          {Page2()}
 
           {/* Page 3: Annexure 1 */}
-          {isConsultant ? <AnnexureConsultant /> : <AnnexureFullTime />}
+          {isConsultant ? AnnexureConsultant() : AnnexureFullTime()}
         </div>
       </DialogContent>
     </Dialog>

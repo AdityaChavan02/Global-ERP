@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
-import { Mail, CheckCircle2, AlertTriangle, Circle, ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
+import { Mail, ClipboardCheck, CheckCircle2, AlertTriangle, Circle, ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Badge } from "../ui/badge";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
+import { ResizableDrawer } from "../ui/resizable-drawer";
 import { notify } from "../ui/notify";
 import { hrmsApi, PayslipMailItem, PayslipMailPlan } from "../../services/hrmsApi";
 import { API_BASE, refreshOnce } from "../../services/apiClient";
@@ -25,23 +25,26 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
   const [busy, setBusy] = useState(false);
   const [resend, setResend] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [runOpen, setRunOpen] = useState(false);
+  const loadedOnce = useRef(false);
   const [report, setReport] = useState<{ sent: number; failed: number; skipped: number; mails: { kind: string; recipient: string; subject: string; count: number; ok: boolean; error?: string }[] } | null>(null);
 
   const load = useCallback(async () => {
     if (!month || !year) return;
-    setLoading(true);
+    if (!loadedOnce.current) setLoading((v) => v);
     try {
       const r = await hrmsApi.getPayslipMailPlan(month, year);
       setPlan(r.plan);
       setMail(r.mail);
+      loadedOnce.current = true;
     } catch (e) {
       setPlan(null);
-      notify.error(e instanceof Error ? e.message : "Could not work out who gets which payslip.");
+      notify.error(e instanceof Error ? e.message : "We couldn't work out who gets which payslip just now. Please try again.");
     } finally {
       setLoading(false);
     }
   }, [month, year]);
-  useEffect(() => { setReport(null); setOpen(null); load(); }, [load]);
+  useEffect(() => { loadedOnce.current = false; setReport(null); setOpen(null); load(); }, [load]);
   useLiveRefresh(() => void load());
 
   async function confirm(undo = false) {
@@ -52,7 +55,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
       notify.success(undo ? "Confirmation withdrawn." : "Payroll confirmed and every payslip generated. Now check each one.");
       await load();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not do that.");
+      notify.error(e instanceof Error ? e.message : "We couldn't do that just now. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -63,14 +66,25 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
     setBusy(true);
     setReport(null);
     try {
-      const r = await hrmsApi.sendPayslipMail({ month, year, resend });
-      if (r.message && !r.report?.mails?.length) {
-        notify.error(r.message);
-      } else if (r.report) {
-        setReport(r.report);
-        if (r.report.failed > 0) notify.error(`${r.report.failed} payslip(s) could not be sent. See the list below.`);
-        else notify.success(`Sent ${r.report.sent} payslip(s).`);
+      // A few at a time, so no request runs for minutes. A department's people stay together (one mail).
+      // Anything already sent is skipped, so pressing Send again carries on where it stopped.
+      const wanted = (i: { alreadySent?: unknown }) => resend || !i.alreadySent;
+      const own = (plan?.individual ?? []).filter(wanted).map((i) => i.empNo);
+      const batches = [
+        ...Array.from({ length: Math.ceil(own.length / 4) }, (_, n) => own.slice(n * 4, n * 4 + 4)),
+        ...(plan?.departments ?? []).map((d) => d.items.filter(wanted).map((i) => i.empNo)).filter((b) => b.length > 0),
+      ];
+      const total = { sent: 0, failed: 0, skipped: 0, mails: [] as NonNullable<typeof report>["mails"] };
+      for (const empNos of batches) {
+        const r = await hrmsApi.sendPayslipMail({ month, year, resend, empNos });
+        if (r.message && !r.report?.mails?.length) { notify.error(r.message); break; }
+        if (r.report) {
+          total.sent += r.report.sent; total.failed += r.report.failed; total.mails.push(...r.report.mails);
+          setReport({ ...total, mails: [...total.mails] });
+        }
       }
+      if (total.failed > 0) notify.error(`${total.failed} payslip(s) could not be sent. See the list below.`);
+      else if (total.sent > 0) notify.success(`Sent ${total.sent} payslip(s).`);
       await load();
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not send.");
@@ -91,19 +105,14 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
   const openIndex = open ? sendable.findIndex((i) => i.empNo === open) : -1;
 
   return (
-    <div className="rounded-card border border-border bg-card overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 md:px-5">
-        <div className="flex-1 min-w-48">
-          <h4 className="text-body font-bold text-foreground">{MONTHS[month - 1]} {year}</h4>
-          <p className="text-caption text-muted-foreground">
-            Sent from {mail?.payslipSender ?? "finance@enggclusterpune.com"}. Departments in scope: {plan?.scope.length ? plan.scope.join(", ") : "all"}.
-          </p>
-        </div>
-        {confirmed && conf?.required && (
-          <Button write size="sm" variant="ghost" disabled={busy} onClick={() => confirm(true)}>Withdraw confirmation</Button>
-        )}
-      </div>
-
+    <>
+      <Button size="sm" onClick={() => setRunOpen(true)} className="gap-1.5">
+        <ClipboardCheck className="h-4 w-4" /> Payroll run
+        {confirmed && reviewTotal > 0 && <span className="rounded-full bg-white/20 px-1.5 text-caption">{reviewDone}/{reviewTotal}</span>}
+      </Button>
+      <ResizableDrawer open={runOpen} onClose={() => setRunOpen(false)} title={`${MONTHS[month - 1]} ${year}`} subtitle={`Sent from ${mail?.payslipSender ?? "finance@enggclusterpune.com"}. Departments in scope: ${plan?.scope.length ? plan.scope.join(", ") : "all"}.`}
+        headerAction={confirmed && conf?.required ? <Button write size="sm" variant="ghost" disabled={busy} onClick={() => confirm(true)}>Withdraw confirmation</Button> : undefined}>
+    <div>
       <ol className="grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0 border-b border-border">
         <Step n={1} state={step > 1 ? "done" : "now"} title="Confirm payroll" text={step > 1 ? `Confirmed by ${conf?.confirmedBy ?? ""}${conf?.confirmedAt ? ` on ${new Date(conf.confirmedAt).toLocaleDateString("en-GB")}` : ""}` : "Builds every payslip"} />
         <Step n={2} state={step > 2 ? "done" : step === 2 ? "now" : "wait"} title="Check every payslip" text={confirmed ? `${reviewDone} of ${reviewTotal} checked` : "After confirming"} />
@@ -121,7 +130,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
 
         {!confirmed && !loading && (
           <div className="flex flex-col items-start gap-3 rounded-field border border-border bg-muted/30 p-4">
-            <p className="text-body text-foreground">Confirming builds a payslip for everyone from this month's attendance, leave and overtime. Nothing is emailed until you have checked them all.</p>
+            <p className="text-body text-foreground">Confirming builds a payslip for everyone from this month's attendance, leave and overtime. Nothing yet is emailed until you have checked them all.</p>
             <Button write disabled={busy || loading} onClick={() => confirm(false)}>
               {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Generating payslips...</> : "Confirm payroll and generate payslips"}
             </Button>
@@ -204,27 +213,29 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
         )}
       </div>
 
-      <Sheet open={!!open} onOpenChange={(o) => { if (!o) setOpen(null); }}>
-        <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
-          {openIndex >= 0 && (
-            <PayslipReview
-              key={sendable[openIndex].empNo}
-              item={sendable[openIndex]}
-              position={`${openIndex + 1} of ${sendable.length}`}
-              month={month}
-              year={year}
-              onPrev={openIndex > 0 ? () => setOpen(sendable[openIndex - 1].empNo) : undefined}
-              onNext={openIndex < sendable.length - 1 ? () => setOpen(sendable[openIndex + 1].empNo) : undefined}
-              onChecked={async () => {
-                const next = sendable.slice(openIndex + 1).find((x) => !x.reviewed) ?? sendable.find((x, k) => k !== openIndex && !x.reviewed);
-                await load();
-                setOpen(next ? next.empNo : null);
-              }}
-            />
-          )}
-        </SheetContent>
-      </Sheet>
     </div>
+      </ResizableDrawer>
+
+      <ResizableDrawer open={!!open && openIndex >= 0} onClose={() => setOpen(null)} bodyScroll={false}
+        title={openIndex >= 0 ? `${sendable[openIndex].name} (${sendable[openIndex].empNo})` : undefined}
+        subtitle={openIndex >= 0 ? `${sendable[openIndex].department || "No department"} · ${money(sendable[openIndex].netPayable)} net · ${sendable[openIndex].paidDays} days paid · payslip ${openIndex + 1} of ${sendable.length}` : undefined}>
+        {openIndex >= 0 && (
+          <PayslipReview
+            key={sendable[openIndex].empNo}
+            item={sendable[openIndex]}
+            month={month}
+            year={year}
+            onPrev={openIndex > 0 ? () => setOpen(sendable[openIndex - 1].empNo) : undefined}
+            onNext={openIndex < sendable.length - 1 ? () => setOpen(sendable[openIndex + 1].empNo) : undefined}
+            onChecked={async () => {
+              const next = sendable.slice(openIndex + 1).find((x) => !x.reviewed) ?? sendable.find((x, k) => k !== openIndex && !x.reviewed);
+              await load();
+              setOpen(next ? next.empNo : null);
+            }}
+          />
+        )}
+      </ResizableDrawer>
+    </>
   );
 }
 
@@ -243,7 +254,7 @@ function Step({ n, state, title, text }: { n: number; state: "done" | "now" | "w
 }
 
 /** One payslip as the PDF that will be emailed, with the control that marks it as checked. */
-function PayslipReview({ item, position, month, year, onPrev, onNext, onChecked }: { item: PayslipMailItem; position: string; month: number; year: number; onPrev?: () => void; onNext?: () => void; onChecked: () => Promise<void> }) {
+function PayslipReview({ item, month, year, onPrev, onNext, onChecked }: { item: PayslipMailItem; month: number; year: number; onPrev?: () => void; onNext?: () => void; onChecked: () => Promise<void> }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -269,19 +280,15 @@ function PayslipReview({ item, position, month, year, onPrev, onNext, onChecked 
     setBusy(true);
     try {
       const r = await hrmsApi.reviewPayslip(month, year, item.empNo);
-      if (!r.success) { notify.error(r.message || "Could not mark it checked."); return; }
+      if (!r.success) { notify.error(r.message || "We couldn't mark it checked just now. Please try again."); return; }
       await onChecked();
-    } catch (e) { notify.error(e instanceof Error ? e.message : "Could not mark it checked."); } finally { setBusy(false); }
+    } catch (e) { notify.error(e instanceof Error ? e.message : "We couldn't mark it checked just now. Please try again."); } finally { setBusy(false); }
   }
 
   return (
-    <>
-      <SheetHeader className="border-b border-border px-5 py-4">
-        <SheetTitle className="flex items-center gap-2 text-body font-bold"><FileText className="h-4 w-4 text-primary" /> {item.name} <span className="text-caption font-normal text-muted-foreground">({item.empNo})</span></SheetTitle>
-        <SheetDescription className="text-caption">{item.department || "No department"} · {money(item.netPayable)} net · {item.paidDays} days paid · payslip {position}</SheetDescription>
-      </SheetHeader>
-      <div className="min-h-0 flex-1 bg-muted/40">
-        {url ? <iframe title={`Payslip ${item.name}`} src={url} className="h-full w-full border-0" />
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1 rounded-field bg-muted/40 overflow-hidden">
+        {url ? <iframe title={`Payslip ${item.name}`} src={`${url}#view=FitH&toolbar=0&navpanes=0`} className="h-full w-full border-0" />
           : failed ? <div className="p-6 text-body text-muted-foreground">The payslip could not be shown here (your own payslip for the current month is held until the 6th of next month). You can still mark it as checked.</div>
           : <div className="flex h-full items-center justify-center gap-2 text-caption text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Drawing the payslip...</div>}
       </div>
@@ -292,6 +299,6 @@ function PayslipReview({ item, position, month, year, onPrev, onNext, onChecked 
         {item.reviewed && <span className="flex items-center gap-1 text-caption text-good"><CheckCircle2 className="h-4 w-4" /> Checked</span>}
         <Button write size="sm" disabled={busy || (!url && !failed)} onClick={mark}>{busy ? "Saving..." : item.reviewed ? "Checked, go to next" : "Mark as checked"}</Button>
       </div>
-    </>
+    </div>
   );
 }

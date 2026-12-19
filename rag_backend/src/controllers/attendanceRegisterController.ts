@@ -47,7 +47,7 @@ export const getMonthlyRegisterController = async (req: HrmsRequest, res: Respon
         return res.status(200).json({ success: true, data: await loadScopedRegister(req, month) });
     } catch (error) {
         console.error("Monthly register error:", error);
-        return res.status(500).json({ success: false, message: "Could not build the attendance register." });
+        return res.status(500).json({ success: false, message: "We couldn't build the attendance register just now. Please try again." });
     }
 };
 
@@ -64,7 +64,7 @@ export const exportMonthlyRegisterController = async (req: HrmsRequest, res: Res
         return sendWorkbook(res, buffer, `Attendance_${register.label.replace(" ", "_")}.xlsx`);
     } catch (error) {
         console.error("Monthly register export error:", error);
-        return res.status(500).json({ success: false, message: "Could not export the attendance register." });
+        return res.status(500).json({ success: false, message: "We couldn't export the attendance register just now. Please try again." });
     }
 };
 
@@ -76,7 +76,7 @@ export const getEmployeeRegisterController = async (req: HrmsRequest, res: Respo
         return res.status(200).json({ success: true, data: register });
     } catch (error) {
         console.error("Employee register error:", error);
-        return res.status(500).json({ success: false, message: "Could not build the attendance register." });
+        return res.status(500).json({ success: false, message: "We couldn't build the attendance register just now. Please try again." });
     }
 };
 
@@ -94,7 +94,7 @@ export const exportEmployeeRegisterController = async (req: HrmsRequest, res: Re
         return sendWorkbook(res, buffer, `${empNo}_Attendance_${register.label.replace(" ", "_")}.xlsx`);
     } catch (error) {
         console.error("Employee register export error:", error);
-        return res.status(500).json({ success: false, message: "Could not export the attendance register." });
+        return res.status(500).json({ success: false, message: "We couldn't export the attendance register just now. Please try again." });
     }
 };
 

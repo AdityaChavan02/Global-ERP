@@ -1,4 +1,6 @@
-import { useOfficeShift } from "../../hooks/useOfficeShift";
+import { useOfficeShift } from "../../hooks/useOfficeShift";
+import { Combobox } from "../ui/combobox";
+import { DEFAULT_NATIONALITY, NATIONALITIES } from "../../config/nationalities";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -33,7 +35,7 @@ export default function EmployeeEditPage() {
         setLoading(false);
       })
       .catch((err: any) => {
-        setError(err.message || "Failed to load employee");
+        setError(err.message || "We couldn't load employee just now. Please try again in a moment.");
         setLoading(false);
       });
   }, [empNo]);
@@ -50,7 +52,7 @@ export default function EmployeeEditPage() {
       await updateEmployee(empNo, data);
       navigate("/hrms/employees");
     } catch (err: any) {
-      setError(err.message || "Failed to save employee");
+      setError(err.message || "We couldn't save employee just now. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -95,7 +97,7 @@ export default function EmployeeEditPage() {
               </div>
               <div>
                 <Label className="text-label">Nationality</Label>
-                <Input value={data.nationality || ""} onChange={(e) => handleChange("nationality", e.target.value)} />
+                <Combobox value={data.nationality || DEFAULT_NATIONALITY} options={NATIONALITIES} allowCreate onChange={(v) => handleChange("nationality", v)} />
               </div>
               <div>
                 <Label className="text-label">Blood Group</Label>

@@ -22,7 +22,7 @@ const wrap = (fn: (req: HrmsRequest, res: Response) => Promise<unknown>) => asyn
         await fn(req, res);
     } catch (e) {
         console.error("Insights error:", e);
-        res.status(500).json({ success: false, message: "Could not load the insights." });
+        res.status(500).json({ success: false, message: "We couldn't load the insights just now. Please try again in a moment." });
     }
 };
 
@@ -41,7 +41,7 @@ export const sendNudgeController = wrap(async (req, res) => {
     const { toEmpno, message, subject } = (req.body ?? {}) as { toEmpno?: string; message?: string; subject?: string };
     if (!toEmpno || !message?.trim()) return res.status(400).json({ success: false, message: "Choose who to remind and write the message." });
     const to = await prisma.employee.findUnique({ where: { EMPNO: toEmpno }, select: { EMPNO: true } });
-    if (!to) return res.status(404).json({ success: false, message: "Person not found." });
+    if (!to) return res.status(404).json({ success: false, message: "We couldn't find person. It may have been moved or removed." });
     const from = req.user?.employee_id ? await prisma.employee.findUnique({ where: { EMPNO: req.user.employee_id }, select: { name: true } }) : null;
     await NotificationService.send({
         recipientEmployeeId: toEmpno,

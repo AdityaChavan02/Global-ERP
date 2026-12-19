@@ -19,7 +19,7 @@ export const sendGeneralEmail = async (req: Request, res: Response) => {
         if (!to || !subject || !html) {
             return res.status(400).json({
                 success: false,
-                message: "Missing required fields: to, subject, html",
+                message: "Please add required fields: to, subject, html to continue.",
             });
         }
 
@@ -42,14 +42,14 @@ export const sendGeneralEmail = async (req: Request, res: Response) => {
         } else {
             return res.status(500).json({
                 success: false,
-                message: "Failed to send email",
+                message: "We couldn't send email just now. Please try again.",
             });
         }
     } catch (error) {
         console.error("Error in sendGeneralEmail:", error);
         return res.status(500).json({
             success: false,
-            message: "Server error while sending email",
+            message: "Server problem while sending email.",
             error: error instanceof Error ? error.message : "Unknown error",
         });
     }
@@ -63,7 +63,7 @@ export const sendWelcome = async (req: Request, res: Response) => {
         if (!name || !email) {
             return res.status(400).json({
                 success: false,
-                message: "Missing required fields: name, email",
+                message: "Please add required fields: name, email to continue.",
             });
         }
 
@@ -77,14 +77,14 @@ export const sendWelcome = async (req: Request, res: Response) => {
         } else {
             return res.status(500).json({
                 success: false,
-                message: "Failed to send welcome email",
+                message: "We couldn't send welcome email just now. Please try again.",
             });
         }
     } catch (error) {
         console.error("Error in sendWelcome:", error);
         return res.status(500).json({
             success: false,
-            message: "Server error while sending welcome email",
+            message: "Server problem while sending welcome email.",
             error: error instanceof Error ? error.message : "Unknown error",
         });
     }
@@ -98,7 +98,7 @@ export const sendPasswordReset = async (req: Request, res: Response) => {
         if (!email || !resetLink || !name) {
             return res.status(400).json({
                 success: false,
-                message: "Missing required fields: email, resetLink, name",
+                message: "Please add required fields: email, resetLink, name to continue.",
             });
         }
 
@@ -112,14 +112,14 @@ export const sendPasswordReset = async (req: Request, res: Response) => {
         } else {
             return res.status(500).json({
                 success: false,
-                message: "Failed to send password reset email",
+                message: "We couldn't send password reset email just now. Please try again.",
             });
         }
     } catch (error) {
         console.error("Error in sendPasswordReset:", error);
         return res.status(500).json({
             success: false,
-            message: "Server error while sending password reset email",
+            message: "Server problem while sending password reset email.",
             error: error instanceof Error ? error.message : "Unknown error",
         });
     }
@@ -134,7 +134,7 @@ export const sendOfferLetter = async (req: Request, res: Response) => {
             return res.status(400).json({
                 success: false,
                 message:
-                    "Missing required fields: email, candidateName, positionTitle",
+                    "Please add required fields: email, candidateName, positionTitle to continue.",
             });
         }
 
@@ -153,14 +153,14 @@ export const sendOfferLetter = async (req: Request, res: Response) => {
         } else {
             return res.status(500).json({
                 success: false,
-                message: "Failed to send offer letter email",
+                message: "We couldn't send offer letter email just now. Please try again.",
             });
         }
     } catch (error) {
         console.error("Error in sendOfferLetter:", error);
         return res.status(500).json({
             success: false,
-            message: "Server error while sending offer letter email",
+            message: "Server problem while sending offer letter email.",
             error: error instanceof Error ? error.message : "Unknown error",
         });
     }
@@ -174,7 +174,7 @@ export const sendOnboarding = async (req: Request, res: Response) => {
         if (!email || !employeeName || !designation) {
             return res.status(400).json({
                 success: false,
-                message: "Missing required fields: email, employeeName, designation",
+                message: "Please add required fields: email, employeeName, designation to continue.",
             });
         }
 
@@ -192,14 +192,14 @@ export const sendOnboarding = async (req: Request, res: Response) => {
         } else {
             return res.status(500).json({
                 success: false,
-                message: "Failed to send onboarding email",
+                message: "We couldn't send onboarding email just now. Please try again.",
             });
         }
     } catch (error) {
         console.error("Error in sendOnboarding:", error);
         return res.status(500).json({
             success: false,
-            message: "Server error while sending onboarding email",
+            message: "Server problem while sending onboarding email.",
             error: error instanceof Error ? error.message : "Unknown error",
         });
     }
@@ -213,7 +213,7 @@ export const sendAdminCandidateLinks = async (req: Request, res: Response) => {
         if (!email || !candidateName || !department || !links) {
             return res.status(400).json({
                 success: false,
-                message: "Missing required fields: email, candidateName, department, links",
+                message: "Please add required fields: email, candidateName, department, links to continue.",
             });
         }
 
@@ -221,7 +221,7 @@ export const sendAdminCandidateLinks = async (req: Request, res: Response) => {
         if (!links.portal || !links.onboarding || !links.esi || !links.epf || !links.nomination) {
             return res.status(400).json({
                 success: false,
-                message: "Missing required links: portal, onboarding, esi, epf, nomination",
+                message: "Please add required links: portal, onboarding, esi, epf, nomination to continue.",
             });
         }
 
@@ -240,14 +240,14 @@ export const sendAdminCandidateLinks = async (req: Request, res: Response) => {
         } else {
             return res.status(500).json({
                 success: false,
-                message: "Failed to send candidate links email",
+                message: "We couldn't send candidate links email just now. Please try again.",
             });
         }
     } catch (error) {
         console.error("Error in sendAdminCandidateLinks:", error);
         return res.status(500).json({
             success: false,
-            message: "Server error while sending candidate links email",
+            message: "Server problem while sending candidate links email.",
             error: error instanceof Error ? error.message : "Unknown error",
         });
     }
@@ -261,7 +261,7 @@ export const sendExportVendorRegistrationLinks = async (req: Request, res: Respo
         if (!vendors || !Array.isArray(vendors) || vendors.length === 0) {
             return res.status(400).json({
                 success: false,
-                message: "Missing or invalid required field: vendors array",
+                message: "Please add or invalid required field: vendors array to continue.",
             });
         }
 
@@ -269,7 +269,7 @@ export const sendExportVendorRegistrationLinks = async (req: Request, res: Respo
         for (const vendor of vendors) {
             const { email, vendorName, link } = vendor;
             if (!email || !vendorName || !link) {
-                results.push({ email, success: false, error: "Missing required fields" });
+                results.push({ email, success: false, error: "Please add required fields to continue." });
                 continue;
             }
 
@@ -285,7 +285,7 @@ export const sendExportVendorRegistrationLinks = async (req: Request, res: Respo
         
         return res.status(allSuccess ? 200 : 207).json({
             success: allSuccess,
-            message: allSuccess ? "All export vendor registration emails sent successfully" : "Some emails failed to send",
+            message: allSuccess ? "All export vendor registration emails sent successfully" : "Some emails didn't go through to send.",
             results
         });
 
@@ -293,7 +293,7 @@ export const sendExportVendorRegistrationLinks = async (req: Request, res: Respo
         console.error("Error in sendExportVendorRegistrationLinks:", error);
         return res.status(500).json({
             success: false,
-            message: "Server error while sending export vendor registration emails",
+            message: "Server problem while sending export vendor registration emails.",
             error: error instanceof Error ? error.message : "Unknown error",
         });
     }
@@ -309,7 +309,7 @@ export const sendVendorRegistrationLink = async (req: Request, res: Response) =>
         if (!vendorEmail || !vendorCompany || !deadline) {
             return res.status(400).json({
                 success: false,
-                message: "Missing required fields: vendorEmail, vendorCompany, deadline",
+                message: "Please add required fields: vendorEmail, vendorCompany, deadline to continue.",
             });
         }
 
@@ -397,14 +397,14 @@ export const sendVendorRegistrationLink = async (req: Request, res: Response) =>
             console.log(`❌ sendVendorRegistrationLink failed to send email`);
             return res.status(500).json({
                 success: false,
-                message: "Failed to send vendor registration link",
+                message: "We couldn't send vendor registration link just now. Please try again.",
             });
         }
     } catch (error) {
         console.error("❌ Error in sendVendorRegistrationLink:", error);
         return res.status(500).json({
             success: false,
-            message: "Server error while sending vendor registration link",            error: error instanceof Error ? error.message : "Unknown error",
+            message: "Server problem while sending vendor registration link.",            error: error instanceof Error ? error.message : "Unknown error",
         });
     }
 };

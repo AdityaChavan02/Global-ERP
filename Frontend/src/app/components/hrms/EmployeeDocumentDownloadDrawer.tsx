@@ -99,7 +99,7 @@ export function EmployeeDocumentDownloadDrawer({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch {
-      notify.error("Could not download that document.");
+      notify.error("We couldn't download that document just now. Please try again.");
     } finally {
       setRowBusy(null);
     }
@@ -131,7 +131,7 @@ export function EmployeeDocumentDownloadDrawer({
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
       notify.success(`Downloaded ${picked.length} document${picked.length === 1 ? "" : "s"} as a zip.`);
     } catch {
-      notify.error("Could not build the zip. Please try again.");
+      notify.error("We couldn't build the zip. Please try again just now. Please try again.");
     } finally {
       setBusy(false);
     }

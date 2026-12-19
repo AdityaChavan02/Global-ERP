@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { InsightsSection } from "../../ui/insights-section";
 import { ChevronDown, ChevronRight, ExternalLink, FileText, Wrench } from "lucide-react";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
@@ -110,7 +111,7 @@ function AssetProfile({ id, incharge, meta, kind, now, onClose, onOpen, onMore }
           {!m?.money && m && <div className="grid grid-cols-2 gap-2"><Mini k="Stops, last year" v={m.downtime.count} /><Mini k="Hours stopped" v={m.downtime.hours} /></div>}
 
           <Fold title="Sub-components" hint={m ? `${m.parts.length}` : ""} open={!!topParts.length}>
-            {!m || !m.parts.length ? <p className="text-caption text-muted-foreground">Nothing is recorded inside this.</p> : (
+            {!m || !m.parts.length ? <p className="text-caption text-muted-foreground">Nothing yet is recorded inside this.</p> : (
               <div className="space-y-2">
                 {topParts.map((p) => {
                   const s = stats.get(p.id);
@@ -214,12 +215,16 @@ export function AssetMaster({ meta, onMore, version }: { meta: Meta; onMore: (id
 
   const table = (
     <>
+      <InsightsSection id="assets-master">
+      <div className="space-y-4">
       <Tiles items={[
         { label: "Assets", value: shown.length },
         { label: "Down now", value: down, tone: down ? "text-crit" : undefined },
         { label: "Under maintenance", value: under, tone: under ? "text-warn" : undefined },
-        showMoney ? { label: "Spent this year", value: rupees(spentYear), hint: `${overdue} maintenance overdue` } : { label: "Maintenance overdue", value: overdue },
+        showMoney ? { label: "Spent this year", value: rupees(spentYear), hint: `${overdue} maintenance overdue` } : { label: "Maintenance waiting longest", value: overdue },
       ]} />
+      </div>
+      </InsightsSection>
       <Bar search={q} onSearch={setQ} placeholder="Search name, code, person or seller"
         onClear={filtersOn ? () => { setQ(""); setDept("ALL"); setCat("ALL"); setCond("ALL"); setWho("ALL"); } : undefined}
         selects={[

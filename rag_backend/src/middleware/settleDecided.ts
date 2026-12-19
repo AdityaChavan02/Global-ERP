@@ -15,6 +15,7 @@ const DECIDING: RegExp[] = [
     /^\/salary-proposals\/([^/]+)\/(?:director|finance)$/,
     /^\/training\/requests\/([^/]+)\/decide$/,
     /^\/late-stay\/([^/]+)\/decide$/,
+    /^\/arrear-requests\/([^/]+)\/decide$/,
     /^\/grievances\/([^/]+)\/(?:status|assign)$/,
 ];
 const QUICK = /^\/notifications\/([^/]+)\/quick-decide$/;

@@ -410,6 +410,14 @@ async function main() {
     const rv = await db.$queryRaw`select count(*)::int as n from pg_tables where schemaname='public' and tablename='hr_payslip_reviews' and rowsecurity`;
     check("R3", "payslip reviews are behind row-level security", rv[0].n === 1);
 
+    // ── Undoing an attendance correction ─────────────────────────────────────
+    check("U1", "no sign-in: undo and the list of corrections are refused", (await call("POST", "/api/attendance/regularisations/none/reverse", { body: { reason: "test reason" } })).status === 401 && (await call("GET", "/api/employee/EMP902/attendance/corrections")).status === 401);
+    check("U2", "an employee cannot undo a correction or list them for others", (await call("POST", "/api/attendance/regularisations/none/reverse", { ...as(A), body: { reason: "test reason" } })).status === 403 && (await call("GET", "/api/employee/EMP902/attendance/corrections", { ...as(A) })).status === 403);
+    const noReason = (await call("POST", "/api/attendance/regularisations/none/reverse", { ...as(HR), body: {} })).status;
+    check("U3", "HR must give a reason to undo", noReason === 400, noReason);
+    const ghost = (await call("POST", "/api/attendance/regularisations/none/reverse", { ...as(HR), body: { reason: "test reason" } })).status;
+    check("U4", "HR cannot undo a correction that does not exist", ghost === 404 || ghost === 400, ghost);
+
     // ── Audit evidence ───────────────────────────────────────────────────────
     let changed = true;
     try { await db.$executeRaw`update audit_logs set action = action where id = (select id from audit_logs limit 1)`; } catch { changed = false; }

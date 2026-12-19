@@ -78,7 +78,7 @@ export const sendRoleBrief = async (req: AuthRequest, res: Response) => {
         return res.json({ success: true, candidate: updated, emailed, url });
     } catch (e: any) {
         console.error("[Recruitment] sendRoleBrief error:", e);
-        return res.status(500).json({ success: false, error: "Could not send the role details." });
+        return res.status(500).json({ success: false, error: "We couldn't send the role details just now. Please try again." });
     }
 };
 
@@ -110,6 +110,6 @@ export const answerRoleBrief = async (req: Request, res: Response) => {
         }
         return res.json({ success: true });
     } catch {
-        return res.status(500).json({ success: false, error: "Could not save your answer." });
+        return res.status(500).json({ success: false, error: "We couldn't save your answer just now. Please try again." });
     }
 };

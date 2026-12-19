@@ -57,7 +57,7 @@ export default function InterviewFeedbackForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.interviewerName.trim() || !f.recommendation) {
-      setErrorMessage("Your name and a final recommendation are required.");
+      setErrorMessage("Please add your name and a final recommendation.");
       return;
     }
     setBusy(true);

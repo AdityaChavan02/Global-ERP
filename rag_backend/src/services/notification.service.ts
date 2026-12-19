@@ -18,6 +18,8 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     leave_approval_pending: "approvals",
     regularisation_senior: "approvals",
     late_stay_senior: "approvals",
+    arrear_head: "approvals",
+    arrear_hr: "approvals",
     training_senior: "approvals",
     requisition_senior: "approvals",
     approval_update: "system",

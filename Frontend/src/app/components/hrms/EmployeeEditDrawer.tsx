@@ -1,7 +1,9 @@
+import { MedicalPolicyEditor } from "../hr/MedicalPolicy";
 import { PdfView } from "../ui/pdf-view";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { useEffect, useRef, useState } from "react";
-import { FileText, Loader2 } from "lucide-react";
+import { Avatar } from "../ui/avatar";
+import { FileText, Loader2, Search, X } from "lucide-react";
 
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { Input } from "../ui/input";
@@ -17,6 +19,8 @@ import { EmployeeDocumentsPanel } from "./EmployeeDocumentsPanel";
 import { ManagerSelect } from "./ManagerSelect";
 import { CompanyNumberField } from "./CompanyNumberField";
 import { usePeople, GENDER_LABEL, levelOf, suggestManager } from "../../utils/reportingManager";
+import { Combobox } from "../ui/combobox";
+import { DEFAULT_NATIONALITY, NATIONALITIES } from "../../config/nationalities";
 import { DepartmentMultiSelect } from "./DepartmentMultiSelect";
 import { AddressFields, type AddressParts, type PlaceOptions } from "./AddressFields";
 import { sanitize, problemOf, INPUT_MODE, type Kind } from "../../utils/fieldKinds";
@@ -72,7 +76,7 @@ export function EmployeeEditDrawer({
           setCtcInput(String(rec.ctcPA ?? ""));
           setError(null);
         } else {
-          setError("Could not load this employee.");
+          setError("We couldn't load this employee just now. Please try again in a moment.");
         }
         setLoadedFor(empNo);
       });
@@ -84,11 +88,24 @@ export function EmployeeEditDrawer({
   const [places, setPlaces] = useState<PlaceOptions | undefined>(undefined);
   const [draftAt, setDraftAt] = useState<number | null>(null);
   const baseline = useRef("");
+  // Field search: type a field name, pick it, and the panel scrolls to it and focuses it.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [fsOpen, setFsOpen] = useState(false);
+  const [fq, setFq] = useState("");
+  const fieldMatches = fq.trim() ? Array.from(bodyRef.current?.querySelectorAll("label") ?? []).filter((l) => (l.textContent ?? "").toLowerCase().includes(fq.trim().toLowerCase())).slice(0, 8) : [];
+  const jumpTo = (l: HTMLLabelElement) => {
+    l.scrollIntoView({ block: "center", behavior: "smooth" });
+    const el = (l.htmlFor ? document.getElementById(l.htmlFor) : null) ?? l.parentElement?.querySelector<HTMLElement>("input,textarea,select,button[role=combobox]");
+    window.setTimeout(() => el?.focus({ preventScroll: true }), 250);
+    setFsOpen(false); setFq("");
+  };
   const [deptOptions, setDeptOptions] = useState<string[]>(DEPARTMENT_OPTIONS);
+  const [companies, setCompanies] = useState<{ value: string; label: string }[]>([{ value: "sukhakarta", label: "Engineering Cluster Pune" }]);
   useEffect(() => {
     if (!open) return;
     getEmployeeFilterOptions().then((r) => {
       setDeptOptions([...new Set([...DEPARTMENT_OPTIONS, ...(r.data?.departments ?? [])])]);
+      if (r.data?.companies?.length) setCompanies(r.data.companies);
       const a = (r.data as { addresses?: PlaceOptions } | undefined)?.addresses;
       if (a) setPlaces(a);
     }).catch(() => undefined);
@@ -139,8 +156,8 @@ export function EmployeeEditDrawer({
     let alive = true;
     const t = setTimeout(() => {
       request<{ success: boolean; basis: Calc["basis"]; monthly: Calc["monthly"]; message?: string }>(`/payroll-calc/structure-preview`, { method: "POST", body: JSON.stringify({ empNo, ctc }) })
-        .then((r) => { if (!alive) return; if (r.success) { setCalc({ basis: r.basis, monthly: r.monthly }); setCalcError(null); } else { setCalc(null); setCalcError(r.message || "Could not work this out."); } })
-        .catch((e) => { if (alive) { setCalc(null); setCalcError(e?.message || "Could not work this out."); } });
+        .then((r) => { if (!alive) return; if (r.success) { setCalc({ basis: r.basis, monthly: r.monthly }); setCalcError(null); } else { setCalc(null); setCalcError(r.message || "We couldn't work this out just now. Please try again."); } })
+        .catch((e) => { if (alive) { setCalc(null); setCalcError(e?.message || "We couldn't work this out just now. Please try again."); } });
     }, 350);
     return () => { alive = false; clearTimeout(t); };
   }, [ctcInput, open, empNo]);
@@ -154,10 +171,10 @@ export function EmployeeEditDrawer({
       const send = () => fetch(`${API_BASE}/payroll-calc/sample-payslip`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ empNo, ctc }) });
       let r = await send();
       if (r.status === 401 && (await refreshOnce())) r = await send();
-      if (!r.ok) { notify.error((await r.json().catch(() => ({})))?.message || "Could not draw the payslip."); return; }
+      if (!r.ok) { notify.error((await r.json().catch(() => ({})))?.message || "We couldn't draw the payslip just now. Please try again."); return; }
       closePayslip();
       setPayslipUrl(URL.createObjectURL(await r.blob()));
-    } catch { notify.error("Could not draw the payslip."); }
+    } catch { notify.error("We couldn't draw the payslip just now. Please try again."); }
     finally { setPayslipBusy(false); }
   };
 
@@ -183,7 +200,7 @@ export function EmployeeEditDrawer({
       onSaved?.(empNo, patch);
       onClose();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to save.";
+      const msg = err instanceof Error ? err.message : "We couldn't save that just now. Please try again.";
       setError(msg);
       notify.error(msg);
     } finally {
@@ -200,8 +217,27 @@ export function EmployeeEditDrawer({
       title={data.name || empNo || "Employee"}
       subtitle={empNo ? `${empNo}${data.designation ? ` · ${data.designation}` : ""}` : undefined}
       size="regular"
+      headerAction={<button type="button" aria-label="Find a field" title="Find a field" onClick={() => setFsOpen((v) => !v)} className="mr-6 flex h-8 w-8 items-center justify-center rounded-field text-muted-foreground hover:bg-muted hover:text-foreground"><Search className="h-4 w-4" /></button>}
     >
-      <div className="flex min-h-full flex-col">
+      <div ref={bodyRef} className="flex min-h-full flex-col">
+        {fsOpen && (
+          <div className="sticky top-0 z-20 border-b border-border bg-background p-3">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input autoFocus value={fq} onChange={(e) => setFq(e.target.value)} placeholder="Find a field, for example mobile or PAN" className="pl-8 pr-8" />
+              <button type="button" aria-label="Close search" onClick={() => { setFsOpen(false); setFq(""); }} className="absolute right-2 top-2.5 text-muted-foreground"><X className="h-4 w-4" /></button>
+            </div>
+            {fq.trim() && (
+              <ul className="mt-2 max-h-56 overflow-auto rounded-field border border-border">
+                {fieldMatches.length === 0 ? <li className="px-3 py-2 text-caption text-muted-foreground">No field with that name.</li> : fieldMatches.map((l, i) => (
+                  <li key={i}><button type="button" onClick={() => jumpTo(l as HTMLLabelElement)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-body hover:bg-muted">
+                    <span>{(l.textContent ?? "").replace(/\s*\*$/, "")}</span><span className="text-caption text-muted-foreground">{l.closest("section")?.querySelector("h3")?.textContent ?? ""}</span>
+                  </button></li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         {loading ? (
           <div className="flex flex-1 items-center justify-center py-16 text-caption text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading record...
@@ -273,7 +309,10 @@ export function EmployeeEditDrawer({
                       </Select>
                     </div>
                     <SelectField label="Marital Status" value={data.maritalStatus} options={MARITAL_OPTIONS} onChange={(v) => set("maritalStatus", v)} />
-                    <Field label="Nationality" kind="name" value={data.nationality} onChange={(v) => set("nationality", v)} />
+                    <div>
+                      <Label className="text-label">Nationality</Label>
+                      <Combobox value={data.nationality || DEFAULT_NATIONALITY} options={NATIONALITIES} allowCreate onChange={(v) => set("nationality", v)} />
+                    </div>
                     <SelectField label="Blood Group" value={data.bloodGroup} options={BLOOD_OPTIONS} onChange={(v) => set("bloodGroup", v)} />
                   </div>
                 </section>
@@ -287,6 +326,10 @@ export function EmployeeEditDrawer({
                     </div>
                     <Field label="Designation" required value={data.designation} onChange={(v) => set("designation", v)} />
                     <div>
+                      <Label className="text-label">Date of Joining</Label>
+                      <DatePicker value={String((data as any).dateOfJoining ?? "").split("T")[0] || null} onChange={(v) => setData((p) => ({ ...p, dateOfJoining: v ?? "" } as any))} className="w-full" />
+                    </div>
+                    <div>
                       <Label className="text-label">Departments</Label>
                       <DepartmentMultiSelect
                         value={data.departments ?? []}
@@ -299,6 +342,19 @@ export function EmployeeEditDrawer({
                           return next;
                         })}
                       />
+                    </div>
+                    <div>
+                      <Label className="text-label">Company</Label>
+                      <Select
+                        value={(data as any).contractorId ? `contractor:${(data as any).contractorId}` : "sukhakarta"}
+                        onValueChange={(v) => {
+                          const id = v.startsWith("contractor:") ? v.slice("contractor:".length) : null;
+                          setData((p) => ({ ...p, contractorId: id, ...(id ? { employmentType: "CONTRACTOR_LABOR" } : {}) } as any));
+                        }}
+                      >
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{companies.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                      </Select>
                     </div>
                     <SelectField label="Level" value={data.grade} options={LEVEL_OPTIONS} onChange={(v) => set("grade", v)} />
                     <div>
@@ -397,6 +453,12 @@ export function EmployeeEditDrawer({
                     <div>
                       <Field label="Personal email (payslips are sent here)" kind="email" value={data.presentEmail} onChange={(v) => set("presentEmail", v)} />
                     </div>
+                  </div>
+                </section>
+
+                <section>
+                  <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Emergency contact</h3>
+                  <div className="grid grid-cols-2 gap-4">
                     <Field label="Emergency contact name" kind="name" value={data.emergencyContactPerson} onChange={(v) => set("emergencyContactPerson", v)} />
                     <SelectField label="Emergency contact is their" value={(data as any).emergencyContactRelation} options={RELATIONS} onChange={(v) => setData((p) => ({ ...p, emergencyContactRelation: v } as any))} />
                     <Field label="Emergency contact mobile" kind="phone10" value={data.emergencyMobile} onChange={(v) => set("emergencyMobile", v)} />
@@ -501,6 +563,13 @@ export function EmployeeEditDrawer({
                   <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Documents</h3>
                   <EmployeeDocumentsPanel empNo={empNo} />
                 </section>
+
+                {empNo && (
+                  <section>
+                    <h3 className="text-body font-semibold border-b border-border pb-2 mb-4">Medical policy</h3>
+                    <MedicalPolicyEditor empNo={empNo} canEditPolicy />
+                  </section>
+                )}
               </div>
             </div>
 
@@ -559,7 +628,7 @@ function SignInSection({ empNo, data, onChanged }: { empNo: string | null; data:
       notify.success(r.message || (give ? "Login access given." : "Login access removed."));
       if (r.warning) notify.error(r.warning);
       onChanged({ hasLogin: give, signInNumber: give ? r.signInNumber ?? null : null });
-    } catch (e) { notify.error(e instanceof Error ? e.message : "Could not change login access."); }
+    } catch (e) { notify.error(e instanceof Error ? e.message : "We couldn't change login access just now. Please try again."); }
     finally { setBusy(false); }
   };
   const contractor = data.employmentType === "CONTRACTOR_LABOR";
@@ -603,7 +672,7 @@ function PhotoField({ name, photo, onChange }: { name?: string | null; photo?: s
   return (
     <div className="flex items-center gap-4">
       {photo
-        ? <img src={photo} alt={name ? `${name}'s photo` : "Photo"} className="h-20 w-20 rounded-full border border-border object-cover" />
+        ? <Avatar name={name || "Photo"} photo={photo} size={80} className="border border-border" />
         : <div className="flex h-20 w-20 items-center justify-center rounded-full border border-dashed border-border bg-muted text-section font-semibold text-muted-foreground">{initials}</div>}
       <div className="space-y-1.5">
         <div className="flex gap-2">

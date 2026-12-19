@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { Layers, FileCheck, Kanban, AlertTriangle, BarChart3, ExternalLink, Shield } from "lucide-react";
 import { Button } from "../ui/button";
 import { useNavigate } from "react-router";
@@ -128,43 +129,43 @@ function DrawerBody({
                     Drawing register + deliverable list ({projDeliverables.length})
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-caption min-w-[720px]">
-                      <thead>
-                        <tr className="text-overline text-muted-foreground">
-                          <th className="text-left font-bold px-4 py-2">Drawing</th>
-                          <th className="text-left font-bold px-4 py-2">Department</th>
-                          <th className="text-left font-bold px-4 py-2">Revision</th>
-                          <th className="text-left font-bold px-4 py-2">Deadline</th>
-                          <th className="text-left font-bold px-4 py-2">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                    <Table className="w-full text-caption min-w-[720px]">
+                      <TableHeader>
+                        <TableRow className="text-overline text-muted-foreground">
+                          <TableHead className="text-left font-bold px-4 py-2">Drawing</TableHead>
+                          <TableHead className="text-left font-bold px-4 py-2">Department</TableHead>
+                          <TableHead className="text-left font-bold px-4 py-2">Revision</TableHead>
+                          <TableHead className="text-left font-bold px-4 py-2">Deadline</TableHead>
+                          <TableHead className="text-left font-bold px-4 py-2">Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {projDeliverables.length === 0 ? (
-                          <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No register rows for this project yet.</td></tr>
+                          <TableRow><TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No register rows for this project yet.</TableCell></TableRow>
                         ) : (
                           projDeliverables.map((d) => {
                             const issued = d.status === "Issued" || d.status === "Approved";
                             const overdue = !issued && d.deadline && new Date(d.deadline) < new Date();
                             return (
-                              <tr key={d.id} className="border-t border-border">
-                                <td className="px-4 py-2.5">
+                              <TableRow key={d.id} className="border-t border-border">
+                                <TableCell className="px-4 py-2.5">
                                   <div className="text-foreground">{d.drawingNo}</div>
                                   <div className="text-muted-foreground truncate max-w-[280px]">{d.description}</div>
-                                </td>
-                                <td className="px-4 py-2.5 text-muted-foreground">{d.department}</td>
-                                <td className="px-4 py-2.5 text-muted-foreground tabular">{d.revision ?? "-"}</td>
-                                <td className="px-4 py-2.5 text-muted-foreground tabular">{d.deadline ?? "-"}</td>
-                                <td className="px-4 py-2.5">
+                                </TableCell>
+                                <TableCell className="px-4 py-2.5 text-muted-foreground">{d.department}</TableCell>
+                                <TableCell className="px-4 py-2.5 text-muted-foreground tabular">{d.revision ?? "-"}</TableCell>
+                                <TableCell className="px-4 py-2.5 text-muted-foreground tabular">{d.deadline ?? "-"}</TableCell>
+                                <TableCell className="px-4 py-2.5">
                                   <Badge variant={issued ? "success" : overdue ? "critical" : "secondary"}>
                                     {issued ? "Issued" : overdue ? "Overdue" : d.status}
                                   </Badge>
-                                </td>
-                              </tr>
+                                </TableCell>
+                              </TableRow>
                             );
                           })
                         )}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 </div>
               )}
@@ -214,24 +215,24 @@ function SimpleTable({ rows, cols, empty }: { rows: string[][]; cols: string[]; 
   return (
     <div className="rounded-card border border-border bg-card overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-caption">
-          <thead>
-            <tr className="text-overline text-muted-foreground">
-              {cols.map((c) => <th key={c} className="text-left font-bold px-4 py-2">{c}</th>)}
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-caption">
+          <TableHeader>
+            <TableRow className="text-overline text-muted-foreground">
+              {cols.map((c) => <TableHead key={c} className="text-left font-bold px-4 py-2">{c}</TableHead>)}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.length === 0 ? (
-              <tr><td colSpan={cols.length} className="px-4 py-10 text-center text-muted-foreground">{empty}</td></tr>
+              <TableRow><TableCell colSpan={cols.length} className="px-4 py-10 text-center text-muted-foreground">{empty}</TableCell></TableRow>
             ) : (
               rows.map((r, i) => (
-                <tr key={i} className="border-t border-border">
-                  {r.map((cell, j) => <td key={j} className="px-4 py-2.5 text-muted-foreground">{cell}</td>)}
-                </tr>
+                <TableRow key={i} className="border-t border-border">
+                  {r.map((cell, j) => <TableCell key={j} className="px-4 py-2.5 text-muted-foreground">{cell}</TableCell>)}
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

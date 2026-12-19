@@ -253,7 +253,7 @@ function contractorMonth(reg: MonthlyRegister, r: RegisterRow, punches: Map<stri
     };
 }
 
-export async function renderAttendanceWorkbook(params: { year: number; month: number; companies: WorkbookCompany[] }): Promise<Buffer> {
+export async function renderAttendanceWorkbook(params: { year: number; month: number; companies: WorkbookCompany[]; extra?: (wb: ExcelJS.Workbook) => Promise<void> }): Promise<Buffer> {
     const { year, month, companies } = params;
     const wb = new ExcelJS.Workbook();
     wb.creator = "ClusterHR";
@@ -284,9 +284,9 @@ export async function renderAttendanceWorkbook(params: { year: number; month: nu
                 return { empCode: r.empCode, name: r.name, cells, summary: [worked, hoursToHM(hours), hoursToHM(ot), a?.earned ?? 0, a?.adjusted ?? 0, a?.closing ?? 0, days.filter(missingSide).length] };
             });
             const holidays = new Set(reg.days.filter((d) => d.holidayName).map((d) => d.key));
-            writePunchGrid(wb.addWorksheet(safeName(`${title} PUNCHES`)), reg, `${title} - PUNCH RECORD ${monthLabel}`, ["In", "Out", "Total"], holidays, ["Days worked", "Hours", "OT hours", "Arrears earned", "Arrears used", "Arrears left", "Days with a punch missing"], rows, [
+            writePunchGrid(wb.addWorksheet(safeName(`${title} PUNCHES`)), reg, `${title} - PUNCH RECORD ${monthLabel}`, ["In", "Out", "Total"], holidays, ["Days worked", "Hours", "OT hours", "Arrears earned", "Arrears used", "Arrears left", "Days with a punch not added yet."], rows, [
                 ...PUNCH_NOTES,
-                "Arrears: a Thursday worked earns one day (from November 2026: over 6 hours a full day, over 4 hours half a day). Arrears are used first against lost days.",
+                "Arrears: a Thursday worked earns one day (from November 2026: over 6 hours a full day, over 4 hours half a day; from 19 December 2026: 6 hours or more a full day, 3 hours or more half a day, once the arrear request is approved). Arrears are used first against lost days.",
             ]);
 
             // 3. Overtime for the employees flagged for it.
@@ -348,7 +348,7 @@ export async function renderAttendanceWorkbook(params: { year: number; month: nu
                 `${title} - PUNCH RECORD ${monthLabel}`,
                 ["In", "Out", "Total", "OT"],
                 holidays,
-                ["Days worked", "Paid holidays", "Holidays worked", "Payable days", "Hours", "OT hours", "Days with a punch missing", ...(hasDiwali ? ["Days attended for Diwali rule", "Diwali paid"] : [])],
+                ["Days worked", "Paid holidays", "Holidays worked", "Payable days", "Hours", "OT hours", "Days with a punch not added yet.", ...(hasDiwali ? ["Days attended for Diwali rule", "Diwali paid"] : [])],
                 rows,
                 [
                     ...PUNCH_NOTES,
@@ -403,7 +403,8 @@ export async function renderAttendanceWorkbook(params: { year: number; month: nu
         headers.forEach((_, i) => { ws.getColumn(i + 1).width = i === 3 ? 30 : i === 1 ? 22 : 14; });
     }
 
-    if (wb.worksheets.length === 0) wb.addWorksheet("Nothing selected");
+    if (params.extra) await params.extra(wb);
+    if (wb.worksheets.length === 0) wb.addWorksheet("Nothing yet selected");
     return Buffer.from(await wb.xlsx.writeBuffer());
 }
 

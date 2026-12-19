@@ -162,6 +162,9 @@ export const biometricApi = {
   listUnmapped: (date?: string) =>
     request<ApiResponse<UnmappedPunchGroup[]>>(`/attendance/biometric/unmapped${date ? `?date=${encodeURIComponent(date)}` : ""}`),
 
+  unmappedHistory: (deviceSerial: string, deviceUserId: string) =>
+    request<ApiResponse<{ day: string; first: string; last: string; n: number }[]>>(`/attendance/biometric/unmapped/history?deviceSerial=${encodeURIComponent(deviceSerial)}&deviceUserId=${encodeURIComponent(deviceUserId)}`),
+
   remap: (body: { fromCode: string; toEmpno: string; deviceSerial?: string }) =>
     request<ApiResponse & { reconcile?: ReconcileResult }>("/attendance/biometric/remap", {
       method: "POST",

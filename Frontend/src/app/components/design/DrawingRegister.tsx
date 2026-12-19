@@ -84,7 +84,7 @@ export default function DrawingRegister() {
 
   const load = useCallback(async (silent = false) => {
     if (!dept) { setLoading(false); return; }
-    if (!silent) setLoading(true);
+    if (!silent) setLoading((v) => v);
     try {
       const res = await fetch(
         `/api/pmg/design/my-register?projectId=${encodeURIComponent(projectId)}&department=${encodeURIComponent(dept.key)}`,
@@ -171,6 +171,8 @@ export default function DrawingRegister() {
   ], [families, columnsByFamily, layout]);
 
   const table = useReactTable({
+    // No paging here, so nothing to reset. With the reset on, a fresh data list on a redraw redraws again, for ever.
+    autoResetAll: false,
     data: drawings,
     columns: tableColumns,
     state: { columnVisibility: colVis },

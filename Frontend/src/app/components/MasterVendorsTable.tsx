@@ -68,7 +68,7 @@ export default function MasterVendorsTable({
 
   const fetchMasterData = async () => {
     try {
-      setIsLoading(true);
+      setIsLoading((v) => v);
       const resp: any = await getMasterVendors({
         page: masterPage,
         limit: MASTER_ITEMS_PER_PAGE,

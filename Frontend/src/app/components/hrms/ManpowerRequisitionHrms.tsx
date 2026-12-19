@@ -1,8 +1,13 @@
 import Loader from "../ui/loader";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useIsMobile } from "../ui/use-mobile";
 import { useEffect, useState } from "react";
-import { Plus, Check, X, UploadCloud, Paperclip } from "lucide-react";
+import { Plus, Check, X, UploadCloud, Paperclip, Search } from "lucide-react";
+import { InsightsSection } from "../ui/insights-section";
+import { Tiles } from "./ReviewKit";
+import { Bars } from "../charts/kit";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -176,6 +181,7 @@ export default function ManpowerRequisitionHrms() {
   const [who, setWho] = useState<string>("");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [raise, setRaise] = useState(false);
@@ -183,7 +189,7 @@ export default function ManpowerRequisitionHrms() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = async () => {
-    setLoading(true); setError(null);
+    setLoading((v) => v); setError(null);
     try {
       const r = await request<{ success: boolean; who: string; data: Req[]; counts: Record<string, number>; message?: string }>(`/requisitions${filter ? `?status=${filter}` : ""}`);
       if (r.success) { setRows(r.data); setWho(r.who); setCounts(r.counts); } else setError(r.message || "Could not load.");
@@ -290,54 +296,81 @@ export default function ManpowerRequisitionHrms() {
     );
   }
 
-  const stat = (k: string, label: string) => (
-    <button key={k} onClick={() => setFilter(filter === k ? "" : k)} className={`rounded-card border px-4 py-2 text-left ${filter === k ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
-      <div className="text-section text-foreground">{counts[k] ?? 0}</div><div className="text-caption text-muted-foreground">{label}</div>
-    </button>
-  );
+  const q = search.trim().toLowerCase();
+  const view = q ? rows.filter((x) => `${x.reqNo} ${x.department} ${x.designation} ${x.raisedByName}`.toLowerCase().includes(q)) : rows;
+  const openVacancies = rows.filter((x) => x.status === "RECRUITMENT_IN_PROGRESS").reduce((t, x) => t + (x.vacancies || 0), 0);
+  const decided = rows.filter((x) => x.decidedAt && x.raisedAt);
+  const avgDecide = decided.length ? Math.round((decided.reduce((t, x) => t + (new Date(x.decidedAt!).getTime() - new Date(x.raisedAt).getTime()), 0) / decided.length / 86400000) * 10) / 10 : null;
+  const byDept = [...rows.reduce((m, x) => m.set(x.department, (m.get(x.department) ?? 0) + 1), new Map<string, number>())].map(([name, n]) => ({ name, n })).sort((x, y) => y.n - x.n).slice(0, 8);
 
   return (
     <PageContainer title="Manpower Requisition">
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-caption text-muted-foreground">
-            {who === "HEAD" ? "Ask HR for new people for your department. HR reviews it, and approval opens the role in Recruitment." : who === "HR" ? "Review requisitions from department heads. Approving opens the role in Recruitment." : "Requisitions across the company (view only)."}
-          </p>
-          <div className="flex gap-2">
-            {canRaise && <Button write size="sm" onClick={() => setRaise(true)}><Plus className="w-3.5 h-3.5" /> Raise requisition</Button>}
+        <InsightsSection id="requisitions">
+          <div className="space-y-4">
+            <Tiles items={[
+              { label: "Waiting for a decision", value: counts.PENDING_HR ?? 0, tone: (counts.PENDING_HR ?? 0) ? "text-warn" : "text-foreground" },
+              { label: "In recruitment", value: counts.RECRUITMENT_IN_PROGRESS ?? 0, hint: `${openVacancies} vacanc${openVacancies === 1 ? "y" : "ies"} open` },
+              { label: "Rejected", value: counts.REJECTED ?? 0 },
+              { label: "Closed", value: counts.CLOSED ?? 0, hint: avgDecide != null ? `Decided in ${avgDecide} days on average` : undefined },
+            ]} />
+            {byDept.length > 0 && (
+              <div>
+                <div className="mb-1 text-body font-semibold text-foreground">Requisitions by department</div>
+                <Bars data={byDept} xKey="name" series={[{ key: "n", name: "Requisitions", tone: "indigo" }]} height={160} />
+              </div>
+            )}
           </div>
+        </InsightsSection>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input aria-label="Search" placeholder="Search role, department or person" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+            </div>
+            <Select value={filter || "ALL"} onValueChange={(v) => setFilter(v === "ALL" ? "" : v)}>
+              <SelectTrigger className="w-44" aria-label="Status"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All statuses</SelectItem>
+                <SelectItem value="PENDING_HR">Waiting for a decision</SelectItem>
+                <SelectItem value="RECRUITMENT_IN_PROGRESS">In recruitment</SelectItem>
+                <SelectItem value="REJECTED">Rejected</SelectItem>
+                <SelectItem value="CLOSED">Closed</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {canRaise && <Button write size="sm" onClick={() => setRaise(true)}><Plus className="w-3.5 h-3.5" /> Raise requisition</Button>}
         </div>
         {error ? <p className="text-caption text-crit">{error}</p> : (
           <>
-            <div className="flex flex-wrap gap-2">{stat("PENDING_HR", "Waiting for a decision")}{stat("RECRUITMENT_IN_PROGRESS", "In recruitment")}{stat("REJECTED", "Rejected")}{stat("CLOSED", "Closed")}</div>
             <div className="rounded-card border border-border overflow-x-auto">
-              <table className="w-full text-caption">
-                <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">No.</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Needed</th><th className="px-3 py-2">Salary range</th><th className="px-3 py-2">Raised by</th><th className="px-3 py-2">Status</th>{(who === "HR" || who === "SENIOR" || rows.some((r) => r.status === "PENDING_HR" && mine(r))) && <th className="px-3 py-2">Action</th>}</tr></thead>
-                <tbody>
-                  {rows.length === 0 ? <tr><td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">{loading ? "Loading." : "No requisitions."}</td></tr> : rows.map((r) => (
-                    <tr key={r.id} className="border-t border-border align-top">
-                      <td className="px-3 py-2 font-mono text-muted-foreground whitespace-nowrap">{r.reqNo}</td>
-                      <td className="px-3 py-2">{r.department}</td>
-                      <td className="px-3 py-2"><div className="text-label text-foreground">{r.designation}</div><div className="text-muted-foreground">{REASONS.find((x) => x.value === r.reason)?.label}{r.hiringType ? ` · ${hiringLabel(r.hiringType)}` : ""}</div>{r.reasonDetail && <div className="text-muted-foreground">{r.reasonDetail}</div>}{r.jdFileUrl && <a href={r.jdFileUrl} target="_blank" rel="noreferrer" className="text-primary underline">Job description: {r.jdFileName || "file"}</a>}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{r.vacancies} vacanc{r.vacancies === 1 ? "y" : "ies"}{r.requiredBy ? <div className="text-muted-foreground">by {fmt(r.requiredBy)}</div> : null}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{r.salaryMin ? `${inr(r.salaryMin)}${r.salaryMax && r.salaryMax !== r.salaryMin ? ` to ${inr(r.salaryMax)}` : ""}` : "-"}</td>
-                      <td className="px-3 py-2">{r.raisedByName}<div className="text-muted-foreground">{fmt(r.raisedAt)}</div></td>
-                      <td className="px-3 py-2"><Badge variant={STATUS[r.status]?.tone ?? "secondary"}>{STATUS[r.status]?.label ?? r.status}</Badge>{r.decisionNote && <div className="text-muted-foreground mt-1">{r.decidedByName}: {r.decisionNote}</div>}</td>
+              <Table className="w-full text-caption">
+                <TableHeader><TableRow className="text-left text-muted-foreground bg-muted/40"><TableHead className="px-3 py-2">No.</TableHead><TableHead className="px-3 py-2">Department</TableHead><TableHead className="px-3 py-2">Role</TableHead><TableHead className="px-3 py-2">Needed</TableHead><TableHead className="px-3 py-2">Salary range</TableHead><TableHead className="px-3 py-2">Raised by</TableHead><TableHead className="px-3 py-2">Status</TableHead>{(who === "HR" || who === "SENIOR" || rows.some((r) => r.status === "PENDING_HR" && mine(r))) && <TableHead className="px-3 py-2">Action</TableHead>}</TableRow></TableHeader>
+                <TableBody>
+                  {view.length === 0 ? <TableRow><TableCell colSpan={8} className="px-3 py-10 text-center text-muted-foreground">{loading ? "Loading." : "No requisitions."}</TableCell></TableRow> : view.map((r) => (
+                    <TableRow key={r.id} className="border-t border-border align-top">
+                      <TableCell className="px-3 py-2 font-mono text-muted-foreground whitespace-nowrap">{r.reqNo}</TableCell>
+                      <TableCell className="px-3 py-2">{r.department}</TableCell>
+                      <TableCell className="px-3 py-2"><div className="text-label text-foreground">{r.designation}</div><div className="text-muted-foreground">{REASONS.find((x) => x.value === r.reason)?.label}{r.hiringType ? ` · ${hiringLabel(r.hiringType)}` : ""}</div>{r.reasonDetail && <div className="text-muted-foreground">{r.reasonDetail}</div>}{r.jdFileUrl && <a href={r.jdFileUrl} target="_blank" rel="noreferrer" className="text-primary underline">Job description: {r.jdFileName || "file"}</a>}</TableCell>
+                      <TableCell className="px-3 py-2 whitespace-nowrap">{r.vacancies} vacanc{r.vacancies === 1 ? "y" : "ies"}{r.requiredBy ? <div className="text-muted-foreground">by {fmt(r.requiredBy)}</div> : null}</TableCell>
+                      <TableCell className="px-3 py-2 whitespace-nowrap">{r.salaryMin ? `${inr(r.salaryMin)}${r.salaryMax && r.salaryMax !== r.salaryMin ? ` to ${inr(r.salaryMax)}` : ""}` : "-"}</TableCell>
+                      <TableCell className="px-3 py-2">{r.raisedByName}<div className="text-muted-foreground">{fmt(r.raisedAt)}</div></TableCell>
+                      <TableCell className="px-3 py-2"><Badge variant={STATUS[r.status]?.tone ?? "secondary"}>{STATUS[r.status]?.label ?? r.status}</Badge>{r.decisionNote && <div className="text-muted-foreground mt-1">{r.decidedByName}: {r.decisionNote}</div>}</TableCell>
                       {who !== "HR" && who !== "SENIOR" && rows.some((x) => x.status === "PENDING_HR" && mine(x)) && (
-                        <td className="px-3 py-2">{r.status === "PENDING_HR" && mine(r) && sentActions(r)}</td>
+                        <TableCell className="px-3 py-2">{r.status === "PENDING_HR" && mine(r) && sentActions(r)}</TableCell>
                       )}
                       {who === "HR" && (
-                        <td className="px-3 py-2">
+                        <TableCell className="px-3 py-2">
                           {r.status === "PENDING_HR" && mine(r) && sentActions(r)}
                           {r.status === "PENDING_HR" ? (
                             <div className="flex gap-1.5"><Button size="xs" disabled={busy === r.id} onClick={() => decide(r, "APPROVED")}><Check className="w-3 h-3" /> Approve</Button><Button size="xs" variant="ghost" disabled={busy === r.id} onClick={() => setRejecting(r)}><X className="w-3 h-3" /> Reject</Button></div>
                           ) : r.status === "RECRUITMENT_IN_PROGRESS" ? <Button write size="xs" variant="outline" disabled={busy === r.id} onClick={() => close(r)}>Close</Button> : null}
-                        </td>
+                        </TableCell>
                       )}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </>
         )}

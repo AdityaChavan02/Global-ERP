@@ -25,14 +25,14 @@ export default function SalaryDraftActions({ draft, onDone }: { draft: Draft; on
     finally { setBusy(false); }
   };
   const save = () => run(() => request(`/salary-proposals/${draft.id}`, { method: "PATCH", body: JSON.stringify({ hodQuote: hod || null, hrQuote: hr || null, verbalNote: note }) }), "Draft saved.");
-  const remove = () => run(() => request(`/salary-proposals/${draft.id}`, { method: "DELETE" }), "Draft deleted.");
+  const remove = () => run(() => request(`/salary-proposals/${draft.id}`, { method: "DELETE" }), "Draft removed.");
   const digits = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => set(e.target.value.replace(/\D/g, ""));
 
   return (
     <>
       <Button write size="xs" variant="outline" onClick={open}>Edit</Button>
       {sure
-        ? <Button write size="xs" variant="destructive" disabled={busy} onClick={remove}>Confirm delete</Button>
+        ? <Button write size="xs" variant="destructive" disabled={busy} onClick={remove}>Confirm remove</Button>
         : <Button write size="xs" variant="ghost" onClick={() => setSure(true)}>Delete</Button>}
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className="max-w-sm">

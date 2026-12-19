@@ -7,7 +7,7 @@
  *   2. the department template (everyone in a department)
  *   3. the person's own grants (including "none" to take a module away)
  */
-export const MODULE_GROUPS = ["HR", "Hiring", "Pay & Leave", "People Services", "Separation", "Setup"] as const;
+export const MODULE_GROUPS = ["HR", "Hiring", "Pay & Leave", "People Services", "Separation", "Setup", "Other modules"] as const;
 export type ModuleGroup = (typeof MODULE_GROUPS)[number];
 
 export interface ModuleDef {
@@ -46,6 +46,10 @@ export const MODULES: ModuleDef[] = [
     { key: "contractors", label: "Contractors", group: "Setup", description: "Contractors and their workers." },
     { key: "company_settings", label: "Company Settings", group: "Setup", description: "Company details, shift, week off." },
     { key: "access_roles", label: "Access & Roles", group: "Setup", description: "Who sees and does what.", restricted: true },
+    { key: "work_modules", label: "Work modules (PMG, procurement, export, design, mechanical)", group: "Other modules", description: "The business modules outside HR: PMG projects and deliverables, procurement and vendors, export, design, mechanical, delivery head. Given person by person.", restricted: true },
+    { key: "finance_modules", label: "Finance modules (billing, collections, travel claims)", group: "Other modules", description: "Project billing, collections, travel claims and analytics. Given person by person.", restricted: true },
+    { key: "erp_modules", label: "ERP (Tally connection)", group: "Other modules", description: "The ERP space: the Tally connection, its mirror and write-backs. Given person by person.", restricted: true },
+    { key: "erp_master", label: "ERP master data (items, parties, units, numbering)", group: "Other modules", description: "The ERP space: items, customers and suppliers, units and document numbering. Given person by person.", restricted: true },
     { key: "audit_log", label: "Audit Log (everyone)", group: "Setup", description: "Read the company audit log. Without it a person sees only what they did and what concerns them or their team.", restricted: true },
 ];
 
@@ -86,12 +90,12 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
         // Assets is given person by person (Access & Roles), not to every head.
     },
     // Senior management reads everything; Management Insights is theirs to act in (remind people, deal with open issues).
-    SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles"]), insights: { level: "edit", scope: "ALL" } },
-    MANAGEMENT: { ...all("view", "ALL"), insights: { level: "edit", scope: "ALL" } },
+    SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles", "work_modules", "finance_modules", "erp_modules", "erp_master"]), insights: { level: "edit", scope: "ALL" } },
+    MANAGEMENT: { ...all("view", "ALL", ["work_modules", "finance_modules", "erp_modules", "erp_master"]), insights: { level: "edit", scope: "ALL" } },
     // ── Packs: a person holds one or several on top of their role ──
     // HR: running the people side. No money (payroll, final settlement), no access control, no company settings, and
     // never Management Insights, which belongs to senior management.
-    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "company_settings", "audit_log", "assets"]) },
+    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "company_settings", "audit_log", "assets", "work_modules", "finance_modules", "erp_modules", "erp_master"]) },
     // Finance and compliance: the money, and the signing-off of dues.
     FINANCE: {
         payroll: { level: "edit", scope: "ALL" },

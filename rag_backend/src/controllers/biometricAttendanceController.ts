@@ -204,7 +204,7 @@ export const listUnenrolledEmployees = async (_req: HrmsRequest, res: Response) 
 export const repullDeviceRoster = async (req: HrmsRequest, res: Response) => {
     const { id } = req.params;
     const device = await prisma.biometricDevice.findUnique({ where: { id: id as string } });
-    if (!device) return res.status(404).json({ success: false, message: "Device not found." });
+    if (!device) return res.status(404).json({ success: false, message: "We couldn't find device. It may have been moved or removed." });
     forceRosterRepull(device.serialNumber);
     await AuditService.logAction({ action: "Biometric roster re-pull requested", moduleName: "HRMS.Attendance", recordId: device.id });
     return res.json({ success: true, message: `Roster re-pull queued for ${device.serialNumber}; the device will dump its users on its next poll.` });
@@ -271,6 +271,20 @@ export const listUnmappedPunches = async (req: HrmsRequest, res: Response) => {
         };
     }).sort((a, b) => (b.countOnDay > 0 ? 1 : 0) - (a.countOnDay > 0 ? 1 : 0) || (b.lastAt?.getTime() ?? 0) - (a.lastAt?.getTime() ?? 0));
     return res.json({ success: true, data, date: day });
+};
+
+/** GET /attendance/biometric/unmapped/history - the days someone with no profile yet punched, newest first (last 120 days). */
+export const unmappedHistory = async (req: HrmsRequest, res: Response) => {
+    const deviceSerial = String(req.query.deviceSerial ?? "");
+    const deviceUserId = String(req.query.deviceUserId ?? "");
+    if (!deviceSerial || !deviceUserId) return res.status(400).json({ success: false, message: "Choose a person first." });
+    const rows = await prisma.$queryRaw<{ day: string; first: Date; last: Date; n: number }[]>`
+        select to_char((punch_at + interval '5 hours 30 minutes')::date, 'YYYY-MM-DD') as day, min(punch_at) as first, max(punch_at) as last, count(*)::int as n
+        from hr_biometric_punches
+        where employee_id is null and device_serial = ${deviceSerial} and device_user_id = ${deviceUserId}
+          and punch_at > now() - interval '120 days'
+        group by 1 order by 1 desc`;
+    return res.json({ success: true, data: rows });
 };
 
 export const reconcileNow = async (req: HrmsRequest, res: Response) => {

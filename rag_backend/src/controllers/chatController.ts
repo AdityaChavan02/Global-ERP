@@ -40,7 +40,7 @@ export const createChatSession = async (req: AuthRequest, res: Response) => {
     res.status(201).json(session);
   } catch (error) {
     console.error("Error creating chat session:", error);
-    res.status(500).json({ error: "Failed to create chat session" });
+    res.status(500).json({ error: "We couldn't create chat session just now. Please try again." });
   }
 };
 
@@ -74,7 +74,7 @@ export const getUserChatSessions = async (req: AuthRequest, res: Response) => {
     res.json(sessions);
   } catch (error) {
     console.error("Error fetching chat sessions:", error);
-    res.status(500).json({ error: "Failed to fetch chat sessions" });
+    res.status(500).json({ error: "We couldn't load chat sessions just now. Please try again in a moment." });
   }
 };
 
@@ -88,7 +88,7 @@ export const getChatSession = async (req: AuthRequest, res: Response) => {
       return;
     }
     if (!(await findOwnedSession(req, sessionId))) {
-      res.status(404).json({ error: "Chat session not found" });
+      res.status(404).json({ error: "We couldn't find chat session. It may have been moved or removed." });
       return;
     }
 
@@ -110,7 +110,7 @@ export const getChatSession = async (req: AuthRequest, res: Response) => {
     res.json(session);
   } catch (error) {
     console.error("Error fetching chat session:", error);
-    res.status(500).json({ error: "Failed to fetch chat session" });
+    res.status(500).json({ error: "We couldn't load chat session just now. Please try again in a moment." });
   }
 };
 
@@ -125,7 +125,7 @@ export const addMessage = async (req: AuthRequest, res: Response) => {
       return;
     }
     if (!(await findOwnedSession(req, sessionId))) {
-      res.status(404).json({ error: "Chat session not found" });
+      res.status(404).json({ error: "We couldn't find chat session. It may have been moved or removed." });
       return;
     }
 
@@ -140,7 +140,7 @@ export const addMessage = async (req: AuthRequest, res: Response) => {
     res.status(201).json(message);
   } catch (error) {
     console.error("Error adding message:", error);
-    res.status(500).json({ error: "Failed to add message" });
+    res.status(500).json({ error: "We couldn't add message just now. Please try again." });
   }
 };
 
@@ -154,7 +154,7 @@ export const updateChatSession = async (req: AuthRequest, res: Response) => {
       return;
     }
     if (!(await findOwnedSession(req, sessionId))) {
-      res.status(404).json({ error: "Chat session not found" });
+      res.status(404).json({ error: "We couldn't find chat session. It may have been moved or removed." });
       return;
     }
 
@@ -176,7 +176,7 @@ export const updateChatSession = async (req: AuthRequest, res: Response) => {
     res.json(session);
   } catch (error) {
     console.error("Error updating chat session:", error);
-    res.status(500).json({ error: "Failed to update chat session" });
+    res.status(500).json({ error: "We couldn't update chat session just now. Please try again." });
   }
 };
 
@@ -190,7 +190,7 @@ export const closeChatSession = async (req: AuthRequest, res: Response) => {
       return;
     }
     if (!(await findOwnedSession(req, sessionId))) {
-      res.status(404).json({ error: "Chat session not found" });
+      res.status(404).json({ error: "We couldn't find chat session. It may have been moved or removed." });
       return;
     }
 
@@ -207,7 +207,7 @@ export const closeChatSession = async (req: AuthRequest, res: Response) => {
     res.json(session);
   } catch (error) {
     console.error("Error closing chat session:", error);
-    res.status(500).json({ error: "Failed to close chat session" });
+    res.status(500).json({ error: "We couldn't close chat session." });
   }
 };
 
@@ -221,7 +221,7 @@ export const deleteChatSession = async (req: AuthRequest, res: Response) => {
       return;
     }
     if (!(await findOwnedSession(req, sessionId))) {
-      res.status(404).json({ error: "Chat session not found" });
+      res.status(404).json({ error: "We couldn't find chat session. It may have been moved or removed." });
       return;
     }
 
@@ -232,10 +232,10 @@ export const deleteChatSession = async (req: AuthRequest, res: Response) => {
       },
     });
 
-    res.json({ message: "Chat session deleted successfully" });
+    res.json({ message: "Chat session removed." });
   } catch (error) {
     console.error("Error deleting chat session:", error);
-    res.status(500).json({ error: "Failed to delete chat session" });
+    res.status(500).json({ error: "We couldn't remove chat session just now. Please try again." });
   }
 };
 
@@ -269,6 +269,6 @@ export const getDepartmentChatHistory = async (req: AuthRequest, res: Response) 
     res.json(sessions);
   } catch (error) {
     console.error("Error fetching department chat history:", error);
-    res.status(500).json({ error: "Failed to fetch department chat history" });
+    res.status(500).json({ error: "We couldn't load department chat history just now. Please try again in a moment." });
   }
 };

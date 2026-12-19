@@ -1,0 +1,4 @@
+/out/
+/.pgdata/
+/.pgport
+agent-config.json

@@ -113,11 +113,16 @@ export default function ChannelsPage() {
 
   // poll channel list + active messages
   useEffect(() => {
+    let alive = true;
+    let busy = false;
     const t = setInterval(() => {
+      if (document.hidden || busy) return;
       loadChannels();
-      if (activeId) channelsApi.messages(activeId).then((r) => r.success && setMessages(r.messages)).catch(() => {});
+      if (!activeId) return;
+      busy = true;
+      channelsApi.messages(activeId).then((r) => alive && r.success && setMessages(r.messages)).catch(() => {}).finally(() => { busy = false; });
     }, POLL_MS);
-    return () => clearInterval(t);
+    return () => { alive = false; clearInterval(t); };
   }, [activeId, loadChannels]);
 
   const openTask = (id: string) => navigate(`/tasks?task=${id}`);
@@ -134,7 +139,7 @@ export default function ChannelsPage() {
         assigneeIds: myId ? [myId] : [],
       });
       notify.success("Added to your tasks.");
-    } catch { notify.error("Could not add the task."); }
+    } catch { notify.error("We couldn't add the task just now. Please try again."); }
   };
   const flagForLater = async (m: ChannelMessage) => {
     try {
@@ -146,7 +151,7 @@ export default function ChannelsPage() {
         assigneeIds: myId ? [myId] : [],
       });
       notify.success("Flagged - it's in your Just Do It list.");
-    } catch { notify.error("Could not flag the message."); }
+    } catch { notify.error("We couldn't flag the message just now. Please try again."); }
   };
 
   const send = async (text: string, spans: MentionSpan[], files: File[]) => {
@@ -163,7 +168,7 @@ export default function ChannelsPage() {
     if (res.success) {
       setMessages((m) => [...m, res.message]);
       loadChannels();
-    } else notify.error("Message failed to send.");
+    } else notify.error("Message didn't go through to send.");
   };
 
   const dmCandidates = dmQuery.trim()
@@ -344,7 +349,7 @@ function ReminderDialog({
       notify.success(`Reminder set for ${new Date(date).toLocaleDateString("en-GB")}.`);
       setNote("");
       onClose();
-    } catch { notify.error("Could not set the reminder."); }
+    } catch { notify.error("We couldn't set the reminder just now. Please try again."); }
     finally { setBusy(false); }
   };
 
@@ -507,7 +512,7 @@ function CreateChannelDialog({
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
-    if (!name.trim()) { notify.error("Channel name is required."); return; }
+    if (!name.trim()) { notify.error("Please add channel name."); return; }
     setBusy(true);
     try {
       const res = await channelsApi.create({
@@ -518,7 +523,7 @@ function CreateChannelDialog({
         onCreated(res.channel.id);
         setName(""); setDescription(""); setMembers([]); setQ("");
         onOpenChange(false);
-      } else notify.error("Could not create the channel.");
+      } else notify.error("We couldn't create the channel just now. Please try again.");
     } catch { notify.error("Could not reach the server."); }
     finally { setBusy(false); }
   };

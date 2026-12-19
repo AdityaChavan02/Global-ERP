@@ -12,15 +12,15 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function advanceAccounts(empnos: string[]): Promise<Map<string, AdvanceAccount>> {
     const [given, repaid] = await Promise.all([
-        prisma.salaryAdvanceDeduction.findMany({ where: { employeeId: { in: empnos }, amount: { gt: 0 } }, select: { employeeId: true, month: true, amount: true, note: true, deductFromPayslip: true } }),
+        prisma.salaryAdvanceDeduction.findMany({ where: { employeeId: { in: empnos }, OR: [{ amount: { gt: 0 } }, { deductAmount: { gt: 0 } }] }, select: { employeeId: true, month: true, amount: true, note: true, deductFromPayslip: true, deductAmount: true } }),
         prisma.$queryRaw<{ employee_id: string; paid_on: Date; amount: number; note: string | null }[]>`
             select employee_id, paid_on, amount, note from hr_advance_repayments where employee_id = any(${empnos})`,
     ]);
     const lines = new Map<string, AdvanceLine[]>(empnos.map((e) => [e, []]));
     for (const g of given) {
         const list = lines.get(g.employeeId)!;
-        list.push({ date: `${g.month}-01`, kind: "GIVEN", amount: g.amount, note: g.note ?? "" });
-        if (g.deductFromPayslip) list.push({ date: `${g.month}-28`, kind: "REPAID", amount: g.amount, note: "Taken from the payslip" });
+        if (g.amount > 0) list.push({ date: `${g.month}-01`, kind: "GIVEN", amount: g.amount, note: g.note ?? "" });
+        if (g.deductFromPayslip && g.deductAmount > 0) list.push({ date: `${g.month}-28`, kind: "REPAID", amount: g.deductAmount, note: "Taken from the payslip" });
     }
     for (const p of repaid) lines.get(p.employee_id)?.push({ date: p.paid_on.toISOString().slice(0, 10), kind: "REPAID", amount: p.amount, note: p.note ?? "" });
 

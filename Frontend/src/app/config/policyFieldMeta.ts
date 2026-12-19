@@ -79,6 +79,7 @@ export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
   "attendance.rules.effective_from": { label: "Penalty rules start from", description: "Date (YYYY-MM-DD) from which the late and short-day rules apply. Earlier days are left as they were." },
   "attendance.compliance.late_penalty_points": { label: "Compliance points: late arrival", description: "Points added to an employee's attendance compliance score for each late arrival.", unit: "points" },
   "attendance.compliance.absent_penalty_points": { label: "Compliance points: absence", description: "Points added to an employee's attendance compliance score for each unapproved absence.", unit: "points" },
+  "hr.show_directors": { label: "Show directors in lists", description: "Off: directors and senior management are left out of every HR list and table (attendance, leave, advances, overtime and the rest). On: they appear like everyone else." },
   "leave.encashment.enabled": { label: "Leave encashment", description: "Off: unused leave is never paid out in cash. Turn on only if the company starts paying out leave." },
   "leave.probation.duration_months": { label: "Probation length", description: "Months a new employee stays on probation.", unit: "months" },
   "holiday.auto_seeded_years": { label: "Years with holidays pre-filled", description: "Internal record of which years already have the standard holidays added.", readOnly: true },

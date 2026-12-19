@@ -9,4 +9,4 @@
    the "global-erp" wordmark display face only. */
 @import '@fontsource-variable/inter/index.css';
 @import '@fontsource-variable/geist-mono/index.css';
-@import url('https://fonts.googleapis.com/css2?family=Squada+One&display=swap');
+@import '@fontsource/squada-one/400.css';

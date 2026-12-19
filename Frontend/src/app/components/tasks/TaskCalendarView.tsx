@@ -201,7 +201,7 @@ export default function TaskCalendarView({
              type="button"
              className="w-8 shrink-0 flex flex-col items-center py-4 cursor-pointer hover:bg-muted transition-colors order-2 border-l border-border"
              onClick={(e) => { e.stopPropagation(); setDrawerOpen(!drawerOpen); }}
-             title="Unscheduled and overdue"
+             title="Unscheduled and waiting longest"
            >
              <div className="[writing-mode:vertical-lr] text-overline text-muted-foreground whitespace-nowrap mt-2 flex items-center gap-2">
                Unscheduled &amp; overdue

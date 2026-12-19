@@ -3,11 +3,11 @@ import { useLocation } from "react-router";
 import { canChat, getCurrentUser } from "../utils/auth";
 
 /** How many chat messages the person has not seen. Asks the cheap "anything new?" first; counts only when it moved. */
-export function useChatUnread(): number {
+export function useChatUnread(wanted = true): number {
   const [unread, setUnread] = useState(0);
   const onChat = useLocation().pathname === "/chat";
   useEffect(() => {
-    if (!canChat(getCurrentUser()) || onChat) { setUnread(0); return; }
+    if (!wanted || !canChat(getCurrentUser()) || onChat) { setUnread(0); return; }
     let alive = true;
     let seen: number | null = null;
     const get = async <T,>(url: string): Promise<T | null> => {
@@ -23,7 +23,7 @@ export function useChatUnread(): number {
     void check();
     const timer = window.setInterval(check, 10_000);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [onChat]);
+  }, [onChat, wanted]);
   return unread;
 }
 

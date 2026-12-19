@@ -4,6 +4,7 @@ import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { advanceAccount, advanceAccounts, recordRepayment } from "../services/advanceAccount.service";
 import { AuditService } from "../services/audit.service";
+import { managementEmpnos } from "../utils/managementScope";
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -18,18 +19,20 @@ export const getAdvanceDeductions = async (req: Request, res: Response) => {
             return res.status(400).json({ success: false, message: "month must be YYYY-MM." });
         }
         const employees = await prisma.employee.findMany({
-            where: { status: "ACTIVE", deletedAt: null, contractorId: null },
+            where: { status: "ACTIVE", deletedAt: null, contractorId: null, EMPNO: { notIn: await managementEmpnos() } },
             select: { EMPNO: true, name: true, department: true, designation: true, employeeClass: true },
             orderBy: { EMPNO: "asc" },
         });
         const rows = await prisma.salaryAdvanceDeduction.findMany({
             where: { month, organizationId: DEFAULT_ORG_ID },
-            select: { employeeId: true, amount: true, note: true, deductFromPayslip: true },
+            select: { employeeId: true, amount: true, note: true, deductFromPayslip: true, deductAmount: true },
         });
         const byEmp = new Map(rows.map((r) => [r.employeeId, r]));
         const accounts = await advanceAccounts(employees.map((e) => e.EMPNO));
         const data = employees.map((e) => ({
             left: accounts.get(e.EMPNO)?.left ?? 0,
+            given: accounts.get(e.EMPNO)?.given ?? 0,
+            repaid: accounts.get(e.EMPNO)?.repaid ?? 0,
             empNo: e.EMPNO,
             name: e.name,
             department: e.department ?? "",
@@ -38,11 +41,12 @@ export const getAdvanceDeductions = async (req: Request, res: Response) => {
             amount: byEmp.get(e.EMPNO)?.amount ?? 0,
             note: byEmp.get(e.EMPNO)?.note ?? "",
             deductFromPayslip: byEmp.get(e.EMPNO)?.deductFromPayslip ?? false,
+            deductAmount: byEmp.get(e.EMPNO)?.deductAmount ?? 0,
         }));
         return res.status(200).json({ success: true, data });
     } catch (error) {
         console.error("Advance deductions load error:", error);
-        return res.status(500).json({ success: false, message: "Internal server error." });
+        return res.status(500).json({ success: false, message: "Internal server problem." });
     }
 };
 
@@ -51,7 +55,7 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
     try {
         const { month, items } = req.body as {
             month?: string;
-            items?: Array<{ empNo?: string; amount?: number; note?: string; deductFromPayslip?: boolean }>;
+            items?: Array<{ empNo?: string; amount?: number; note?: string; deductFromPayslip?: boolean; deductAmount?: number }>;
         };
         if (!month || !MONTH_RE.test(month)) {
             return res.status(400).json({ success: false, message: "month must be YYYY-MM." });
@@ -64,17 +68,33 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
             amount: Number(i.amount ?? 0),
             note: (i.note ?? "").toString().trim().slice(0, 200),
             deduct: i.deductFromPayslip === true,
+            deductAmount: Number(i.deductAmount ?? 0),
         }));
         if (clean.some((i) => !i.empNo || !Number.isFinite(i.amount) || i.amount < 0)) {
             return res.status(400).json({ success: false, message: "Each advance needs an employee and an amount of zero or more." });
+        }
+        if (clean.some((i) => i.deduct && (!Number.isFinite(i.deductAmount) || i.deductAmount <= 0))) {
+            return res.status(400).json({ success: false, message: "Enter how much to take from the payslip." });
+        }
+        // An instalment can never be more than what the person owes once this month's advance is counted.
+        const accounts = await advanceAccounts(clean.map((i) => i.empNo));
+        const thisMonth = await prisma.salaryAdvanceDeduction.findMany({ where: { month, employeeId: { in: clean.map((i) => i.empNo) } }, select: { employeeId: true, amount: true, deductFromPayslip: true, deductAmount: true } });
+        const was = new Map(thisMonth.map((r) => [r.employeeId, r]));
+        for (const i of clean) {
+            if (!i.deduct) continue;
+            const before = was.get(i.empNo);
+            const owedBefore = (accounts.get(i.empNo)?.left ?? 0) - (before?.amount ?? 0) + (before?.deductFromPayslip ? before.deductAmount : 0);
+            if (i.deductAmount > owedBefore + i.amount + 0.005) {
+                return res.status(400).json({ success: false, message: `${i.empNo}: only Rs. ${Math.max(0, owedBefore + i.amount).toLocaleString("en-IN")} is owed, so that much at most can be taken.` });
+            }
         }
         const updatedBy = req.user?.id ?? null;
         await prisma.$transaction(
             clean.map((i) =>
                 prisma.salaryAdvanceDeduction.upsert({
                     where: { employeeId_month: { employeeId: i.empNo, month } },
-                    create: { employeeId: i.empNo, month, amount: i.amount, note: i.note || null, deductFromPayslip: i.deduct && i.amount > 0, updatedBy, organizationId: DEFAULT_ORG_ID },
-                    update: { amount: i.amount, note: i.note || null, deductFromPayslip: i.deduct && i.amount > 0, updatedBy },
+                    create: { employeeId: i.empNo, month, amount: i.amount, note: i.note || null, deductFromPayslip: i.deduct, deductAmount: i.deduct ? i.deductAmount : 0, updatedBy, organizationId: DEFAULT_ORG_ID },
+                    update: { amount: i.amount, note: i.note || null, deductFromPayslip: i.deduct, deductAmount: i.deduct ? i.deductAmount : 0, updatedBy },
                 }),
             ),
         );
@@ -82,7 +102,7 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
         return res.status(200).json({ success: true, saved: clean.length });
     } catch (error) {
         console.error("Advance deductions save error:", error);
-        return res.status(500).json({ success: false, message: "Internal server error." });
+        return res.status(500).json({ success: false, message: "Internal server problem." });
     }
 };
 

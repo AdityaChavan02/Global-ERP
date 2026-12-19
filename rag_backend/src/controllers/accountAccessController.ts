@@ -15,7 +15,7 @@ export const sendLoginDetailsHandler = async (req: AuthRequest, res: Response) =
             return res.status(400).json({ success: false, message: error.message });
         }
         console.error("[AccountAccess] sendLoginDetails error:", error);
-        return res.status(500).json({ success: false, message: "Server error" });
+        return res.status(500).json({ success: false, message: "Something went wrong on our side. Please try again in a moment." });
     }
 };
 
@@ -29,7 +29,7 @@ export const forceResetHandler = async (req: AuthRequest, res: Response) => {
             return res.status(400).json({ success: false, message: error.message });
         }
         console.error("[AccountAccess] forceReset error:", error);
-        return res.status(500).json({ success: false, message: "Server error" });
+        return res.status(500).json({ success: false, message: "Something went wrong on our side. Please try again in a moment." });
     }
 };
 
@@ -40,6 +40,6 @@ export const listAccessEventsHandler = async (_req: AuthRequest, res: Response) 
         return res.status(200).json({ success: true, data });
     } catch (error) {
         console.error("[AccountAccess] listAccessEvents error:", error);
-        return res.status(500).json({ success: false, message: "Server error" });
+        return res.status(500).json({ success: false, message: "Something went wrong on our side. Please try again in a moment." });
     }
 };

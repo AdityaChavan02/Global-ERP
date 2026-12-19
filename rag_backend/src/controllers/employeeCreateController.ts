@@ -87,9 +87,14 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
         const departmentList = departmentsOf({ department: str(b.department), departments: Array.isArray(b.departments) ? b.departments.map(String) : [] });
         const department = departmentList[0];
         if (!name) return res.status(400).json({ success: false, message: "Name is required." });
-        if (!department) return res.status(400).json({ success: false, message: "Department is required." });
+        if (!department) return res.status(400).json({ success: false, message: "Please add department." });
+        if (!["MALE", "FEMALE", "OTHER"].includes(String(b.gender))) return res.status(400).json({ success: false, message: "Please choose the gender." });
+        if (!/^\d{10}$/.test(String(b.presentMobile ?? "").replace(/\D/g, "").slice(-10))) return res.status(400).json({ success: false, message: "Please add the 10-digit personal mobile number." });
+        if (!str(b.designation)) return res.status(400).json({ success: false, message: "Please add the designation." });
+        if (!/^\d{12}$/.test(String(b.aadhaar ?? "").replace(/\D/g, ""))) return res.status(400).json({ success: false, message: "Please add the 12-digit Aadhaar number." });
+        if (!str(b.biometricCode)) return res.status(400).json({ success: false, message: "Please add the biometric code." });
         if (!str(b.dateOfJoining) || Number.isNaN(new Date(b.dateOfJoining).getTime())) {
-            return res.status(400).json({ success: false, message: "A valid date of joining is required (leave and salary count from it)." });
+            return res.status(400).json({ success: false, message: "A valid date of joining is needed (leave and salary count from it)." });
         }
 
         // Biometric code = the PIN the person punches with on the eSSL device (e.g. 46).
@@ -105,7 +110,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
             empno = biometricCode && /^\d+$/.test(biometricCode) ? `EMP${pad3(Number(biometricCode))}` : await nextEmpno();
         }
         if (!/^[A-Z0-9_-]{2,20}$/.test(empno)) {
-            return res.status(400).json({ success: false, message: "Employee number must be 2-20 letters, digits, - or _." });
+            return res.status(400).json({ success: false, message: "Employee number needs to be 2-20 letters, digits, - or _." });
         }
         if (await prisma.employee.findUnique({ where: { EMPNO: empno } })) {
             return res.status(409).json({ success: false, message: `Employee number ${empno} already exists.` });
@@ -146,7 +151,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
 
         const level = str(b.level)?.toUpperCase() as LevelInput | undefined;
         if (level && !(level in LEVEL_TO_ROLE)) {
-            return res.status(400).json({ success: false, message: "Level must be Junior, Manager or Senior." });
+            return res.status(400).json({ success: false, message: "Level needs to be Junior, Manager or Senior." });
         }
         const gender = ["MALE", "FEMALE", "OTHER"].includes(String(b.gender)) ? b.gender : null;
         const employmentType = ["PERMANENT", "PROBATION", "INTERN", "CONTRACT", "CONTRACTOR_LABOR"].includes(String(b.employmentType))
@@ -163,6 +168,8 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
             const v = str(b[f]);
             if (v !== undefined) text[f] = v;
         }
+
+        if (!text.nationality) text.nationality = "Indian";
 
         const employee = await prisma.employee.create({
             data: {
@@ -241,12 +248,9 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
         }
 
         // Punches the device sent before this person existed are attributed and folded now.
-        let reconciled: { reResolved: number; foldedDays: number } | null = null;
-        try {
-            reconciled = await reconcile(biometricCode ? { deviceUserId: biometricCode } : {});
-        } catch (e) {
-            console.error("[employee.create] biometric reconcile failed:", e);
-        }
+        // Done after the answer is sent: reading old punches can take a while and the person saving should not wait for it.
+        const reconciled: { reResolved: number; foldedDays: number } | null = null;
+        if (biometricCode) void reconcile({ deviceUserId: biometricCode }).catch((e) => console.error("[employee.create] biometric reconcile failed:", e));
 
         await AuditService.logAction({
             userId: req.user?.id,
@@ -283,7 +287,8 @@ export const getEmployeeFilterOptions = async (_req: AuthRequest, res: Response)
     for (const p of places) for (const [c, z] of [[p.presentCity, p.presentPincode], [p.permanentCity, p.permanentPincode]] as const) {
         if (c && z) (pinsByCity[c.trim().toLowerCase()] ??= []).includes(z.trim()) || pinsByCity[c.trim().toLowerCase()].push(z.trim());
     }
-    const [departments, classes, contractors] = await Promise.all([
+    const [designations, departments, classes, contractors] = await Promise.all([
+        prisma.employee.findMany({ where: { deletedAt: null, designation: { not: null } }, select: { designation: true }, distinct: ["designation"], orderBy: { designation: "asc" } }),
         prisma.employee.findMany({ where: { deletedAt: null, department: { not: "" } }, select: { department: true }, distinct: ["department"], orderBy: { department: "asc" } }),
         prisma.employee.findMany({ where: { deletedAt: null }, select: { employeeClass: true }, distinct: ["employeeClass"] }),
         prisma.contractor.findMany({ where: { deletedAt: null, isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
@@ -292,6 +297,7 @@ export const getEmployeeFilterOptions = async (_req: AuthRequest, res: Response)
         success: true,
         data: {
             departments: departments.map((d) => d.department).filter(Boolean),
+            designations: designations.map((d) => d.designation).filter(Boolean),
             addresses: { cities: uniq(places.flatMap((p) => [p.presentCity, p.permanentCity])), states: uniq(places.flatMap((p) => [p.presentState, p.permanentState])), pinsByCity },
             employeeClasses: classes.map((c) => c.employeeClass).filter(Boolean),
             companies: [{ value: "sukhakarta", label: "Engineering Cluster Pune" }, ...contractors.map((c) => ({ value: `contractor:${c.id}`, label: c.name }))],

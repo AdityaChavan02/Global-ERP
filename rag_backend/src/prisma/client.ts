@@ -25,7 +25,37 @@ if (isTestRun) {
   }
 }
 
-const prisma = protect(new PrismaClient());
+const base = protect(new PrismaClient());
+
+// People who sign in but are not staff (policy "hr.hidden_empnos"): left out of every list of employees and payslips.
+// Asking for the person by their own number (sign-in, their own profile) still finds them.
+let hidden: { at: number; list: string[] } = { at: 0, list: [] };
+export async function hiddenEmpnos(): Promise<string[]> {
+  if (Date.now() - hidden.at < 60_000) return hidden.list;
+  try {
+    const rows = await base.$queryRaw<{ value: unknown }[]>`select value from hr_policy_config where key = 'hr.hidden_empnos' limit 1`;
+    const raw = rows[0]?.value;
+    const v = typeof raw === "string" ? JSON.parse(raw) : raw;
+    hidden = { at: Date.now(), list: Array.isArray(v) ? v.map(String) : [] };
+  } catch {
+    hidden = { at: Date.now(), list: [] };
+  }
+  return hidden.list;
+}
+
+const unlisted = (field: "EMPNO" | "empNo") => async ({ args, query }: { args: any; query: (a: any) => Promise<unknown> }) => {
+  const asked = args?.where?.[field];
+  const byNumber = typeof asked === "string" || asked?.in !== undefined || asked?.equals !== undefined;
+  const list = byNumber ? [] : await hiddenEmpnos();
+  return query(list.length ? { ...args, where: { AND: [args?.where ?? {}, { [field]: { notIn: list } }] } } : args);
+};
+
+const prisma = base.$extends({
+  query: {
+    employee: { findMany: unlisted("EMPNO"), count: unlisted("EMPNO") },
+    payslip: { findMany: unlisted("empNo") },
+  },
+}) as unknown as PrismaClient;
 
 (async () => {
   try {

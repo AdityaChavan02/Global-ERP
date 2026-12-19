@@ -35,7 +35,7 @@ export function letterDataFrom(candidate: any, body: any): { data?: AppointmentL
 export const previewAppointmentLetter = async (req: AuthRequest, res: Response) => {
     try {
         const candidate = await db(req).recruitmentCandidate.findUnique({ where: { id: String(req.params.id) } });
-        if (!candidate) return res.status(404).json({ success: false, error: "Candidate not found" });
+        if (!candidate) return res.status(404).json({ success: false, error: "We couldn't find candidate. It may have been moved or removed." });
         const { data, error } = letterDataFrom(candidate, req.body);
         if (!data) return res.status(400).json({ success: false, error });
         const pdf = await renderAppointmentLetter(data);

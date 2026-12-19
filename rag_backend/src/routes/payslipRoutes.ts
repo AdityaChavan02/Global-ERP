@@ -1,3 +1,4 @@
+import { stampCache } from "../middleware/stampCache";
 import { rateLimit } from "../middleware/security";
 import { listOvertime, setOvertime } from "../controllers/overtimeController";
 import { Router } from "express";
@@ -18,7 +19,7 @@ import { getAdvanceDeductions, saveAdvanceDeductions, getAdvanceAccount, getMyAd
 
 import {
   getMailPlanController, sendMailController, reviewPayslipController, confirmPayrollController, unconfirmPayrollController, getMailLogController,
-  getPayslipPdfController, renderPayslipPdfController, listDepartmentEmailsController, saveDepartmentEmailsController,
+  getPayslipPdfController, getPayrollWorkbookController, renderPayslipPdfController, listDepartmentEmailsController, saveDepartmentEmailsController,
 } from "../controllers/payslipMailController";
 
 const router = Router();
@@ -32,7 +33,7 @@ router.post("/payslips/generate-bulk", ...globalMiddlewares, requireArea("payrol
 router.get("/payslips", ...globalMiddlewares, requireArea("payroll"), getPayslipsByMonth);
 // Must be registered before the /payslips/:empNo param route below, or
 // Express would match "current-period" as an :empNo value.
-router.get("/payslips/current-period", ...globalMiddlewares, requireArea("payroll"), getCurrentPayPeriod);
+router.get("/payslips/current-period", ...globalMiddlewares, requireArea("payroll"), stampCache, getCurrentPayPeriod);
 router.delete("/payslip/:empNo/:month/:year", ...globalMiddlewares, requireArea("payroll"), deletePayslip);
 
 // Emailing payslips: the plan (who gets what), the send, payroll confirmation, the log, and the department mailboxes.
@@ -41,6 +42,7 @@ router.post("/payslips/send-mail", ...globalMiddlewares, requireArea("payroll"),
 router.post("/payslips/confirm", ...globalMiddlewares, requireArea("payroll"), confirmPayrollController);
 router.post("/payslips/unconfirm", ...globalMiddlewares, requireArea("payroll"), unconfirmPayrollController);
 router.post("/payslips/review", ...globalMiddlewares, requireArea("payroll"), rateLimit({ windowMs: 60_000, max: 120 }), reviewPayslipController);
+router.get("/payslips/workbook", ...globalMiddlewares, requireArea("payroll"), getPayrollWorkbookController);
 router.get("/payslips/mail-log", ...globalMiddlewares, requireArea("payroll"), getMailLogController);
 router.post("/payslips/render-pdf", ...globalMiddlewares, renderPayslipPdfController);
 router.get("/payslips/department-emails", ...globalMiddlewares, requireArea("payroll"), listDepartmentEmailsController);

@@ -31,7 +31,7 @@ export async function enablePush(): Promise<PushState> {
   const raw = atob(String(key).replace(/-/g, "+").replace(/_/g, "/"));
   const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
   const res = await send("subscribe", { endpoint: sub.endpoint });
-  if (!res.ok) { await sub.unsubscribe(); throw new Error("Could not switch notifications on for this device."); }
+  if (!res.ok) { await sub.unsubscribe(); throw new Error("We couldn't switch notifications on for this device just now. Please try again."); }
   return "on";
 }
 

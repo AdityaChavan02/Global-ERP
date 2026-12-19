@@ -115,7 +115,7 @@ export const deleteDocument = async (req: HrmsRequest, res: Response) => {
         const { id } = req.params;
         const doc = await prisma.employeeDocument.findUnique({ where: { id: id as string } });
         if (!doc) {
-            return res.status(404).json({ success: false, message: "Document not found." });
+            return res.status(404).json({ success: false, message: "We couldn't find document. It may have been moved or removed." });
         }
         const own = doc.employeeId === req.user?.employee_id;
         const allowed = own || (await areaLevelFor(req, "documents")) === "edit" || (!(await takenAway(req, "documents")) && canAccessEmployeeResource(req, doc.employeeId));
@@ -163,7 +163,7 @@ export const pendingDocuments = async (_req: HrmsRequest, res: Response) => {
 /** PATCH /api/documents/:id/verify  { result: "VERIFIED" | "REJECTED" | "", note? } - someone else checks the file; never one's own. */
 export const verifyDocument = async (req: HrmsRequest, res: Response) => {
     const doc = await prisma.employeeDocument.findUnique({ where: { id: String(req.params.id) } });
-    if (!doc) return res.status(404).json({ success: false, message: "Document not found." });
+    if (!doc) return res.status(404).json({ success: false, message: "We couldn't find document. It may have been moved or removed." });
     const me = req.employee?.EMPNO ?? "";
     if (doc.employeeId === me) return res.status(403).json({ success: false, message: "Someone else has to check your own document." });
     const result = ["VERIFIED", "REJECTED"].includes(String(req.body?.result)) ? String(req.body.result) : null;

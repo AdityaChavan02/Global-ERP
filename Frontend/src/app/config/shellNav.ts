@@ -3,8 +3,11 @@ import {
   WorkIcon,
   FinanceIcon,
   HrIcon,
+  ErpIcon,
   PersonalIcon,
   AssetsIcon,
+  BookIcon,
+  SettingsIcon,
   type RailIcon,
 } from "../components/shell/RailIcons";
 import { CurrentUser, canChat } from "../utils/auth";
@@ -13,10 +16,12 @@ import { ChatIcon } from "../components/shell/RailIcons";
 import {
   DEPARTMENT_ITEMS,
   FINANCE_ITEMS,
+  ERP_ITEMS,
   HR_MANAGEMENT_GROUPS,
   myHrSections,
   DIRECTOR_ITEMS,
   ASSET_ITEMS,
+  AUDIT_ITEM,
   isDirectorUser,
   visibleItems,
   NavItem,
@@ -45,6 +50,7 @@ export const SPACE_COLORS: Record<string, string> = {
   finance: "#0fcfbb",
   hr: "#ffb020",
   personal: "#7c83ff",
+  erp: "#f472b6",
 };
 
 export interface ShellSpace {
@@ -57,6 +63,8 @@ export interface ShellSpace {
   sections: ShellSection[];
 }
 
+const SETTINGS_PATHS = ["/hrms/policy", "/hrms/access", "/hrms/contractors", "/hrms/company-settings"];
+
 const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) => path === p || path.startsWith(p + "/") || path.startsWith(p));
 
 // Assets has its own button on the rail, under HR, so it is left out of the panel lists. The phone menus still use the lists.
@@ -64,10 +72,20 @@ const ASSETS_PATH = "/hrms/asset-register";
 const withoutAssets = (items: NavItem[]) => items.filter((i) => i.path !== ASSETS_PATH);
 const assetsSpace = (user: CurrentUser | null): ShellSpace => ({ id: "assets", label: "Assets", Icon: AssetsIcon, color: SPACE_COLORS.hr, match: (p) => p.startsWith(ASSETS_PATH), sections: [{ items: visibleItems(ASSET_ITEMS, user) }] });
 
+// The black rail reads HR first, Assets second, then everything else in its usual order (sort is stable).
+const RAIL_RANK: Record<string, number> = { hr: 0, director: 0, assets: 1 };
 export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
+  return buildSpaces(user).sort((a, b) => (RAIL_RANK[a.id] ?? 2) - (RAIL_RANK[b.id] ?? 2));
+}
+
+function buildSpaces(user: CurrentUser | null): ShellSpace[] {
   const department = visibleItems(DEPARTMENT_ITEMS, user);
   const finance = visibleItems(FINANCE_ITEMS, user);
+  const erp = visibleItems(ERP_ITEMS, user);
+  const settingsItems = visibleItems(HR_MANAGEMENT_GROUPS.find((g) => g.id === "hr-setup-group")?.items ?? [], user);
+  const auditItems = visibleItems([AUDIT_ITEM], user);
   const hrGroups = HR_MANAGEMENT_GROUPS
+    .filter((g) => g.id !== "hr-setup-group")
     .map((g) => ({ label: g.label || undefined, icon: g.icon, items: withoutAssets(visibleItems(g.items, user)) }))
     .filter((g) => g.items.length > 0);
   // My HR as drop-downs, each with the icon of its first page.
@@ -106,7 +124,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
         startsWithAny(p, [
           "/admin-dashboard", "/export-dashboard", "/procurement-dashboard", "/pmg-dashboard",
           "/pmg-projects", "/pmg/", "/mechanical-dashboard",
-          "/delivery-head-dashboard",
+          "/delivery-head-dashboard", "/design/", "/vendor-management",
         ]),
       sections: [{ items: department }],
     });
@@ -118,10 +136,12 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       label: "Finance",
       Icon: FinanceIcon,
       color: SPACE_COLORS.finance,
-      match: (p) => p.startsWith("/finance/"),
+      match: (p) => p.startsWith("/finance/") || p === "/finance-dashboard",
       sections: [{ items: finance }],
     });
   }
+
+  if (erp.length > 0) spaces.push({ id: "erp", label: "ERP", Icon: ErpIcon, color: SPACE_COLORS.erp, match: (p) => p.startsWith("/erp/"), sections: [{ items: erp }] });
 
   if (hrGroups.length > 0) {
     spaces.push({
@@ -132,12 +152,23 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       // "salary-payslips" is the employee's own page (My HR space) even
       // though it is not under the /hrms/my- prefix.
       match: (p) =>
-        p.startsWith("/hrms/") &&
+        (p.startsWith("/hrms/") || p.startsWith("/audit")) &&
         !p.startsWith("/hrms/my-") &&
         !p.startsWith(ASSETS_PATH) &&
-        !p.startsWith("/hrms/salary-payslips"),
-      sections: hrGroups,
+        !p.startsWith("/hrms/salary-payslips") &&
+        !SETTINGS_PATHS.some((x) => p.startsWith(x)) &&
+        !p.startsWith("/hrms/help"),
+      // Audit Log is the last item in the panel.
+      sections: auditItems.length ? [...hrGroups, { items: auditItems }] : hrGroups,
     });
+  }
+
+  // Help, Audit Log and Settings sit low on the rail, above My HR, for those who have them.
+  if (hrGroups.length > 0 || settingsItems.length > 0) {
+    spaces.push({ id: "help", label: "Help", Icon: BookIcon, color: SPACE_COLORS.hr, match: (p) => p.startsWith("/hrms/help"), sections: [{ items: [{ id: "help-guide", label: "Help and guides", path: "/hrms/help", icon: AUDIT_ITEM.icon, visible: () => true }] }] });
+  }
+  if (settingsItems.length > 0) {
+    spaces.push({ id: "settings", label: "Settings", Icon: SettingsIcon, color: SPACE_COLORS.hr, match: (p) => SETTINGS_PATHS.some((x) => p.startsWith(x)), sections: [{ items: settingsItems }] });
   }
 
   if (visibleItems(ASSET_ITEMS, user).length) spaces.push(assetsSpace(user));

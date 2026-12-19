@@ -94,7 +94,7 @@ export const updateTraining = async (req: HrmsRequest, res: Response) => {
 export const getTraining = async (req: HrmsRequest, res: Response) => {
     if (!hrOnly(req, res)) return;
     const t = await prisma.training.findUnique({ where: { id: String(req.params.id) }, include: { assignments: { orderBy: { assignedAt: "asc" } } } });
-    if (!t) return res.status(404).json({ success: false, message: "Training not found." });
+    if (!t) return res.status(404).json({ success: false, message: "We couldn't find training. It may have been moved or removed." });
     const names = new Map((await prisma.employee.findMany({ where: { EMPNO: { in: t.assignments.map((a) => a.employeeId) } }, select: { EMPNO: true, name: true, department: true } })).map((e) => [e.EMPNO, e]));
     return res.json({ success: true, training: { ...t, assignments: t.assignments.map((a) => ({ ...a, name: names.get(a.employeeId)?.name?.trim() ?? a.employeeId, department: names.get(a.employeeId)?.department ?? null })) } });
 };
@@ -297,7 +297,7 @@ export const myTrainingRequests = async (req: HrmsRequest, res: Response) => {
 
 export const requestTraining = async (req: HrmsRequest, res: Response) => {
     const empno = me(req);
-    if (!empno || !HEAD_ROLES.includes(String(req.user?.role))) return res.status(403).json({ success: false, message: "Only a department head can request training." });
+    if (!empno || !HEAD_ROLES.includes(String(req.user?.role))) return res.status(403).json({ success: false, message: "Request training is done by a department head. Please ask them if you need a hand." });
     const title = text(req.body?.title, 200);
     if (!title) return res.status(400).json({ success: false, message: "Write the training that is needed." });
     const team = new Set((await teamOf(empno)).map((p) => p.EMPNO));

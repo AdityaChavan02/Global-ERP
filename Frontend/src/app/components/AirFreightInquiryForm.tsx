@@ -278,7 +278,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
             try {
                 setLoading(true);
                 const res: any = await inquiryApi.getInquiryByToken(token);
-                if (!res.success) { setError(res.message || "Failed to load inquiry"); return; }
+                if (!res.success) { setError(res.message || "We couldn't load inquiry just now. Please try again in a moment."); return; }
                 const { inquiry, submission: sub, formMode: mode } = res.data;
                 setInquiryData(inquiry);
                 setFormMode(mode);
@@ -300,7 +300,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     setHandlingReqs(sub.sectionF?.handlingRequirements || []);
                 }
             } catch (err) {
-                setError("Failed to load inquiry form. Please try again.");
+                setError("We couldn't load inquiry form just now. Please try again in a moment.");
             } finally {
                 setLoading(false);
             }
@@ -330,10 +330,10 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
             if (res.success) {
                 setFormMode("VIEW"); setSubmitted(true); setError(null); onSubmitSuccess?.();
             } else {
-                setError(res.message || "Failed to submit form");
+                setError(res.message || "We couldn't submit form just now. Please try again.");
             }
         } catch (err: any) {
-            setError(err.message || "Failed to submit form");
+            setError(err.message || "We couldn't submit form just now. Please try again.");
         } finally {
             setSubmitting(false);
         }
@@ -429,7 +429,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                             <ReadOnlyField label="AWB Prefix" value={sA.awbPrefix} />
                             <ReadOnlyField label="IATA Agent Code" value={sA.iataAgentCode} />
                             <ReadOnlyField
-                                label="Validity Required Till"
+                                label="Valid till"
                                 value={sA.validityRequiredTill ? new Date(sA.validityRequiredTill).toLocaleDateString("en-GB") : ""}
                             />
                         </div>

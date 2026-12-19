@@ -35,7 +35,7 @@ export class RAGController {
       });
 
       if (!job) {
-        return res.status(404).json({ error: 'Job not found' });
+        return res.status(404).json({ error: 'We couldn\'t find job. It may have been moved or removed.' });
       }
 
       return res.json(job);

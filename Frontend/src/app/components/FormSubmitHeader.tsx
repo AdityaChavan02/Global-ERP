@@ -54,7 +54,7 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
       await downloadFormPdf(pdfPageSelector, `${formType || "form"}-${safeName}.pdf`);
     } catch (err) {
       console.error(err);
-      notify.error("Could not generate the PDF. Please try again.");
+      notify.error("We couldn't generate the PDF. Please try again just now. Please try again.");
     } finally {
       setDownloadingPdf(false);
     }
@@ -111,7 +111,7 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
       }
     } catch (err) {
       console.error(err);
-      notify.error("Error submitting form. Please try again.");
+      notify.error("Problem submitting form. Please try again.");
     } finally {
       setSubmitting(false);
     }

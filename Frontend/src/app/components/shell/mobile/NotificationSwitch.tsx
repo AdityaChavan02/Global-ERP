@@ -23,12 +23,12 @@ export default function NotificationSwitch() {
 
   const turnOn = async () => {
     try { setState(await enablePush()); }
-    catch (e) { notify.error(e instanceof Error ? e.message : "Could not switch notifications on."); }
+    catch (e) { notify.error(e instanceof Error ? e.message : "We couldn't switch notifications on just now. Please try again."); }
   };
   const text: Record<PushState, string> = {
     on: "Notifications are on for this device.",
     off: "Get told on this phone if you are marked late or something needs you.",
-    blocked: "Notifications are blocked. Allow them for this site in your browser settings.",
+    blocked: "Notifications are on hold. Allow them for this site in your browser settings.",
     unavailable: "This phone cannot get notifications here. Open the secure (https) address; on iPhone, add it to the Home Screen first.",
   };
   return (

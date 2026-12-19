@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
-import { Plus, FileText } from "lucide-react";
+import { Plus, FileText, Search } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -109,8 +110,8 @@ function DecisionDialog({ p, who, onClose, onDone }: { p: Proposal | null; who: 
             {stage === "finance" && <div className="flex justify-between"><span className="text-muted-foreground">Director approved</span><span className="font-semibold text-good">{inr(p.directorAmount)}</span></div>}
           </div>
           {stage === "director" && <div className="space-y-1"><Label>Approved annual CTC (INR)</Label><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} /></div>}
-          <div className="space-y-1"><Label>Note (needed to reject)</Label><textarea className={area} rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          {stage === "finance" && <p className="text-muted-foreground">Confirming fixes this salary in the Employee Master and payroll, and cannot be undone here.</p>}
+          <div className="space-y-1"><Label>Note (needed to decline)</Label><textarea className={area} rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          {stage === "finance" && <p className="text-muted-foreground">Confirming fixes this salary in the Employee Master and payroll, and can't yet be undone here.</p>}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -128,11 +129,12 @@ export default function SalaryDecisionsHrms() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState("");
   const [deciding, setDeciding] = useState<Proposal | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = async () => {
-    setLoading(true); setError(null);
+    setLoading((v) => v); setError(null);
     try {
       const r = await request<{ success: boolean; who: Who; data: Proposal[]; message?: string }>(`/salary-proposals`);
       if (r.success) { setRows(r.data); setWho(r.who); } else setError(r.message || "Could not load.");
@@ -160,15 +162,23 @@ export default function SalaryDecisionsHrms() {
   };
 
   const showPrev = who.isFinance || who.isDirector;
+  const q = search.trim().toLowerCase();
+  const view = q ? rows.filter((p) => `${p.subjectName} ${p.department ?? ""} ${p.letterNo ?? ""} ${p.designationTo ?? ""}`.toLowerCase().includes(q)) : rows;
   return (
     <PageContainer title="Salary Decisions">
       <div className="space-y-5">
-        {who.isHr && <div className="flex justify-start"><Button write size="sm" onClick={() => setAdding(true)}><Plus className="w-3.5 h-3.5" /> New decision</Button></div>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input aria-label="Search" placeholder="Search by name, department or letter no." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+          </div>
+          {who.isHr && <Button write size="sm" onClick={() => setAdding(true)}><Plus className="w-3.5 h-3.5" /> New decision</Button>}
+        </div>
         {error ? <p className="text-caption text-crit">{error}</p> : (
           <>
           <ul className="space-y-3 md:hidden">
-            {rows.length === 0 && <li className="rounded-card border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No salary decisions."}</li>}
-            {rows.map((p) => {
+            {view.length === 0 && <li className="rounded-card border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : "No salary decisions."}</li>}
+            {view.map((p) => {
               const headOnly = who.isHead && !who.isHr && !who.isDirector && !who.isFinance;
               const stat = (label: string, value: React.ReactNode) => <div className="min-w-0"><div className="text-caption uppercase tracking-wide text-muted-foreground">{label}</div><div className="text-body font-medium text-foreground">{value}</div></div>;
               return (
@@ -202,29 +212,29 @@ export default function SalaryDecisionsHrms() {
             })}
           </ul>
           <div className="hidden rounded-card border border-border overflow-x-auto md:block">
-            <table className="w-full text-caption">
-              <thead><tr className="text-left text-muted-foreground bg-muted/40"><th className="px-3 py-2">Person</th><th className="px-3 py-2">Kind</th>{showPrev && <th className="px-3 py-2">Previous CTC</th>}<th className="px-3 py-2">Quotes</th><th className="px-3 py-2">Approved</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Action</th></tr></thead>
-              <tbody>
-                {rows.length === 0 ? <tr><td colSpan={showPrev ? 7 : 6} className="px-3 py-10 text-center text-muted-foreground">{loading ? "Loading." : "No salary decisions."}</td></tr> : rows.map((p) => (
-                  <tr key={p.id} className="border-t border-border align-top">
-                    <td className="px-3 py-2"><div className="text-label text-foreground">{p.subjectName}</div><div className="text-muted-foreground">{p.department}{p.designationTo ? ` · to ${p.designationTo}` : ""}</div></td>
-                    <td className="px-3 py-2">{KIND_LABEL[p.kind] ?? p.kind}{p.letterNo ? <div className="font-mono text-muted-foreground">{p.letterNo}</div> : null}</td>
-                    {showPrev && <td className="px-3 py-2 whitespace-nowrap">{inr(p.previousCtc)}</td>}
-                    <td className="px-3 py-2 whitespace-nowrap">Head {inr(p.hodQuote)}{who.isHead && !who.isHr && !who.isDirector && !who.isFinance ? "" : <><br />HR {inr(p.hrQuote)}</>}{p.verbalNote ? <div className="text-muted-foreground max-w-[14rem] whitespace-normal">{p.verbalNote}</div> : null}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{p.financeAmount ? <span className="font-semibold text-good">{inr(p.financeAmount)}</span> : p.directorAmount ? inr(p.directorAmount) : "-"}{p.directorNote ? <div className="text-muted-foreground whitespace-normal max-w-[14rem]">{p.directorNote}</div> : null}{p.financeNote ? <div className="text-muted-foreground whitespace-normal max-w-[14rem]">{p.financeNote}</div> : null}</td>
-                    <td className="px-3 py-2"><Badge variant={STATUS[p.status]?.tone ?? "secondary"}>{STATUS[p.status]?.label ?? p.status}</Badge></td>
-                    <td className="px-3 py-2">
+            <Table className="w-full text-caption">
+              <TableHeader><TableRow className="text-left text-muted-foreground bg-muted/40"><TableHead className="px-3 py-2">Person</TableHead><TableHead className="px-3 py-2">Kind</TableHead>{showPrev && <TableHead className="px-3 py-2">Previous CTC</TableHead>}<TableHead className="px-3 py-2">Quotes</TableHead><TableHead className="px-3 py-2">Approved</TableHead><TableHead className="px-3 py-2">Status</TableHead><TableHead className="px-3 py-2">Action</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {view.length === 0 ? <TableRow><TableCell colSpan={showPrev ? 7 : 6} className="px-3 py-10 text-center text-muted-foreground">{loading ? "Loading." : "No salary decisions."}</TableCell></TableRow> : view.map((p) => (
+                  <TableRow key={p.id} className="border-t border-border align-top">
+                    <TableCell className="px-3 py-2"><div className="text-label text-foreground">{p.subjectName}</div><div className="text-muted-foreground">{p.department}{p.designationTo ? ` · to ${p.designationTo}` : ""}</div></TableCell>
+                    <TableCell className="px-3 py-2">{KIND_LABEL[p.kind] ?? p.kind}{p.letterNo ? <div className="font-mono text-muted-foreground">{p.letterNo}</div> : null}</TableCell>
+                    {showPrev && <TableCell className="px-3 py-2 whitespace-nowrap">{inr(p.previousCtc)}</TableCell>}
+                    <TableCell className="px-3 py-2 whitespace-nowrap">Head {inr(p.hodQuote)}{who.isHead && !who.isHr && !who.isDirector && !who.isFinance ? "" : <><br />HR {inr(p.hrQuote)}</>}{p.verbalNote ? <div className="text-muted-foreground max-w-[14rem] whitespace-normal">{p.verbalNote}</div> : null}</TableCell>
+                    <TableCell className="px-3 py-2 whitespace-nowrap">{p.financeAmount ? <span className="font-semibold text-good">{inr(p.financeAmount)}</span> : p.directorAmount ? inr(p.directorAmount) : "-"}{p.directorNote ? <div className="text-muted-foreground whitespace-normal max-w-[14rem]">{p.directorNote}</div> : null}{p.financeNote ? <div className="text-muted-foreground whitespace-normal max-w-[14rem]">{p.financeNote}</div> : null}</TableCell>
+                    <TableCell className="px-3 py-2"><Badge variant={STATUS[p.status]?.tone ?? "secondary"}>{STATUS[p.status]?.label ?? p.status}</Badge></TableCell>
+                    <TableCell className="px-3 py-2">
                       {p.status === "DRAFT" && who.isHr && <Button write size="xs" disabled={busy === p.id} onClick={() => submit(p)}>Send to director</Button>}
                       {p.status === "DRAFT" && who.isHr && <SalaryDraftActions draft={p} onDone={() => void load()} />}
                       {p.status === "PENDING_DIRECTOR" && who.isDirector && <Button size="xs" onClick={() => setDeciding(p)}>Review</Button>}
                       {p.status === "PENDING_FINANCE" && who.isFinance && <Button size="xs" onClick={() => setDeciding(p)}>Confirm</Button>}
                       {p.status === "FIXED" && p.employeeId && (who.isHr || who.isFinance || who.isDirector) && <Button size="xs" variant="outline" onClick={() => openLetter(p)}><FileText className="w-3 h-3" /> Letter</Button>}
                       {p.status === "FIXED" && p.candidateId && <span className="text-muted-foreground">Ready for the offer in Recruitment</span>}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           </>
         )}

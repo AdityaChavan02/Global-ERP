@@ -97,7 +97,7 @@ export const attachReimbursementPdf = async (req: HrmsRequest, res: Response) =>
         }
         // Only the person claiming (or whoever is approving it now) may attach the claim sheet.
         const claim = await getReimbursementDetail(req.params.id as string);
-        if (!claim) return res.status(404).json({ success: false, message: "Reimbursement not found." });
+        if (!claim) return res.status(404).json({ success: false, message: "We couldn't find reimbursement. It may have been moved or removed." });
         if (claim.employeeId !== req.employee?.EMPNO && claim.approverEmpno !== req.employee?.EMPNO) {
             return res.status(403).json({ success: false, message: "You do not have access to this reimbursement." });
         }
@@ -105,7 +105,7 @@ export const attachReimbursementPdf = async (req: HrmsRequest, res: Response) =>
         return res.status(200).json({ success: true, data: updated });
     } catch (error) {
         console.error("Error attaching reimbursement PDF:", error);
-        return res.status(500).json({ success: false, message: "Failed to save the generated PDF." });
+        return res.status(500).json({ success: false, message: "We couldn't save the generated PDF just now. Please try again." });
     }
 };
 
@@ -138,7 +138,7 @@ export const listAllReimbursementsController = async (req: HrmsRequest, res: Res
 export const getReimbursementDetailController = async (req: HrmsRequest, res: Response) => {
     const detail = await getReimbursementDetail(req.params.id as string);
     if (!detail) {
-        return res.status(404).json({ success: false, message: "Reimbursement not found." });
+        return res.status(404).json({ success: false, message: "We couldn't find reimbursement. It may have been moved or removed." });
     }
     const isOwner = detail.employeeId === req.employee?.EMPNO;
     const isApprover = detail.approverEmpno === req.employee?.EMPNO;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { FileText, Paperclip, Clock, ThumbsUp, ThumbsDown, ExternalLink } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -115,7 +116,7 @@ function ApplicationReviewDrawer({
     try {
       const res = await recruitmentRequestsApi.decide(candidateId, { decision, note: note.trim() || undefined });
       if (res.success) { notify.success(`Application ${decision.toLowerCase()}.`); onDecided(); }
-      else notify.error(res.error || "Could not record your decision.");
+      else notify.error(res.error || "We couldn't record your decision just now. Please try again.");
     } catch { notify.error("Could not reach the server."); }
     finally { setBusy(false); }
   };
@@ -129,7 +130,7 @@ function ApplicationReviewDrawer({
   return (
     <ResizableDrawer open onClose={onClose} size="regular" title={detail?.name ?? "Application"} subtitle={detail?.positionTitle}>
       <div className="p-5 space-y-4">
-        {error && <p className="text-caption text-crit">Could not load this application.</p>}
+        {error && <p className="text-caption text-crit">We couldn't load this application just now. Please try again in a moment.</p>}
         {!detail && !error && <p className="text-caption text-muted-foreground">Loading.</p>}
 
         {detail && (
@@ -196,7 +197,7 @@ export default function RecruitmentRequests() {
   const [openCandidate, setOpenCandidate] = useState<string | null>(null);
 
   const load = (silent = false) => {
-    if (silent) setRefreshing(true); else setLoading(true);
+    if (silent) setRefreshing(true); else setLoading((v) => v);
     return recruitmentRequestsApi.list()
       .then((r) => {
         if (r.success) { setJdRequests(r.jdRequests); setApplications(r.applications); }
@@ -227,7 +228,7 @@ export default function RecruitmentRequests() {
           <p className="text-caption text-muted-foreground">
             {pendingJd.length + pendingApps.length > 0
               ? `${pendingJd.length} JD${pendingJd.length === 1 ? "" : "s"} and ${pendingApps.length} application${pendingApps.length === 1 ? "" : "s"} waiting on you`
-              : "Nothing needs your attention right now."}
+              : "Nothing yet needs your attention right now."}
           </p>
         </div>
 
@@ -257,33 +258,33 @@ export default function RecruitmentRequests() {
                 <p className="text-caption text-muted-foreground">No applications yet.</p>
               ) : (
                 <div className="rounded-card border border-border overflow-hidden">
-                  <table className="w-full text-caption">
-                    <thead>
-                      <tr className="text-left text-muted-foreground">
-                        <th className="px-3 py-2 font-medium">Candidate</th>
-                        <th className="px-3 py-2 font-medium">Role</th>
-                        <th className="px-3 py-2 font-medium">CV</th>
-                        <th className="px-3 py-2 font-medium">Your decision</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table className="w-full text-caption">
+                    <TableHeader>
+                      <TableRow className="text-left text-muted-foreground">
+                        <TableHead className="px-3 py-2 font-medium">Candidate</TableHead>
+                        <TableHead className="px-3 py-2 font-medium">Role</TableHead>
+                        <TableHead className="px-3 py-2 font-medium">CV</TableHead>
+                        <TableHead className="px-3 py-2 font-medium">Your decision</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {[...pendingApps, ...doneApps].map((a) => (
-                        <tr
+                        <TableRow
                           key={a.id}
                           onClick={() => setOpenCandidate(a.id)}
                           className="border-t border-border cursor-pointer hover:bg-muted/40 transition-colors"
                         >
-                          <td className="px-3 py-2">
+                          <TableCell className="px-3 py-2">
                             <div className="text-label text-foreground">{a.name}</div>
                             <div className="text-caption text-muted-foreground">{a.email}</div>
-                          </td>
-                          <td className="px-3 py-2 text-muted-foreground">
+                          </TableCell>
+                          <TableCell className="px-3 py-2 text-muted-foreground">
                             {a.positionTitle}{a.department ? ` · ${a.department}` : ""}
-                          </td>
-                          <td className="px-3 py-2">
+                          </TableCell>
+                          <TableCell className="px-3 py-2">
                             {a.cvUrl ? <FileText className="w-3.5 h-3.5 text-primary" /> : <span className="text-muted-foreground">-</span>}
-                          </td>
-                          <td className="px-3 py-2">
+                          </TableCell>
+                          <TableCell className="px-3 py-2">
                             {a.applicationDecision ? (
                               <Badge variant={a.applicationDecision === "Approved" ? "success" : "critical"}>
                                 {a.applicationDecision}
@@ -293,11 +294,11 @@ export default function RecruitmentRequests() {
                                 <ExternalLink className="w-3 h-3" /> Review
                               </span>
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </section>

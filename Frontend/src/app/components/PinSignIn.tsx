@@ -4,7 +4,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Button } from "./ui/button";
 import { SecretInput } from "./ui/secret-input";
-import { pinNew, pinSignIn } from "../services/pinApi";
+import { pinForgot, pinForgotReset, pinNew, pinSignIn } from "../services/pinApi";
 import type { LoginResponse } from "../services/authApi";
 
 const six = (v: string) => v.replace(/[^0-9]/g, "").slice(0, 6);
@@ -17,6 +17,8 @@ export default function PinSignIn({ onSignedIn }: { onSignedIn: (data: LoginResp
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
   const [ticket, setTicket] = useState("");
+  const [forgot, setForgot] = useState<"" | "ask" | "code">("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,9 +26,20 @@ export default function PinSignIn({ onSignedIn }: { onSignedIn: (data: LoginResp
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(""); setDone("");
-    if (ticket && pin !== again) return setError("The two PINs do not match");
+    if ((ticket || forgot === "code") && pin !== again) return setError("The two PINs do not match");
     setBusy(true);
     try {
+      if (forgot === "ask") {
+        const r = await pinForgot(mobile);
+        setForgot("code"); setPin(""); setAgain(""); setDone(r.message);
+        return;
+      }
+      if (forgot === "code") {
+        await pinForgotReset(mobile, code, pin);
+        setForgot(""); setCode(""); setPin(""); setAgain("");
+        setDone("PIN saved. Sign in with your new PIN.");
+        return;
+      }
       if (ticket) {
         await pinNew(ticket, pin);
         setTicket(""); setPin(""); setAgain("");
@@ -54,7 +67,15 @@ export default function PinSignIn({ onSignedIn }: { onSignedIn: (data: LoginResp
     <form onSubmit={submit} className="space-y-5">
       {error && <div className="bg-crit-soft border border-crit/20 text-crit px-3 py-2.5 rounded-field text-caption">{error}</div>}
       {done && <div className="bg-ok-soft border border-ok/30 text-foreground px-3 py-2.5 rounded-field text-caption">{done}</div>}
-      {ticket ? (
+      {forgot === "code" ? (
+        <>
+          <h2 className="text-section text-foreground">Enter the code from your email</h2>
+          {field("code", "6-digit code", <Lock className={ICON} />,
+            <Input id="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(six(e.target.value))} className="pl-9 tracking-widest" required />)}
+          {pinBox("fpin", "New 6-digit PIN", pin, setPin, "new-password")}
+          {pinBox("fpin2", "Type the PIN again", again, setAgain, "new-password")}
+        </>
+      ) : ticket ? (
         <>
           <h2 className="text-section text-foreground">Set your new PIN</h2>
           {pinBox("newpin", "New 6-digit PIN", pin, setPin, "new-password")}
@@ -64,10 +85,15 @@ export default function PinSignIn({ onSignedIn }: { onSignedIn: (data: LoginResp
         <>
           {field("mobile", "Mobile number", <Smartphone className={ICON} />,
             <Input id="mobile" type="tel" inputMode="numeric" value={mobile} onChange={(e) => setMobile(ten(e.target.value))} autoComplete="username" className="pl-9" required />)}
-          {pinBox("pin", "6-digit PIN", pin, setPin, "current-password")}
+          {!forgot && pinBox("pin", "6-digit PIN", pin, setPin, "current-password")}
         </>
       )}
-      <Button type="submit" className="w-full" disabled={busy || pin.length !== 6}>{busy ? "Please wait..." : ticket ? "Save PIN" : "Sign in"}</Button>
+      <Button type="submit" className="w-full" disabled={busy || (forgot === "ask" ? mobile.length !== 10 : pin.length !== 6)}>{busy ? "Please wait..." : forgot === "ask" ? "Email me a code" : ticket || forgot ? "Save PIN" : "Sign in"}</Button>
+      {!ticket && (
+        <button type="button" className="text-caption text-muted-foreground underline hover:text-foreground min-h-11" onClick={() => { setForgot(forgot ? "" : "ask"); setError(""); setDone(""); setPin(""); setAgain(""); setCode(""); }}>
+          {forgot ? "Back to sign in" : "Forgot PIN?"}
+        </button>
+      )}
     </form>
   );
 }

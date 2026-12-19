@@ -1,3 +1,5 @@
+import { MedicalPolicyView, MedicalPolicyEditor } from "./MedicalPolicy";
+import { MyDetailsEditor } from "./MyDetailsEditor";
 import { EmployeeDocumentsView } from "../hrms/EmployeeDocumentsView";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -75,44 +77,6 @@ function Listed({ title, value }: { title: string; value: unknown }) {
   );
 }
 
-/** Shown only to the person, their head and HR; the server refuses everyone else, and then nothing appears. */
-function MedicalPolicy({ empNo }: { empNo: string }) {
-  const user = getCurrentUser();
-  const hr = worksFor(user, "employees");
-  const [data, setData] = useState<{ policy_number: string; insurer: string; valid_till: string } | null | undefined>(undefined);
-  const [form, setForm] = useState<{ policyNumber: string; insurer: string; validTill: string } | null>(null);
-  const load = () =>
-    fetch(`/api/employee/${encodeURIComponent(empNo)}/medical`, { credentials: "same-origin" })
-      .then(async (r) => setData(r.ok ? (await r.json()).data : undefined))
-      .catch(() => setData(undefined));
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [empNo]);
-  if (data === undefined) return null;
-  const save = async () => {
-    await fetch(`/api/employee/${encodeURIComponent(empNo)}/medical`, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    setForm(null);
-    load();
-  };
-  return (
-    <Section title="Medical policy">
-      {hr && !form && <div className="flex justify-end pt-2"><button type="button" className="text-caption font-semibold text-primary" onClick={() => setForm({ policyNumber: data?.policy_number ?? "", insurer: data?.insurer ?? "", validTill: data?.valid_till ?? "" })}>Edit</button></div>}
-      {form ? (
-        <div className="space-y-2 py-3">
-          <Input placeholder="Policy number" value={form.policyNumber} onChange={(e) => setForm({ ...form, policyNumber: e.target.value })} />
-          <Input placeholder="Insurer" value={form.insurer} onChange={(e) => setForm({ ...form, insurer: e.target.value })} />
-          <Input type="date" aria-label="Valid till" value={form.validTill} onChange={(e) => setForm({ ...form, validTill: e.target.value })} />
-          <div className="flex gap-2"><Button size="sm" onClick={save}>Save</Button><Button size="sm" variant="ghost" onClick={() => setForm(null)}>Cancel</Button></div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-x-6 @md:grid-cols-3">
-          <Field label="Policy number" value={data?.policy_number} />
-          <Field label="Insurer" value={data?.insurer} />
-          <Field label="Valid till" value={formatDisplayDate(data?.valid_till)} />
-        </div>
-      )}
-    </Section>
-  );
-}
-
 export function EmployeeProfileDrawer({
 
   empNo,
@@ -129,6 +93,7 @@ export function EmployeeProfileDrawer({
   const [employee, setEmployee] = useState<HrmsEmployee | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
   const { people } = usePeople(!!empNo);
   const [training, setTraining] = useState<{ data: any[]; completed: number; hours: number } | null>(null);
 
@@ -152,7 +117,7 @@ export function EmployeeProfileDrawer({
       setLoading(false);
     });
     return () => { alive = false; };
-  }, [empNo]);
+  }, [empNo, reload]);
 
   if (!empNo) return null;
 
@@ -208,6 +173,9 @@ export function EmployeeProfileDrawer({
               </div>
             </div>
 
+            {getCurrentUser()?.employee_id === employee.EMPNO && (
+              <div className="mb-3"><MyDetailsEditor employee={employee as any} onSaved={() => setReload((n) => n + 1)} /></div>
+            )}
             <Section title="Contact">
               <div className="grid grid-cols-1 gap-x-6 @md:grid-cols-2">
                 <Field label="Email" value={employee.presentEmail} />
@@ -248,7 +216,9 @@ export function EmployeeProfileDrawer({
               <EmployeeDocumentsView empNo={employee.EMPNO} />
             </Section>
 
-            <MedicalPolicy empNo={employee.EMPNO} />
+            {getCurrentUser()?.employee_id === employee.EMPNO
+              ? <Section title="Medical policy"><div className="py-3"><MedicalPolicyEditor empNo={employee.EMPNO} canEditPolicy={false} /></div></Section>
+              : <MedicalPolicyView empNo={employee.EMPNO} />}
 
             {training && (
               <Section title="Training history">
@@ -276,7 +246,7 @@ export function EmployeeProfileDrawer({
             )}
           </div>
         ) : (
-          <div className="p-6 text-body text-muted-foreground">Employee not found.</div>
+          <div className="p-6 text-body text-muted-foreground">We couldn't find employee. It may have been moved or removed.</div>
         )}
       </DialogContent>
     </Dialog>

@@ -1,12 +1,13 @@
 import { askSeniors, inform, isDirectorEmpno, isManagerApplicant, managersAmong, SeniorOnlyError } from "./seniorOnly.service";
 import { fixNightTimes } from "../utils/dayRows";
 import { registerQuickDecider } from "./notificationActions";
-import { ApprovalStage } from "@prisma/client";
+import { ApprovalStage, Prisma } from "@prisma/client";
 import { resolveApproverCandidates } from "./approvalWorkflow.service";
 import { usersHolding } from "../utils/areaAccess";
 import prisma from "../prisma/client";
 import { markPayrollDirty } from "./payrollRefreshQueue";
-import { reassessRecord } from "./biometricAttendance.service";
+import { reassessRecord, foldEmployeeDay } from "./biometricAttendance.service";
+import { recomputePenalties, monthRangeOf } from "./attendancePenalty.service";
 import { NotificationService } from "./notification.service";
 import { AuditService } from "./audit.service";
 
@@ -23,21 +24,65 @@ function toDay(dateStr: string): Date {
 
 const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
+const spanH = (a: Date | null | undefined, b: Date | null | undefined) => (a && b && b > a ? (b.getTime() - a.getTime()) / 3_600_000 : 0);
+/** Total hours of a day: the time between each way-in and its way-out, both pairs for double-shift people. */
+export const totalHours = (r: { punchIn: Date | null; punchOut: Date | null; punchIn2?: Date | null; punchOut2?: Date | null }) => {
+    const t = spanH(r.punchIn, r.punchOut) + spanH(r.punchIn2, r.punchOut2);
+    return t > 0 ? t : null;
+};
+
+/**
+ * Puts an approved correction on the day's record and recalculates the day's total hours from the resulting punches
+ * (never from a stale stored figure). Returns the punches as they were before, for the audit trail.
+ */
+async function applyCorrection(tx: Prisma.TransactionClient, employeeId: string, date: Date, reqIn: Date | null, reqOut: Date | null, clearIn = false, clearOut = false) {
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const existing = await tx.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId, date: day } } });
+    const punchIn = clearIn ? null : reqIn ?? existing?.punchIn ?? null;
+    const fixed = fixNightTimes({
+        punchIn,
+        punchOut: clearOut ? null : reqOut ?? existing?.punchOut ?? null,
+        punchIn2: existing?.punchIn2 ?? null,
+        punchOut2: existing?.punchOut2 ?? null,
+        hoursWorked: existing?.hoursWorked ?? null,
+    });
+    const punchOut = fixed.punchOut;
+    const hoursWorked = totalHours({ punchIn, punchOut, punchIn2: existing?.punchIn2, punchOut2: fixed.punchOut2 });
+    await tx.attendanceRecord.upsert({
+        where: { employeeId_date: { employeeId, date: day } },
+        create: { employeeId, date: day, punchIn, punchOut, hoursWorked, source: "manual" },
+        update: { punchIn, punchOut, punchOut2: fixed.punchOut2, hoursWorked, source: existing?.source === "device" ? "mixed" : existing?.source ?? "manual", needsReview: false },
+    });
+    return existing ? { punchIn: existing.punchIn, punchOut: existing.punchOut } : null;
+}
+
+/** After a correction lands: flags, penalties and the month's payroll all follow the new hours. */
+async function settleAfterCorrection(employeeId: string, date: Date) {
+    await reassessRecord(employeeId, date).catch((e) => console.error("[regularisation] reassess failed:", e));
+    await recomputePenalties([employeeId], monthRangeOf(date)).catch((e) => console.error("[regularisation] penalties failed:", e));
+    markPayrollDirty([employeeId], date);
+}
+
 export interface CreateRegularisationInput {
     date: string;
     requestedPunchIn?: string | null;
     requestedPunchOut?: string | null;
+    /** Remove that time from the day instead of changing it. */
+    clearPunchIn?: boolean;
+    clearPunchOut?: boolean;
     note: string;
 }
+const wantsChange = (i: CreateRegularisationInput) => !!(i.requestedPunchIn || i.requestedPunchOut || i.clearPunchIn || i.clearPunchOut);
+const flags = (i: CreateRegularisationInput) => ({ clearPunchIn: !!i.clearPunchIn && !i.requestedPunchIn, clearPunchOut: !!i.clearPunchOut && !i.requestedPunchOut });
 
 export async function createRegularisation(empno: string, input: CreateRegularisationInput) {
     const note = (input.note ?? "").trim();
-    if (!note) throw new RegularisationError("A note explaining the correction is required.");
-    if (!input.requestedPunchIn && !input.requestedPunchOut) {
-        throw new RegularisationError("Set at least one of the punch-in / punch-out times.");
+    if (!note) throw new RegularisationError("Please add a note explaining the correction.");
+    if (!wantsChange(input)) {
+        throw new RegularisationError("Set or clear at least one of the punch-in / punch-out times.");
     }
     const day = toDay(input.date);
-    if (day.getTime() > Date.now()) throw new RegularisationError("You cannot regularise a future day.");
+    if (day.getTime() > Date.now()) throw new RegularisationError("You can't yet regularise a future day.");
 
     const emp = await prisma.employee.findUnique({
         where: { EMPNO: empno },
@@ -55,6 +100,7 @@ export async function createRegularisation(empno: string, input: CreateRegularis
             date: day,
             requestedPunchIn: input.requestedPunchIn ? new Date(input.requestedPunchIn) : null,
             requestedPunchOut: input.requestedPunchOut ? new Date(input.requestedPunchOut) : null,
+            ...flags(input),
             note,
             approverEmpno: emp?.reportingManagerId ?? null,
         },
@@ -112,7 +158,7 @@ export async function decideRegularisation(
     remark?: string,
 ) {
     const row = await prisma.attendanceRegularisation.findUnique({ where: { id } });
-    if (!row) throw new RegularisationError("Request not found.");
+    if (!row) throw new RegularisationError("We couldn't find request. It may have been moved or removed.");
     if (row.status !== "PENDING" && row.status !== "FORWARDED") throw new RegularisationError("This request has already been decided.");
     // Nobody, HR included, decides a change to their own attendance.
     if (row.employeeId === decider.empno) throw new RegularisationError("Someone else has to decide your own request.");
@@ -160,38 +206,7 @@ export async function decideRegularisation(
             },
         });
 
-        if (decision === "APPROVED") {
-            const day = new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate());
-            const existing = await tx.attendanceRecord.findUnique({
-                where: { employeeId_date: { employeeId: row.employeeId, date: day } },
-            });
-            const punchIn = row.requestedPunchIn ?? existing?.punchIn ?? null;
-            const fixed = fixNightTimes({
-                punchIn,
-                punchOut: row.requestedPunchOut ?? existing?.punchOut ?? null,
-                hoursWorked: existing?.hoursWorked ?? null,
-            });
-            const punchOut = fixed.punchOut;
-            const hoursWorked = punchIn && punchOut ? (punchOut.getTime() - punchIn.getTime()) / 3_600_000 : existing?.hoursWorked ?? null;
-            await tx.attendanceRecord.upsert({
-                where: { employeeId_date: { employeeId: row.employeeId, date: day } },
-                create: {
-                    employeeId: row.employeeId,
-                    date: day,
-                    punchIn,
-                    punchOut,
-                    hoursWorked,
-                    source: "manual",
-                },
-                update: {
-                    punchIn,
-                    punchOut,
-                    hoursWorked,
-                    source: existing?.source === "device" ? "mixed" : existing?.source ?? "manual",
-                    needsReview: false,
-                },
-            });
-        }
+        if (decision === "APPROVED") await applyCorrection(tx, row.employeeId, row.date, row.requestedPunchIn, row.requestedPunchOut, row.clearPunchIn, row.clearPunchOut);
         return u;
     });
 
@@ -205,7 +220,7 @@ export async function decideRegularisation(
         dedupeKey: `regularisation-decided:${row.id}`,
     }).catch(() => { /* decision stands regardless */ });
     await auditCorrection(`Attendance correction ${decision.toLowerCase()}`, decider.empno, row, null, { remark: remark ?? null });
-    if (decision === "APPROVED") await reassessRecord(row.employeeId, row.date).catch((e) => console.error("[regularisation] reassess failed:", e));
+    if (decision === "APPROVED") await settleAfterCorrection(row.employeeId, row.date);
     if (managers) await inform("attendance", { title: `Attendance correction ${decision.toLowerCase()} by senior management`, body: `For ${ymd(row.date)}.`, entityType: "AttendanceRegularisation", entityId: row.id, key: `regularisation-hr-done:${row.id}` }, [row.employeeId]);
 
     return updated;
@@ -226,18 +241,21 @@ export async function createHrRegularisation(
     input: CreateRegularisationInput,
 ) {
     const note = (input.note ?? "").trim();
-    if (!note) throw new RegularisationError("A note explaining the correction is required.");
-    if (!input.requestedPunchIn && !input.requestedPunchOut) {
-        throw new RegularisationError("Set at least one of the punch-in / punch-out times.");
+    if (!note) throw new RegularisationError("Please add a note explaining the correction.");
+    if (!wantsChange(input)) {
+        throw new RegularisationError("Set or clear at least one of the punch-in / punch-out times.");
     }
     const day = toDay(input.date);
-    if (day.getTime() > Date.now()) throw new RegularisationError("You cannot regularise a future day.");
+    if (day.getTime() > Date.now()) throw new RegularisationError("You can't yet regularise a future day.");
 
     const emp = await prisma.employee.findUnique({
         where: { EMPNO: targetEmpno },
         select: { name: true },
     });
     if (!emp) throw new RegularisationError("Employee not found.");
+    // HR never changes its own attendance, and a manager's correction is for senior management to approve, so neither is applied here.
+    if (targetEmpno === hrEmpno) return createRegularisation(targetEmpno, input);
+    if (await isManagerApplicant(targetEmpno)) return raiseForSeniors(hrEmpno, targetEmpno, emp.name, day, input, `[HR correction] ${note}`);
 
     let before: { punchIn: Date | null; punchOut: Date | null } | null = null;
     const row = await prisma.$transaction(async (tx) => {
@@ -247,6 +265,7 @@ export async function createHrRegularisation(
                 date: day,
                 requestedPunchIn: input.requestedPunchIn ? new Date(input.requestedPunchIn) : null,
                 requestedPunchOut: input.requestedPunchOut ? new Date(input.requestedPunchOut) : null,
+            ...flags(input),
                 note: `[HR correction] ${note}`,
                 approverEmpno: hrEmpno,
                 status: "APPROVED",
@@ -254,36 +273,7 @@ export async function createHrRegularisation(
             },
         });
 
-        const existing = await tx.attendanceRecord.findUnique({
-            where: { employeeId_date: { employeeId: targetEmpno, date: day } },
-        });
-        const punchIn = reg.requestedPunchIn ?? existing?.punchIn ?? null;
-        before = existing ? { punchIn: existing.punchIn, punchOut: existing.punchOut } : null;
-        const fixed = fixNightTimes({
-            punchIn,
-            punchOut: reg.requestedPunchOut ?? existing?.punchOut ?? null,
-            hoursWorked: existing?.hoursWorked ?? null,
-        });
-        const punchOut = fixed.punchOut;
-        const hoursWorked = punchIn && punchOut ? (punchOut.getTime() - punchIn.getTime()) / 3_600_000 : existing?.hoursWorked ?? null;
-        await tx.attendanceRecord.upsert({
-            where: { employeeId_date: { employeeId: targetEmpno, date: day } },
-            create: {
-                employeeId: targetEmpno,
-                date: day,
-                punchIn,
-                punchOut,
-                hoursWorked,
-                source: "manual",
-            },
-            update: {
-                punchIn,
-                punchOut,
-                hoursWorked,
-                source: existing?.source === "device" ? "mixed" : existing?.source ?? "manual",
-                needsReview: false,
-            },
-        });
+        before = await applyCorrection(tx, targetEmpno, day, reg.requestedPunchIn, reg.requestedPunchOut, reg.clearPunchIn, reg.clearPunchOut);
 
         return reg;
     });
@@ -300,8 +290,31 @@ export async function createHrRegularisation(
 
     await auditCorrection("HR corrected attendance", hrEmpno, row, before);
     await tellHrOfCorrection(row.id, targetEmpno, day, note, hrEmpno, row.requestedPunchIn, row.requestedPunchOut);
-    await reassessRecord(row.employeeId, row.date).catch((e) => console.error("[regularisation] reassess failed:", e));
-    markPayrollDirty([row.employeeId], row.date);
+    await settleAfterCorrection(row.employeeId, row.date);
+    return row;
+}
+
+/** Someone else raises a correction for a manager: it waits for senior management, and nobody else can approve it. */
+async function raiseForSeniors(byEmpno: string | null, managerEmpno: string, name: string | null, day: Date, input: CreateRegularisationInput, note: string) {
+    const open = await prisma.attendanceRegularisation.findFirst({ where: { employeeId: managerEmpno, date: day, status: { in: ["PENDING", "FORWARDED"] } } });
+    if (open) throw new RegularisationError("There is already an open request for that day.");
+    const row = await prisma.attendanceRegularisation.create({
+        data: {
+            employeeId: managerEmpno,
+            date: day,
+            requestedPunchIn: input.requestedPunchIn ? new Date(input.requestedPunchIn) : null,
+            requestedPunchOut: input.requestedPunchOut ? new Date(input.requestedPunchOut) : null,
+            ...flags(input),
+            note,
+            status: "PENDING",
+            approverEmpno: null,
+            raisedBy: byEmpno,
+        },
+    });
+    await auditCorrection("Correction raised for a manager", byEmpno, row, null);
+    const body = `A correction was asked for ${name?.trim() ?? managerEmpno} for ${ymd(day)}. Reason: ${note}`;
+    await askSeniors({ type: "regularisation_senior", title: "Attendance correction for a manager", body, entityType: "AttendanceRegularisation", entityId: row.id, key: `regularisation-senior:${row.id}` }, managerEmpno);
+    markPayrollDirty([managerEmpno], day);
     return row;
 }
 
@@ -324,11 +337,11 @@ export async function listForHr() {
 export async function raiseForTeamMember(hodEmpno: string, targetEmpno: string, input: CreateRegularisationInput) {
     const reason = (input.note ?? "").trim();
     if (!reason) throw new RegularisationError("Give a reason for the correction.");
-    if (!input.requestedPunchIn && !input.requestedPunchOut) {
-        throw new RegularisationError("Set at least one of the punch-in / punch-out times.");
+    if (!wantsChange(input)) {
+        throw new RegularisationError("Set or clear at least one of the punch-in / punch-out times.");
     }
     const day = toDay(input.date);
-    if (day.getTime() > Date.now()) throw new RegularisationError("You cannot regularise a future day.");
+    if (day.getTime() > Date.now()) throw new RegularisationError("You can't yet regularise a future day.");
     const emp = await prisma.employee.findUnique({ where: { EMPNO: targetEmpno }, select: { name: true } });
     if (!emp) throw new RegularisationError("Employee not found.");
     const open = await prisma.attendanceRegularisation.findFirst({
@@ -336,12 +349,15 @@ export async function raiseForTeamMember(hodEmpno: string, targetEmpno: string, 
     });
     if (open) throw new RegularisationError("There is already an open request for that day.");
 
+    if (await isManagerApplicant(targetEmpno)) return raiseForSeniors(hodEmpno, targetEmpno, emp.name, day, input, reason);
+
     const row = await prisma.attendanceRegularisation.create({
         data: {
             employeeId: targetEmpno,
             date: day,
             requestedPunchIn: input.requestedPunchIn ? new Date(input.requestedPunchIn) : null,
             requestedPunchOut: input.requestedPunchOut ? new Date(input.requestedPunchOut) : null,
+            ...flags(input),
             note: reason,
             status: "FORWARDED",
             approverEmpno: hodEmpno,
@@ -431,4 +447,45 @@ async function auditCorrection(action: string, actorEmpno: string | null, row: {
         previousValue: { day: ymd(row.date), ...timesOf(before) },
         newValue: { day: ymd(row.date), ...timesOf({ punchIn: row.requestedPunchIn, punchOut: row.requestedPunchOut }), reason: row.note ?? null, ...extra },
     });
+}
+
+
+/** Approved corrections HR can still undo for one person (newest first). */
+export async function listUndoable(empno: string) {
+    return prisma.attendanceRegularisation.findMany({
+        where: { employeeId: empno, status: "APPROVED", reversedAt: null },
+        orderBy: { date: "desc" },
+        take: 40,
+        select: { id: true, date: true, requestedPunchIn: true, requestedPunchOut: true, note: true, decidedAt: true },
+    });
+}
+
+/**
+ * Undo an approved correction. The correction stays on record (who undid it, when, and why); the day goes back to what
+ * the scans say. A day that has no scans and exists only because of the correction is left with no times. Nothing is deleted.
+ */
+export async function reverseRegularisation(id: string, byEmpno: string | null, reason: string) {
+    const why = String(reason ?? "").trim();
+    if (why.length < 3) throw new RegularisationError("Give a reason for undoing it.");
+    const row = await prisma.attendanceRegularisation.findUnique({ where: { id } });
+    if (!row || row.status !== "APPROVED" || row.reversedAt) throw new RegularisationError("Only an approved correction that is still in force can be undone.");
+    await prisma.attendanceRegularisation.update({ where: { id }, data: { reversedAt: new Date(), reversedBy: byEmpno ?? "HR", reverseReason: why.slice(0, 300) } });
+    await foldEmployeeDay(row.employeeId, row.date).catch((e) => console.error("[regularisation] undo fold failed:", e));
+    // No scans that day: the record exists only because of the correction, so take its times off.
+    const key = ymd(row.date);
+    const [y, m, d] = key.split("-").map(Number);
+    const istStart = new Date(Date.UTC(y, m - 1, d) - 5.5 * 3_600_000);
+    const scans = await prisma.biometricPunch.count({ where: { employeeId: row.employeeId, punchAt: { gte: istStart, lt: new Date(istStart.getTime() + 86_400_000) } } });
+    if (scans === 0) {
+        for (const date of [istStart, new Date(Date.UTC(y, m - 1, d))]) {
+            const rec = await prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId: row.employeeId, date } } });
+            const same = (a: Date | null, b: Date | null) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
+            if (rec && (rec.source === "manual" || rec.source === "mixed") && (same(rec.punchIn, row.requestedPunchIn) || row.requestedPunchIn === null)) {
+                await prisma.attendanceRecord.update({ where: { id: rec.id }, data: { punchIn: null, punchOut: null, punchIn2: null, punchOut2: null, hoursWorked: null, isLate: false, isShortHours: false, isRedDay: false, penalty: "NONE", needsReview: false } });
+            }
+        }
+    }
+    await recomputePenalties([row.employeeId], monthRangeOf(istStart)).catch(() => undefined);
+    await auditCorrection("Attendance correction undone", byEmpno, row, null, { undoneBecause: why });
+    return { id };
 }

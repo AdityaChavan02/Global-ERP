@@ -22,7 +22,7 @@ export const startGSTVerification = async (req: Request, res: Response) => {
     console.error('GST verification start error:', error);
     return res.status(500).json({
       success: false,
-      error: error.message || 'Failed to start GST verification',
+      error: error.message || 'We couldn\'t start GST verification.',
     });
   }
 };
@@ -39,7 +39,7 @@ export const verifyCaptcha = async (req: Request, res: Response) => {
     if (!sessionId || !gstin || !captcha) {
       return res.status(400).json({
         success: false,
-        error: 'Missing required fields: sessionId, gstin, captcha',
+        error: 'Please enter the GSTIN and the captcha.',
       });
     }
 
@@ -59,7 +59,7 @@ export const verifyCaptcha = async (req: Request, res: Response) => {
 
       return res.status(400).json({
         success: false,
-        error: result.error || 'Verification failed',
+        error: result.error || 'Verification didn\'t go through.',
         errorCode: result.errorCode,
       });
     }
@@ -72,7 +72,7 @@ export const verifyCaptcha = async (req: Request, res: Response) => {
     console.error('Captcha verification error:', error);
     return res.status(500).json({
       success: false,
-      error: error.message || 'Failed to verify captcha',
+      error: error.message || "We couldn't check the captcha. Please try again.",
     });
   }
 };

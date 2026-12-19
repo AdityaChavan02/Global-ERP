@@ -36,8 +36,8 @@ export function FilePreviews({ files }: { files: StoredFile[] }) {
               {url && <a href={url} target="_blank" rel="noreferrer" className="shrink-0 text-caption font-medium text-primary hover:underline">Open</a>}
             </div>
             {url === undefined && <div className="text-caption text-muted-foreground">Loading...</div>}
-            {url === null && <div className="text-caption text-destructive">This file could not be opened.</div>}
-            {url && isImage && <img src={url} alt={f.name} className="max-h-96 w-full rounded-field border border-border object-contain" />}
+            {url === null && <div className="text-caption text-destructive">We couldn't open this file just now. Please try again.</div>}
+            {url && isImage && <img src={url} alt={f.name} loading="lazy" decoding="async" className="max-h-96 w-full rounded-field border border-border object-contain" />}
             {url && isPdf && <PdfView url={url} title={f.name} className="max-h-96 rounded-field border border-border" />}
           </li>
         );

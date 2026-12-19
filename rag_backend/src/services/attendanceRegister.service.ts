@@ -11,12 +11,14 @@ import {
     PenaltyKind,
     RegisterTotals,
 } from "../utils/attendanceRegisterCore";
+import { parseFullOvertimeDays } from "../utils/payrollRules";
 import { getOrgWeekOffDays, isDateWeekOff } from "./attendance.service";
 import { istMinutesOf } from "../utils/attendancePenaltyRules";
 import { PolicyConfigService } from "./policyConfig.service";
 import { birthMonthDay } from "../utils/birthday";
 import { ensureHolidaysForYear } from "./holiday.service";
 import { onePerDay } from "../utils/dayRows";
+import { ARREAR_REQUESTS_FROM } from "../utils/weeklyOffWork";
 import { contractorPaidHoliday, isDiwaliHoliday, diwaliAttendance, needsDiwaliAttendance, DiwaliAttendance } from "../utils/contractorHolidays";
 
 export interface RegisterDay {
@@ -135,6 +137,9 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
         });
     }
     const days: RegisterDay[] = allDays.slice(PAD, PAD + daysInMonth);
+    // Approved weekly-off work: the only thing that credits a weekly off from the date the rule began.
+    const askedRows = await prisma.$queryRaw<{ employee_id: string; work_date: string; days: number }[]>`select employee_id, work_date, days from hr_arrear_requests where status = 'APPROVED' and work_date between ${allDays[0].key} and ${allDays[allDays.length - 1].key}`;
+    const approvedOff = new Map(askedRows.map((r) => [`${r.employee_id}|${r.work_date}`, r.days]));
 
     const employees = await prisma.employee.findMany({
         where: {
@@ -243,6 +248,8 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
             diwaliPresent.set(c.employeeId, mine);
         }
     }
+    const fullOtDays = parseFullOvertimeDays(await PolicyConfigService.get<string>("payroll.overtime.full_days"));
+    const tolerance = Number(await PolicyConfigService.get<number>("attendance.short_day.tolerance_minutes")) || 0;
     const [sandwichOn, halfCutOn, firstHalfCut, secondHalfCut, birthdayOn] = await Promise.all([
         PolicyConfigService.get<boolean>("attendance.sandwich_rule.enabled"),
         PolicyConfigService.get<boolean>("attendance.half_day_leave_late_cut.enabled"),
@@ -307,9 +314,16 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
                 // Earlier months keep the old rule (the credit stays undefined).
                 if (year * 12 + month >= 2026 * 12 + 11) {
                     const h = recordByEmpDay.get(`${emp.EMPNO}|${allDays[i].key}`)?.hours ?? 0;
-                    c.arrearCredit = h > 6 ? 1 : h > 4 ? 0.5 : 0;
+                    c.arrearCredit = h > 6 || (tolerance > 0 && h >= 6 - tolerance / 60) ? 1 : h > 4 ? 0.5 : 0;
                     // A half day worked on the weekly off earns half an arrear day (the weekly off itself is paid either way).
                     if (c.code === "HA" && !c.halfLeave && c.arrearCredit === 0) c.arrearCredit = 0.5;
+                    // Paid for those hours as overtime, so no arrear day as well.
+                    if (fullOtDays.get(emp.EMPNO) === (new Date(`${allDays[i].key}T00:00:00Z`).getUTCDay() || 7)) c.arrearCredit = 0;
+                }
+                if (allDays[i].key >= ARREAR_REQUESTS_FROM && (c.code === "P" || c.code === "HA" || c.code === "WO")) {
+                    const got = approvedOff.get(`${emp.EMPNO}|${allDays[i].key}`);
+                    c.code = got ? (got >= 1 ? "P" : "HA") : "WO";
+                    c.arrearCredit = got ?? 0;
                 }
             }
         });

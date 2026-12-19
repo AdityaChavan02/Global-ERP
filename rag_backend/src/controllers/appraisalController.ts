@@ -126,7 +126,7 @@ export const submitSelf = async (req: HrmsRequest, res: Response) => {
 /** POST /api/appraisals/:id/skip-self - HR moves on when someone cannot write a self review. */
 export const skipSelf = async (req: HrmsRequest, res: Response) => {
     const w = await hrWho(req, "performance");
-    if (!w.isHr) return res.status(403).json({ success: false, message: "Only HR can skip a self review." });
+    if (!w.isHr) return res.status(403).json({ success: false, message: "Skip a self review is done by HR. Please ask them if you need a hand." });
     const a = await load(req, res); if (!a) return;
     if (a.status !== "SELF") return res.status(400).json({ success: false, message: "Not waiting for a self review." });
     const row = await advance(a, "HOD", { selfText: "(Skipped by HR)", selfAt: new Date() });

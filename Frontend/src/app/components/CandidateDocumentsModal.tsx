@@ -50,7 +50,7 @@ export default function CandidateDocumentsModal({
 
   const handleSubmit = async () => {
     if (!files.aadhar || !files.pan || !files.cancelledCheck) {
-      notify.error("Please select all three required documents.");
+      notify.error("Please choose all three documents to continue.");
       return;
     }
 

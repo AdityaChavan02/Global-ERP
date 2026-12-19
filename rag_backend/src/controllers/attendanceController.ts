@@ -5,7 +5,7 @@ import { resolveVisibleEmpnos } from "../middleware/accessScope";
 import { punchIn, punchOut, listAttendance, getAttendanceSummary, getOrgAttendanceOverview, getOrgDashboardStats, getComplianceDetail, exportAttendanceRecords, AttendanceValidationError } from "../services/attendance.service";
 import {
     createRegularisation,
-    createHrRegularisation,
+    createHrRegularisation, listUndoable, reverseRegularisation,
     listMine as listMyRegularisations,
     listForManager as listManagerRegularisations,
     decideRegularisation,
@@ -144,7 +144,7 @@ export const exportAttendanceRecordsController = async (req: HrmsRequest, res: R
         return res.status(200).json({ success: true, data: records });
     } catch (err: any) {
         console.error("Attendance export error:", err);
-        return res.status(500).json({ success: false, message: "Could not export attendance records." });
+        return res.status(500).json({ success: false, message: "We couldn't export attendance records just now. Please try again." });
     }
 };
 
@@ -155,12 +155,12 @@ export const createRegularisationController = async (req: HrmsRequest, res: Resp
         if (!req.employee?.EMPNO) {
             return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         }
-        const { date, requestedPunchIn, requestedPunchOut, note } = req.body as {
-            date?: string; requestedPunchIn?: string; requestedPunchOut?: string; note?: string;
+        const { date, requestedPunchIn, requestedPunchOut, clearPunchIn, clearPunchOut, note } = req.body as {
+            date?: string; requestedPunchIn?: string; requestedPunchOut?: string; clearPunchIn?: boolean; clearPunchOut?: boolean; note?: string;
         };
         if (!date) return res.status(400).json({ success: false, message: "date is required." });
         const row = await createRegularisation(req.employee.EMPNO, {
-            date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, note: note ?? "",
+            date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, clearPunchIn: !!clearPunchIn, clearPunchOut: !!clearPunchOut, note: note ?? "",
         });
         return res.status(201).json({ success: true, data: row });
     } catch (error) {
@@ -229,11 +229,11 @@ export const raiseTeamRegularisationController = async (req: HrmsRequest, res: R
         if (target === hod || (team !== null && !team.includes(target))) {
             return res.status(403).json({ success: false, message: "You can only ask for corrections for people on your team." });
         }
-        const { date, requestedPunchIn, requestedPunchOut, note } = req.body as {
-            date?: string; requestedPunchIn?: string; requestedPunchOut?: string; note?: string;
+        const { date, requestedPunchIn, requestedPunchOut, clearPunchIn, clearPunchOut, note } = req.body as {
+            date?: string; requestedPunchIn?: string; requestedPunchOut?: string; clearPunchIn?: boolean; clearPunchOut?: boolean; note?: string;
         };
         if (!date) return res.status(400).json({ success: false, message: "date is required." });
-        const row = await raiseForTeamMember(hod, target, { date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, note: note ?? "" });
+        const row = await raiseForTeamMember(hod, target, { date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, clearPunchIn: !!clearPunchIn, clearPunchOut: !!clearPunchOut, note: note ?? "" });
         return res.status(201).json({ success: true, data: row });
     } catch (error) {
         if (error instanceof RegularisationError) return res.status(400).json({ success: false, message: error.message });
@@ -248,12 +248,12 @@ export const createHrRegularisationController = async (req: HrmsRequest, res: Re
         // approver is then left empty and the correction is still recorded.
         const hrEmpno = req.employee?.EMPNO ?? null;
         const targetEmpno = req.params.empNo as string;
-        const { date, requestedPunchIn, requestedPunchOut, note } = req.body as {
-            date?: string; requestedPunchIn?: string; requestedPunchOut?: string; note?: string;
+        const { date, requestedPunchIn, requestedPunchOut, clearPunchIn, clearPunchOut, note } = req.body as {
+            date?: string; requestedPunchIn?: string; requestedPunchOut?: string; clearPunchIn?: boolean; clearPunchOut?: boolean; note?: string;
         };
         if (!date) return res.status(400).json({ success: false, message: "date is required." });
         const row = await createHrRegularisation(hrEmpno, targetEmpno, {
-            date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, note: note ?? "",
+            date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, clearPunchIn: !!clearPunchIn, clearPunchOut: !!clearPunchOut, note: note ?? "",
         });
         return res.status(201).json({ success: true, data: row });
     } catch (error) {
@@ -274,6 +274,22 @@ export const confirmShiftKindController = async (req: HrmsRequest, res: Response
     } catch (error) {
         if (error instanceof ShiftConfirmError) return res.status(400).json({ success: false, message: error.message });
         console.error("Confirm shift error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const listUndoableRegularisationsController = async (req: HrmsRequest, res: Response) => {
+    const rows = await listUndoable(String(req.params.empNo));
+    return res.json({ success: true, data: rows });
+};
+
+export const reverseRegularisationController = async (req: HrmsRequest, res: Response) => {
+    try {
+        await reverseRegularisation(String(req.params.id), req.employee?.EMPNO ?? null, String((req.body ?? {}).reason ?? ""));
+        return res.json({ success: true });
+    } catch (error) {
+        if (error instanceof RegularisationError) return res.status(400).json({ success: false, message: error.message });
+        console.error("Undo regularisation error:", error);
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
 };

@@ -421,7 +421,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                 )}
                 {(isView || submitted) && (
                     <div className="bg-good-soft border-l-4 border-good p-4">
-                        <p className="text-good font-semibold">Form submitted successfully. You can view your response below but cannot make changes.</p>
+                        <p className="text-good font-semibold">Form submitted successfully. You can view your response below but can't yet make changes.</p>
                     </div>
                 )}
                 {rejectionRemarks && (
@@ -500,7 +500,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                             <h2 className="text-body font-bold tracking-wide">D.&nbsp;&nbsp;STORAGE REQUIREMENTS</h2>
                         </div>
                         <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
-                            <ReadOnlyField label="Total Area Required (sq.ft.)" value={sD.totalArea} />
+                            <ReadOnlyField label="Total Area Needed (sq.ft.)" value={sD.totalArea} />
                             <ReadOnlyField label="Total Volume (CBM)" value={sD.totalVolume} />
                             <ReadOnlyField label="Approx. Weight (MT)" value={sD.approxWeight} />
                             <ReadOnlyField label="No. of Packages" value={sD.noOfPackages} />

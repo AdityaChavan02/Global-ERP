@@ -1,0 +1,3 @@
+{ "key": "salary:2026-12", "type": "salary", "month": "2026-12", "gross": 482500,
+  "deductions": { "pf": 36200, "esi": 4100, "pt": 3200 },
+  "departments": { "Pune Unit": 260000, "Service Division": 142500, "Head Office": 80000 } }

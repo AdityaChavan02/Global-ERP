@@ -28,7 +28,7 @@ export function registerCompOffExpiryJob() {
                 await NotificationService.send({
                     recipientEmployeeId: credit.employeeId,
                     type: "comp_off_expired",
-                    title: "A comp-off day has expired",
+                    title: "A comp-off day has ended",
                     body: `Your comp-off earned on ${credit.earnedDate.toISOString().slice(0, 10)} was not used within its 3-month validity window and has lapsed. Comp-off is never encashed.`,
                     relatedEntityType: "CompOffCredit",
                     relatedEntityId: credit.id,

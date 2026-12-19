@@ -69,7 +69,7 @@ class CurrencyConversionService {
             logger.info('Currency service is healthy');
             return response.status === 200;
         } catch (error) {
-            logger.warn('Currency service health check failed. Service may be unavailable.');
+            logger.warn('Currency service health check didn\'t go through. Service may be unavailable.');
             return false;
         }
     }
@@ -255,7 +255,7 @@ class CurrencyConversionService {
             return response.data;
         } catch (error) {
             logger.error(`Failed to get cache status: ${error instanceof Error ? error.message : error}`);
-            return { error: 'Unable to fetch cache status' };
+            return { error: 'We couldn\'t load cache status just now. Please try again in a moment.' };
         }
     }
 }

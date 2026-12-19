@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { useState } from "react";
-import { Settings, LogOut, Camera } from "lucide-react";
+import { Settings, LogOut, Camera, User, IdCard } from "lucide-react";
 import PhotoDialog from "./PhotoDialog";
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "../ui/dropdown-menu";
+import { myHrSections, isDirectorUser } from "../../config/navigationConfig";
 import { getCurrentUser, getUserInitials, logout } from "../../utils/auth";
 import type { ReactNode } from "react";
 
@@ -17,6 +18,7 @@ export default function UserMenu({ trigger }: { trigger?: ReactNode } = {}) {
   const navigate = useNavigate();
   const user = getCurrentUser();
   const [photoOpen, setPhotoOpen] = useState(false);
+  const myHrPath = isDirectorUser(user) ? undefined : myHrSections(user)[0]?.items[0]?.path;
 
   return (
     <>
@@ -34,16 +36,28 @@ export default function UserMenu({ trigger }: { trigger?: ReactNode } = {}) {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>
           <div className="text-label text-foreground">{user?.name ?? "Account"}</div>
-          <div className="text-caption text-muted-foreground font-normal mt-0.5">{user?.email}</div>
+          <div className="text-caption text-muted-foreground font-normal mt-0.5">{user?.loginId ?? user?.email}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {myHrPath && (
+          <DropdownMenuItem onClick={() => navigate(myHrPath)}>
+            <User className="w-3.5 h-3.5" />
+            My HR
+          </DropdownMenuItem>
+        )}
+        {user?.employee_id && (
+          <DropdownMenuItem onClick={() => navigate({ search: `?empProfile=${encodeURIComponent(user.employee_id!)}` })}>
+            <IdCard className="w-3.5 h-3.5" />
+            My profile
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={() => setPhotoOpen(true)}>
           <Camera className="w-3.5 h-3.5" />
           Change photo
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate("/settings")}>
           <Settings className="w-3.5 h-3.5" />
-          Settings
+          Preferences
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => logout(navigate)} variant="destructive">

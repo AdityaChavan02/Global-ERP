@@ -87,7 +87,7 @@ function MyAssetsSection() {
   async function handleSubmitReport() {
     if (!reportingFor) return;
     if (healthStatus !== "WORKING_FINE" && !healthReason.trim()) {
-      setError("A reason is required for anything other than Working Fine.");
+      setError("A reason is needed for anything other than Working Fine.");
       return;
     }
     setSubmitting(true);
@@ -97,7 +97,7 @@ function MyAssetsSection() {
       setReportingFor(null);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to submit report.");
+      setError(e instanceof Error ? e.message : "We couldn't submit report just now. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -108,7 +108,7 @@ function MyAssetsSection() {
       await uploadAssetDetailPhoto(id, file, field);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to upload photo.");
+      setError(e instanceof Error ? e.message : "We couldn't upload photo just now. Please try again.");
     }
   }
 
@@ -165,7 +165,7 @@ function MyAssetsSection() {
             </div>
             {healthStatus !== "WORKING_FINE" && (
               <div>
-                <Label className="mb-1.5">Reason (required)</Label>
+                <Label className="mb-1.5">Reason (please add one)</Label>
                 <Input value={healthReason} onChange={(e) => setHealthReason(e.target.value)} />
               </div>
             )}
@@ -210,7 +210,7 @@ function IssueAssetsSection({ onIssued }: { onIssued: () => void }) {
   async function handleIssue(e: FormEvent) {
     e.preventDefault();
     if (!prefill || !assetName.trim() || !assetTag.trim()) {
-      setError("Asset name and asset tag are required.");
+      setError("Please add asset name and asset tag.");
       return;
     }
     setSubmitting(true);
@@ -233,7 +233,7 @@ function IssueAssetsSection({ onIssued }: { onIssued: () => void }) {
           description: description.trim() || "",
         }],
       });
-      if (!res.success) throw new Error(res.message || "Failed to issue asset.");
+      if (!res.success) throw new Error(res.message || "We couldn't issue asset.");
       setLastIssued({
         employeeName: prefill.employeeName,
         empNo: prefill.empNo || empNo.trim(),
@@ -253,7 +253,7 @@ function IssueAssetsSection({ onIssued }: { onIssued: () => void }) {
       setAssetName(""); setModelName(""); setSerialNumber(""); setAssetTag(""); setDateAssigned(""); setDescription("");
       onIssued();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to issue asset.");
+      setError(err instanceof Error ? err.message : "We couldn't issue asset.");
     } finally {
       setSubmitting(false);
     }
@@ -269,7 +269,7 @@ function IssueAssetsSection({ onIssued }: { onIssued: () => void }) {
             options={people.map((p) => ({ value: p.EMPNO, label: p.name, hint: p.department ?? undefined }))} />
         </div>
         {loadingEmp && <div className="mb-3 text-caption text-muted-foreground">Loading...</div>}
-        {notFound && <div className="mb-3 text-body text-destructive">That person's record could not be read.</div>}
+        {notFound && <div className="mb-3 text-body text-destructive">We couldn't read that person's record just now. Please try again.</div>}
 
         {prefill && (
           <>
