@@ -20,7 +20,7 @@ const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
 router.get("/push/key", authMiddleware, requireAuth, (_req, res) => res.json({ success: true, key: publicKey() }));
 router.post("/push/subscribe", authMiddleware, requireAuth, async (req: any, res) => {
     const empno = req.user?.employee_id;
-    if (!empno || !isPushEndpoint(req.body?.endpoint)) return res.status(400).json({ success: false, message: "This device cannot receive notifications." });
+    if (!empno || !isPushEndpoint(req.body?.endpoint)) return res.status(400).json({ success: false, message: "This device can't yet receive notifications." });
     await subscribe(empno, req.body.endpoint);
     return res.json({ success: true });
 });

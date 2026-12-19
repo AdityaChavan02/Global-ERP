@@ -62,13 +62,29 @@ export default defineConfig({
         // that cache. The heavy lib(charts, pdf, xlsx) are pulled by only a
         // few routes; a shared chunk each keeps them out of every route
         // chunk that happens to import one first.
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return;
-          if (/[\\/](react|react-dom|react-router|scheduler)[\\/]/.test(id)) return 'vendor-react';
-          if (/[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/.test(id)) return 'vendor-motion';
-          if (id.includes('recharts') || /[\\/]d3-/.test(id) || id.includes('victory-vendor')) return 'vendor-charts';
-          if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('canvg')) return 'vendor-pdf';
-          if (id.includes('xlsx')) return 'vendor-xlsx';
+        codeSplitting: {
+          groups: [
+            // The dynamic-import loader and CommonJS interop helpers are tiny but every route uses them. Keep them in the
+            // react chunk, or the first page downloads the whole PDF or chart library just to get one helper.
+            { name: 'vendor-react', test: /[\/]node_modules[\/](react|react-dom|react-router|scheduler|clsx|react-is|prop-types|object-assign|use-sync-external-store|tslib)[\/]/, priority: 90 },
+            { name: 'vendor-react', test: /preload-helper|commonjsHelpers|rolldown\/runtime/, priority: 100 },
+            {
+              name(id: string) {
+                // Tiny shared helpers (dynamic-import loader, CommonJS interop) must not land inside a heavy chunk, or the first
+                // page would download that whole chunk (the PDF and chart libraries) just to get the helper.
+                if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers') || id.startsWith('\0')) return 'vendor-react';
+                if (!id.includes('node_modules')) return null;
+                // Shared polyfills are used by the first page; keep them with react, not inside the chart or PDF chunks.
+                if (/[\/]node_modules[\/](core-js|react-is|prop-types|object-assign|use-sync-external-store|tslib|clsx|lodash[^\/]*|eventemitter3|fast-equals|decimal\.js-light|tiny-invariant)[\/]/.test(id)) return 'vendor-react';
+                if (/[\\/](react|react-dom|react-router|scheduler)[\\/]/.test(id)) return 'vendor-react';
+                if (/[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/.test(id)) return 'vendor-motion';
+                if (id.includes('recharts') || /[\\/]d3-/.test(id) || id.includes('victory-vendor')) return 'vendor-charts';
+                if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('canvg')) return 'vendor-pdf';
+                if (id.includes('xlsx')) return 'vendor-xlsx';
+                return null;
+              },
+            },
+          ],
         },
       },
     },

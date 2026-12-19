@@ -46,7 +46,7 @@ router.post('/flags', async (req, res) => {
     res.json({ success: true, data: flag });
   } catch (error) {
     console.error('Error creating flag:', error);
-    res.status(500).json({ success: false, error: 'Failed to create flag' });
+    res.status(500).json({ success: false, error: 'We couldn\'t create flag just now. Please try again.' });
   }
 });
 
@@ -58,7 +58,7 @@ router.get('/flags', async (req, res) => {
     res.json({ success: true, data: flags });
   } catch (error) {
     console.error('Error fetching flags:', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch flags' });
+    res.status(500).json({ success: false, error: 'We couldn\'t load flags just now. Please try again in a moment.' });
   }
 });
 

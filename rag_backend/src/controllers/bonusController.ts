@@ -91,6 +91,6 @@ export const getDiwaliBonus = async (req: HrmsRequest, res: Response) => {
         });
     } catch (error) {
         console.error("Diwali bonus error:", error);
-        return res.status(500).json({ success: false, message: "Could not calculate the Diwali bonus." });
+        return res.status(500).json({ success: false, message: "We couldn't calculate the Diwali bonus just now. Please try again." });
     }
 };

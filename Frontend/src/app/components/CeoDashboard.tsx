@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { InsightsSection } from "./ui/insights-section";
 import { useNavigate } from "react-router";
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis } from "recharts";
 import { RefreshCw, PenLine, Users, UserCheck, CalendarClock, UserPlus, FolderKanban, FileStack } from "lucide-react";
@@ -58,17 +59,17 @@ export default function CeoDashboard() {
       .then((r) => {
         if (!alive) return;
         if (r.success) { setData(r.data); setError(null); }
-        else setError(r.message || "Could not load the overview.");
+        else setError(r.message || "We couldn't load the overview just now. Please try again in a moment.");
       })
-      .catch(() => { if (alive) setError("Could not reach the server."); });
+      .catch(() => { if (alive) setError("We couldn't reach the server just now. Please try again in a moment."); });
     return () => { alive = false; };
   }, []);
 
   const refresh = () => {
     setRefreshing(true);
     hiringApi.ceoOverview()
-      .then((r) => { if (r.success) { setData(r.data); setError(null); } else setError(r.message || "Could not load the overview."); })
-      .catch(() => setError("Could not reach the server."))
+      .then((r) => { if (r.success) { setData(r.data); setError(null); } else setError(r.message || "We couldn't load the overview just now. Please try again in a moment."); })
+      .catch(() => setError("We couldn't reach the server just now. Please try again in a moment."))
       .finally(() => setRefreshing(false));
   };
 
@@ -91,6 +92,7 @@ export default function CeoDashboard() {
         <div className="text-muted-foreground py-16 text-center">Loading...</div>
       ) : (
         <div className="space-y-6">
+          <InsightsSection id="ceo">
           <div className="grid gap-3 grid-cols-2 @lg:grid-cols-3 @5xl:grid-cols-6">
             <StatTile icon={PenLine} label="Awaiting your signature" value={data.agreements.pending.length} tone={data.agreements.pending.length ? "warn" : "good"} />
             <StatTile icon={UserCheck} label="Active employees" value={data.headcount.active} tone="good" />
@@ -99,6 +101,7 @@ export default function CeoDashboard() {
             <StatTile icon={FolderKanban} label="Projects" value={data.projects.total} />
             <StatTile icon={FileStack} label="Open roles" value={data.recruitment.openRoles} />
           </div>
+          </InsightsSection>
 
           <Card className="border-border">
             <CardContent className="pt-6">
@@ -107,7 +110,7 @@ export default function CeoDashboard() {
                 <Button size="sm" variant="outline" onClick={() => navigate("/hrms/recruitment-logs?tab=appointments")}>Open Appointment Letters</Button>
               </div>
               {data.agreements.pending.length === 0 ? (
-                <div className="text-body text-good py-6 text-center">Nothing waiting. Every approved agreement has been signed.</div>
+                <div className="text-body text-good py-6 text-center">All caught up. Every approved agreement has been signed.</div>
               ) : (
                 <div className="overflow-x-auto min-w-0">
                   <Table>

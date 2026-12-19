@@ -88,7 +88,7 @@ function NotificationsSection() {
         {perm === "granted" ? (
           <span className="inline-flex items-center gap-1.5 text-label text-good"><Check className="w-4 h-4" /> Enabled</span>
         ) : perm === "denied" ? (
-          <span className="text-caption text-muted-foreground">Blocked in browser settings</span>
+          <span className="text-caption text-muted-foreground">On hold in browser settings</span>
         ) : perm === "unsupported" ? (
           <span className="text-caption text-muted-foreground">Not supported in this browser</span>
         ) : (

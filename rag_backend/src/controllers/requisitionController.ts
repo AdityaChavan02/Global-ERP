@@ -103,7 +103,7 @@ export const createRequisition = async (req: HrmsRequest, res: Response) => {
         return res.status(201).json({ success: true, requisition: row });
     } catch (e: any) {
         console.error("[Requisition] create error:", e);
-        return res.status(500).json({ success: false, message: "Could not save the requisition." });
+        return res.status(500).json({ success: false, message: "We couldn't save the requisition just now. Please try again." });
     }
 };
 
@@ -111,7 +111,7 @@ export const createRequisition = async (req: HrmsRequest, res: Response) => {
 export const remindRequisition = async (req: HrmsRequest, res: Response) => {
     const who = await whoAmI(req);
     const r = await prisma.manpowerRequisition.findUnique({ where: { id: String(req.params.id) } });
-    if (!r) return res.status(404).json({ success: false, message: "Requisition not found." });
+    if (!r) return res.status(404).json({ success: false, message: "We couldn't find requisition. It may have been moved or removed." });
     const mine = r.raisedBy === who.empno || (who.kind === "HEAD" && r.department.toLowerCase() === (who.department ?? "").toLowerCase());
     if (!mine) return res.status(403).json({ success: false, message: "Only the department that raised it can send a reminder." });
     if (r.status !== "PENDING_HR") return res.status(400).json({ success: false, message: "This requisition is no longer waiting for a decision." });
@@ -131,13 +131,13 @@ export const remindRequisition = async (req: HrmsRequest, res: Response) => {
 export const decideRequisition = async (req: HrmsRequest, res: Response) => {
     try {
         const who = await whoAmI(req);
-        if (!(await isDirectorEmpno(who.empno))) return res.status(403).json({ success: false, message: "Only senior management can approve or reject a requisition." });
+        if (!(await isDirectorEmpno(who.empno))) return res.status(403).json({ success: false, message: "Approve or reject a requisition is done by senior management. Please ask them if you need a hand." });
         const decision = String(req.body?.decision ?? "").toUpperCase();
         if (decision !== "APPROVED" && decision !== "REJECTED") return res.status(400).json({ success: false, message: "Choose approve or reject." });
         const note = text(req.body?.note, 500);
         if (decision === "REJECTED" && !note) return res.status(400).json({ success: false, message: "Write the reason for rejecting." });
         const r = await prisma.manpowerRequisition.findUnique({ where: { id: String(req.params.id) } });
-        if (!r) return res.status(404).json({ success: false, message: "Requisition not found." });
+        if (!r) return res.status(404).json({ success: false, message: "We couldn't find requisition. It may have been moved or removed." });
         if (r.status !== "PENDING_HR") return res.status(400).json({ success: false, message: "This requisition was already decided." });
 
         let roleId: string | null = null;
@@ -168,7 +168,7 @@ export const decideRequisition = async (req: HrmsRequest, res: Response) => {
         return res.json({ success: true, requisition: updated });
     } catch (e: any) {
         console.error("[Requisition] decide error:", e);
-        return res.status(500).json({ success: false, message: "Could not save the decision." });
+        return res.status(500).json({ success: false, message: "We couldn't save the decision just now. Please try again." });
     }
 };
 
@@ -189,5 +189,5 @@ registerQuickDecider("requisition_senior", async (id, ctx) => {
     const res = { status: (c: number) => { status = c; return res; }, json: (b: { message?: string }) => { message = b?.message ?? ""; return res; } } as unknown as Response;
     const user = await prisma.user.findFirst({ where: { employee_id: ctx.empno }, select: { id: true, role: true, department_id: true, employee_id: true } });
     await decideRequisition({ params: { id }, body: { decision: ctx.decision, note: ctx.decision === "REJECTED" ? "Declined by senior management" : "" }, user } as unknown as HrmsRequest, res);
-    if (status >= 300) throw new Error(message || "Could not save the decision.");
+    if (status >= 300) throw new Error(message || "We couldn't save the decision just now. Please try again.");
 });

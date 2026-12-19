@@ -197,7 +197,7 @@ export default function AttendanceHrms() {
   const [regDate, setRegDate] = useState<string | null>(null);
 
   async function load(silent = false) {
-    if (!silent) setLoading(true);
+    if (!silent) setLoading((v) => v);
     try {
       const [recordsRes, summaryRes] = await Promise.all([
         hrmsApi.listMyAttendance(month),

@@ -23,7 +23,7 @@ function orgIdOf(req: HrmsRequest): string {
 // ── Organization-level config ────────────────────────────────────────────
 export const getOrganizationSettings = async (req: HrmsRequest, res: Response) => {
     const org = await prisma.organization.findUnique({ where: { id: orgIdOf(req) } });
-    if (!org) return res.status(404).json({ success: false, message: "Organization not found." });
+    if (!org) return res.status(404).json({ success: false, message: "We couldn't find organization. It may have been moved or removed." });
     return res.json({ success: true, data: org });
 };
 
@@ -165,7 +165,7 @@ export const deleteShiftProfile = async (req: HrmsRequest, res: Response) => {
         // Deactivate rather than delete a profile with roster history - past
         // AttendanceRecord.shiftProfileId snapshots must keep resolving.
         const profile = await prisma.shiftProfile.update({ where: { id: id as string }, data: { isActive: false } });
-        return res.json({ success: true, data: profile, message: "Profile has roster history - deactivated instead of deleted." });
+        return res.json({ success: true, data: profile, message: "Profile has roster history - deactivated instead of removed." });
     }
     await prisma.shiftProfile.delete({ where: { id: id as string } });
     return res.json({ success: true });
@@ -250,7 +250,7 @@ export const createContractor = async (req: HrmsRequest, res: Response) => {
 export const deleteContractor = async (req: HrmsRequest, res: Response) => {
     const id = req.params.id as string;
     const contractor = await prisma.contractor.findFirst({ where: { id, organizationId: orgIdOf(req), deletedAt: null } });
-    if (!contractor) return res.status(404).json({ success: false, message: "Contractor not found." });
+    if (!contractor) return res.status(404).json({ success: false, message: "We couldn't find contractor. It may have been moved or removed." });
     const now = new Date();
     const by = req.user?.email || "HR";
     const exited = await prisma.$transaction(async (tx) => {
@@ -298,7 +298,7 @@ export const getContractorBillingSummary = async (req: HrmsRequest, res: Respons
     if (!from || !to) return res.status(400).json({ success: false, message: "from and to query params are required." });
 
     const contractor = await prisma.contractor.findUnique({ where: { id: id as string } });
-    if (!contractor) return res.status(404).json({ success: false, message: "Contractor not found." });
+    if (!contractor) return res.status(404).json({ success: false, message: "We couldn't find contractor. It may have been moved or removed." });
 
     const employees = await prisma.employee.findMany({ where: { contractorId: id as string }, select: { EMPNO: true, name: true } });
     const empNos = employees.map((e) => e.EMPNO);

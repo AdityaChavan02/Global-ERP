@@ -35,7 +35,7 @@ export const CHALLENGE_TEXT: Record<Challenge, string> = {
 };
 
 export async function startCamera(video: HTMLVideoElement): Promise<MediaStream> {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser cannot use the camera here. Open the app over a secure (https) address.");
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't yet use the camera here. Open the app over a secure (https) address.");
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 640 } }, audio: false });
   video.srcObject = stream;
   video.muted = true;
@@ -49,7 +49,7 @@ export interface Place { lat: number; lng: number; accuracy: number }
 const locationError = (e: GeolocationPositionError) => new Error(e.code === e.PERMISSION_DENIED ? "Location is switched off for this app. Allow it in the browser settings." : "Your location could not be read. Go near a window or outdoors and try again.");
 export function getPlace(): Promise<Place> {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error("This phone cannot give its location."));
+    if (!navigator.geolocation) return reject(new Error("This phone can't yet give its location."));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
       (e) => reject(locationError(e)),
@@ -59,7 +59,7 @@ export function getPlace(): Promise<Place> {
 }
 /** Follows the position while the page is open. Returns the function that stops it. */
 export function watchPlace(onPlace: (p: Place) => void, onError: (message: string) => void): () => void {
-  if (!navigator.geolocation) { onError("This phone cannot give its location."); return () => {}; }
+  if (!navigator.geolocation) { onError("This phone can't yet give its location."); return () => {}; }
   const id = navigator.geolocation.watchPosition(
     (p) => onPlace({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
     (e) => onError(locationError(e).message),
@@ -160,7 +160,6 @@ export function guide(r: Reading | null): Guide {
   if (r.width < 0.32) return { tone: "adjust", text: "Come a little closer" };
   if (r.width > 0.92) return { tone: "adjust", text: "Too close: move back a little" };
   if (Math.abs(r.offX) > 0.26 || Math.abs(r.offY) > 0.3) return { tone: "adjust", text: "Move your face to the middle" };
-  if (r.light < 8) return { tone: "adjust", text: "Too dark: face a light" };
   return { tone: "good", text: "Perfect, hold still" };
 }
 export const isFrontal = (r: Reading) => Math.abs(r.yawValue - 0.5) < 0.13 && r.earValue > 0.14;

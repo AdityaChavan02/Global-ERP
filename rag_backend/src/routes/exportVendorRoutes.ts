@@ -51,7 +51,7 @@ router.get("/export/vendor/:vendorId", async (req, res) => {
         return res.status(200).json({ success: true, data: vendor });
     } catch (error) {
         console.error("Error fetching export vendor:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch vendor" });
+        return res.status(500).json({ success: false, message: "We couldn't load vendor just now. Please try again in a moment." });
     }
 });
 

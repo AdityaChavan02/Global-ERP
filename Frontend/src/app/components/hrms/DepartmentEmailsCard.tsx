@@ -21,7 +21,7 @@ export default function DepartmentEmailsCard() {
   useEffect(() => {
     hrmsApi.getDepartmentEmails()
       .then((r) => { setRows(r.data ?? []); setKnown(r.knownDepartments ?? []); })
-      .catch(() => notify.error("Could not load the department emails."))
+      .catch(() => notify.error("We couldn't load the department emails just now. Please try again in a moment."))
       .finally(() => setLoading(false));
   }, []);
 

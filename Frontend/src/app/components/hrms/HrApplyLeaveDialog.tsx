@@ -50,7 +50,7 @@ export default function HrApplyLeaveDialog({ open, onOpenChange, onDone }: { ope
       onOpenChange(false);
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not apply the leave.");
+      setError(e instanceof Error ? e.message : "We couldn't apply the leave just now. Please try again.");
     } finally {
       setBusy(false);
     }

@@ -42,7 +42,7 @@ export default function LeaveSheetPhone({ sheet, rows }: { sheet: LeaveSheet; ro
                     <span className="w-20 text-right tabular-nums text-foreground">{m.used ? `used ${num(m.used)}` : ""}</span>
                   </div>
                 ))}
-                {months.length === 0 && <p className="py-1.5 text-muted-foreground">Nothing earned or used this year.</p>}
+                {months.length === 0 && <p className="py-1.5 text-muted-foreground">Nothing yet earned or used this year.</p>}
               </div>
             )}
           </li>

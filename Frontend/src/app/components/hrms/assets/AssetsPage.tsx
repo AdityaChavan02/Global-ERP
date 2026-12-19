@@ -22,7 +22,7 @@ import { AssetDetail } from "./AssetDetail";
 import AttentionView from "./Attention";
 import { assetsApi, CRITICALITY, PLACEMENT, STATUS_LABEL, STATUS_VARIANT, day, rupees, isDue, todayKey, type Asset, type Consumable, type CostLine, type Meta } from "./assetsApi";
 
-const say = (e: unknown) => notify.error(e instanceof Error ? e.message : "Something went wrong.");
+const say = (e: unknown) => notify.error(e instanceof Error ? e.message : "That didn't go as planned. Please try again in a moment.");
 const grid = "grid grid-cols-[minmax(0,1fr)] gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3";
 const Empty = ({ children }: { children: React.ReactNode }) => <div className="rounded-card border border-dashed border-border p-8 text-center text-body text-muted-foreground">{children}</div>;
 const Stat = ({ label, value }: { label: string; value: React.ReactNode }) => <div className="rounded-card border border-border bg-card p-3"><div className="text-caption text-muted-foreground">{label}</div><div className="text-section font-semibold tabular text-foreground">{value}</div></div>;

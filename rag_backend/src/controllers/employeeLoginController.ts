@@ -64,7 +64,7 @@ export const removeLogin = async (req: AuthRequest, res: Response) => {
     const users = await prisma.user.findMany({ where: { employee_id: empNo, NOT: { email: { endsWith: "@closed.invalid" } } }, select: { id: true, role: true, email: true } });
     if (!users.length) return res.status(404).json({ success: false, message: "This person has no login." });
     if (users.some((u) => !CLOSABLE.includes(String(u.role)))) return res.status(403).json({ success: false, message: "This login holds a special role. Change it in Access & Roles." });
-    if (users.some((u) => u.id === req.user?.id)) return res.status(400).json({ success: false, message: "You cannot close your own login." });
+    if (users.some((u) => u.id === req.user?.id)) return res.status(400).json({ success: false, message: "You can't yet close your own login." });
     for (const u of users) {
         await prisma.user.update({ where: { id: u.id }, data: { email: `closed-${u.id}@closed.invalid`, department_id: null, password_hash: await hashPassword(`${crypto.randomBytes(24).toString("base64url")}aA1!`) } });
         await prisma.$executeRaw`delete from login_mobiles where user_id = ${u.id}`;

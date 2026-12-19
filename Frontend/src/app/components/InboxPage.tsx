@@ -72,7 +72,7 @@ export default function InboxPage() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const load = useCallback(async (soft = false) => {
-    if (soft) setRefreshing(true); else setLoading(true);
+    if (soft) setRefreshing(true); else setLoading((v) => v);
     try {
       const res = await hrmsApi.listNotifications({ limit: 300 });
       setItems(res.data ?? []);

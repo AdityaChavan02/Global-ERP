@@ -37,6 +37,12 @@ async function recalcOnServer(empNo: string, month: number, year: number): Promi
   }
 }
 
+/** Payslips come into being when payroll is confirmed. Before that a month has none, so nothing here may create one. */
+const NOT_CONFIRMED = "Confirm payroll for this month first. Confirming creates the payslips.";
+async function monthConfirmed(month: unknown, year: unknown): Promise<boolean> {
+  return !!(await prisma.payrollConfirmation.findFirst({ where: { payMonth: Number(month), payYear: Number(year) }, select: { id: true } }));
+}
+
 // POST /api/payslips/generate - Generate & save a single payslip
 export const generatePayslip = async (req: Request, res: Response) => {
   try {
@@ -47,7 +53,8 @@ export const generatePayslip = async (req: Request, res: Response) => {
     if (!data.empNo || !data.payMonth || !data.payYear) {
       return res.status(400).json({ success: false, message: "empNo, payMonth, and payYear are required" });
     }
-    
+    if (!(await monthConfirmed(data.payMonth, data.payYear))) return res.status(400).json({ success: false, message: NOT_CONFIRMED });
+
     // Upsert - create or update if same employee+month+year
     const payslip = await prisma.payslip.upsert({
       where: {
@@ -148,7 +155,7 @@ export const generatePayslip = async (req: Request, res: Response) => {
     return res.json({ success: true, data: saved ?? payslip });
   } catch (error: any) {
     console.error("Failed to generate payslip:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to generate payslip" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't generate payslip just now. Please try again." });
   }
 };
 
@@ -167,6 +174,7 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
       try {
         const emp = await prisma.employee.findUnique({ where: { EMPNO: String(data.empNo) }, select: { contractorId: true, employmentType: true } });
         if (emp && (emp.contractorId || (emp.employmentType as string) === "CONTRACTOR_LABOR")) { errors.push({ empNo: data.empNo, error: "Contract workers do not get payslips" }); continue; }
+        if (!(await monthConfirmed(data.payMonth, data.payYear))) { errors.push({ empNo: data.empNo, error: NOT_CONFIRMED }); continue; }
         const payslip = await prisma.payslip.upsert({
           where: {
             empNo_payMonth_payYear: {
@@ -292,7 +300,7 @@ export const getPayslipsByMonth = async (req: Request, res: Response) => {
     return res.json({ success: true, data: payslips });
   } catch (error: any) {
     console.error("Failed to fetch payslips:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to fetch payslips" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't load payslips just now. Please try again in a moment." });
   }
 };
 
@@ -308,7 +316,7 @@ export const getPayslipsByEmployee = async (req: Request, res: Response) => {
     return res.json({ success: true, data: (await seesEarly(req as HrmsRequest, empNo)) ? payslips : payslips.filter((p) => payslipReleased(p.payMonth, p.payYear)) });
   } catch (error: any) {
     console.error("Failed to fetch employee payslips:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to fetch employee payslips" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't load employee payslips just now. Please try again in a moment." });
   }
 };
 
@@ -326,7 +334,7 @@ export const getPayslip = async (req: Request, res: Response) => {
     });
     
     if (!payslip) {
-      return res.status(404).json({ success: false, message: "Payslip not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find payslip. It may have been moved or removed." });
     }
     if (!payslipReleased(month, year) && !(await seesEarly(req as HrmsRequest, empNo))) {
       return res.status(403).json({ success: false, message: PAYSLIP_HELD_MESSAGE });
@@ -335,7 +343,7 @@ export const getPayslip = async (req: Request, res: Response) => {
     return res.json({ success: true, data: payslip });
   } catch (error: any) {
     console.error("Failed to fetch payslip:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to fetch payslip" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't load payslip just now. Please try again in a moment." });
   }
 };
 
@@ -504,9 +512,9 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     const monthKey = `${year}-${String(month).padStart(2, "0")}`;
     const advanceRows = await prisma.salaryAdvanceDeduction.findMany({
       where: { month: monthKey, employeeId: { in: empnos }, deductFromPayslip: true },
-      select: { employeeId: true, amount: true },
+      select: { employeeId: true, deductAmount: true },
     });
-    for (const row of advanceRows) advanceByEmpNo[row.employeeId] = row.amount;
+    for (const row of advanceRows) advanceByEmpNo[row.employeeId] = row.deductAmount;
 
     // Salary structure per employee, monthly: the company's own pay components.
     const structures = await prisma.salaryStructure.findMany({
@@ -570,7 +578,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Failed to compute current pay period:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to compute current pay period" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't compute current pay period." });
   }
 };
 
@@ -587,10 +595,10 @@ export const deletePayslip = async (req: Request, res: Response) => {
       },
     });
     
-    return res.json({ success: true, message: "Payslip deleted successfully" });
+    return res.json({ success: true, message: "Payslip removed." });
   } catch (error: any) {
     console.error("Failed to delete payslip:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to delete payslip" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't remove payslip just now. Please try again." });
   }
 };
 

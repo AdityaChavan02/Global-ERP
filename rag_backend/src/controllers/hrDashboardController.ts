@@ -186,7 +186,7 @@ export const detail = async (req: HrmsRequest, res: Response) => {
             rows: (s.cycle?.appraisals ?? []).filter((a) => !value || a.status === value).map((a) => ({ id: a.id, title: nm(a.employeeId), sub: sub(a.employeeId), tag: a.status, link: "/hrms/performance" })),
         }; break;
         case "overdueitems": out = {
-            title: "Uniform, shoes and ID replacements overdue", moduleLink: { label: "Open records", path: "/hrms/employee-records" },
+            title: "Uniform, shoes and ID replacements past its date.", moduleLink: { label: "Open records", path: "/hrms/employee-records" },
             rows: d.overdueItems.map((i) => ({ id: i.id, title: nm(i.employeeId), sub: i.itemName, tag: `was due ${i.replaceDueOn}`, link: "/hrms/employee-records" })),
         }; break;
         case "probation": out = {

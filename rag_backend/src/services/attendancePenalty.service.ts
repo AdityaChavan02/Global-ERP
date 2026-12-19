@@ -3,6 +3,7 @@ import { graceMapFor } from "./lateStay.service";
 import { PolicyConfigService } from "./policyConfig.service";
 import { customShiftOf, nightArrivalFrom, setCustomShortfallMinutes } from "../utils/customShift";
 import { wholeMonths } from "../utils/monthRange";
+import { istWeekday, parseFullOvertimeDays } from "../utils/payrollRules";
 import {
     classifyOfficeMonth,
     hhmmToMinutes,
@@ -135,6 +136,12 @@ export async function recomputePenalties(
         return weekOffDays.includes(dow === 0 ? 7 : dow);
     };
     const countsAllRedDays = (await PolicyConfigService.get<boolean>("attendance.late_escalation.counts_all_red_days")) !== false;
+    const [excusedFrom, toleranceMinutes, fullOtRaw] = await Promise.all([
+        PolicyConfigService.get<string>("attendance.half_day.excused_from"),
+        PolicyConfigService.get<number>("attendance.short_day.tolerance_minutes"),
+        PolicyConfigService.get<string>("payroll.overtime.full_days"),
+    ]);
+    const fullOtDays = parseFullOvertimeDays(fullOtRaw);
     const missingOutFrom = (await PolicyConfigService.get<string>("attendance.missing_punch_out.half_day_from")) || "";
     const missingOut = (r: Parameters<typeof isMissingPunchOut>[0]) => !!missingOutFrom && istDateKey(r.date) >= missingOutFrom && isMissingPunchOut(r);
     const missingInLateOn = (await PolicyConfigService.get<boolean>("attendance.missing_punch_in.counts_as_late")) !== false;
@@ -188,6 +195,7 @@ export async function recomputePenalties(
                 : rules;
             const graceMap = await graceMapFor([employeeId], effectiveFrom || "2000-01-01", "2100-01-01");
             for (const monthRecs of byMonth.values()) {
+                const newRules = !!excusedFrom && istDateKey(monthRecs[0].date).slice(0, 7) >= excusedFrom.slice(0, 7);
                 const result = classifyOfficeMonth(
                     monthRecs.map((r) => ({
                         key: istDateKey(r.date),
@@ -195,12 +203,13 @@ export async function recomputePenalties(
                         punchIn: r.punchIn ?? (r.punchOut && missingInLateOn ? new Date(new Date(istDateKey(r.date) + "T00:00:00Z").getTime() - IST_OFFSET_MS + (empRules.graceEndMinutes + 1) * 60000) : null),
                         punchOut: r.punchOut2 ?? r.punchOut,
                         hoursWorked: r.hoursWorked,
-                        excluded: holidayKeys.has(istDateKey(r.date)),
+                        // A weekly off paid fully as overtime is never cut.
+                        excluded: holidayKeys.has(istDateKey(r.date)) || (isWeekOff(istDateKey(r.date)) && fullOtDays.get(employeeId) === istWeekday(r.date)),
                         isWeeklyOff: isWeekOff(istDateKey(r.date)),
                         missingPunchOut: missingOut(r),
                         graceMinutes: graceMap.get(`${employeeId}|${istDateKey(r.date)}`) ?? 0,
                     })),
-                    empRules,
+                    newRules ? { ...empRules, excuseAnyHalfDay: true, fullDayToleranceMinutes: Number.isFinite(toleranceMinutes) ? toleranceMinutes : 15 } : empRules,
                 );
                 for (const r of monthRecs) {
                     const want = result.get(istDateKey(r.date));

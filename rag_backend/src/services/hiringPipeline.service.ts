@@ -156,7 +156,7 @@ export class HiringPipeline {
         onboardingId: string,
     ) {
         const sub = await prisma.onboardingSubmission.findUnique({ where: { id: onboardingId } });
-        if (!sub) throw new Error("Onboarding record not found");
+        if (!sub) throw new Error("We couldn't find onboarding record. It may have been moved or removed.");
         const base = origin(req);
         const links = {
             portal: `${base}/candidate-portal?candidateId=${onboardingId}`,
@@ -203,7 +203,7 @@ export class HiringPipeline {
         },
     ) {
         const sub = await prisma.onboardingSubmission.findUnique({ where: { id: input.onboardingId } });
-        if (!sub) throw new Error("Onboarding record not found");
+        if (!sub) throw new Error("We couldn't find onboarding record. It may have been moved or removed.");
         const existing = await prisma.agreement.findFirst({ where: { onboardingId: input.onboardingId, status: { not: "Cancelled" } } });
         if (existing) return { agreement: existing, alreadyExists: true };
 
@@ -263,10 +263,10 @@ export class HiringPipeline {
         const signer = req.user?.employee_id
             ? await prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: req.user.employee_id } }, select: { is_ceo: true } })
             : null;
-        if (!signer?.is_ceo) throw new Error("Only the CEO can sign employment agreements.");
+        if (!signer?.is_ceo) throw new Error("Sign employment agreements is done by the CEO. Please ask them if you need a hand.");
 
         const a = await prisma.agreement.findUnique({ where: { id: agreementId } });
-        if (!a) throw new Error("Agreement not found");
+        if (!a) throw new Error("We couldn't find agreement. It may have been moved or removed.");
         if (a.status !== "HrApproved") throw new Error(`Agreement is ${a.status}, not awaiting CEO signature.`);
 
         const candidateToken = token();

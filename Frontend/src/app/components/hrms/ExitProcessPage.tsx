@@ -232,7 +232,7 @@ function ExitStep({ slice, empNo }: { slice: ExitSlice; empNo: string }) {
         setSliceData(res.data[slice]);
         setDirty(false);
         notify.success(`${SLICE_TITLE[slice]} saved.`);
-      } else notify.error(res.message || "Save was rejected.");
+      } else notify.error(res.message || "We couldn't save that. Please check the details and try again.");
     } catch (e) {
       notify.error((e as { message?: string })?.message || "Could not reach the server.");
     } finally {
@@ -244,7 +244,7 @@ function ExitStep({ slice, empNo }: { slice: ExitSlice; empNo: string }) {
   if (state !== "ready") {
     return (
       <div className="space-y-3 py-8 text-center">
-        <p className="text-body text-foreground">{state === "missing" ? "No employee found." : "Could not load the exit case."}</p>
+        <p className="text-body text-foreground">{state === "missing" ? "No employee found." : "We couldn't load the exit case just now. Please try again in a moment."}</p>
         <Button variant="outline" onClick={() => navigate(STEPS.find((s) => s.slice === slice)!.path)}>Back to the list</Button>
       </div>
     );
@@ -338,7 +338,7 @@ function SendInterview({ empNo, onClose }: { empNo: string; onClose: () => void 
     setBusy(true);
     try {
       const r = await exitApi.sendInterviewToken(empNo, to);
-      if (!r.success) { notify.error(r.message || "Could not create the link."); return; }
+      if (!r.success) { notify.error(r.message || "We couldn't create the link just now. Please try again."); return; }
       setLink(r.url);
       const copied = await navigator.clipboard?.writeText(r.url).then(() => true).catch(() => false);
       notify.success(r.emailed ? "Sent to the employee." : to ? "The email did not go. Share the link below." : copied ? "Link copied." : "Link made.");
@@ -518,7 +518,7 @@ function SettlementForm({ value, onChange, empNo }: { value: unknown; onChange: 
     setSuggesting(true);
     try {
       const r = await exitApi.settlementSuggestion(empNo);
-      if (!r.success || !r.data) { notify.error(r.message || "Could not compute the figures."); return; }
+      if (!r.success || !r.data) { notify.error(r.message || "We couldn't compute the figures just now. Please try again."); return; }
       const merged = { ...lines };
       for (const [k, v] of Object.entries(r.data.lines)) merged[k] = { amount: String(v) };
       onChange({ ...data, lines: merged, suggestionBasis: r.data.basis });

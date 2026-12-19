@@ -1,3 +1,4 @@
+import { NO_LATE_ON_WEEKLY_OFF_FROM } from "./weeklyOffWork";
 /**
  * Office-staff attendance penalties, per calendar month.
  *
@@ -58,6 +59,10 @@ export interface OfficePenaltyRules {
     halfDayMinHours?: number;
     /** A day short of `halfDayMinHours` by no more than this many minutes is still a half day. */
     halfDayGraceMinutes?: number;
+    /** A day this many minutes short of a full day still counts as full. */
+    fullDayToleranceMinutes?: number;
+    /** Owner's rule (from Nov 2026): the month's first half day, whatever caused it, is not cut (`shortDayAllowance` of them). */
+    excuseAnyHalfDay?: boolean;
 }
 
 export interface OfficeDayResult {
@@ -108,6 +113,11 @@ export function classifyOfficeMonth(
             out.set(d.key, { isLate: false, isShortHours: false, isRedDay: false, penalty: "NONE" });
             continue;
         }
+        // No fixed hours on a weekly off: come and go at any time, so no late mark and no cut.
+        if (d.isWeeklyOff && d.key >= NO_LATE_ON_WEEKLY_OFF_FROM) {
+            out.set(d.key, { isLate: false, isShortHours: false, isRedDay: false, penalty: "NONE" });
+            continue;
+        }
         if (d.isWeeklyOff) {
             const late = arrival > rules.lateCutoffMinutes;
             out.set(d.key, { isLate: late, isShortHours: false, isRedDay: late, penalty: late ? "HALF_DAY" : "NONE" });
@@ -116,7 +126,7 @@ export function classifyOfficeMonth(
 
         const g = Math.max(0, d.graceMinutes ?? 0);
         const isLate = arrival > rules.graceEndMinutes + g;
-        const isShortHours = d.hoursWorked !== null && d.hoursWorked < rules.minFullHours - g / 60;
+        const isShortHours = d.hoursWorked !== null && d.hoursWorked < rules.minFullHours - (g + (rules.fullDayToleranceMinutes ?? 0)) / 60;
 
         let penalty: PenaltyKind = "NONE";
 
@@ -142,12 +152,16 @@ export function classifyOfficeMonth(
                 // Short leave: worked the half-day time (or, without it, left at or after the cut-off) and was not late after 10:00.
                 const leftAt = d.punchOut ? istMinutesOf(d.punchOut) : null;
                 const reached = floor !== undefined ? worked >= floor - g / 60 : leftAt !== null && leftAt >= shortLeaveFrom;
-                const qualifies = !afterCutoff && reached;
+                const qualifies = !rules.excuseAnyHalfDay && !afterCutoff && reached;
                 if (qualifies && shortLeaves < rules.shortDayAllowance) shortLeaves += 1;
                 else penalty = "HALF_DAY";
             }
         }
 
+        if (rules.excuseAnyHalfDay && penalty === "HALF_DAY" && !d.missingPunchOut && shortLeaves < rules.shortDayAllowance) {
+            shortLeaves += 1;
+            penalty = "NONE";
+        }
         if (d.missingPunchOut && penalty === "NONE") penalty = "HALF_DAY";
 
         out.set(d.key, { isLate, isShortHours, isRedDay: isLate || isShortHours || !!d.missingPunchOut, penalty });

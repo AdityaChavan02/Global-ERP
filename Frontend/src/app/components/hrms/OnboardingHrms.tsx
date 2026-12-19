@@ -1,4 +1,5 @@
 import { WriteButton } from "../ui/view-only";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useEffect, useState, useMemo } from "react";
 import { Plus, Copy, Check, ExternalLink, Eye, FileText, CheckCircle2, Clock, FileCheck2, CircleDashed, ArrowRight } from "lucide-react";
@@ -438,7 +439,7 @@ export default function OnboardingHrms() {
       await loadOnboardingData();
       notify.success("Onboarding PDF saved successfully.");
     } catch (e: any) {
-      notify.error("Failed to generate and save PDF.");
+      notify.error("We couldn't generate and save PDF just now. Please try again.");
       console.error('[handleGeneratePdf]', e);
     }
     return true;
@@ -615,32 +616,32 @@ export default function OnboardingHrms() {
             <h3 className="text-label font-semibold text-foreground">Generated packages</h3>
           </div>
           <div className="overflow-x-auto min-w-0">
-            <table className="w-full text-caption">
-              <thead className="bg-muted">
-                <tr>
-                  <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Candidate</th>
-                  <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Department</th>
-                  <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Forms submitted</th>
-                  <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Generated</th>
-                  <th className="px-4 py-2.5 w-16" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full text-caption">
+              <TableHeader className="bg-muted">
+                <TableRow>
+                  <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">Candidate</TableHead>
+                  <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">Department</TableHead>
+                  <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">Forms submitted</TableHead>
+                  <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">Generated</TableHead>
+                  <TableHead className="px-4 py-2.5 w-16" />
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {candidateRows.length === 0 ? (
-                  <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No packages generated yet.</td></tr>
+                  <TableRow><TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No packages generated yet.</TableCell></TableRow>
                 ) : (
                   candidateRows.map((row) => {
                     const submitted = (row.submission ? 1 : 0) + (row.hasEsi ? 1 : 0) + (row.hasEpf ? 1 : 0) + (row.hasNomination ? 1 : 0);
                     return (
-                      <tr key={row.id} className="hover:bg-muted/40">
-                        <td className="px-4 py-3">
+                      <TableRow key={row.id} className="hover:bg-muted/40">
+                        <TableCell className="px-4 py-3">
                           <div className="text-label text-foreground">{row.name}</div>
                           <div className="text-caption text-muted-foreground">{row.email}</div>
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">{row.department || "-"}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{submitted} / 4</td>
-                        <td className="px-4 py-3 text-muted-foreground">{new Date(row.createdAt).toLocaleDateString("en-GB")}</td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell className="px-4 py-3 text-muted-foreground">{row.department || "-"}</TableCell>
+                        <TableCell className="px-4 py-3 text-muted-foreground">{submitted} / 4</TableCell>
+                        <TableCell className="px-4 py-3 text-muted-foreground">{new Date(row.createdAt).toLocaleDateString("en-GB")}</TableCell>
+                        <TableCell className="px-4 py-3">
                           <div className="flex items-center justify-end gap-0.5">
                             <button
                               type="button"
@@ -658,13 +659,13 @@ export default function OnboardingHrms() {
                               ]}
                             />
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
         </div>
@@ -937,31 +938,31 @@ export default function OnboardingHrms() {
                 <Check className="w-5 h-5" /> Successfully Onboarded
               </h3>
               <div className="overflow-x-auto min-w-0 border border-border rounded-md">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/50">
-                      <th className="px-4 py-2.5 text-left text-caption font-bold text-foreground">Candidate</th>
-                      <th className="px-4 py-2.5 text-left text-caption font-bold text-foreground">Department</th>
-                      <th className="px-4 py-2.5 text-left text-caption font-bold text-foreground">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
+                <Table className="w-full">
+                  <TableHeader>
+                    <TableRow className="border-b border-border bg-muted/50">
+                      <TableHead className="px-4 py-2.5 text-left text-caption font-bold text-foreground">Candidate</TableHead>
+                      <TableHead className="px-4 py-2.5 text-left text-caption font-bold text-foreground">Department</TableHead>
+                      <TableHead className="px-4 py-2.5 text-left text-caption font-bold text-foreground">Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-border">
                     {completedRows.map((row) => (
-                      <tr key={row.id} className="hover:bg-muted/40 transition-colors">
-                        <td className="px-4 py-3">
+                      <TableRow key={row.id} className="hover:bg-muted/40 transition-colors">
+                        <TableCell className="px-4 py-3">
                           <div className="text-label text-foreground">{row.name}</div>
                           <div className="text-caption text-muted-foreground mt-0.5">{row.email}</div>
-                        </td>
-                        <td className="px-4 py-3 text-caption text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-3 text-caption text-muted-foreground">
                           {row.department}
-                        </td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell className="px-4 py-3">
                           <Badge variant="success">Fully Onboarded & Assets Issued</Badge>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </div>
           )}
@@ -1097,7 +1098,7 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
         load();
         onChanged();
       }
-      else notify.error(r.message || "Could not start onboarding.");
+      else notify.error(r.message || "We couldn't start onboarding just now. Please try again.");
     } catch { notify.error("Could not reach the server."); } finally { setBusyId(null); }
   };
 
@@ -1186,7 +1187,7 @@ function RouteToCeoDialog({ row, onClose, onDone }: { row: PipelineRow; onClose:
         onboardingId: row.id, empNo: empNo.trim(), systemRole: role, loginEmail: row.email, department: row.department ?? undefined,
       });
       if (r.success) { notify.success("Agreement created and routed to the CEO."); onDone(); }
-      else notify.error(r.message || "Could not create the agreement.");
+      else notify.error(r.message || "We couldn't create the agreement just now. Please try again.");
     } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
   };
   return (

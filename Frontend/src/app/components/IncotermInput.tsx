@@ -34,7 +34,7 @@ const INCOTERMS_DATA: Incoterm[] = [
   {
     code: "CIP",
     name: "Carriage and Insurance Paid To",
-    description: "Same as CPT, plus the seller must purchase transport insurance."
+    description: "Same as CPT, plus the seller needs to purchase transport insurance."
   },
   {
     code: "DAP",
@@ -69,7 +69,7 @@ const INCOTERMS_DATA: Incoterm[] = [
   {
     code: "CIF",
     name: "Cost, Insurance, and Freight",
-    description: "Same as CFR, plus the seller must also provide marine insurance."
+    description: "Same as CFR, plus the seller needs to also provide marine insurance."
   }
 ];
 

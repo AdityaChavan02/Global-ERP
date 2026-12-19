@@ -29,6 +29,9 @@ const FinanceProjectCollections = lazy(() => import("./components/FinanceProject
 const FinanceTravelAnalytics = lazy(() => import("./components/FinanceTravelAnalytics"));
 const FinanceTravelClaims = lazy(() => import("./components/FinanceTravelClaims"));
 const MechanicalDashboard = lazy(() => import("./components/MechanicalDashboard"));
+const TallyConnection = lazy(() => import("./components/erp/TallyConnection"));
+const TallyData = lazy(() => import("./components/erp/TallyData"));
+const TallySend = lazy(() => import("./components/erp/TallySend"));
 const FinanceDashboard = lazy(() => import("./components/FinanceDashboard"));
 const DeliveryHeadDashboard = lazy(() => import("./components/DeliveryHeadDashboard"));
 const DesignProjects = lazy(() => import("./components/design/DesignProjects"));
@@ -50,6 +53,7 @@ const EmployeeSalaryDetail = lazy(() => import("./components/hrms/EmployeeSalary
 const LeaveHrms = lazy(() => import("./components/hrms/LeaveHrms"));
 const PolicyConfigHrms = lazy(() => import("./components/hrms/PolicyConfigHrms"));
 const CompanySettingsHrms = lazy(() => import("./components/hrms/CompanySettingsHrms"));
+const HelpHrms = lazy(() => import("./components/hrms/HelpHrms"));
 const ContractorsHrms = lazy(() => import("./components/hrms/ContractorsHrms"));
 const AccessRolesHrms = lazy(() => import("./components/hrms/AccessRolesHrms"));
 const ManagementInsightsPage = lazy(() => import("./components/hrms/ManagementInsights"));
@@ -79,6 +83,7 @@ const TasksPage = lazy(() => import("./components/tasks/TasksPage"));
 const ChannelsPage = lazy(() => import("./components/channels/ChannelsPage"));
 const TeamChat = lazy(() => import("./components/teamchat/TeamChat"));
 const InboxPage = lazy(() => import("./components/InboxPage"));
+const MyArrearRequests = lazy(() => import("./components/hrms/ArrearRequests"));
 const DecisionsPage = lazy(() => import("./components/DecisionsPage"));
 const PhonePunchHrms = lazy(() => import("./components/hrms/PhonePunchHrms"));
 const PhonePunchAdminHrms = lazy(() => import("./components/hrms/PhonePunchAdminHrms"));
@@ -100,7 +105,7 @@ const ExitInterviewPublicPage = lazy(() => import("./components/hiring/ExitInter
 const ITAssetsHrms = lazy(() => import("./components/hrms/ITAssetsHrms"));
 const AssetManagement = lazy(() => import("./components/hrms/assets/AssetsPage"));
 const MyAssets = lazy(() => import("./components/hrms/assets/AssetsPage").then((m) => ({ default: m.MyAssets })));
-import { getCurrentUser, isHr, managesArea } from "./utils/auth";
+import { getCurrentUser, isHr, managesArea, canEditArea, areaScope } from "./utils/auth";
 
 function RouteFallback() {
   return (
@@ -120,7 +125,7 @@ function RouteError() {
     ? `${error.status} ${error.statusText}`
     : error instanceof Error
       ? error.message
-      : String(error ?? "Unknown error");
+      : String(error ?? "Something unexpected happened. Please try again.");
   const isChunkError = /dynamically imported module|module script failed|Loading chunk/i.test(message);
 
   let autoReloading = false;
@@ -144,12 +149,12 @@ function RouteError() {
     <div className="min-h-screen flex items-center justify-center bg-background px-6">
       <div className="max-w-sm text-center">
         <div className="text-label font-semibold text-foreground mb-1">
-          {isChunkError ? "A new version is available" : "Something went wrong"}
+          {isChunkError ? "A new version is available" : "That didn't go as planned. Please try again in a moment."}
         </div>
         <p className="text-caption text-muted-foreground mb-4">
           {isChunkError
             ? "The app updated while this tab was open. Reload to get the latest version."
-            : "This page hit an error it could not recover from."}
+            : "This page needs a quick refresh. Please reload it, and we'll take it from there."}
         </p>
         <button
           type="button"
@@ -177,7 +182,7 @@ function SuspenseLayout() {
 }
 
 function HrmsEmployeeMaster() {
-  return <AdminDashboard initialTab="master" showTabNavigation={false} showMasterActions={managesArea(getCurrentUser(), "employees")} />;
+  return <AdminDashboard initialTab="master" showTabNavigation={false} showMasterActions={canEditArea(getCurrentUser(), "employees")} teamOnly={areaScope(getCurrentUser(), "employees") === "BELOW"} />;
 }
 
 export const router = createBrowserRouter([
@@ -239,6 +244,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/my-attendance", Component: AttendanceHrms },
       { path: "/hrms/late-stay", element: <LateStayHrms mode="manage" /> },
       { path: "/hrms/my-late-stay", element: <LateStayHrms mode="mine" /> },
+      { path: "/hrms/my-arrear", Component: MyArrearRequests },
       { path: "/hrms/manpower", Component: ManpowerRequisitionHrms },
       { path: "/hrms/salary-decisions", Component: SalaryDecisionsHrms },
       { path: "/hrms/training", Component: TrainingHrms },
@@ -270,6 +276,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/leave", Component: LeaveHrms },
       { path: "/hrms/policy", Component: PolicyConfigHrms },
       { path: "/hrms/company-settings", Component: CompanySettingsHrms },
+      { path: "/hrms/help", Component: HelpHrms },
       { path: "/hrms/contractors", Component: ContractorsHrms },
       { path: "/hrms/access", Component: AccessRolesHrms },
       { path: "/hrms/insights", Component: ManagementInsightsPage },
@@ -288,6 +295,9 @@ export const router = createBrowserRouter([
       // here with nothing registered, giving a 404 on direct nav). Routing to the
       // Design module is the closest existing equivalent until one is built.
       { path: "/structural-dashboard", element: <Navigate to="/design/projects" replace /> },
+      { path: "/erp/tally", Component: TallyConnection },
+      { path: "/erp/tally-data", Component: TallyData },
+      { path: "/erp/tally-send", Component: TallySend },
       { path: "/finance-dashboard", Component: FinanceDashboard },
       { path: "/design/projects", Component: DesignProjects },
       { path: "/design/register/:projectId", Component: DrawingRegister },

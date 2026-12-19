@@ -13,7 +13,7 @@ type FormType = "esi" | "epf" | "nomination";
 function collectPages(pageSelector: string): HTMLElement[] {
   const pages = Array.from(document.querySelectorAll<HTMLElement>(pageSelector));
   if (pages.length === 0) {
-    throw new Error("Could not find the rendered form on the page.");
+    throw new Error("We couldn't find the rendered form on the page just now. Please try again.");
   }
   return pages;
 }

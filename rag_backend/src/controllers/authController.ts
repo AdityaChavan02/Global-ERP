@@ -152,11 +152,11 @@ export async function afterSecretOk(req: Request, res: Response, user: NonNullab
 export const setNewPassword = async (req: AuthRequest, res: Response) => {
     try {
         if (!req.user?.id) {
-            return res.status(401).json({ message: "Authentication required" });
+            return res.status(401).json({ message: "Please sign in to continue." });
         }
         const { newPassword, currentPassword } = req.body ?? {};
         const user = await prisma.user.findUnique({ where: { id: req.user.id } });
-        if (!user) return res.status(401).json({ message: "Authentication required" });
+        if (!user) return res.status(401).json({ message: "Please sign in to continue." });
         // Except on the very first sign-in, someone at an unlocked screen must still know the current password.
         if (!user.mustChangePassword && !(typeof currentPassword === "string" && (await bcrypt.compare(currentPassword.trim(), user.password_hash)))) {
             return res.status(400).json({ message: "Enter your current password correctly." });
@@ -194,7 +194,7 @@ export const setNewPassword = async (req: AuthRequest, res: Response) => {
 export const forgotPassword = async (req: Request, res: Response) => {
     try {
         const { email } = req.body ?? {};
-        if (!email) return res.status(400).json({ message: "Email is required." });
+        if (!email) return res.status(400).json({ message: "Please add email." });
         // Not awaited: an unknown email and a real one are answered equally fast.
         void requestPasswordResetSvc(String(email)).catch((e) => console.error("Password reset request failed:", e));
         return res.status(200).json({ message: "If that email has a login, a code is on its way: by email, or ask HR for it." });
@@ -207,9 +207,9 @@ export const forgotPassword = async (req: Request, res: Response) => {
 export const verifyResetCode = async (req: Request, res: Response) => {
     try {
         const { email, code } = req.body ?? {};
-        if (!email || !code) return res.status(400).json({ message: "Email and code are required." });
+        if (!email || !code) return res.status(400).json({ message: "Please add email and code." });
         const valid = await verifyResetCodeSvc(String(email), String(code));
-        if (!valid) return res.status(400).json({ message: "That code is invalid or has expired." });
+        if (!valid) return res.status(400).json({ message: "That code is not quite right or has ended." });
         return res.status(200).json({ message: "Code verified." });
     } catch (error) {
         console.error("Verify reset code error:", error);
@@ -221,7 +221,7 @@ export const resetPassword = async (req: Request, res: Response) => {
     try {
         const { email, code, newPassword } = req.body ?? {};
         if (!email || !code || !newPassword) {
-            return res.status(400).json({ message: "Email, code and new password are required." });
+            return res.status(400).json({ message: "Please add email, code and new password." });
         }
         await completePasswordResetSvc({ email: String(email), code: String(code), newPassword: String(newPassword) });
         return res.status(200).json({ message: "Password reset. Sign in with your new password." });
@@ -331,7 +331,7 @@ export const refreshUserToken = async (req: Request, res: Response) => {
 /** A person sets (or clears) their own profile photo. It is kept on their employee record, so it shows everywhere the person does. */
 export const setMyPhoto = async (req: AuthRequest, res: Response) => {
     try {
-        if (!req.user?.id) return res.status(401).json({ message: "Authentication required" });
+        if (!req.user?.id) return res.status(401).json({ message: "Please sign in to continue." });
         const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { employee_id: true } });
         if (!user?.employee_id) return res.status(400).json({ message: "This sign-in has no employee record to put a photo on." });
         const photo = req.body?.photo;

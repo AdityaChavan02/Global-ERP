@@ -1,3 +1,4 @@
+import { managementEmpnos } from "../utils/managementScope";
 import { peopleInScope } from "../utils/headScope";
 import { Response } from "express";
 import prisma from "../prisma/client";
@@ -16,6 +17,7 @@ export const getArrearsController = async (req: HrmsRequest, res: Response) => {
             where: {
                 OR: [{ status: "ACTIVE" }, { exitDate: { gte: new Date(year, month - 1, 1) } }],
                 contractorId: null,
+                EMPNO: { notIn: await managementEmpnos() },
                 NOT: { employmentType: "CONTRACTOR_LABOR" },
             },
             select: { EMPNO: true, name: true, department: true },
@@ -44,7 +46,7 @@ export const getArrearsController = async (req: HrmsRequest, res: Response) => {
         });
     } catch (e: any) {
         console.error("arrears ledger failed:", e);
-        return res.status(500).json({ success: false, message: e.message || "Could not load arrears." });
+        return res.status(500).json({ success: false, message: e.message || "We couldn't load arrears just now. Please try again in a moment." });
     }
 };
 
@@ -53,10 +55,10 @@ export const addArrearCreditController = async (req: HrmsRequest, res: Response)
     const { employeeId, workDate, days, note } = req.body ?? {};
     const d = Number(days);
     if (!employeeId || !workDate || !(d > 0) || d > 31) {
-        return res.status(400).json({ success: false, message: "Employee, date and a number of days between 0 and 31 are required." });
+        return res.status(400).json({ success: false, message: "Please add employee, date and a number of days between 0 and 31." });
     }
     const when = new Date(String(workDate));
-    if (Number.isNaN(when.getTime())) return res.status(400).json({ success: false, message: "Invalid date." });
+    if (Number.isNaN(when.getTime())) return res.status(400).json({ success: false, message: "Please check date and try again." });
     const emp = await prisma.employee.findUnique({ where: { EMPNO: String(employeeId) }, select: { EMPNO: true } });
     if (!emp) return res.status(404).json({ success: false, message: "Employee not found." });
     const row = await prisma.arrearCredit.create({
@@ -69,7 +71,7 @@ export const addArrearCreditController = async (req: HrmsRequest, res: Response)
 
 export const deleteArrearCreditController = async (req: HrmsRequest, res: Response) => {
     const row = await prisma.arrearCredit.findUnique({ where: { id: String(req.params.id) } });
-    if (!row) return res.status(404).json({ success: false, message: "Entry not found." });
+    if (!row) return res.status(404).json({ success: false, message: "We couldn't find entry. It may have been moved or removed." });
     await prisma.arrearCredit.delete({ where: { id: row.id } });
     clearArrearsCache();
     markPayrollDirty([row.employeeId], row.workDate);
@@ -89,6 +91,6 @@ export const getLeaveSheetController = async (req: HrmsRequest, res: Response) =
         return res.json({ success: true, data });
     } catch (e: any) {
         console.error("leave sheet failed:", e);
-        return res.status(500).json({ success: false, message: e.message || "Could not load the leave sheet." });
+        return res.status(500).json({ success: false, message: e.message || "We couldn't load the leave sheet just now. Please try again in a moment." });
     }
 };

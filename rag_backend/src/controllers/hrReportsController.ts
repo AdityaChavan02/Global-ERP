@@ -155,7 +155,7 @@ export const salaryHistoryAll = async (req: HrmsRequest, res: Response) => {
 /** POST /api/hr-reports/letters/issue  { series: "RELIEVING" | "TERMINATION", employeeId, name } - numbers the letter once per person. */
 export const issueExitLetter = async (req: HrmsRequest, res: Response) => {
     const who = await hrWho(req, "hr_reports");
-    if (!who.isHr) return deny(res, "Only HR can issue letters.");
+    if (!who.isHr) return deny(res, "Issue letters is done by HR. Please ask them if you need a hand.");
     const series = String(req.body?.series ?? "").toUpperCase();
     if (series !== "RELIEVING" && series !== "TERMINATION") return res.status(400).json({ success: false, message: "Choose relieving or termination." });
     const name = String(req.body?.name ?? "").trim().slice(0, 150) || null;

@@ -43,7 +43,7 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
 
   const useMyPlace = async () => {
     try { const p = await getPlace(); setSite((s) => ({ ...s, latitude: p.lat.toFixed(6), longitude: p.lng.toFixed(6) })); notify.success(`Location read (accuracy ${Math.round(p.accuracy)} m). Stand at the site's centre when you do this.`); }
-    catch (e) { notify.error(e instanceof Error ? e.message : "Could not read the location."); }
+    catch (e) { notify.error(e instanceof Error ? e.message : "We couldn't read the location just now. Please try again."); }
   };
 
   useEffect(() => {
@@ -159,7 +159,7 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
             <Table>
               <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>When</TableHead><TableHead>Why</TableHead><TableHead className="w-44" /></TableRow></TableHeader>
               <TableBody>
-                {d.flagged.length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nothing to review.</TableCell></TableRow>}
+                {d.flagged.length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground">All caught up. Nothing to review.</TableCell></TableRow>}
                 {d.flagged.map((f) => (
                   <TableRow key={f.id}>
                     <TableCell className="font-medium whitespace-normal">{f.name}</TableCell>

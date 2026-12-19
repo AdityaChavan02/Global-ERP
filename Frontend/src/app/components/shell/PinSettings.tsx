@@ -21,7 +21,7 @@ export default function PinSettings() {
     if (pin !== again) return notify.error("The two PINs do not match");
     setBusy(true);
     try { await pinChange(current, pin); notify.success("PIN changed."); setOpen(false); setCurrent(""); setPin(""); setAgain(""); }
-    catch (err) { notify.error(err instanceof Error ? err.message : "Could not change it."); }
+    catch (err) { notify.error(err instanceof Error ? err.message : "We couldn't change it just now. Please try again."); }
     finally { setBusy(false); }
   };
 

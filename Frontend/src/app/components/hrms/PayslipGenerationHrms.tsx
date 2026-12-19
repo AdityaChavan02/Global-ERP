@@ -1,4 +1,6 @@
 import OvertimeWho from "./OvertimeWho";
+import { GridTable } from "../ui/grid-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import PayslipMailPanel from "./PayslipMailPanel";
 import { DownloadMenu } from "../ui/download-menu";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
@@ -37,7 +39,8 @@ import {
   PayslipData,
 } from "../../services/adminApi";
 import { notify } from "../ui/notify";
-import { downloadHtmlAsPdf, renderHtmlToPdfBlob } from "../../utils/pdfUtils";
+import { API_BASE, refreshOnce } from "../../services/apiClient";
+import { downloadHtmlAsPdf } from "../../utils/pdfUtils";
 import JSZip from "jszip";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -80,6 +83,13 @@ function HmInput({ value, onCommit }: { value: number; onCommit: (hours: number)
   );
 }
 
+interface OtRow { id: string; name: string; otHours: number; otPay: number }
+
+interface MasterRow {
+  id: string; record: MasterRecord; name: string; department: string; designation: string; gross: number; totalDays: number; workedDays: number; lopDays: number;
+  net: number; arrearsUsed: number; leaveAdjusted: number; prorated: boolean; generatedAt: string | null;
+}
+
 export default function PayslipGenerationHrms() {
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
   const [payslipMonth, setPayslipMonth] = useState<number>(new Date().getMonth() + 1);
@@ -109,6 +119,7 @@ export default function PayslipGenerationHrms() {
   const [isZipModalOpen, setIsZipModalOpen] = useState(false);
   const [selectedZipMonths, setSelectedZipMonths] = useState<{ month: number; year: number; label: string }[]>([]);
   const [zipProgress, setZipProgress] = useState<string | null>(null);
+  const zipStop = useRef(false);
 
   // Preview Modal state
   const [previewPayslipData, setPreviewPayslipData] = useState<any | null>(null);
@@ -137,12 +148,12 @@ export default function PayslipGenerationHrms() {
     try {
       const res = await hrmsApi.sendPayslipMail({ month: payslipMonth, year: payslipYear, empNos: [code], resend: true });
       const r = res.report;
-      if (!res.success || !r) notify.error(res.message || "The payslip could not be sent.");
-      else if (r.failed > 0) notify.error(r.mails.find((m) => !m.ok)?.error || "The payslip could not be sent.");
-      else if (r.sent === 0) notify.error("Nothing was sent. This person's payslip is not in the mail plan (check the payroll scope).");
+      if (!res.success || !r) notify.error(res.message || "We couldn't send the payslip just now. Please try again.");
+      else if (r.failed > 0) notify.error(r.mails.find((m) => !m.ok)?.error || "We couldn't send the payslip just now. Please try again.");
+      else if (r.sent === 0) notify.error("Nothing yet was sent. This person's payslip is not in the mail plan (check the payroll scope).");
       else notify.success(`Payslip emailed to ${r.mails[0]?.recipient ?? "the recipient"}.`);
     } catch (e: any) {
-      notify.error(e?.message || "The payslip could not be sent.");
+      notify.error(e?.message || "We couldn't send the payslip just now. Please try again.");
     } finally { setPreviewSending(false); }
   }
 
@@ -175,15 +186,18 @@ export default function PayslipGenerationHrms() {
         }
       })
       .catch((err) => {
-        console.error("Failed to load master data", err);
+        console.error("We couldn't load master data just now. Please try again in a moment.", err);
       });
   }, []);
 
   // Function to load period config and attendance LOP for a specific month and year
+  const periodAsk = useRef(0);
   const loadPeriod = async (month: number, year: number) => {
+    const asked = ++periodAsk.current;
     setPeriodLoading(true);
     try {
       const res = await getCurrentPayPeriod({ month, year });
+      if (asked !== periodAsk.current) return;
       if (res.success) {
         setPayslipMonth(res.month);
         setPayslipYear(res.year);
@@ -214,8 +228,8 @@ export default function PayslipGenerationHrms() {
         setWorkedDaysMap(worked);
       }
     } catch (err) {
-      console.error("Failed to load pay period", err);
-      notify.error("Could not load pay period data.");
+      console.error("We couldn't load pay period just now. Please try again in a moment.", err);
+      notify.error("We couldn't load pay period data just now. Please try again in a moment.");
     } finally {
       setPeriodLoading(false);
     }
@@ -226,22 +240,6 @@ export default function PayslipGenerationHrms() {
     const now = new Date();
     loadPeriod(now.getMonth() + 1, now.getFullYear());
   }, []);
-
-  // Keep the figures in step with attendance: reload when the window comes back into view,
-  // and every minute, so a reconcile or a correction shows up without a manual refresh.
-  useEffect(() => {
-    const refresh = () => {
-      if (!document.hidden && payslipMonth && payslipYear) loadPeriod(payslipMonth, payslipYear);
-    };
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    const timer = window.setInterval(refresh, 60_000);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-      window.clearInterval(timer);
-    };
-  }, [payslipMonth, payslipYear]);
 
   // When masterData loads, ensure workedDaysMap has entries
   useEffect(() => {
@@ -505,6 +503,7 @@ export default function PayslipGenerationHrms() {
       });
 
       const res = await generateBulkPayslips(payslips);
+      if (!res.generated && res.errors?.length) { notify.error(res.errors[0].error); return; }
       notify.success(
         `Generated ${res.generated} payslips for ${formatPayMonth(payslipMonth, payslipYear)}${
           res.failed > 0 ? ` (${res.failed} failed)` : ""
@@ -513,7 +512,7 @@ export default function PayslipGenerationHrms() {
       await loadPayslipHistory(payslipMonth, payslipYear);
     } catch (e: any) {
       console.error("Bulk payslip generation failed:", e);
-      notify.error(e.message || "Failed to generate bulk payslips");
+      notify.error(e.message || "We couldn't generate bulk payslips just now. Please try again.");
     } finally {
       setPayslipGenerating(null);
     }
@@ -569,25 +568,28 @@ export default function PayslipGenerationHrms() {
     }
 
     setZipProgress("Starting export...");
+    zipStop.current = false;
     try {
       const zip = new JSZip();
-
-      for (let mIdx = 0; mIdx < selectedZipMonths.length; mIdx++) {
-        const item = selectedZipMonths[mIdx];
+      // Each file is the saved payslip of that month, drawn by the server: right figures, and the screen stays usable.
+      let done = 0, missing = 0;
+      const total = selectedZipMonths.length * payslipEligibleEmployees.length;
+      for (const item of selectedZipMonths) {
         const mLabel = item.label || formatPayMonth(item.month, item.year);
-        setZipProgress(`Processing ${mLabel} (${mIdx + 1}/${selectedZipMonths.length})...`);
-
         for (const record of payslipEligibleEmployees) {
-          const rawName = record.form.name || "Employee";
-          const cleanName = rawName.replace(/[^a-zA-Z0-9_\- ]/g, "").trim().replace(/\s+/g, "_");
-          const folderName = `${record.id}_${cleanName}`;
-          const { payslipData } = buildEmployeePayslipPayload(record, item.month, item.year);
-          const html = buildPayslipHtml(payslipData);
-          const pdfBlob = await renderHtmlToPdfBlob(html);
-
-          zip.folder(folderName)?.file(`${cleanName}_Payslip_${mLabel.replace(/\s+/g, "_")}.pdf`, pdfBlob);
+          if (zipStop.current) return;
+          setZipProgress(`${mLabel}: ${++done} of ${total}`);
+          const cleanName = (record.form.name || "Employee").replace(/[^a-zA-Z0-9_\- ]/g, "").trim().replace(/\s+/g, "_");
+          const get = () => fetch(`${API_BASE}/payslips/pdf/${encodeURIComponent(record.id)}/${item.month}/${item.year}`, { credentials: "same-origin" });
+          let res = await get();
+          if (res.status === 401 && (await refreshOnce())) res = await get();
+          if (res.status === 404) { missing++; continue; }
+          if (!res.ok) throw new Error("A payslip could not be drawn. Please try again.");
+          zip.folder(`${record.id}_${cleanName}`)?.file(`${cleanName}_Payslip_${mLabel.replace(/\s+/g, "_")}.pdf`, await res.blob());
         }
       }
+      if (missing === total) throw new Error("No payslips are saved for the months you picked.");
+      if (missing) notify.info(`${missing} not included: no payslip is saved for them.`);
 
       setZipProgress("Packaging ZIP file...");
       const zipBlob = await zip.generateAsync({ type: "blob" });
@@ -604,49 +606,108 @@ export default function PayslipGenerationHrms() {
       setIsZipModalOpen(false);
     } catch (err: any) {
       console.error("ZIP export failed:", err);
-      notify.error(err.message || "Failed to export ZIP archive");
+      notify.error(err.message || "We couldn't export ZIP archive.");
     } finally {
       setZipProgress(null);
     }
   };
 
+  // Everything one payroll row shows, worked out here so the table itself stays a plain TanStack table.
+  const masterRows: MasterRow[] = payslipEligibleEmployees.map((record) => {
+    const totalDays = payslipTotalDays || 30;
+    const workedDays = workedDaysMap[record.id] ?? Math.max(0, totalDays - (payslipLopMap[record.id] || 0));
+    const lopDays = Math.max(0, totalDays - workedDays);
+    const result = calculatePayslip(
+      Number(record.ctcPA || 0), totalDays, lopDays,
+      { empNo: record.id, employeeName: record.form.name || "Employee", designation: record.form.designation || "N/A", department: record.form.department || "N/A", employmentType: record.form.employmentType },
+      payslipMonth, payslipYear, payslipOptionsFor(record.id, otHoursMap[record.id] || 0, advanceMap[record.id] || 0)
+    );
+    const existing = payslipHistory.find((p) => p.empNo === record.id);
+    return {
+      id: record.id, record, name: record.form.name || "-", department: record.form.department || "", designation: record.form.designation || "-",
+      gross: result.fullMonthly.grossEarnings, totalDays, workedDays, lopDays, net: result.netPayable,
+      arrearsUsed: dayBreakdownMap[record.id]?.arrearsAdjusted ?? 0, leaveAdjusted: dayBreakdownMap[record.id]?.leaveAdjusted ?? 0,
+      prorated: workedDays < totalDays, generatedAt: existing ? (existing.generatedAt || "") : null,
+    };
+  }).filter((r) => {
+    const q = searchQuery.trim().toLowerCase();
+    return !q || `${r.name} ${r.id}`.toLowerCase().includes(q);
+  });
+
+  const otRows: OtRow[] = payslipEligibleEmployees.filter((r) => otEligibleMap[r.id]).map((record) => {
+    const totalDays = payslipTotalDays || 30;
+    const workedDays = workedDaysMap[record.id] ?? Math.max(0, totalDays - (payslipLopMap[record.id] || 0));
+    const otHours = otHoursMap[record.id] || 0;
+    const result = calculatePayslip(
+      Number(record.ctcPA || 0), totalDays, Math.max(0, totalDays - workedDays),
+      { empNo: record.id, employeeName: record.form.name || "Employee", designation: record.form.designation || "N/A", department: record.form.department || "N/A", employmentType: record.form.employmentType },
+      payslipMonth, payslipYear, payslipOptionsFor(record.id, otHours, advanceMap[record.id] || 0)
+    );
+    return { id: record.id, name: record.form.name || "-", otHours, otPay: result.overtime };
+  });
+
+  // The handlers change on every render; the columns do not, so they read the latest ones from here.
+  const live = useRef({ handleWorkedDaysChange, handleLopDaysChange, handleOpenPreview, handleOtHoursChange });
+  live.current = { handleWorkedDaysChange, handleLopDaysChange, handleOpenPreview, handleOtHoursChange };
+  const otColumns = useMemo<ColumnDef<OtRow, any>[]>(() => [
+    { id: "id", header: "EMPNO", accessorFn: (r) => r.id, cell: ({ row }) => <span className="font-mono font-bold text-primary">{row.original.id}</span> },
+    { id: "name", header: "Employee Name", accessorFn: (r) => r.name, cell: ({ getValue }) => <span className="font-medium text-foreground">{getValue() as string}</span> },
+    { id: "hours", header: "OT Hours (H.MM)", enableSorting: false, cell: ({ row }) => <HmInput value={row.original.otHours} onCommit={(h) => live.current.handleOtHoursChange(row.original.id, h)} /> },
+    { id: "pay", header: "OT Pay", accessorFn: (r) => r.otPay, cell: ({ getValue }) => { const v = getValue() as number; return v > 0 ? <span className="font-bold tabular-nums text-emerald-600">₹{v.toLocaleString("en-IN")}</span> : <span className="text-muted-foreground">-</span>; } },
+  ], []);
+  const masterColumns = useMemo<ColumnDef<MasterRow, any>[]>(() => {
+    const cellNum = "tabular-nums";
+    const input = "w-16 text-center text-caption font-bold border border-border rounded-field px-2 py-1 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none";
+    return [
+      { id: "id", header: "EMPNO", accessorFn: (r) => r.id, cell: ({ row }) => <span className="font-mono font-bold text-primary">{row.original.id}</span> },
+      { id: "name", header: "Employee Name", accessorFn: (r) => r.name, cell: ({ row }) => (<div><div className="font-medium text-foreground">{row.original.name}</div><div className="text-caption text-muted-foreground">{row.original.department}</div></div>) },
+      { id: "designation", header: "Designation", accessorFn: (r) => r.designation, cell: ({ getValue }) => <span className="text-muted-foreground">{getValue() as string}</span> },
+      { id: "gross", header: "Monthly Gross", accessorFn: (r) => r.gross, cell: ({ getValue }) => <span className={`font-medium ${cellNum}`}>₹{(getValue() as number).toLocaleString("en-IN")}</span> },
+      { id: "paid", header: "Paid Days", enableSorting: false, cell: ({ row }) => (
+        <input type="number" min={0} max={row.original.totalDays} step={0.5} value={row.original.workedDays} onChange={(e) => live.current.handleWorkedDaysChange(row.original.id, Number(e.target.value) || 0, row.original.totalDays)}
+          className={input} title="Paid days = total days minus LOP. Worked days (present), weekly offs, holidays and leave all count as paid. Set this for employees who left or joined mid-month." />
+      ) },
+      { id: "arrears", header: "Arrears used", accessorFn: (r) => r.arrearsUsed, cell: ({ getValue }) => <span className={`text-muted-foreground ${cellNum}`}>{getValue() as number}</span> },
+      { id: "leave", header: "Leave adjusted", accessorFn: (r) => r.leaveAdjusted, cell: ({ getValue }) => <span className={`text-muted-foreground ${cellNum}`}>{getValue() as number}</span> },
+      { id: "lop", header: "LOP Days", enableSorting: false, cell: ({ row }) => (
+        <input type="number" min={0} max={row.original.totalDays} step={0.5} value={row.original.lopDays} onChange={(e) => live.current.handleLopDaysChange(row.original.id, Number(e.target.value) || 0, row.original.totalDays)}
+          className={input} title="Loss of Pay (LOP) Days deducted from salary." />
+      ) },
+      { id: "net", header: "Net Payable", accessorFn: (r) => r.net, cell: ({ row }) => (
+        <div><div className={`font-bold ${cellNum}`}>₹{row.original.net.toLocaleString("en-IN")}</div>{row.original.prorated && <div className="text-caption text-muted-foreground">Prorated ({row.original.workedDays}/{row.original.totalDays}d)</div>}</div>
+      ) },
+      { id: "actions", header: "", enableSorting: false, enableHiding: false, cell: ({ row }) => (
+        <div className="flex items-center gap-1.5">
+          <button type="button" onClick={() => live.current.handleOpenPreview(row.original.record)} className="flex h-7 w-7 items-center justify-center rounded-field text-muted-foreground hover:text-foreground" title="Preview payslip" aria-label="Preview payslip"><Eye className="h-4 w-4" /></button>
+          {row.original.generatedAt !== null && <span title={`Generated on ${new Date(row.original.generatedAt).toLocaleDateString("en-GB")}`}><Check className="inline h-3.5 w-3.5 text-primary" /></span>}
+        </div>
+      ) },
+    ];
+  }, []);
+
   return (
     <PageContainer title="Salary & Payroll">
-      <div className="space-y-5 rounded-card bg-card p-3 md:space-y-6 md:p-6">
+      <div className="space-y-5 md:space-y-6">
         {/* Header & Controls Bar */}
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col @md:flex-row @md:items-center justify-between gap-4">
-            <div>
-              <h3 className="text-section font-bold text-foreground">Payroll run</h3>
-              <p className="text-caption text-muted-foreground mt-0.5">Confirm the month, check every payslip, then send them.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 max-md:[&>*]:flex-1 max-md:[&>button:last-child]:order-first max-md:[&>button:last-child]:basis-full">
-              <Button
-                variant={payslipShowHistory ? "default" : "outline"}
-                size="sm"
-                onClick={() => {
-                  setPayslipShowHistory(!payslipShowHistory);
-                  if (!payslipShowHistory && payslipMonth && payslipYear) {
-                    loadPayslipHistory(payslipMonth, payslipYear);
-                  }
-                }}
-                className="h-8 gap-1.5 text-caption font-medium"
-              >
-                <Eye className="w-3.5 h-3.5" /> {payslipShowHistory ? "Hide History" : "View History"}
-              </Button>
-              <DownloadMenu label="Download several months" options={[{ format: "ZIP", run: () => {
-                  const now = new Date();
-                  const m1 = { month: now.getMonth() + 1, year: now.getFullYear(), label: formatPayMonth(now.getMonth() + 1, now.getFullYear()) };
-                  const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-                  const m2 = { month: prevDate.getMonth() + 1, year: prevDate.getFullYear(), label: formatPayMonth(prevDate.getMonth() + 1, prevDate.getFullYear()) };
-                  setSelectedZipMonths([m1, m2]);
-                  setIsZipModalOpen(true);
-                } }]} />
-            </div>
-          </div>
-
           {/* Month Selector Bar with Arrows, Month Picker, and Quick Filters */}
-          <div className="flex flex-col gap-3 rounded-field border border-border bg-muted/40 p-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
+            <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+              <div className="relative w-full md:w-56">
+                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  placeholder="Search name, EMPNO..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-8 h-8 text-caption bg-card"
+                />
+              </div>
+              <p className="text-caption text-muted-foreground md:hidden">{payslipTotalDays} calendar days in the month</p>
+              <Badge variant="outline" className="hidden px-2.5 py-1 font-mono text-caption md:inline-flex">
+                {payslipTotalDays} Calendar Days
+              </Badge>
+            </div>
+
             <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
               {/* Previous / Next Month Switcher */}
               <div className="flex items-center justify-between rounded-md border border-border bg-card px-1 py-0.5 shadow-sm md:justify-start">
@@ -673,264 +734,39 @@ export default function PayslipGenerationHrms() {
                 </Button>
               </div>
 
-              {/* Month & Year Input */}
-              <div className="hidden items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 md:flex">
-                <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                <input
-                  type="month"
-                  value={`${payslipYear}-${String(payslipMonth).padStart(2, "0")}`}
-                  onChange={(e) => handleMonthPicker(e.target.value)}
-                  className="h-6 text-caption font-medium bg-transparent border-0 outline-none text-foreground cursor-pointer"
-                />
-              </div>
-
-              {/* Quick Jump Buttons */}
-              <div className="grid grid-cols-2 gap-2 md:flex">
-                <Button size="xs" variant="outline" onClick={handleJumpToPrevious} className="h-9 text-caption font-medium">Last month</Button>
-                <Button size="xs" variant="outline" onClick={handleJumpToCurrent} className="h-9 text-caption font-medium">This month</Button>
-              </div>
-            </div>
-
-            {/* Total Days & Search Bar */}
-            <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-              <p className="text-caption text-muted-foreground md:hidden">{payslipTotalDays} calendar days in the month</p>
-              <Badge variant="outline" className="hidden px-2.5 py-1 font-mono text-caption md:inline-flex">
-                {payslipTotalDays} Calendar Days
-              </Badge>
-              <div className="relative w-full md:w-56">
-                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  placeholder="Search name, EMPNO..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 h-8 text-caption bg-card"
-                />
-              </div>
+              <PayslipMailPanel month={payslipMonth} year={payslipYear} />
+              <DownloadMenu label="Download this month as Excel" options={[{ format: "Excel", run: () => { hrmsApi.downloadPayrollWorkbook(`${payslipYear}-${String(payslipMonth).padStart(2, "0")}`).catch(() => notify.error("We couldn't download the Excel file just now.")); } }]} />
+              <DownloadMenu label="Download several months" options={[{ format: "ZIP", run: () => {
+                  const now = new Date();
+                  const m1 = { month: now.getMonth() + 1, year: now.getFullYear(), label: formatPayMonth(now.getMonth() + 1, now.getFullYear()) };
+                  const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                  const m2 = { month: prevDate.getMonth() + 1, year: prevDate.getFullYear(), label: formatPayMonth(prevDate.getMonth() + 1, prevDate.getFullYear()) };
+                  setSelectedZipMonths([m1, m2]);
+                  setIsZipModalOpen(true);
+                } }]} />
             </div>
           </div>
         </div>
 
-        <PayslipMailPanel month={payslipMonth} year={payslipYear} />
-
-        {/* Master Payroll Table - Clean Neutral Styling (No red/green row highlighting) */}
-        <div className="bg-card rounded-card border border-border overflow-hidden">
-          <div className="overflow-x-auto min-w-0">
-            <table className="w-full text-caption">
-              <thead>
-                <tr className="bg-table-header border-b border-border">
-                  <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">EMPNO</th>
-                  <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Employee Name</th>
-                  <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Designation</th>
-                  <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">Monthly Gross</th>
-                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">Days in Month</th>
-                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Days actually worked/payable (e.g. 9 for mid-month exit)">
-                    Paid Days
-                  </th>
-                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Weekly-off work (arrears) used first against days lost">Arrears used</th>
-                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Then earned leave: days adjusted from the leave balance">Leave adjusted</th>
-                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Days lost after arrears and leave. Pay is reduced for these only.">LOP Days</th>
-                  <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">Net Payable</th>
-                  <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {periodLoading ? (
-                  <tr>
-                    <td colSpan={12} className="px-4 py-12 text-center text-muted-foreground">
-                      <div className="flex items-center justify-center gap-2">
-                        <RefreshCw className="h-4 w-4 animate-spin text-primary" />
-                        <span>Loading payroll period data...</span>
-                      </div>
-                    </td>
-                  </tr>
-                ) : payslipEligibleEmployees.length === 0 ? (
-                  <tr>
-                    <td colSpan={12} className="px-4 py-12 text-center text-muted-foreground">
-                      <div className="flex flex-col items-center gap-2">
-                        <DollarSign className="w-8 h-8 text-muted" />
-                        <p className="font-medium text-body">No employees with CTC set</p>
-                        <p className="text-caption">Configure annual salary in Employee Master first.</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  payslipEligibleEmployees.map((record) => {
-                    const ctcVal = Number(record.ctcPA || 0);
-                    const totalDays = payslipTotalDays || 30;
-                    const workedDays = workedDaysMap[record.id] ?? Math.max(0, totalDays - (payslipLopMap[record.id] || 0));
-                    const lopDays = Math.max(0, totalDays - workedDays);
-                    const otHours = otHoursMap[record.id] || 0;
-                    const advanceDeduction = advanceMap[record.id] || 0;
-
-                    const result = calculatePayslip(
-                      ctcVal,
-                      totalDays,
-                      lopDays,
-                      {
-                        empNo: record.id,
-                        employeeName: record.form.name || "Employee",
-                        designation: record.form.designation || "N/A",
-                        department: record.form.department || "N/A",
-                        employmentType: record.form.employmentType,
-                      },
-                      payslipMonth,
-                      payslipYear,
-                      payslipOptionsFor(record.id, otHours, advanceDeduction)
-                    );
-
-                    const existingPayslip = payslipHistory.find((p) => p.empNo === record.id);
-                    const isProrated = workedDays < totalDays;
-
-                    return (
-                      <tr key={record.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-4 py-3 font-mono font-bold text-primary">{record.id}</td>
-                        <td className="px-4 py-3">
-                          <div className="text-body font-medium text-foreground">{record.form.name || "-"}</div>
-                          <div className="text-caption text-muted-foreground">{record.form.department || ""}</div>
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">{record.form.designation || "-"}</td>
-                        <td className="px-4 py-3 text-right font-medium font-mono text-foreground">
-                          ₹{result.fullMonthly.grossEarnings.toLocaleString("en-IN")}
-                        </td>
-                        <td className="px-4 py-3 text-center text-muted-foreground font-mono">
-                          {totalDays}
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <input
-                            type="number"
-                            min={0}
-                            max={totalDays}
-                            step={0.5}
-                            value={workedDays}
-                            onChange={(e) =>
-                              handleWorkedDaysChange(record.id, Number(e.target.value) || 0, totalDays)
-                            }
-                            className="w-16 text-center text-caption font-bold border border-border rounded-field px-2 py-1 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-                            title="Paid days = total days minus LOP. Worked days (present), weekly offs, holidays and leave all count as paid. Set this for employees who left or joined mid-month."
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-center font-mono text-muted-foreground">{dayBreakdownMap[record.id]?.arrearsAdjusted ?? 0}</td>
-                        <td className="px-4 py-3 text-center font-mono text-muted-foreground">{dayBreakdownMap[record.id]?.leaveAdjusted ?? 0}</td>
-                        <td className="px-4 py-3 text-center">
-                          <input
-                            type="number"
-                            min={0}
-                            max={totalDays}
-                            step={0.5}
-                            value={lopDays}
-                            onChange={(e) =>
-                              handleLopDaysChange(record.id, Number(e.target.value) || 0, totalDays)
-                            }
-                            className="w-16 text-center text-caption font-bold border border-border rounded-field px-2 py-1 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-                            title="Loss of Pay (LOP) Days deducted from salary."
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="text-body font-bold font-mono text-foreground">
-                            ₹{result.netPayable.toLocaleString("en-IN")}
-                          </div>
-                          {isProrated && (
-                            <div className="text-caption text-muted-foreground font-mono">
-                              Prorated ({workedDays}/{totalDays}d)
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <Button
-                              size="xs"
-                              variant="outline"
-                              onClick={() => handleOpenPreview(record)}
-                              className="h-7 px-2 text-caption gap-1 font-medium"
-                              title="Preview Payslip"
-                            >
-                              <Eye className="w-3.5 h-3.5" /> Preview
-                            </Button>
-                            {existingPayslip && (
-                              <span
-                                className="text-caption text-muted-foreground font-medium"
-                                title={`Generated on ${new Date(existingPayslip.generatedAt || "").toLocaleDateString("en-GB")}`}
-                              >
-                                <Check className="w-3.5 h-3.5 inline text-primary" />
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        {/* Master payroll table: TanStack, columns kept stable so typing in a cell never loses its place */}
+        <GridTable<MasterRow>
+          data={masterRows}
+          columns={masterColumns}
+          getRowId={(r) => r.id}
+          loading={periodLoading}
+          loadingText="Loading payroll period data..."
+          emptyText="No employees with CTC set. Configure annual salary in Employee Master first."
+          storageKey="payroll-master"
+        />
 
         {/* Overtime: only for the people finance has switched on, shown apart from the payroll table */}
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex items-center justify-between gap-3">
+          <h2 className="text-heading font-semibold text-foreground">Overtime</h2>
           <OvertimeWho onChanged={() => loadPeriod(payslipMonth, payslipYear)} />
-          <span className="text-caption text-muted-foreground">{payslipEligibleEmployees.filter((r) => otEligibleMap[r.id]).length} get overtime</span>
         </div>
-        {payslipEligibleEmployees.some((r) => otEligibleMap[r.id]) && (
-          <div className="bg-card rounded-card border border-border overflow-hidden mt-6">
-            <div className="px-4 py-3 border-b border-border">
-              <h4 className="text-body font-bold text-foreground">Overtime</h4>
-              <p className="text-caption text-muted-foreground">
-                Type hours as H.MM: 1.30 is 1 hour 30 minutes.
-              </p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-caption">
-                <thead>
-                  <tr className="bg-table-header border-b border-border">
-                    <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">EMPNO</th>
-                    <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Employee Name</th>
-                    <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">OT Hours (H.MM)</th>
-                    <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">OT Pay</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {payslipEligibleEmployees
-                    .filter((record) => otEligibleMap[record.id])
-                    .map((record) => {
-                      const totalDays = payslipTotalDays || 30;
-                      const workedDays = workedDaysMap[record.id] ?? Math.max(0, totalDays - (payslipLopMap[record.id] || 0));
-                      const lopDays = Math.max(0, totalDays - workedDays);
-                      const otHours = otHoursMap[record.id] || 0;
-                      const result = calculatePayslip(
-                        Number(record.ctcPA || 0),
-                        totalDays,
-                        lopDays,
-                        {
-                          empNo: record.id,
-                          employeeName: record.form.name || "Employee",
-                          designation: record.form.designation || "N/A",
-                          department: record.form.department || "N/A",
-                          employmentType: record.form.employmentType,
-                        },
-                        payslipMonth,
-                        payslipYear,
-                        payslipOptionsFor(record.id, otHours, advanceMap[record.id] || 0)
-                      );
-                      return (
-                        <tr key={record.id} className="hover:bg-muted/30 transition-colors">
-                          <td className="px-4 py-3 font-mono font-bold text-primary">{record.id}</td>
-                          <td className="px-4 py-3 font-medium text-foreground">{record.form.name || "-"}</td>
-                          <td className="px-4 py-3 text-center">
-                            <HmInput value={otHours} onCommit={(hours) => handleOtHoursChange(record.id, hours)} />
-                          </td>
-                          <td className="px-4 py-3 text-right font-mono font-medium whitespace-nowrap">
-                            {result.overtime > 0 ? (
-                              <span className="text-emerald-600 font-bold">₹{result.overtime.toLocaleString("en-IN")}</span>
-                            ) : (
-                              <span className="text-muted-foreground">-</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
-            </div>
+        {otRows.length > 0 && (
+          <div className="mt-3">
+            <GridTable<OtRow> data={otRows} columns={otColumns} getRowId={(r) => r.id} storageKey="payroll-overtime" />
           </div>
         )}
 
@@ -1150,8 +986,7 @@ export default function PayslipGenerationHrms() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setIsZipModalOpen(false)}
-                disabled={!!zipProgress}
+                onClick={() => { zipStop.current = true; setIsZipModalOpen(false); }}
               >
                 Cancel
               </Button>

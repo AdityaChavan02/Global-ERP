@@ -38,7 +38,7 @@ function daysBetweenInclusive(start: Date, end: Date): number {
 export function computeLeaveDays(startDate: Date, endDate: Date, halfDay: boolean): number {
     if (halfDay) {
         if (startOfDay(startDate).getTime() !== startOfDay(endDate).getTime()) {
-            throw new LeaveValidationError("Half-day leave must have the same start and end date.");
+            throw new LeaveValidationError("Half-day leave needs to have the same start and end date.");
         }
         return 0.5;
     }
@@ -82,7 +82,7 @@ async function submitOneLeave(params: SubmitLeaveApplicationParams) {
         throw new LeaveValidationError("Past-dated leave applications can only be entered by HR for regularization.");
     }
     if (startOfDay(params.endDate) < startOfDay(params.startDate)) {
-        throw new LeaveValidationError("End date cannot be before start date.");
+        throw new LeaveValidationError("End date can't yet be before start date.");
     }
 
     // Gender gating (spec 5.7.3 / 6.7).
@@ -116,13 +116,13 @@ async function submitOneLeave(params: SubmitLeaveApplicationParams) {
         }
         const credit = await prisma.compOffCredit.findUnique({ where: { id: params.compOffCreditId } });
         if (!credit || credit.employeeId !== params.employeeId) {
-            throw new LeaveValidationError("Comp-off credit not found.");
+            throw new LeaveValidationError("We couldn't find comp-off credit. It may have been moved or removed.");
         }
         if (credit.status !== "CREDITED") {
             throw new LeaveValidationError(`This comp-off credit is not available (status: ${credit.status}).`);
         }
         if (credit.expiryDate && credit.expiryDate < today) {
-            throw new LeaveValidationError("This comp-off credit has expired.");
+            throw new LeaveValidationError("This comp-off credit has ended.");
         }
         if (startOfDay(params.startDate).getTime() !== startOfDay(params.endDate).getTime()) {
             throw new LeaveValidationError("A single comp-off credit can only be used for one day.");
@@ -305,7 +305,7 @@ export async function decideLeaveApplication(params: {
 }) {
     const application = await prisma.leaveApplication.findUnique({ where: { id: params.leaveApplicationId } });
     if (!application || !application.approvalRequestId) {
-        throw new LeaveValidationError("Leave application not found.");
+        throw new LeaveValidationError("We couldn't find leave application. It may have been moved or removed.");
     }
     if (application.status !== LeaveApplicationStatus.PENDING) {
         throw new LeaveValidationError("This leave application has already been decided.");
@@ -394,7 +394,7 @@ export async function decideLeaveApplication(params: {
         await NotificationService.send({
             recipientEmployeeId: application.employeeId,
             type: result.status === "APPROVED" ? "leave_approved" : "leave_rejected",
-            title: result.status === "APPROVED" ? "Your leave was approved" : "Your leave was rejected",
+            title: result.status === "APPROVED" ? "Your leave was approved" : "Your leave wasn't approved.",
             body: `Your ${leaveLabel(application.leaveType)} leave application (${application.startDate.toISOString().slice(0, 10)} to ${application.endDate.toISOString().slice(0, 10)}) was ${result.status.toLowerCase()}.${params.reason ? ` Reason: ${params.reason}` : ""}`,
             relatedEntityType: "LeaveApplication",
             relatedEntityId: application.id,
@@ -537,7 +537,7 @@ export async function remindCurrentApprover(
 ): Promise<void> {
     const application = await prisma.leaveApplication.findUnique({ where: { id: applicationId } });
     if (!application || application.employeeId !== empno) {
-        throw new LeaveValidationError("Leave application not found.");
+        throw new LeaveValidationError("We couldn't find leave application. It may have been moved or removed.");
     }
     if (application.status !== LeaveApplicationStatus.PENDING || !application.approvalRequestId) {
         throw new LeaveValidationError("This application is not pending approval.");
@@ -596,7 +596,7 @@ export async function remindCurrentApprover(
  */
 export async function approveLeaveOnBehalf(leaveApplicationId: string, hrEmpno: string) {
     const app = await prisma.leaveApplication.findUnique({ where: { id: leaveApplicationId } });
-    if (!app || !app.approvalRequestId) throw new LeaveValidationError("Leave application not found.");
+    if (!app || !app.approvalRequestId) throw new LeaveValidationError("We couldn't find leave application. It may have been moved or removed.");
     if (app.status !== LeaveApplicationStatus.PENDING) throw new LeaveValidationError("This leave application has already been decided.");
     const days = computeLeaveDays(app.startDate, app.endDate, app.halfDay);
 

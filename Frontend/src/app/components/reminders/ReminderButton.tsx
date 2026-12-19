@@ -1,7 +1,20 @@
 import { useEffect, useState } from "react";
 import { BellPlus, BellRing } from "lucide-react";
 import ReminderDialog from "./ReminderDialog";
-import { remindersApi } from "../../services/remindersApi";
+import { remindersApi, type Reminder } from "../../services/remindersApi";
+
+// Every bell on a page reads the same list, asked for once.
+let shared: Promise<Reminder[]> | null = null;
+let askedAt = 0;
+function scheduled(fresh = false): Promise<Reminder[]> {
+  if (fresh || !shared || Date.now() - askedAt > 15_000) {
+    askedAt = Date.now();
+    shared = remindersApi.list({ status: "SCHEDULED" })
+      .then((r) => (r.success ? r.data : []))
+      .catch(() => { shared = null; return []; });
+  }
+  return shared;
+}
 
 /**
  * A small bell that opens the shared ReminderDialog pre-linked to one entity.
@@ -20,10 +33,8 @@ export default function ReminderButton({
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(0);
 
-  const refresh = () => {
-    remindersApi.list({ entityType, entityId, status: "SCHEDULED" })
-      .then((r) => setCount(r.success ? r.data.length : 0))
-      .catch(() => {});
+  const refresh = (fresh = false) => {
+    void scheduled(fresh).then((all) => setCount(all.filter((r) => r.entityType === entityType && r.entityId === entityId).length));
   };
   useEffect(() => { refresh(); }, [entityType, entityId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -46,7 +57,7 @@ export default function ReminderButton({
           entityType={entityType}
           entityId={entityId}
           defaultTitle={title}
-          onSaved={() => { setOpen(false); refresh(); }}
+          onSaved={() => { setOpen(false); refresh(true); }}
         />
       )}
     </>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { InsightsSection } from "../ui/insights-section";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { Plus } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
@@ -11,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { notify } from "../ui/notify";
 import { request } from "../../services/apiClient";
 import { SplitView, PanelHeader, Tiles, Bar, Who } from "./ReviewKit";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { GridTable } from "../ui/grid-table";
 
 interface Cycle { id: string; name: string; fy: string; status: string; total: number; byStatus: Record<string, number> }
 interface Appr {
@@ -92,7 +93,7 @@ export default function PerformanceHrms({ mode = "manage", embedded = false }: {
   const [fy, setFy] = useState("");
   const loadCycles = async () => { try { const r = await request<{ success: boolean; data: Cycle[]; canOpen: boolean }>(`/appraisals/cycles`); if (r.success) { setCycles(r.data); setCanOpen(r.canOpen); if (!cycleId && r.data[0]) setCycleId(r.data[0].id); } } catch { /* empty */ } };
   const load = async () => {
-    setLoading(true);
+    setLoading((v) => v);
     try { const r = await request<{ success: boolean; data: Appr[]; who: Who }>(`/appraisals${cycleId ? `?cycleId=${cycleId}` : ""}`); if (r.success) { setRows(r.data); setWho(r.who); } } catch { /* empty */ } finally { setLoading(false); }
   };
   useEffect(() => { loadCycles(); }, []);
@@ -138,7 +139,7 @@ export default function PerformanceHrms({ mode = "manage", embedded = false }: {
           </details>
         )}
       </section>
-      {cycle && <Tiles items={[{ label: "People in this cycle", value: cycle.total }, { label: "Complete", value: cycle.byStatus.CLOSED ?? 0, tone: "text-good" }, { label: "With the department head", value: cycle.byStatus.HOD ?? 0 }, { label: "Waiting for you", value: waiting.length, tone: waiting.length ? "text-warn" : "text-foreground" }]} />}
+      {cycle && <InsightsSection id="performance"><Tiles items={[{ label: "People in this cycle", value: cycle.total }, { label: "Complete", value: cycle.byStatus.CLOSED ?? 0, tone: "text-good" }, { label: "With the department head", value: cycle.byStatus.HOD ?? 0 }, { label: "Waiting for you", value: waiting.length, tone: waiting.length ? "text-warn" : "text-foreground" }]} /></InsightsSection>}
 
       {mode === "mine" && own && own.status === "SELF" && <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4"><div><div className="text-label text-foreground">Your self review is waiting</div><div className="text-caption text-muted-foreground">Write what you accomplished this year.</div></div><Button size="sm" onClick={() => setOpen(own)}>Write it</Button></div>}
       {mode === "mine" && own && own.status === "CLOSED" && <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"><div><div className="text-label text-foreground">Your annual review is complete</div><div className="text-caption text-muted-foreground">Final rating {own.directorRating} / 5</div></div><Button size="sm" variant="outline" onClick={() => setOpen(own)}>See result</Button></div>}
@@ -152,23 +153,14 @@ export default function PerformanceHrms({ mode = "manage", embedded = false }: {
               { id: "dept", label: "Department", value: dept, onChange: setDept, options: [{ value: "ALL", label: "All departments" }, ...depts.map((d) => ({ value: d, label: d }))] },
               { id: "stage", label: "Stage", value: stage, onChange: setStage, options: [{ value: "ALL", label: "Any stage" }, ...Object.entries(STAGE).map(([value, label]) => ({ value, label }))] },
             ]} />
-          {listed.length === 0 ? <p className="rounded-xl border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : filter === "mine" ? "Nothing is waiting for you." : "No appraisals match."}</p> : (
-            <div className="overflow-x-auto rounded-xl border border-border bg-card">
-              <Table>
-                <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Department</TableHead><TableHead>Stage</TableHead><TableHead>Ratings</TableHead><TableHead className="w-24" /></TableRow></TableHeader>
-                <TableBody>
-                  {listed.map((a) => (
-                    <TableRow key={a.id} onClick={() => setOpen(a)} className={`cursor-pointer ${open?.id === a.id ? "bg-primary/5" : ""}`}>
-                      <TableCell><Who name={a.name} sub={a.designation} /></TableCell>
-                      <TableCell className="text-body text-foreground">{a.department || "-"}</TableCell>
-                      <TableCell><Badge variant={TONE[a.status]}>{STAGE[a.status]}</Badge></TableCell>
-                      <TableCell><div className="flex flex-wrap gap-1.5">{ratings(a).map((t) => <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-caption text-foreground">{t}</span>)}{ratings(a).length === 0 && <span className="text-caption text-muted-foreground">None yet</span>}</div></TableCell>
-                      <TableCell className="text-right"><Button size="sm" variant={a.waitingOnMe ? "default" : "outline"} onClick={(e) => { e.stopPropagation(); setOpen(a); }}>{a.waitingOnMe ? "Review" : "Open"}</Button></TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+          {listed.length === 0 ? <p className="rounded-xl border border-dashed border-border bg-card px-4 py-10 text-center text-caption text-muted-foreground">{loading ? "Loading." : filter === "mine" ? "All caught up. Nothing is waiting for you." : "No appraisals match."}</p> : (
+            <GridTable<typeof listed[number]> data={listed} getRowId={(a) => a.id} onRowClick={(a) => setOpen(a)} storageKey="performance-cycle" columns={[
+              { id: "emp", header: "Employee", accessorFn: (a) => a.name, cell: ({ row }) => <Who name={row.original.name} sub={row.original.designation} /> },
+              { id: "dept", header: "Department", accessorFn: (a) => a.department ?? "", cell: ({ getValue }) => <span className="text-body text-foreground">{(getValue() as string) || "-"}</span> },
+              { id: "stage", header: "Stage", accessorFn: (a) => a.status, cell: ({ row }) => <Badge variant={TONE[row.original.status]}>{STAGE[row.original.status]}</Badge> },
+              { id: "ratings", header: "Ratings", enableSorting: false, cell: ({ row }) => { const a = row.original; return <div className="flex flex-wrap gap-1.5">{ratings(a).map((t) => <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-caption text-foreground">{t}</span>)}{ratings(a).length === 0 && <span className="text-caption text-muted-foreground">-</span>}</div>; } },
+              { id: "go", header: "", enableSorting: false, enableHiding: false, cell: ({ row }) => { const a = row.original; return <Button size="sm" variant={a.waitingOnMe ? "default" : "outline"} onClick={(e) => { e.stopPropagation(); setOpen(a); }}>{a.waitingOnMe ? "Review" : "Open"}</Button>; } },
+            ]} />
           )}
         </>
       )}

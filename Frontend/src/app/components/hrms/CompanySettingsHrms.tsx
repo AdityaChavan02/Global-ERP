@@ -139,13 +139,13 @@ function OrganizationTab() {
   };
 
   const load = useCallback(async () => {
-    setLoading(true);
+    setLoading((v) => v);
     setError(null);
     try {
       const res = await companySettingsApi.getOrganization();
       if (res.data) applyOrg(res.data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load organization settings.");
+      setError(e instanceof Error ? e.message : "We couldn't load organization settings just now. Please try again in a moment.");
     } finally {
       setLoading(false);
     }
@@ -164,7 +164,7 @@ function OrganizationTab() {
     const minDailyHours = Number(defaultMinDailyHours);
     const cutoffHour = Number(attendanceDayCutoffHour);
     if (Number.isNaN(graceMinutes) || Number.isNaN(minDailyHours) || Number.isNaN(cutoffHour)) {
-      notify.error("Grace minutes, minimum daily hours, and cutoff hour must be numbers.");
+      notify.error("Grace minutes, minimum daily hours, and cutoff hour need to be numbers.");
       return;
     }
     setSaving(true);
@@ -185,7 +185,7 @@ function OrganizationTab() {
       if (res.success) {
         notify.success("Organization settings saved.");
         if (res.data) applyOrg(res.data);
-      } else notify.error(res.message || "Could not save organization settings.");
+      } else notify.error(res.message || "We couldn't save organization settings just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {
@@ -328,7 +328,7 @@ function DepartmentsTab() {
       if (r.success) {
         notify.success("Department removed.");
         load();
-      } else notify.error(r.message || "Could not remove the department.");
+      } else notify.error(r.message || "We couldn't remove the department just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     }
@@ -434,11 +434,11 @@ function DepartmentDialog({
 
   const save = async () => {
     if (!isEdit && !id.trim()) {
-      notify.error("Department ID is required.");
+      notify.error("Please add department ID.");
       return;
     }
     if (!name.trim()) {
-      notify.error("Department name is required.");
+      notify.error("Please add department name.");
       return;
     }
     setBusy(true);
@@ -449,7 +449,7 @@ function DepartmentDialog({
       if (r.success) {
         notify.success(isEdit ? "Department updated." : "Department added.");
         onSaved();
-      } else notify.error(r.message || "Could not save the department.");
+      } else notify.error(r.message || "We couldn't save the department just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {
@@ -519,7 +519,7 @@ function ShiftProfilesTab() {
       if (r.success) {
         notify.success(`${p.name} ${p.isActive ? "deactivated" : "activated"}.`);
         load();
-      } else notify.error(r.message || "Could not update the shift profile.");
+      } else notify.error(r.message || "We couldn't update the shift profile just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {
@@ -537,7 +537,7 @@ function ShiftProfilesTab() {
         if (r.message) notify.info(r.message);
         else notify.success("Shift profile removed.");
         load();
-      } else notify.error(r.message || "Could not remove the shift profile.");
+      } else notify.error(r.message || "We couldn't remove the shift profile just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {
@@ -666,13 +666,13 @@ function ShiftProfileDialog({
 
   const save = async () => {
     if (!name.trim()) {
-      notify.error("Name is required.");
+      notify.error("Please add name.");
       return;
     }
     const grace = Number(graceMinutes);
     const minHours = Number(minDailyHours);
     if (Number.isNaN(grace) || Number.isNaN(minHours)) {
-      notify.error("Grace minutes and minimum daily hours must be numbers.");
+      notify.error("Grace minutes and minimum daily hours need to be numbers.");
       return;
     }
     setBusy(true);
@@ -692,7 +692,7 @@ function ShiftProfileDialog({
       if (r.success) {
         notify.success(isEdit ? "Shift profile updated." : "Shift profile added.");
         onSaved();
-      } else notify.error(r.message || "Could not save the shift profile.");
+      } else notify.error(r.message || "We couldn't save the shift profile just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {
@@ -842,7 +842,7 @@ function RosterTab() {
         notify.success("Shift assigned.");
         setFormIsException(false);
         load();
-      } else notify.error(r.message || "Could not assign the shift.");
+      } else notify.error(r.message || "We couldn't assign the shift just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {
@@ -856,7 +856,7 @@ function RosterTab() {
       if (r.success) {
         notify.success("Assignment removed.");
         load();
-      } else notify.error(r.message || "Could not remove the assignment.");
+      } else notify.error(r.message || "We couldn't remove the assignment just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     }
@@ -1011,7 +1011,7 @@ export function ContractorsTab() {
         notify.success(`${deleting.name} deleted. ${r.data?.workersExited ?? 0} worker(s) exited.`);
         setDeleting(null);
         load();
-      } else notify.error(r.message || "Could not delete the contractor.");
+      } else notify.error(r.message || "We couldn't remove the contractor just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {
@@ -1026,7 +1026,7 @@ export function ContractorsTab() {
       if (r.success) {
         notify.success(`${c.name} ${c.isActive ? "deactivated" : "activated"}.`);
         load();
-      } else notify.error(r.message || "Could not update the contractor.");
+      } else notify.error(r.message || "We couldn't update the contractor just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {
@@ -1166,7 +1166,7 @@ export function ContractorsTab() {
           </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
-            <Button write variant="destructive" disabled={!!busyId} onClick={confirmDelete}>Delete contractor</Button>
+            <Button write variant="destructive" disabled={!!busyId} onClick={confirmDelete}>Remove contractor</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1198,13 +1198,13 @@ function ContractorDialog({
 
   const save = async () => {
     if (!name.trim()) {
-      notify.error("Name is required.");
+      notify.error("Please add name.");
       return;
     }
     const rate = Number(ratePerManDay);
     const otRate = Number(otRatePerHour);
     if (Number.isNaN(rate) || Number.isNaN(otRate)) {
-      notify.error("Rate per man-day and OT rate per hour must be numbers.");
+      notify.error("Rate per man-day and OT rate per hour need to be numbers.");
       return;
     }
     setBusy(true);
@@ -1225,7 +1225,7 @@ function ContractorDialog({
       if (r.success) {
         notify.success(isEdit ? "Contractor updated." : "Contractor added.");
         onSaved();
-      } else notify.error(r.message || "Could not save the contractor.");
+      } else notify.error(r.message || "We couldn't save the contractor just now. Please try again.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {
@@ -1304,12 +1304,12 @@ function ContractorBillingSummaryCard({ contractors }: { contractors: Contractor
       notify.error("Pick a contractor.");
       return;
     }
-    setLoading(true);
+    setLoading((v) => v);
     setSummary(null);
     try {
       const r = await companySettingsApi.getContractorBillingSummary(contractorId, from, to);
       if (r.success && r.data) setSummary(r.data);
-      else notify.error(r.message || "Could not load the billing summary.");
+      else notify.error(r.message || "We couldn't load the billing summary just now. Please try again in a moment.");
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Could not reach the server.");
     } finally {

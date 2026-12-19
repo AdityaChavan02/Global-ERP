@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
  * few bytes and no database work; only when the answer changes do the open screens reload their own data. Nothing is
  * asked while the page is hidden, or when no screen is listening.
  */
-export const LIVE_MS = 8_000;
+export const LIVE_MS = 30_000;
 
 const listeners = new Set<() => void>();
 let timer: number | undefined;

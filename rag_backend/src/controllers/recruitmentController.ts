@@ -122,7 +122,7 @@ export const listRoles = async (req: AuthRequest, res: Response) => {
       return {
         id: r.id, title: r.title, department: r.department, headcount: r.headcount,
         status: r.status, targetStartDate: r.targetStartDate, notes: r.notes,
-        createdBy: r.createdBy, createdAt: r.createdAt, updatedAt: r.updatedAt,
+        createdBy: r.createdBy, createdAt: r.createdAt, updatedAt: r.updatedAt, filledAt: r.filledAt,
         jdRequestedFrom: r.jdRequestedFrom, jdRequestedFromName: r.jdRequestedFromName,
         jdRequestNote: r.jdRequestNote, jdRequestedAt: r.jdRequestedAt,
         jdFileUrl: r.jdFileUrl, jdFileName: r.jdFileName, jdSubmittedAt: r.jdSubmittedAt,
@@ -203,7 +203,7 @@ export const getRole = async (req: AuthRequest, res: Response) => {
         },
       },
     });
-    if (!role) return res.status(404).json({ success: false, error: "Role not found" });
+    if (!role) return res.status(404).json({ success: false, error: "We couldn't find role. It may have been moved or removed." });
     return res.json({ success: true, role });
   } catch (error: any) {
     return res.status(500).json({ success: false, error: error.message });
@@ -221,6 +221,9 @@ export const updateRole = async (req: AuthRequest, res: Response) => {
     if (data.status && !ROLE_STATUSES.includes(data.status)) {
       return res.status(400).json({ success: false, error: `status must be one of ${ROLE_STATUSES.join(", ")}` });
     }
+    // Marking a role Filled starts the time-to-fill count's end; opening it again clears it.
+    if (data.status === "Filled") { const cur = await db(req).recruitmentRole.findUnique({ where: { id: String(req.params.id) }, select: { filledAt: true } }); if (!cur?.filledAt) data.filledAt = new Date(); }
+    else if (data.status && ["Open", "JD Pending", "On Hold"].includes(data.status)) data.filledAt = null;
     const role = await db(req).recruitmentRole.update({ where: { id: String(req.params.id) }, data });
     return res.json({ success: true, role });
   } catch (error: any) {
@@ -472,7 +475,7 @@ export const scheduleRound = async (req: AuthRequest, res: Response) => {
     const round = await db(req).interviewRound.findUnique({
       where: { candidateId_roundNumber: { candidateId, roundNumber } },
     });
-    if (!round) return res.status(404).json({ success: false, error: "Round not found" });
+    if (!round) return res.status(404).json({ success: false, error: "We couldn't find round. It may have been moved or removed." });
     if (round.status === "Locked") {
       return res.status(409).json({ success: false, error: "Clear the previous round before scheduling this one." });
     }
@@ -630,7 +633,7 @@ export const sendFeedbackForm = async (req: AuthRequest, res: Response) => {
     const round = await db(req).interviewRound.findUnique({
       where: { candidateId_roundNumber: { candidateId, roundNumber } },
     });
-    if (!round) return res.status(404).json({ success: false, error: "Round not found" });
+    if (!round) return res.status(404).json({ success: false, error: "We couldn't find round. It may have been moved or removed." });
 
     const interviewerEmail = b.interviewerEmail || round.interviewerEmail;
     if (!interviewerEmail) {

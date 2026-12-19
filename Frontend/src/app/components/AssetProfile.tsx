@@ -106,26 +106,26 @@ export default function AssetProfile() {
 
         const loadAssignment = async () => {
             if (!employeeId) {
-                setError("Missing Employee No. in the URL.");
+                setError("Please add employee No. in the URL to continue.");
                 setLoading(false);
                 return;
             }
 
             try {
-                setLoading(true);
+                setLoading((v) => v);
                 setError(null);
                 const data = await getAssetAssignmentByEmployee(employeeId);
                 if (active) {
                     if (data) {
                         setAssignment(data as AssetAssignmentProfileData);
                     } else {
-                        setError("Asset assignment not found.");
+                        setError("We couldn't find asset assignment. It may have been moved or removed.");
                         setAssignment(null);
                     }
                 }
             } catch (err: any) {
                 if (active) {
-                    setError(err?.message || "Asset profile could not be loaded.");
+                    setError(err?.message || "We couldn't load asset profile just now. Please try again.");
                     setAssignment(null);
                 }
             } finally {
@@ -157,7 +157,7 @@ export default function AssetProfile() {
         return (
             <div className="min-h-screen bg-gradient-to-br from-muted via-white to-blue-50/40 flex items-center justify-center p-4">
                 <div className="bg-card rounded-2xl shadow-xl border border-border p-8 max-w-md w-full text-center">
-                    <h2 className="text-page-title font-semibold mb-3" style={{ color: "#010073" }}>Asset Assignment Not Found</h2>
+                    <h2 className="text-page-title font-semibold mb-3" style={{ color: "#010073" }}>We couldn't find asset Assignment. It may have been moved or removed.</h2>
                     <p className="text-muted-foreground mb-6">{error || "The asset profile you're looking for doesn't exist."}</p>
                     <button
                         onClick={() => navigate("/admin-dashboard")}

@@ -64,7 +64,7 @@ export default function AttentionView({ onOpen, version }: { onOpen: (id: string
   const where = (r: { code: string; inside: string | null; department: string | null }) => [r.code, r.inside ? `in ${r.inside}` : "", r.department ?? ""].filter(Boolean).join(" · ");
   return (
     <div className="space-y-3">
-      {quiet && <div className="rounded-card border border-dashed border-border p-8 text-center text-body text-muted-foreground">Nothing needs attention.</div>}
+      {quiet && <div className="rounded-card border border-dashed border-border p-8 text-center text-body text-muted-foreground">Nothing yet needs attention.</div>}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 @3xl:grid-cols-2">
         <Block title="Stopped now" tone="crit" onOpen={onOpen} rows={d.down.map((r) => ({ id: r.id, name: r.name, critical: r.criticality === "A", line: `${r.problem} · since ${day(r.since.slice(0, 10))} · ${where(r)}` }))} />
         <Block title="Critical, not ready" tone="warn" onOpen={onOpen} rows={d.unready.map((r) => ({ id: r.id, name: r.name, line: `${r.gaps.join(" · ")} · ${where(r)}` }))} />

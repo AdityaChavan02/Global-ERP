@@ -105,7 +105,7 @@ export default function EmployeeSalaryDetail() {
       setReason("");
       await load();
     } catch (e: any) {
-      setError(e?.message ?? "Failed to save salary structure.");
+      setError(e?.message ?? "We couldn't save salary structure just now. Please try again.");
     } finally {
       setSubmitting(false);
     }

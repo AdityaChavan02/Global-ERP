@@ -300,7 +300,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         } catch (err: any) {
             console.error("❌ Submit error:", err);
             
-            if (err.message && err.message.includes("Maximum revision limit")) {
+            if (err.message && err.message.includes("revision limit")) {
                 notify.error(err.message);
                 setSubmitting(false);
                 return;

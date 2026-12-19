@@ -56,8 +56,8 @@ export function ResizableDrawer({
     const main = document.querySelector("main");
     const left = main ? main.getBoundingClientRect().left : SIDEBAR_PX;
     const gap = 4;
-    const mainWidth = window.innerWidth - left - gap;
-    return Math.round(Math.max(minWidth, mainWidth / 2));
+    const mainWidth = window.innerWidth - left - gap; void mainWidth;
+    return Math.round(Math.max(minWidth, window.innerWidth * 0.3));
   };
   const maxWidth = () => (typeof window === "undefined" ? 1200 : Math.max(minWidth, window.innerWidth - 200));
   const preset = () => defaultWidth ?? half();

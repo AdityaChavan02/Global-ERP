@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { shiftPunches } from "../../src/utils/punchPairing";
+import { readByTimes as shiftPunches } from "../../src/utils/punchPairing";
 
 const t = (d: string, hhmm: string) => ({ punchAt: new Date(`${d}T${hhmm}:00+05:30`), id: `${d} ${hhmm}` });
 const ids = (xs: any[]) => xs.map((x) => x?.id ?? null);

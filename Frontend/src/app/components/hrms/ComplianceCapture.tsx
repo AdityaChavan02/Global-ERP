@@ -18,7 +18,7 @@ function shrink(file: File): Promise<string> {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => { const out = toJpeg(img, img.width, img.height); URL.revokeObjectURL(url); resolve(out); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read that picture.")); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("We couldn't read that picture just now. Please try again.")); };
     img.src = url;
   });
 }

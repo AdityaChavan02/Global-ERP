@@ -25,7 +25,7 @@ export const previewStay = async (req: HrmsRequest, res: Response) => {
 export const createRequest = async (req: HrmsRequest, res: Response) => {
     try {
         const empno = me(req);
-        if (!empno) return res.status(403).json({ success: false, message: "Only employees can send this request." });
+        if (!empno) return res.status(403).json({ success: false, message: "Send this request is done by employees. Please ask them if you need a hand." });
         const row = await requestGrace(empno, String(req.body?.workDate ?? ""), String(req.body?.reason ?? ""));
         const emp = await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { name: true } });
         const hrs = Math.round((row.stayedMinutes / 60) * 10) / 10;
@@ -55,7 +55,7 @@ export const myRequests = async (req: HrmsRequest, res: Response) => {
 };
 
 export const listRequests = async (req: HrmsRequest, res: Response) => {
-    if (!isHrDepartmentUser(req)) return res.status(403).json({ success: false, message: "Only HR can see all requests." });
+    if (!isHrDepartmentUser(req)) return res.status(403).json({ success: false, message: "See all requests is done by HR. Please ask them if you need a hand." });
     const status = String(req.query.status ?? "");
     const rows = await prisma.lateStayGrace.findMany({ where: status ? { status } : {}, orderBy: [{ status: "asc" }, { workDate: "desc" }], take: 300 });
     const managers = await managersAmong(rows.map((r) => r.employeeId));
@@ -63,7 +63,7 @@ export const listRequests = async (req: HrmsRequest, res: Response) => {
 };
 
 export const decideRequest = async (req: HrmsRequest, res: Response) => {
-    if (!isHrDepartmentUser(req)) return res.status(403).json({ success: false, message: "Only HR can decide this." });
+    if (!isHrDepartmentUser(req)) return res.status(403).json({ success: false, message: "Decide this is done by HR. Please ask them if you need a hand." });
     try {
         const decision = String(req.body?.decision ?? "").toUpperCase();
         if (decision !== "APPROVED" && decision !== "REJECTED") return res.status(400).json({ success: false, message: "Choose approve or reject." });

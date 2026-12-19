@@ -90,7 +90,7 @@ export function CandidateNotes({ candidate, onPatch }: { candidate: RecruitmentC
     finally { setBusy(false); }
   };
   const remove = async (noteId: string) => {
-    try { const res = await recruitmentApi.deleteNote(candidate.id, noteId); if (res.success) onPatch(res.candidate); } catch { notify.error("Could not delete the note."); }
+    try { const res = await recruitmentApi.deleteNote(candidate.id, noteId); if (res.success) onPatch(res.candidate); } catch { notify.error("We couldn't remove the note just now. Please try again."); }
   };
   return (
     <div className="space-y-2 border-t border-border pt-3">

@@ -168,7 +168,7 @@ export const handleDocumentUpload = async (req: Request, res: Response) => {
     console.error("[RAG Controller] Upload error:", msg);
     res.status(500).json({
       success: false,
-      error: "An internal error occurred during document upload.",
+      error: "An internal problem occurred during document upload.",
       detail: process.env.NODE_ENV === "development" ? msg : undefined,
     });
   }
@@ -201,7 +201,7 @@ export const getRagSources = async (_req: Request, res: Response) => {
     const msg = error instanceof Error ? error.message : String(error);
     res.status(500).json({
       success: false,
-      error: "Failed to fetch sources.",
+      error: "We couldn't load sources just now. Please try again in a moment.",
       detail: process.env.NODE_ENV === "development" ? msg : undefined,
     });
   }

@@ -33,7 +33,7 @@ export default function ExitInterviewPublicPage() {
     try {
       const r = await publicHiringApi.submitExitInterview(token, answers);
       if (r.success) setState("submitted");
-      else setError(r.error ?? "Could not submit the form.");
+      else setError(r.error ?? "We couldn't submit the form just now. Please try again.");
     } catch {
       setError("Could not reach the server.");
     } finally {

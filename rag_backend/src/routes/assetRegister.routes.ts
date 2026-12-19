@@ -158,7 +158,7 @@ router.patch("/asset-register/items/:id", ...guard, run(async (req, res, w) => {
 
 /** Kept, not erased: it leaves the lists and its history stays. */
 router.delete("/asset-register/items/:id", ...guard, run(async (req, res, w) => {
-    if (!w.manage) return no(res, "Only someone who manages assets can delete assets.");
+    if (!w.manage) return no(res, "Delete assets is done by someone who manages assets. Please ask them if you need a hand.");
     const a = await find(String(req.params.id));
     if (!a) return res.status(404).json({ success: false, message: "Asset not found." });
     if (await prisma.asset.count({ where: { parentId: a.id, deletedAt: null } })) throw new S.AssetError("Take its parts out first.");
@@ -218,7 +218,7 @@ router.post("/asset-register/items/:id/maintenance", ...guard, run(async (req, r
     const note = String(req.body?.note ?? "").trim().slice(0, 500);
     if (!note) throw new S.AssetError("Say what was done.");
     const cost = req.body?.cost === "" || req.body?.cost == null ? null : Number(req.body.cost);
-    if (cost !== null && !(cost >= 0)) throw new S.AssetError("The cost must be zero or more.");
+    if (cost !== null && !(cost >= 0)) throw new S.AssetError("The cost needs to be zero or more.");
     const days = Number(req.body?.maintenanceDays) > 0 ? Math.round(Number(req.body.maintenanceDays)) : a.maintenanceDays;
     const latest = !a.lastMaintenanceOn || on >= a.lastMaintenanceOn;
     const next = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.nextOn ?? "")) ? String(req.body.nextOn) : latest && days ? S.addDays(on, days) : a.nextMaintenanceOn;
@@ -250,7 +250,7 @@ router.get("/asset-register/costs", ...guard, run(async (req, res, w) => {
 
 /** Senior management approves a forecast amount, or sends it to HR and the department head to act on. */
 router.post("/asset-register/items/:id/cost-decision", ...guard, run(async (req, res, w) => {
-    if (!w.senior) return no(res, "Only senior management can approve or raise a cost.");
+    if (!w.senior) return no(res, "Approve or raise a cost is done by senior management. Please ask them if you need a hand.");
     const a = await find(String(req.params.id));
     if (!a) return res.status(404).json({ success: false, message: "Asset not found." });
     const decision = req.body?.decision === "APPROVED" ? "COST_APPROVED" : req.body?.decision === "RAISED" ? "RAISED" : null;
@@ -296,7 +296,7 @@ router.delete("/asset-register/consumables/:id", ...guard, run(async (req, res, 
 
 router.post("/asset-register/consumables/:id/move", ...guard, run(async (req, res, w) => {
     const c = await prisma.consumable.findFirst({ where: { id: String(req.params.id), deletedAt: null } });
-    if (!c) return res.status(404).json({ success: false, message: "Item not found." });
+    if (!c) return res.status(404).json({ success: false, message: "We couldn't find item. It may have been moved or removed." });
     if (!(w.manage || (w.head && same(w.department, c.department)))) return no(res);
     const type = String(req.body?.type ?? "");
     const q = Number(req.body?.quantity);

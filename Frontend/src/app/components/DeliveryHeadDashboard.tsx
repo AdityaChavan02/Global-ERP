@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { InsightsSection } from "./ui/insights-section";
 import {
   Calendar, ArrowLeft, RefreshCw, Search, Send, Info,
 } from "lucide-react";
@@ -241,6 +242,7 @@ export default function DeliveryHeadDashboard() {
           </div>
         </div>
 
+        <InsightsSection id="delivery-head">
         {/* Stats Grid */}
         <div className="grid grid-cols-1 @lg:grid-cols-3 gap-6">
           <Card>
@@ -286,6 +288,7 @@ export default function DeliveryHeadDashboard() {
           </Card>
         </div>
 
+        </InsightsSection>
         {/* Analytics Grid */}
         <div className="grid grid-cols-1 gap-6 my-6">
           <Card>

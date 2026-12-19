@@ -8,7 +8,7 @@ const actor = (req: AuthRequest) => req.user?.employee_id ?? req.user?.empno ?? 
 
 export const RESCISSION_REASONS = [
     "Better offer elsewhere", "Salary lower than expected", "Current employer counter-offered", "Location or travel distance", "Personal or family reasons",
-    "Higher studies", "Joining date or notice period", "Role or work not as expected", "Could not be reached", "Other",
+    "Higher studies", "Joining date or notice period", "Role or work not as expected", "We couldn't be reached just now. Please try again.", "Other",
 ];
 
 /** GET /api/recruitment/rescission-reasons */

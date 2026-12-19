@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { GridTable } from "../ui/grid-table";
 import { UserPlus, MoreVertical, Users2, ChevronDown, ChevronRight } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { formatHM } from "../../utils/hoursFormat";
@@ -10,6 +11,34 @@ import { biometricApi, type UnmappedPunchGroup } from "../../services/biometricA
 import { getEmployeeFilterOptions } from "../../services/adminApi";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import AddEmployeeDialog from "./AddEmployeeDialog";
+import { ResizableDrawer } from "../ui/resizable-drawer";
+
+type Person = UnmappedPunchGroup;
+const dayLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+
+/** Past days this person punched, even though they have no profile yet. */
+function HistoryDrawer({ person, onClose }: { person: Person | null; onClose: () => void }) {
+  const [rows, setRows] = useState<{ day: string; first: string; last: string; n: number }[] | null>(null);
+  useEffect(() => {
+    if (!person) return;
+    setRows(null);
+    biometricApi.unmappedHistory(person.deviceSerial, person.deviceUserId).then((r) => setRows(r.success ? r.data ?? [] : [])).catch(() => setRows([]));
+  }, [person]);
+  return (
+    <ResizableDrawer open={!!person} onClose={onClose} title={person?.deviceName || `Code ${person?.deviceUserId ?? ""}`} subtitle="Attendance, last 120 days">
+      {rows === null ? <p className="text-body text-muted-foreground">Loading...</p> : rows.length === 0 ? <p className="text-body text-muted-foreground">No punches yet.</p> : (
+        <div className="divide-y divide-border">
+          {rows.map((r) => (
+            <div key={r.day} className="flex items-center justify-between py-2.5 text-body">
+              <span className="text-foreground">{dayLabel(r.day)}</span>
+              <span className="tabular text-muted-foreground">{time(r.first)}{r.n > 1 ? ` - ${time(r.last)}` : ""}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </ResizableDrawer>
+  );
+}
 
 const time = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }) : "-");
 
@@ -20,6 +49,7 @@ const time = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("e
 function useUnassigned(date?: string, onChanged?: () => void) {
   const [rows, setRows] = useState<UnmappedPunchGroup[]>([]);
   const [target, setTarget] = useState<{ code: string; name: string } | null>(null);
+  const [history, setHistory] = useState<Person | null>(null);
   const [opts, setOpts] = useState<{ departments: string[]; companies: { value: string; label: string }[] }>({ departments: [], companies: [] });
   const load = useCallback(() => {
     biometricApi.listUnmapped(date).then((r) => setRows(r.success ? r.data ?? [] : [])).catch(() => { /* keep what is shown */ });
@@ -32,14 +62,17 @@ function useUnassigned(date?: string, onChanged?: () => void) {
   // Only people seen recently: a code with no scan in the last 90 days is old history (see Biometric devices).
   const recent = rows.filter((r) => Date.now() - new Date(r.lastAt).getTime() < 90 * 86_400_000);
   const dialog = (
+    <>
+    <HistoryDrawer person={history} onClose={() => setHistory(null)} />
     <AddEmployeeDialog open={target !== null} onClose={() => setTarget(null)} onCreated={() => { setTarget(null); load(); onChanged?.(); }} departments={opts.departments} companies={opts.companies} initial={target ? { name: target.name, biometricCode: target.code } : undefined} />
+    </>
   );
-  return { recent, setTarget, dialog };
+  return { recent, setTarget, setHistory, dialog };
 }
 
 /** The same people as rows of the daily attendance table, each with a three-dot menu to add them as an employee. */
 export function UnassignedAttendanceRows({ date, colSpan = 7, onChanged }: { date: string; colSpan?: number; onChanged?: () => void }) {
-  const { recent, setTarget, dialog } = useUnassigned(date, onChanged);
+  const { recent, setTarget, setHistory, dialog } = useUnassigned(date, onChanged);
   const [open, setOpen] = useState(true);
   const onDay = recent.filter((g) => (g.countOnDay ?? 0) > 0);
   if (onDay.length === 0) return <>{dialog}</>;
@@ -62,7 +95,7 @@ export function UnassignedAttendanceRows({ date, colSpan = 7, onChanged }: { dat
         const many = (g.countOnDay ?? 0) > 1;
         const hours = many && g.firstOnDay && g.lastOnDay ? (new Date(g.lastOnDay).getTime() - new Date(g.firstOnDay).getTime()) / 3_600_000 : null;
         return (
-          <TableRow key={`${g.deviceSerial}|${g.deviceUserId}`} className="hover:bg-muted">
+          <TableRow key={`${g.deviceSerial}|${g.deviceUserId}`} className="hover:bg-muted cursor-pointer" onClick={() => setHistory(g)}>
             <TableCell className="font-mono text-caption">{g.suggestedEmpno ?? g.deviceUserId}</TableCell>
             <TableCell className="text-foreground">{g.deviceName || <span className="text-muted-foreground">Code {g.deviceUserId}</span>}</TableCell>
             <TableCell className="text-muted-foreground">No profile yet</TableCell>
@@ -73,10 +106,10 @@ export function UnassignedAttendanceRows({ date, colSpan = 7, onChanged }: { dat
               <div className="flex items-center justify-between gap-2">
                 <Badge variant="warning">No profile</Badge>
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
+                  <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                     <Button size="xs" variant="ghost" aria-label={`Actions for ${g.deviceName || g.deviceUserId}`}><MoreVertical className="h-4 w-4" /></Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
+                  <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                     <DropdownMenuItem onSelect={() => setTarget({ code: g.deviceUserId, name: g.deviceName ?? "" })}><UserPlus className="mr-2 h-3.5 w-3.5" /> Add as employee</DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => { window.location.href = "/hrms/attendance/biometric"; }}>Link to an existing employee</DropdownMenuItem>
                   </DropdownMenuContent>
@@ -92,7 +125,7 @@ export function UnassignedAttendanceRows({ date, colSpan = 7, onChanged }: { dat
 }
 
 export default function UnassignedDevicePeople({ date, onChanged }: { date?: string; onChanged?: () => void }) {
-  const { recent, setTarget, dialog } = useUnassigned(date, onChanged);
+  const { recent, setTarget, setHistory, dialog } = useUnassigned(date, onChanged);
   const [open, setOpen] = useState(true);
   if (recent.length === 0) return <>{dialog}</>;
   const today = recent.filter((r) => (r.countOnDay ?? 0) > 0).length;
@@ -109,37 +142,18 @@ export default function UnassignedDevicePeople({ date, onChanged }: { date?: str
           </button>
           {open && (<>
           <p className="mb-3 text-caption text-muted-foreground">Every scan is saved. Add their details and the earlier punches join their attendance at once.</p>
-          <div className="overflow-x-auto min-w-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Employee no.</TableHead>
-                  <TableHead>Name on device</TableHead>
-                  <TableHead>First scan</TableHead>
-                  <TableHead>Last scan</TableHead>
-                  <TableHead>Scans</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recent.map((g) => (
-                  <TableRow key={`${g.deviceSerial}|${g.deviceUserId}`} className="hover:bg-muted">
-                    <TableCell className="font-mono text-caption">{g.suggestedEmpno ?? g.deviceUserId}</TableCell>
-                    <TableCell className="text-foreground">{g.deviceName || <span className="text-muted-foreground">Code {g.deviceUserId}</span>}</TableCell>
-                    <TableCell className="tabular">{(g.countOnDay ?? 0) > 0 ? time(g.firstOnDay) : "-"}</TableCell>
-                    <TableCell className="tabular">{(g.countOnDay ?? 0) > 1 ? time(g.lastOnDay) : "-"}</TableCell>
-                    <TableCell className="tabular text-muted-foreground">{g.countOnDay ?? 0} / {g.count}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <Button write size="xs" onClick={() => setTarget({ code: g.deviceUserId, name: g.deviceName ?? "" })}><UserPlus className="w-3 h-3" /> Add details</Button>
-                        <a href="/hrms/attendance/biometric" className="inline-flex items-center text-caption text-primary underline underline-offset-2">Link to existing</a>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <GridTable<typeof recent[number]> data={recent} getRowId={(g) => `${g.deviceSerial}|${g.deviceUserId}`} storageKey="unassigned-device-people" columns={[
+            { id: "no", header: "Employee no.", accessorFn: (g) => g.suggestedEmpno ?? g.deviceUserId, cell: ({ getValue }) => <span className="font-mono text-caption">{getValue() as string}</span> },
+            { id: "name", header: "Name on device", accessorFn: (g) => g.deviceName ?? "", cell: ({ row }) => <button type="button" className="text-left text-foreground hover:text-primary hover:underline" onClick={() => setHistory(row.original)}>{row.original.deviceName || <span className="text-muted-foreground">Code {row.original.deviceUserId}</span>}</button> },
+            { id: "first", header: "First scan", enableSorting: false, cell: ({ row }) => <span className="tabular">{(row.original.countOnDay ?? 0) > 0 ? time(row.original.firstOnDay) : "-"}</span> },
+            { id: "last", header: "Last scan", enableSorting: false, cell: ({ row }) => <span className="tabular">{(row.original.countOnDay ?? 0) > 1 ? time(row.original.lastOnDay) : "-"}</span> },
+            { id: "scans", header: "Scans", accessorFn: (g) => g.count, cell: ({ row }) => <span className="tabular text-muted-foreground">{row.original.countOnDay ?? 0} / {row.original.count}</span> },
+            { id: "act", header: "", enableSorting: false, enableHiding: false, cell: ({ row }) => { const g = row.original; return (
+              <div className="flex justify-end gap-1.5">
+                <Button write size="xs" onClick={() => setTarget({ code: g.deviceUserId, name: g.deviceName ?? "" })}><UserPlus className="w-3 h-3" /> Add details</Button>
+                <a href="/hrms/attendance/biometric" className="inline-flex items-center text-caption text-primary underline underline-offset-2">Link to existing</a>
+              </div>); } },
+          ]} />
           </>)}
         </CardContent>
       </Card>

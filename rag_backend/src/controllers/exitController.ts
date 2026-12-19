@@ -81,7 +81,7 @@ export const submitExitClearance = async (req: AuthRequest, res: Response) => {
         return res.status(200).json({ success: true, data: clearance });
     } catch (error) {
         console.error("Error submitting exit clearance:", error);
-        return res.status(500).json({ success: false, message: "Failed to save exit clearance" });
+        return res.status(500).json({ success: false, message: "We couldn't save exit clearance just now. Please try again." });
     }
 };
 
@@ -96,7 +96,7 @@ export const getExitClearance = async (req: Request, res: Response) => {
         return res.status(200).json({ success: true, data: clearance });
     } catch (error) {
         console.error("Error fetching exit clearance:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch exit clearance" });
+        return res.status(500).json({ success: false, message: "We couldn't load exit clearance just now. Please try again in a moment." });
     }
 };
 
@@ -129,7 +129,7 @@ export const getAllExitClearances = async (req: Request, res: Response) => {
         return res.status(200).json({ success: true, data, total });
     } catch (error) {
         console.error("Error fetching exit clearances:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch exit clearances" });
+        return res.status(500).json({ success: false, message: "We couldn't load exit clearances just now. Please try again in a moment." });
     }
 };
 
@@ -192,7 +192,7 @@ export const submitExitFeedback = async (req: AuthRequest, res: Response) => {
         return res.status(200).json({ success: true, data: feedback });
     } catch (error) {
         console.error("Error submitting exit feedback:", error);
-        return res.status(500).json({ success: false, message: "Failed to save exit feedback" });
+        return res.status(500).json({ success: false, message: "We couldn't save exit feedback just now. Please try again." });
     }
 };
 
@@ -207,7 +207,7 @@ export const getExitFeedback = async (req: Request, res: Response) => {
         return res.status(200).json({ success: true, data: feedback });
     } catch (error) {
         console.error("Error fetching exit feedback:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch exit feedback" });
+        return res.status(500).json({ success: false, message: "We couldn't load exit feedback just now. Please try again in a moment." });
     }
 };
 
@@ -240,7 +240,7 @@ export const getAllExitFeedbacks = async (req: Request, res: Response) => {
         return res.status(200).json({ success: true, data, total });
     } catch (error) {
         console.error("Error fetching exit feedbacks:", error);
-        return res.status(500).json({ success: false, message: "Failed to fetch exit feedbacks" });
+        return res.status(500).json({ success: false, message: "We couldn't load exit feedbacks just now. Please try again in a moment." });
     }
 };
 
@@ -266,7 +266,7 @@ export const getAllExitCases = async (req: AuthRequest, res: Response) => {
     return res.status(200).json({ success: true, data });
   } catch (error) {
     console.error("Error fetching exit cases:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch exit cases" });
+    return res.status(500).json({ success: false, message: "We couldn't load exit cases just now. Please try again in a moment." });
   }
 };
 
@@ -279,7 +279,7 @@ export const getExitCase = async (req: AuthRequest, res: Response) => {
       ? res.status(200).json({ success: true, data })
       : res.status(404).json({ success: false, message: "No exit case for this employee." });
   } catch (error) {
-    return res.status(500).json({ success: false, message: "Failed to fetch exit case" });
+    return res.status(500).json({ success: false, message: "We couldn't load exit case just now. Please try again in a moment." });
   }
 };
 
@@ -364,7 +364,7 @@ export const upsertExitCase = async (req: AuthRequest, res: Response) => {
     return res.status(200).json({ success: true, data: record });
   } catch (error) {
     console.error("Error saving exit case:", error);
-    return res.status(500).json({ success: false, message: "Failed to save exit case" });
+    return res.status(500).json({ success: false, message: "We couldn't save exit case just now. Please try again." });
   }
 };
 
@@ -378,7 +378,7 @@ export const getSettlementSuggestionController = async (req: AuthRequest, res: R
       return res.status(400).json({ success: false, message: error.message });
     }
     console.error("Error computing settlement suggestion:", error);
-    return res.status(500).json({ success: false, message: "Failed to compute the settlement suggestion" });
+    return res.status(500).json({ success: false, message: "We couldn't compute the settlement suggestion." });
   }
 };
 

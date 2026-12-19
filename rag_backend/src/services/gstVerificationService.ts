@@ -149,7 +149,7 @@ export async function verifyCaptchaAndFetchDetails(
   if (!session) {
     return {
       success: false,
-      error: 'Session not found or expired',
+      error: 'Session not found or ended',
       errorCode: 'SESSION_EXPIRED',
     };
   }
@@ -204,7 +204,7 @@ export async function verifyCaptchaAndFetchDetails(
 
           return {
             success: false,
-            error: 'Invalid captcha',
+            error: "That captcha didn't match. Please try again.",
             errorCode: 'INVALID_CAPTCHA',
             data: {
               captchaB64: newCaptchaB64,
@@ -218,7 +218,7 @@ export async function verifyCaptchaAndFetchDetails(
 
       return {
         success: false,
-        error: 'Invalid captcha',
+        error: "That captcha didn't match. Please try again.",
         errorCode: 'INVALID_CAPTCHA',
       };
     }
@@ -279,7 +279,7 @@ async function fetchProfileDetails(axiosInstance: AxiosInstance, gstin: string, 
     return filingData;
   } catch (error: any) {
     console.error('Error fetching profile details:', error.message);
-    return { error: 'Failed to fetch profile details' };
+    return { error: 'We couldn\'t load profile details just now. Please try again in a moment.' };
   }
 }
 
@@ -295,7 +295,7 @@ async function fetchGoodsDetails(axiosInstance: AxiosInstance, gstin: string, co
     return response.data || {};
   } catch (error: any) {
     console.error('Error fetching goods details:', error.message);
-    return { error: 'Failed to fetch goods details' };
+    return { error: 'We couldn\'t load goods details just now. Please try again in a moment.' };
   }
 }
 

@@ -9,7 +9,9 @@ import Loader from "../ui/loader";
 import { useIsMobile } from "../ui/use-mobile";
 import { useOfficeShift } from "../../hooks/useOfficeShift";
 import { formatHM } from "../../utils/hoursFormat";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { MoreHorizontal } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { Bars, Trend, Donut } from "../charts/kit";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -107,6 +109,25 @@ function Stamp({ time, by }: { time: string; by?: string | null }) {
 }
 
 /** Punch-in status band, from the saved settings: on time or early is green, up to the grace period is green, after it is late (yellow), after the late cut-off is a major late (red). */
+/** Three-dot menu on an attendance row: jump to that person's pages. */
+function RowMenu({ empNo }: { empNo: string }) {
+  const navigate = useNavigate();
+  const go = (path: string) => navigate(path.replace(":empNo", encodeURIComponent(empNo)));
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="More actions" onClick={(e) => e.stopPropagation()}>
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenuItem onSelect={() => go("/hrms/employees/:empNo/edit")}>Employee Master</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => go("/hrms/employees/:empNo/salary")}>Payroll</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function punchStatus(minutesFromShiftStart: number, shift: { start: string; graceMinutes: number; lateCutoff: string }): { variant: "success" | "warning" | "critical"; label: string } {
   const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
   const grace = shift.graceMinutes;
@@ -253,6 +274,11 @@ function ComplianceDrawer({
   const [regPunchOut, setRegPunchOut] = useState<string | undefined>();
   const [regNote, setRegNote] = useState("");
   const [regSubmitting, setRegSubmitting] = useState(false);
+  const [undoable, setUndoable] = useState<{ id: string; date: string; requestedPunchIn: string | null; requestedPunchOut: string | null; note: string }[]>([]);
+  const [undoReason, setUndoReason] = useState<Record<string, string>>({});
+  const loadUndoable = useCallback(async () => {
+    try { const r = await hrmsApi.listUndoableCorrections(empNo); setUndoable(r.success && r.data ? r.data : []); } catch { setUndoable([]); }
+  }, [empNo]);
   const [shiftBusy, setShiftBusy] = useState(false);
   const confirmShift = async (kind: "DAY" | "NIGHT") => {
     if (!selectedDay) return;
@@ -262,16 +288,17 @@ function ComplianceDrawer({
       notify.success(`Marked as a ${kind === "NIGHT" ? "night" : "day"} shift.`);
       loadData();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not save the shift.");
+      notify.error(e instanceof Error ? e.message : "We couldn't save the shift just now. Please try again.");
     } finally {
       setShiftBusy(false);
     }
   };
   const isHrUser = managesArea(getCurrentUser(), "attendance");
+  useEffect(() => { if (isHrUser) void loadUndoable(); }, [isHrUser, loadUndoable]);
 
   const loadData = () => {
     let cancelled = false;
-    setLoading(true);
+    setLoading((v) => v);
     hrmsApi
       .getEmployeeComplianceDetail(empNo, month, timeframe)
       .then((res) => {
@@ -288,6 +315,8 @@ function ComplianceDrawer({
     };
   };
 
+  // A different person starts clean; only a month or range change keeps the old figures on screen while the new ones load.
+  useEffect(() => { setDetail(null); setLoading(true); setSelectedDay(null); }, [empNo]);
   useEffect(() => loadData(), [empNo, month, timeframe]);
   useLiveRefresh(() => { hrmsApi.getEmployeeComplianceDetail(empNo, month, timeframe).then((res) => { if (res.data) setDetail(res.data); }).catch(() => undefined); }, month === currentMonth());
 
@@ -313,13 +342,15 @@ function ComplianceDrawer({
       notify.error("Choose a reason for the correction.");
       return;
     }
-    if (!regPunchIn && !regPunchOut) {
-      notify.error("Set at least one of the times.");
+    // A time that was on the day and is now empty means "remove it", not "leave it alone".
+    const clearIn = !regPunchIn && !!selectedDayData?.punchIn, clearOut = !regPunchOut && !!selectedDayData?.punchOut;
+    if (!regPunchIn && !regPunchOut && !clearIn && !clearOut) {
+      notify.error("Set or clear at least one of the times.");
       return;
     }
     setRegSubmitting(true);
     try {
-      const payload = { date: selectedDay, requestedPunchIn: regPunchIn ?? null, requestedPunchOut: regPunchOut ?? null, note: regNote.trim() };
+      const payload = { date: selectedDay, requestedPunchIn: regPunchIn ?? null, requestedPunchOut: regPunchOut ?? null, clearPunchIn: clearIn, clearPunchOut: clearOut, note: regNote.trim() };
       if (isHrUser) {
         await hrmsApi.createHrRegularisation(empNo, payload);
         notify.success("Attendance corrected successfully.");
@@ -330,7 +361,7 @@ function ComplianceDrawer({
       setShowReconcileForm(false);
       loadData();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not correct attendance.");
+      notify.error(e instanceof Error ? e.message : "We couldn't correct attendance just now. Please try again.");
     } finally {
       setRegSubmitting(false);
     }
@@ -342,7 +373,7 @@ function ComplianceDrawer({
       await hrmsApi.downloadEmployeeRegister(empNo, month);
       notify.success(`Attendance register for ${name} downloaded.`);
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not download the attendance register.");
+      notify.error(e instanceof Error ? e.message : "We couldn't download the attendance register just now. Please try again.");
     }
   };
 
@@ -365,7 +396,7 @@ function ComplianceDrawer({
       else exportAttendanceToPdf(fname, `${name} (${empNo}) - Attendance Report`, `Period: ${from} to ${to}`, records);
       notify.success(`Exported ${records.length} records as ${format.toUpperCase()}.`);
     } catch (e) {
-      notify.error("Failed to export employee records.");
+      notify.error("We couldn't export employee records.");
     }
   };
 
@@ -440,10 +471,10 @@ function ComplianceDrawer({
 
         <div className="space-y-5 pt-1">
 
-          {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading details...</div>}
+          {loading && !detail && <div className="text-body text-muted-foreground py-8 text-center">Loading details...</div>}
 
-          {!loading && detail && (
-            <>
+          {detail && (
+            <div className={`space-y-5 transition-opacity ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
               {/* Compliance score badges */}
               <div className="flex flex-wrap items-center gap-3">
                 <Badge variant={scoreVariant(detail.complianceScore)} className="text-body px-3 py-1">
@@ -459,7 +490,7 @@ function ComplianceDrawer({
               {/* 4 Summary Cards */}
               <div className="grid grid-cols-2 @md:grid-cols-4 gap-3">
                 <div className="rounded-field border border-border p-3 bg-card">
-                  <div className="text-caption text-muted-foreground">Absent Days</div>
+                  <div className="text-caption text-muted-foreground">Days away</div>
                   <div className="text-page-title font-medium text-foreground">{detail.absentDays}</div>
                 </div>
                 <div className="rounded-field border border-border p-3 bg-card">
@@ -586,6 +617,10 @@ function ComplianceDrawer({
                       )}
                     </div>
 
+                    {selectedDayData.reviewNote && (
+                      <div className="rounded-field border border-warning/40 bg-warning/10 px-3 py-2 text-caption">Please check this day: {selectedDayData.reviewNote}</div>
+                    )}
+
                     {selectedDayData.shiftReview && isHrUser && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-warning/40 bg-warning/10 px-3 py-2 text-caption">
                         <span>Shift not confirmed. Read as a {selectedDayData.shiftReview} shift from the clock. What did they work?</span>
@@ -672,7 +707,32 @@ function ComplianceDrawer({
                 </div>
                 <Trend data={detail.trend.map((t) => ({ ...t }))} xKey="month" series={[{ key: "score", name: "Score", tone: "violet" }]} yDomain={[0, 100]} height={170} target={{ value: 80, label: "good" }} />
               </div>
-            </>
+            </div>
+          )}
+          {detail && isHrUser && undoable.length > 0 && (
+            <div className="rounded-field border border-border p-3">
+              <div className="text-overline text-muted-foreground mb-2">Corrections in force (undo one to go back to the scans)</div>
+              <ul className="divide-y divide-border">
+                {undoable.map((c) => {
+                  const t = (v: string | null) => (v ? new Date(v).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "-");
+                  return (
+                    <li key={c.id} className="flex flex-wrap items-center gap-2 py-2 text-body">
+                      <span className="min-w-0 flex-1">
+                        <span className="font-medium">{new Date(c.date).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata" })}</span>
+                        <span className="text-muted-foreground"> · in {t(c.requestedPunchIn)} · out {t(c.requestedPunchOut)}</span>
+                        <span className="block truncate text-caption text-muted-foreground">{c.note}</span>
+                      </span>
+                      <Input className="h-8 w-44 text-caption" placeholder="Reason for undoing" value={undoReason[c.id] ?? ""} onChange={(e) => setUndoReason((p) => ({ ...p, [c.id]: e.target.value }))} />
+                      <Button write size="xs" variant="outline" disabled={(undoReason[c.id] ?? "").trim().length < 3} onClick={async () => {
+                        if (!window.confirm("Undo this correction? The day goes back to what the scans say. The correction stays on record.")) return;
+                        const r = await hrmsApi.undoCorrection(c.id, undoReason[c.id]).catch(() => null);
+                        if (r?.success) { notify.success("Correction undone."); await loadUndoable(); } else notify.error(r?.message || "We couldn't undo it just now. Please try again.");
+                      }}>Undo</Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
         </div>
       </DialogContent>
@@ -859,6 +919,7 @@ export default function AttendanceComplianceHrms() {
                     </Badge>
                   )}
                 </TableCell>
+                <TableCell className="w-10 p-1 text-right"><RowMenu empNo={row.empNo} /></TableCell>
     </TableRow>
   );
 
@@ -874,10 +935,10 @@ export default function AttendanceComplianceHrms() {
       {active.map(renderContractorRow)}
       {inactive.length > 0 && (
         <TableRow
-          className="bg-muted/30 hover:bg-muted/50 cursor-pointer select-none"
+          className="bg-red-500/15 hover:bg-red-500/20 cursor-pointer select-none"
           onClick={() => setInactiveOpen(!inactiveOpen)}
         >
-          <TableCell colSpan={7} className="py-2 text-caption text-muted-foreground">
+          <TableCell colSpan={8} className="py-2 text-caption text-muted-foreground">
             <div className="flex items-center gap-2">
               {inactiveOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               Inactive contractors: no punch in the last 30 days ({inactive.length})
@@ -908,7 +969,7 @@ export default function AttendanceComplianceHrms() {
       notify.success(`Attendance for ${exportMonth} downloaded.`);
       setExportDialogOpen(false);
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not download the attendance.");
+      notify.error(e instanceof Error ? e.message : "We couldn't download the attendance just now. Please try again.");
     } finally {
       setExporting(false);
     }
@@ -1128,12 +1189,13 @@ export default function AttendanceComplianceHrms() {
                     <TableHead>Punch Out</TableHead>
                     <TableHead>Hours</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="w-10"><span className="sr-only">Actions</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody className={refreshing ? "opacity-60 transition-opacity" : "transition-opacity"}>
                   {loading && (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                      <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
                         Loading attendance records for {selectedDate}...
                       </TableCell>
                     </TableRow>
@@ -1141,7 +1203,7 @@ export default function AttendanceComplianceHrms() {
 
                   {!loading && filtered.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                      <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
                         No employees found matching filters.
                       </TableCell>
                     </TableRow>
@@ -1151,20 +1213,20 @@ export default function AttendanceComplianceHrms() {
                     <>
                       {/* SECTION 1: SUKHAKARTA ENGINEERING (Bifurcation row with dropdown toggle) */}
                       <TableRow
-                        className="bg-primary/5 hover:bg-primary/10 cursor-pointer font-medium select-none border-y-2 border-primary/20"
+                        className="bg-orange-500/20 hover:bg-orange-500/25 cursor-pointer font-medium select-none border-y-2 border-orange-500/50"
                         onClick={() => setSukhakartaOpen(!sukhakartaOpen)}
                       >
-                        <TableCell colSpan={7} className="py-2.5">
+                        <TableCell colSpan={8} className="py-2.5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-foreground font-semibold">
                               {sukhakartaOpen ? (
-                                <ChevronDown className="h-4 w-4 text-primary" />
+                                <ChevronDown className="h-4 w-4 text-orange-600" />
                               ) : (
-                                <ChevronRight className="h-4 w-4 text-primary" />
+                                <ChevronRight className="h-4 w-4 text-orange-600" />
                               )}
-                              <Building2 className="h-4 w-4 text-primary" />
+                              <Building2 className="h-4 w-4 text-orange-600" />
                               <span>Engineering Cluster Pune</span>
-                              <Badge variant="outline" className="ml-2 font-normal text-caption">
+                              <Badge variant="outline" className="ml-2 font-normal text-caption border-orange-300 text-orange-700">
                                 {sukhakartaRows.length} Permanent Staff
                               </Badge>
                             </div>
@@ -1214,25 +1276,26 @@ export default function AttendanceComplianceHrms() {
                                 </Badge>
                               )}
                             </TableCell>
+                            <TableCell className="w-10 p-1 text-right"><RowMenu empNo={row.empNo} /></TableCell>
                           </TableRow>
                         ))}
 
                       {/* SECTION 2: SWAMI MANPOWER (Bifurcation row with dropdown toggle) */}
                       <TableRow
-                        className="bg-amber-500/5 hover:bg-amber-500/10 cursor-pointer font-medium select-none border-y-2 border-amber-500/20"
+                        className="bg-teal-500/20 hover:bg-teal-500/25 cursor-pointer font-medium select-none border-y-2 border-teal-500/50"
                         onClick={() => setSwamiOpen(!swamiOpen)}
                       >
-                        <TableCell colSpan={7} className="py-2.5">
+                        <TableCell colSpan={8} className="py-2.5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-foreground font-semibold">
                               {swamiOpen ? (
-                                <ChevronDown className="h-4 w-4 text-amber-600" />
+                                <ChevronDown className="h-4 w-4 text-teal-600" />
                               ) : (
-                                <ChevronRight className="h-4 w-4 text-amber-600" />
+                                <ChevronRight className="h-4 w-4 text-teal-600" />
                               )}
-                              <Users2 className="h-4 w-4 text-amber-600" />
+                              <Users2 className="h-4 w-4 text-teal-600" />
                               <span>Swami Manpower</span>
-                              <Badge variant="outline" className="ml-2 font-normal text-caption border-amber-300 text-amber-700">
+                              <Badge variant="outline" className="ml-2 font-normal text-caption border-teal-300 text-teal-700">
                                 {swamiRows.length} Contractors
                               </Badge>
                             </div>
@@ -1249,10 +1312,10 @@ export default function AttendanceComplianceHrms() {
 
                       {/* SECTION 3: SHIVANYA ENTERPRISES (Bifurcation row with dropdown toggle) */}
                       <TableRow
-                        className="bg-purple-500/5 hover:bg-purple-500/10 cursor-pointer font-medium select-none border-y-2 border-purple-500/20"
+                        className="bg-purple-500/20 hover:bg-purple-500/25 cursor-pointer font-medium select-none border-y-2 border-purple-500/50"
                         onClick={() => setShivanyaOpen(!shivanyaOpen)}
                       >
-                        <TableCell colSpan={7} className="py-2.5">
+                        <TableCell colSpan={8} className="py-2.5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-foreground font-semibold">
                               {shivanyaOpen ? (
@@ -1277,7 +1340,7 @@ export default function AttendanceComplianceHrms() {
                       {shivanyaOpen &&
                         renderContractorRows(shivanyaActive, shivanyaInactive, shivanyaInactiveOpen, setShivanyaInactiveOpen)}
 
-                      <UnassignedAttendanceRows date={selectedDate} onChanged={() => loadDataForDate(selectedDate)} />
+                      <UnassignedAttendanceRows colSpan={8} date={selectedDate} onChanged={() => loadDataForDate(selectedDate)} />
                     </>
                   )}
                 </TableBody>

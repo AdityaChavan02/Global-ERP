@@ -120,7 +120,7 @@ function QuickView({ pick, onClose }: { pick: Pick | null; onClose: () => void }
     setData(null); setError("");
     hrmsApi.hrDashboardDetail(pick.kind, pick.value)
       .then((r) => { if (alive) setData(r); })
-      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "Could not load the details."); });
+      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "We couldn't load the details just now. Please try again in a moment."); });
     return () => { alive = false; };
   }, [pick]);
 
@@ -132,7 +132,7 @@ function QuickView({ pick, onClose }: { pick: Pick | null; onClose: () => void }
       headerAction={data?.moduleLink ? <Button size="sm" variant="outline" onClick={() => go(data.moduleLink!.path)}>{data.moduleLink.label} <ArrowRight className="w-3.5 h-3.5" /></Button> : undefined}>
       {!data && !error && <div className="py-10 text-center text-muted-foreground text-body">Loading...</div>}
       {error && <div className="py-10 text-center text-crit text-body">{error}</div>}
-      {data && data.rows.length === 0 && <div className="py-10 text-center text-muted-foreground text-body">Nothing here.</div>}
+      {data && data.rows.length === 0 && <div className="py-10 text-center text-muted-foreground text-body">All caught up. Nothing here.</div>}
       {data && data.rows.length > 0 && (
         <div className="p-2"><DetailTable rows={data.rows} onGo={go} /></div>
       )}
@@ -151,7 +151,7 @@ export default function HRDashboard() {
     setBusy(true);
     hrmsApi.hrDashboardOverview()
       .then((r) => { setD(r); setError(""); })
-      .catch((e) => { setError(e instanceof Error ? e.message : "Could not load the dashboard."); notify.error("Could not load the dashboard."); })
+      .catch((e) => { setError(e instanceof Error ? e.message : "We couldn't load the dashboard just now. Please try again in a moment."); notify.error("We couldn't load the dashboard just now. Please try again in a moment."); })
       .finally(() => setBusy(false));
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -191,9 +191,9 @@ export default function HRDashboard() {
               <Tile label="On leave" value={d.today.onLeave} tone="violet" icon={Umbrella} delay={200} onOpen={open("onleave", "On leave today")} />
             </div>
 
-            {d.waiting.overdueIssues > 0 && <Insight kind="urgent" title={`${d.waiting.overdueIssues} employee issue${d.waiting.overdueIssues === 1 ? " is" : "s are"} past the answer date`} action={<Button size="xs" className="text-white" onClick={open("overdueissues", "Overdue issues")}>See them</Button>}>Someone is still waiting for a reply. Clear these first.</Insight>}
+            {d.waiting.overdueIssues > 0 && <Insight kind="urgent" title={`${d.waiting.overdueIssues} employee issue${d.waiting.overdueIssues === 1 ? " is" : "s are"} past the answer date`} action={<Button size="xs" className="text-white" onClick={open("overdueissues", "Issues waiting longest")}>See them</Button>}>Someone is still waiting for a reply. Clear these first.</Insight>}
             {d.waiting.leave > 0 && <Insight kind="warn" title={`${d.waiting.leave} leave request${d.waiting.leave === 1 ? " is" : "s are"} waiting for approval`} action={<Button size="xs" variant="outline" onClick={open("leave", "Leave waiting for approval")}>Review</Button>}>People plan their days around the answer.</Insight>}
-            {waitingAll === 0 && <Insight kind="good" title="All caught up">Nothing is waiting for HR right now. Well done.</Insight>}
+            {waitingAll === 0 && <Insight kind="good" title="All caught up">All caught up. Nothing is waiting for HR right now. Well done.</Insight>}
 
             <Section title="Waiting for HR" hint="Things that need a decision">
               <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-5 [&>*:last-child]:col-span-2 @2xl:[&>*:last-child]:col-span-1">
@@ -244,7 +244,7 @@ export default function HRDashboard() {
                   <div className="grid grid-cols-2 gap-3">
                     <Tile label="Trainings" value={d.development.trainings} sub={`${d.development.trainingsDone} completed`} tone="violet" icon={GraduationCap} onOpen={open("trainings", "Trainings this year")} />
                     <Tile label="Inductions" value={d.development.inductionsInProgress} sub="in progress" tone="sky" icon={Compass} onOpen={open("inductions", "Inductions in progress")} />
-                    <Tile label="Replacements overdue" value={d.compliance.replacementOverdue} sub="uniform, shoes, ID" tone={d.compliance.replacementOverdue ? "rose" : "green"} icon={ShieldAlert} onOpen={open("overdueitems", "Replacements overdue")} />
+                    <Tile label="Replacements waiting longest" value={d.compliance.replacementOverdue} sub="uniform, shoes, ID" tone={d.compliance.replacementOverdue ? "rose" : "green"} icon={ShieldAlert} onOpen={open("overdueitems", "Replacements waiting longest")} />
                     <Tile label="Probation ending" value={d.upcoming.probationEnding} sub="within 30 days" tone={d.upcoming.probationEnding ? "amber" : "slate"} icon={Hourglass} onOpen={open("probation", "Probation ending")} />
                     <Tile label="Birthdays" value={d.upcoming.birthdaysThisWeek} sub="this week" tone={d.upcoming.birthdaysThisWeek ? "violet" : "slate"} icon={Cake} onOpen={open("birthdays", "Birthdays this week")} />
                     {d.development.appraisals.map((a) => (

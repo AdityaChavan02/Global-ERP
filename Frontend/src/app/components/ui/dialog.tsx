@@ -139,6 +139,8 @@ function DialogContent({
                 top: "calc(48px + var(--shell-gap, 2px))",
                 bottom: "var(--shell-gap, 2px)",
                 right: "var(--shell-gap, 2px)",
+                // a caller's max-h-[90vh] would stop the panel short of the bottom; a side panel always runs the full height
+                maxHeight: "none",
                 // leave the page at least ~380px beside the drawer so it can always push instead of cover
                 maxWidth: "min(96vw, max(360px, calc(100vw - 720px)))",
                 ...(doResize ? { width } : null),

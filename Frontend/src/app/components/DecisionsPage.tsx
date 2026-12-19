@@ -4,6 +4,7 @@ import { useLiveRefresh } from "../hooks/useLiveRefresh";
 import { useNavigate } from "react-router";
 import { Check, X, ExternalLink } from "lucide-react";
 import PageContainer from "./shell/PageContainer";
+import { AllArrearRequests } from "./hrms/ArrearRequests";
 import { notify } from "./ui/notify";
 import { hrmsApi, HrmsNotification } from "../services/hrmsApi";
 import { notificationHref } from "../utils/notificationLink";
@@ -26,7 +27,7 @@ export default function DecisionsPage() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    setLoading((v) => v);
     try {
       const res = await hrmsApi.listNotifications({ limit: 300 });
       setItems(res.data ?? []);
@@ -49,10 +50,10 @@ export default function DecisionsPage() {
     setBusy(n.id);
     try {
       await hrmsApi.quickDecideNotification(n.id, decision);
-      notify.success(decision === "APPROVED" ? "Approved." : "Declined.");
+      notify.success(decision === "APPROVED" ? "Approved." : "Rejected.");
       setItems((prev) => prev.filter((x) => x.id !== n.id));
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not record the decision.");
+      notify.error(e instanceof Error ? e.message : "We couldn't record the decision just now. Please try again.");
     } finally {
       setBusy(null);
     }
@@ -84,7 +85,7 @@ export default function DecisionsPage() {
                     <Check className="h-4 w-4" /> Approve
                   </button>
                   <button disabled={!!busy} onClick={() => decide(n, "REJECTED")} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 py-1.5 md:min-h-0 text-body text-foreground disabled:opacity-50">
-                    <X className="h-4 w-4" /> Decline
+                    <X className="h-4 w-4" /> Reject
                   </button>
                 </>
               )}
@@ -99,6 +100,7 @@ export default function DecisionsPage() {
         })}
         {!loading && waiting.length === 0 && <div className="px-4 py-10 text-center text-body text-muted-foreground">All caught up.</div>}
       </div>
+      <AllArrearRequests />
     </PageContainer>
   );
 }

@@ -129,7 +129,7 @@ export const logNonCompliance = async (req: HrmsRequest, res: Response) => {
     const b = req.body ?? {};
 
     const itemType = String(b.itemType ?? "");
-    if (!ITEM_TYPES.includes(itemType)) return res.status(400).json({ success: false, message: "Choose what was missing." });
+    if (!ITEM_TYPES.includes(itemType)) return res.status(400).json({ success: false, message: "Choose what was not added yet." });
     const logDate = dayKey(b.logDate) ?? todayKey();
     if (logDate > todayKey()) return res.status(400).json({ success: false, message: "That day has not happened yet." });
     const e = await prisma.employee.findUnique({ where: { EMPNO: String(b.employeeId ?? "") }, select: { EMPNO: true, department: true } });

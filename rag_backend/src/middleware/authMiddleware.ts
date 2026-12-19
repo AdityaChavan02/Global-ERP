@@ -22,7 +22,13 @@ export const authMiddleware = async (req: AuthRequest, res: Response, next: Next
                 decoded.empno = decoded.employee_id;
             }
             // The token is only half the answer: the login must still be open, and its role is read as it is now.
-            const live = await liveAccount(Number(decoded.id));
+            let live: Awaited<ReturnType<typeof liveAccount>>;
+            try {
+                live = await liveAccount(Number(decoded.id));
+            } catch (error) {
+                console.error("[AuthMiddleware] could not check the login:", error);
+                return res.status(503).json({ success: false, message: "The system is busy for a moment. Please try again." });
+            }
             if (live && !live.closed && Number(decoded.iat ?? 0) >= live.sessionsValidFrom) {
                 req.user = { ...decoded, role: live.role, department_id: live.department_id };
                 // A temporary or guessable password is replaced before anything else; the screen cannot be skipped.

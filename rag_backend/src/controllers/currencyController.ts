@@ -49,7 +49,7 @@ export async function getExchangeRate(req: Request, res: Response): Promise<void
         logger.error(`Error getting exchange rate: ${error instanceof Error ? error.message : error}`);
         res.status(500).json({
             status: 'error',
-            error: 'Internal server error',
+            error: 'Something went wrong on our side. Please try again in a moment.',
         });
     }
 }
@@ -115,7 +115,7 @@ export async function convertCurrency(req: Request, res: Response): Promise<void
         logger.error(`Error converting currency: ${error instanceof Error ? error.message : error}`);
         res.status(500).json({
             status: 'error',
-            error: 'Internal server error',
+            error: 'Something went wrong on our side. Please try again in a moment.',
         });
     }
 }
@@ -137,7 +137,7 @@ export async function getSupportedCurrencies(req: Request, res: Response): Promi
         logger.error(`Error getting supported currencies: ${error instanceof Error ? error.message : error}`);
         res.status(500).json({
             status: 'error',
-            error: 'Internal server error',
+            error: 'Something went wrong on our side. Please try again in a moment.',
         });
     }
 }
@@ -164,7 +164,7 @@ export async function batchConvert(req: Request, res: Response): Promise<void> {
             if (conv.amount === undefined || !conv.from_currency) {
                 res.status(400).json({
                     status: 'error',
-                    error: 'Each conversion must have amount and from_currency',
+                    error: 'Each conversion needs to have amount and from_currency.',
                 });
                 return;
             }
@@ -181,7 +181,7 @@ export async function batchConvert(req: Request, res: Response): Promise<void> {
         logger.error(`Error in batch conversion: ${error instanceof Error ? error.message : error}`);
         res.status(500).json({
             status: 'error',
-            error: 'Internal server error',
+            error: 'Something went wrong on our side. Please try again in a moment.',
         });
     }
 }
@@ -203,7 +203,7 @@ export async function getCacheStatus(req: Request, res: Response): Promise<void>
         logger.error(`Error getting cache status: ${error instanceof Error ? error.message : error}`);
         res.status(500).json({
             status: 'error',
-            error: 'Internal server error',
+            error: 'Something went wrong on our side. Please try again in a moment.',
         });
     }
 }
@@ -225,14 +225,14 @@ export async function clearCache(req: Request, res: Response): Promise<void> {
         } else {
             res.status(500).json({
                 status: 'error',
-                error: 'Failed to clear cache',
+                error: 'We couldn\'t clear cache.',
             });
         }
     } catch (error) {
         logger.error(`Error clearing cache: ${error instanceof Error ? error.message : error}`);
         res.status(500).json({
             status: 'error',
-            error: 'Internal server error',
+            error: 'Something went wrong on our side. Please try again in a moment.',
         });
     }
 }

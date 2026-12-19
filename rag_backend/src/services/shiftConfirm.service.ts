@@ -17,7 +17,7 @@ const DAY_MS = 86_400_000;
 export async function confirmShiftKind(input: { actorEmpno: string | null; userId?: number; empNo: string; from: string; to?: string; kind: "DAY" | "NIGHT"; reason: string }) {
     const reason = input.reason.trim();
     if (!reason) throw new ShiftConfirmError("Give a reason.");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.from) || (input.to && !/^\d{4}-\d{2}-\d{2}$/.test(input.to))) throw new ShiftConfirmError("Dates must be yyyy-mm-dd.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.from) || (input.to && !/^\d{4}-\d{2}-\d{2}$/.test(input.to))) throw new ShiftConfirmError("Dates need to be yyyy-mm-dd.");
     const emp = await prisma.employee.findUnique({ where: { EMPNO: input.empNo }, select: { EMPNO: true, organizationId: true } });
     if (!emp) throw new ShiftConfirmError("No such employee.");
     const start = new Date(`${input.from}T00:00:00Z`).getTime();

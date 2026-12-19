@@ -139,7 +139,7 @@ export const getTravelClaims = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("[FinanceController] Error fetching travel claims:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to fetch travel claims" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't load travel claims just now. Please try again in a moment." });
   }
 };
 
@@ -167,7 +167,7 @@ export const createTravelClaim = async (req: Request, res: Response) => {
     } = req.body;
 
     if (!employeeName || !expenseAmount) {
-      return res.status(400).json({ success: false, message: "Employee name and expense amount are required" });
+      return res.status(400).json({ success: false, message: "Please add employee name and expense amount." });
     }
 
     // Try to add column if it doesn't exist yet (safe migration)
@@ -203,7 +203,7 @@ export const createTravelClaim = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("[FinanceController] Error creating travel claim:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to create travel claim" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't create travel claim just now. Please try again." });
   }
 };
 
@@ -218,11 +218,11 @@ export const deleteTravelClaim = async (req: Request, res: Response) => {
 
     return res.status(200).json({
       success: true,
-      message: "Travel claim deleted successfully",
+      message: "Travel claim removed.",
     });
   } catch (error: any) {
     console.error("[FinanceController] Error deleting travel claim:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to delete travel claim" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't remove travel claim just now. Please try again." });
   }
 };
 
@@ -255,6 +255,6 @@ export const getMasterEmployees = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("[FinanceController] Error fetching master employees:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to fetch master employees" });
+    return res.status(500).json({ success: false, message: error.message || "We couldn't load master employees just now. Please try again in a moment." });
   }
 };

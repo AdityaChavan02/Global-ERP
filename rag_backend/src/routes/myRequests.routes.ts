@@ -27,7 +27,7 @@ interface Kind {
 }
 
 function mine<T extends Record<string, any>>(row: T | null, owner: string | null | undefined, me: string, open: boolean): T {
-    if (!row || owner !== me) throw new Refused("That request was not found.");
+    if (!row || owner !== me) throw new Refused("We couldn't find that request. It may have been moved or removed.");
     if (!open) throw new Refused(TOO_LATE);
     return row;
 }

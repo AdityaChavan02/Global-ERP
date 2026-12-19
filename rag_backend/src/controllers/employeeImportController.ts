@@ -76,7 +76,7 @@ export const importEmployees = async (req: AuthRequest, res: Response) => {
         const EMPNO = String(raw.EMPNO ?? "").replace(/\s+/g, "").toUpperCase();
         const name = String(raw.name ?? "").trim();
         if (!EMPNO || !name) {
-            skipped.push({ EMPNO: EMPNO || "(blank)", reason: "EMPNO and name are required" });
+            skipped.push({ EMPNO: EMPNO || "(blank)", reason: "Please add eMPNO and name." });
             continue;
         }
         if (seen.has(EMPNO)) {

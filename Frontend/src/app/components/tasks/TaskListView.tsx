@@ -532,6 +532,8 @@ export default function TaskListView({
   ], [projectList, dir]);
 
   const table = useReactTable({
+    // No paging here, so nothing to reset. With the reset on, a fresh data list on a redraw redraws again, for ever.
+    autoResetAll: false,
     data: tasks,
     columns,
     state: { sorting, columnVisibility, columnSizing },

@@ -167,6 +167,12 @@ export async function downloadFromStorage(
 // Backward-compatible alias
 export const downloadFromR2 = downloadFromStorage;
 
+/** A stored file's bytes, or null when it is no longer there. */
+export function readFromStorage(storagePath: string, bucketName?: string): Buffer | null {
+  const absPath = resolveInside(bucketDir(bucketName || documentsBucket), storagePath);
+  return fs.existsSync(absPath) ? openFile(fs.readFileSync(absPath)) : null;
+}
+
 /** A candidate's joining file, only if the address points inside that candidate's own folder. */
 export function joiningFile(url: string, candidateId: string) {
     const prefix = `${documentsPublicUrl}/`;

@@ -2022,12 +2022,19 @@ model AttendanceRegularisation {
   date              DateTime             @map("date")
   requestedPunchIn  DateTime?            @map("requested_punch_in")
   requestedPunchOut DateTime?            @map("requested_punch_out")
+  /// The person asked for this time to be removed, not changed.
+  clearPunchIn      Boolean              @default(false) @map("clear_punch_in")
+  clearPunchOut     Boolean              @default(false) @map("clear_punch_out")
   note              String
   status            RegularisationStatus @default(PENDING)
   approverEmpno     String?              @map("approver_empno")
   decidedAt         DateTime?            @map("decided_at")
   decisionRemark    String?              @map("decision_remark")
   hodReason         String?              @map("hod_reason")
+  // An approved correction that HR has undone: it stays on record (never deleted) but no longer counts.
+  reversedAt        DateTime?            @map("reversed_at")
+  reversedBy        String?              @map("reversed_by")
+  reverseReason     String?              @map("reverse_reason")
   forwardedBy       String?              @map("forwarded_by")
   forwardedAt       DateTime?            @map("forwarded_at")
   raisedBy          String?              @map("raised_by")
@@ -3267,6 +3274,8 @@ model RecruitmentRole {
   responsibilities String?
   requirements     String?
   requisitionId    String? @map("requisition_id")
+  // When the last vacancy was filled; time to fill = filledAt minus createdAt.
+  filledAt         DateTime? @map("filled_at")
 
   candidates RecruitmentCandidate[]
 
@@ -3691,6 +3700,8 @@ model SalaryAdvanceDeduction {
   amount         Float    @default(0)
   // false: the advance is only recorded here (accounts handle it); true: it is also deducted from the payslip.
   deductFromPayslip Boolean @default(false) @map("deduct_from_payslip")
+  // The instalment taken from this month's payslip when deductFromPayslip is true (may be less than what was given).
+  deductAmount   Float    @default(0) @map("deduct_amount")
   note           String?
   updatedBy      String?  @map("updated_by")
   updatedAt      DateTime @updatedAt @map("updated_at")

@@ -28,6 +28,20 @@ export function overtimeHoursForDay(i: OvertimeInput): number {
     return countedOvertime(Math.max(0, Math.round((i.hoursWorked - i.thresholdHours) * 60) / 60), i.minimumMinutes);
 }
 
+/** Parses "EMP015:4,EMP008:7" into weekdays (1 Monday .. 7 Sunday) per person. */
+export function parseFullOvertimeDays(raw: unknown): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const part of String(raw ?? "").split(",")) {
+        const [emp, day] = part.split(":").map((x) => x.trim());
+        const n = Number(day);
+        if (emp && Number.isInteger(n) && n >= 1 && n <= 7) out.set(emp, n);
+    }
+    return out;
+}
+
+/** 1 Monday .. 7 Sunday for the India calendar date of an instant. */
+export const istWeekday = (at: Date) => new Date(at.getTime() + 5.5 * 3_600_000).getUTCDay() || 7;
+
 export interface AfterHoursInput {
     minimumMinutes?: number;
     eligible: boolean;

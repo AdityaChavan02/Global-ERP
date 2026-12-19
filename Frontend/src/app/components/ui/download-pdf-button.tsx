@@ -33,7 +33,7 @@ export default function DownloadPdfButton({
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
-      notify.error("Could not generate the PDF.");
+      notify.error("We couldn't generate the PDF just now. Please try again.");
     } finally {
       setBusy(false);
     }

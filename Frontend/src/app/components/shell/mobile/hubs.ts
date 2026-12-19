@@ -7,7 +7,7 @@ export interface HubSection { label?: string; icon?: NavItem["icon"]; items: Nav
 export interface Tab { id: string; label: string; Icon: LucideIcon; to: string; sections?: HubSection[]; account?: boolean }
 
 // Phone Punch is not a card here: it is the large button on this screen, for those who have it.
-const TIME = ["my-attendance", "my-leave", "my-holidays", "my-late-stay"];
+const TIME = ["my-attendance", "my-leave", "my-holidays", "my-late-stay", "my-arrear"];
 
 export function tabsFor(user: CurrentUser | null): Tab[] {
   const mine = visibleItems(MY_HR_ITEMS, user);

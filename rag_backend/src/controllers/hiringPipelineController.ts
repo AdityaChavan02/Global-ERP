@@ -221,7 +221,7 @@ export const setCeo = async (req: AuthRequest, res: Response) => {
         const user = await prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: String(empNo) } } });
         if (!user) return res.status(404).json({ success: false, message: "No login for that employee number." });
         if (isCeo && user.role !== "MANAGEMENT") {
-            return res.status(400).json({ success: false, message: "The CEO must hold the MANAGEMENT system role." });
+            return res.status(400).json({ success: false, message: "The CEO needs to hold the MANAGEMENT system role." });
         }
         const updated = await prisma.user.update({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: String(empNo) } }, data: { is_ceo: !!isCeo } });
         return res.json({ success: true, empNo, isCeo: updated.is_ceo });

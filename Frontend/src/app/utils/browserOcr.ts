@@ -42,5 +42,5 @@ export async function readInBrowser(image: Blob, timeoutMs = 45_000): Promise<st
     if (!e) return "";
     const out = await Promise.race([e.detect(url), new Promise<null>((r) => setTimeout(() => r(null), timeoutMs))]);
     return out ? rowsOf(out.texts.filter((t) => t.mean > 0.5)) : "";
-  } catch (e) { console.warn("Browser OCR failed", e); return ""; } finally { URL.revokeObjectURL(url); }
+  } catch (e) { console.warn("Browser OCR didn't go through.", e); return ""; } finally { URL.revokeObjectURL(url); }
 }

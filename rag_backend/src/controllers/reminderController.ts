@@ -44,7 +44,7 @@ export const createReminder = async (req: HrmsRequest, res: Response) => {
         const data = await ReminderService.create(db(req), empno, req.body ?? {});
         res.status(201).json({ success: true, data });
     } catch (e: any) {
-        res.status(400).json({ success: false, message: e.message || "Could not create the reminder." });
+        res.status(400).json({ success: false, message: e.message || "We couldn't create the reminder just now. Please try again." });
     }
 };
 
@@ -52,7 +52,7 @@ export const updateReminder = async (req: HrmsRequest, res: Response) => {
     const empno = ownEmpno(req, res);
     if (!empno) return;
     const data = await ReminderService.update(db(req), empno, req.params.id as string, req.body ?? {});
-    if (!data) return res.status(404).json({ success: false, message: "Reminder not found." });
+    if (!data) return res.status(404).json({ success: false, message: "We couldn't find reminder. It may have been moved or removed." });
     res.json({ success: true, data });
 };
 
@@ -60,7 +60,7 @@ export const deleteReminder = async (req: HrmsRequest, res: Response) => {
     const empno = ownEmpno(req, res);
     if (!empno) return;
     const ok = await ReminderService.remove(db(req), empno, req.params.id as string);
-    if (!ok) return res.status(404).json({ success: false, message: "Reminder not found." });
+    if (!ok) return res.status(404).json({ success: false, message: "We couldn't find reminder. It may have been moved or removed." });
     res.json({ success: true });
 };
 
@@ -69,6 +69,6 @@ export const snoozeReminder = async (req: HrmsRequest, res: Response) => {
     if (!empno) return;
     const minutes = Math.max(1, Math.min(60 * 24 * 30, parseInt(req.body?.minutes, 10) || 10));
     const data = await ReminderService.snooze(db(req), empno, req.params.id as string, minutes);
-    if (!data) return res.status(404).json({ success: false, message: "Reminder not found." });
+    if (!data) return res.status(404).json({ success: false, message: "We couldn't find reminder. It may have been moved or removed." });
     res.json({ success: true, data });
 };

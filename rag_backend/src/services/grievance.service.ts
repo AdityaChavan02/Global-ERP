@@ -142,14 +142,14 @@ export async function listGrievancesAssignedToMe(assigneeEmpno: string) {
 export async function assignGrievance(params: { grievanceId: string; assigneeEmpno: string }) {
     const grievance = await prisma.grievance.findUnique({ where: { id: params.grievanceId } });
     if (!grievance) {
-        throw new GrievanceValidationError("Grievance not found.");
+        throw new GrievanceValidationError("We couldn't find grievance. It may have been moved or removed.");
     }
     if (grievance.status === "RESOLVED" || grievance.status === "CLOSED") {
         throw new GrievanceValidationError(`Cannot reassign a ${grievance.status} issue.`);
     }
     const assignee = await prisma.employee.findUnique({ where: { EMPNO: params.assigneeEmpno } });
     if (!assignee) {
-        throw new GrievanceValidationError("Assignee not found.");
+        throw new GrievanceValidationError("We couldn't find assignee. It may have been moved or removed.");
     }
 
     const updated = await prisma.grievance.update({
@@ -196,7 +196,7 @@ export async function updateGrievanceStatus(params: {
 }) {
     const grievance = await prisma.grievance.findUnique({ where: { id: params.grievanceId } });
     if (!grievance) {
-        throw new GrievanceValidationError("Grievance not found.");
+        throw new GrievanceValidationError("We couldn't find grievance. It may have been moved or removed.");
     }
     if (params.actingAsAssigneeEmpno) {
         if (grievance.assigneeEmpno !== params.actingAsAssigneeEmpno) {
@@ -210,7 +210,7 @@ export async function updateGrievanceStatus(params: {
         throw new GrievanceValidationError(`Cannot move a ${grievance.status} grievance to ${params.status}.`);
     }
     if ((params.status === "RESOLVED" || params.status === "CLOSED") && !params.resolution?.trim() && !grievance.resolution) {
-        throw new GrievanceValidationError("A resolution note is required to resolve or close a grievance.");
+        throw new GrievanceValidationError("A resolution note is needed to resolve or close a grievance.");
     }
 
     const isResolving = params.status === "RESOLVED" && grievance.status !== "RESOLVED";

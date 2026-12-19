@@ -126,7 +126,7 @@ export function AssetDetail({ id, meta, onClose, onChanged, onEdit, onOpen }: { 
             {mode === "status" && (
               <div className="space-y-2 rounded-card border border-border p-3">
                 <Field label="Condition"><Pick value={v.status} onChange={(x) => setV((p) => ({ ...p, status: x }))} options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))} placeholder="Condition" /></Field>
-                <Field label={v.status === "HEALTHY" ? "Note (optional)" : "What is wrong"}><Textarea rows={2} value={v.note ?? ""} onChange={(e) => setV((p) => ({ ...p, note: e.target.value }))} /></Field>
+                <Field label={v.status === "HEALTHY" ? "Note (optional)" : "What is not quite right"}><Textarea rows={2} value={v.note ?? ""} onChange={(e) => setV((p) => ({ ...p, note: e.target.value }))} /></Field>
                 <div className="flex gap-2">
                   <Button disabled={busy || (v.status !== "HEALTHY" && !v.note?.trim())} onClick={() => act(() => assetsApi.status(a.id, { status: v.status, note: v.note }), "Saved.")}>Save</Button>
                   <Button variant="ghost" onClick={() => setMode("")}>Cancel</Button>

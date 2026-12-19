@@ -93,7 +93,7 @@ export const assetsApi = {
     const send = () => { const form = new FormData(); form.append("browserText", browserText); form.append("file", clean); return fetch(`${API_BASE}/asset-register/read-invoice`, { method: "POST", body: form, credentials: "same-origin" }); };
     let res = await send();
     if (res.status === 401 && (await refreshOnce())) res = await send();
-    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.message || e.error || "The invoice could not be read."); }
+    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.message || e.error || "We couldn't read the invoice just now. Please try again."); }
     return (await res.json()).data as ReadInvoice;
   },
   /** Tells the reader what the person finally saved, so every correction becomes a labelled example. */
@@ -108,7 +108,7 @@ export const assetsApi = {
     };
     let res = await send();
     if (res.status === 401 && (await refreshOnce())) res = await send();
-    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.message || e.error || "The file could not be saved."); }
+    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.message || e.error || "We couldn't save the file just now. Please try again."); }
   },
   /** The window is opened first, so the browser does not treat it as a pop-up. */
   openFile: async (id: string) => {
@@ -116,7 +116,7 @@ export const assetsApi = {
     const get = () => fetch(`${API_BASE}/asset-register/files/${id}`, { credentials: "same-origin" });
     let res = await get();
     if (res.status === 401 && (await refreshOnce())) res = await get();
-    if (!res.ok || !tab) { tab?.close(); throw new Error(tab ? "The file could not be opened." : "Allow pop-ups to open the file."); }
+    if (!res.ok || !tab) { tab?.close(); throw new Error(tab ? "We couldn't open the file just now. Please try again." : "Allow pop-ups to open the file."); }
     tab.location.href = URL.createObjectURL(await res.blob());
   },
 };

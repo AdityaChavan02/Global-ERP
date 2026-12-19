@@ -1,3 +1,4 @@
+import { managementEmpnos } from "../utils/managementScope";
 import prisma from "../prisma/client";
 import { financialYearStart, fyLabel } from "./arrears.service";
 import { payrollLedger } from "./payrollLedger.service";
@@ -51,7 +52,7 @@ export async function getLeaveSheet(fyStartIn?: number, today: Date = new Date()
     const months = FY_MONTHS.map((m) => ({ year: m >= 4 ? fyStart : fyStart + 1, month: m, label: MONTH_LABELS[m - 1] }));
 
     const employees = await prisma.employee.findMany({
-        where: { status: "ACTIVE", deletedAt: null, contractorId: null, NOT: { employmentType: "CONTRACTOR_LABOR" } },
+        where: { status: "ACTIVE", deletedAt: null, contractorId: null, EMPNO: { notIn: await managementEmpnos() }, NOT: { employmentType: "CONTRACTOR_LABOR" } },
         select: { EMPNO: true, name: true, department: true, dateOfJoining: true },
     });
     employees.sort((a, b) => a.EMPNO.localeCompare(b.EMPNO, undefined, { numeric: true }));

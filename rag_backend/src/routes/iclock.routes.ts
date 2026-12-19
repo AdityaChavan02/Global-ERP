@@ -3,13 +3,15 @@ import express from "express";
 import { timingSafeEqual } from "crypto";
 import { rateLimit } from "../middleware/security";
 import prisma from "../prisma/client";
+import { PolicyConfigService } from "../services/policyConfig.service";
+import { fromTerminalItself } from "../services/biometricAttendance.service";
 import {
     parseAttlogBody,
     ingestPunches,
     parseUserinfoBody,
     ingestDeviceUsers,
 } from "../services/biometricAttendance.service";
-import { pendingFor, reportResult, DeviceCommandError } from "../services/deviceCommands.service";
+import { pendingFor, reportResult, pushLinesFor, reportPushResults, DeviceCommandError } from "../services/deviceCommands.service";
 import { shouldRequestRoster } from "../services/biometricRosterGuard";
 
 /**
@@ -51,7 +53,12 @@ function getSerial(req: Request): string {
     return (Array.isArray(sn) ? sn[0] : sn ?? "").toString().trim();
 }
 
-function keyOk(req: Request): boolean {
+// Terminals that cannot send a key (most cannot) are known by their registered serial number alone. Off unless this is "true".
+// Only the terminal's own paths are opened this way; the office agent's paths (agentDevice) always need the key.
+const SERIAL_ONLY = process.env.ESSL_SERIAL_ONLY === "true";
+
+function keyOk(req: Request, strict = false): boolean {
+    if (SERIAL_ONLY && !strict) return true;
     // Without a key a device is known only by its serial number, which is not a secret. Allowed on the office network
     // while developing; in production the key is required, so nobody can post made-up punches.
     // Many terminals cannot send a key. ESSL_LAN_ONLY=true states that the web server only accepts the device paths
@@ -162,6 +169,13 @@ router.post(p("/iclock/cdata"), async (req: Request, res: Response) => {
     const body = typeof req.body === "string" ? req.body : "";
     const { parsed, skipped } = parseAttlogBody(body);
 
+    // The terminal sends its punches itself. Lines from the old office-PC program are refused, so one punch can never
+    // arrive twice in two layouts. Past punches already stored stay as they are.
+    if (parsed.length && (await PolicyConfigService.get<boolean>("biometric.terminal_only").catch(() => true)) !== false && !parsed.some((x) => fromTerminalItself(x.rawLine))) {
+        console.warn(`[iclock] ${serial} refused ${parsed.length} line(s) from the old office program`);
+        return res.set("Content-Type", "text/plain").status(403).send("REFUSED: the terminal sends its punches itself");
+    }
+
     if (!resolved) {
         // Wholly unknown serial. Still 200 so the device stops retrying.
         return ok(res, `OK: ${parsed.length}`);
@@ -190,6 +204,9 @@ router.get(p("/iclock/getrequest"), async (req: Request, res: Response) => {
     if (!keyOk(req)) return ok(res);
     const serial = getSerial(req);
     if (serial) {
+        // Changes asked for in the product (add, rename, delete a person) go out on the terminal's own check-in.
+        const lines = await pushLinesFor(serial).catch(() => [] as string[]);
+        if (lines.length) { console.log(`[iclock] ${serial} sending ${lines.length} people change(s)`); return ok(res, lines.join("\n")); }
         const send = await shouldRequestRoster(
             serial,
             async () => (await prisma.biometricDeviceUser.count({ where: { deviceSerial: serial } })) > 0,
@@ -204,7 +221,10 @@ router.get(p("/iclock/getrequest"), async (req: Request, res: Response) => {
 });
 
 /** POST /iclock/devicecmd - command execution results. Acknowledge. */
-router.post(p("/iclock/devicecmd"), (req: Request, res: Response) => {
+router.post(p("/iclock/devicecmd"), async (req: Request, res: Response) => {
+    if (!keyOk(req)) return ok(res);
+    const serial = getSerial(req);
+    if (serial && typeof req.body === "string") await reportPushResults(serial, req.body).catch((e) => console.error("[iclock] command result:", e));
     return ok(res);
 });
 
@@ -218,7 +238,7 @@ router.get(p("/iclock/fdata"), (_req: Request, res: Response) => ok(res));
  */
 async function agentDevice(req: Request, res: Response): Promise<string | null> {
     const serial = getSerial(req);
-    const known = serial && keyOk(req) ? await prisma.biometricDevice.findUnique({ where: { serialNumber: serial } }) : null;
+    const known = serial && keyOk(req, true) ? await prisma.biometricDevice.findUnique({ where: { serialNumber: serial } }) : null;
     if (!known) { res.status(403).json({ success: false }); return null; }
     return serial;
 }

@@ -25,7 +25,7 @@ export function TrainingCalendar() {
   useEffect(() => {
     request<{ success: boolean; data: Event[] }>(`/training/calendar?month=${key}`)
       .then((r) => { setEvents(r.data ?? []); setError(""); })
-      .catch((e) => setError(e instanceof Error ? e.message : "Could not load the calendar."));
+      .catch((e) => setError(e instanceof Error ? e.message : "We couldn't load the calendar just now. Please try again in a moment."));
   }, [key]);
 
   const days = new Date(month.y, month.m + 1, 0).getDate();

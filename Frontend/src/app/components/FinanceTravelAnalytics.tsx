@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { RefreshCw, TrendingUp, Search, X } from "lucide-react";
 import {
   getTravelClaims,
@@ -165,7 +166,7 @@ export default function FinanceTravelAnalytics() {
   const [customEndDate, setCustomEndDate] = useState("2026-07-31");
 
   const loadData = async () => {
-    setIsLoading(true);
+    setIsLoading((v) => v);
     try {
       const claimRes = await getTravelClaims();
       if (claimRes.success && claimRes.claims.length > 0) {
@@ -351,30 +352,30 @@ export default function FinanceTravelAnalytics() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-caption">
-                <thead>
-                  <tr className="text-overline text-muted-foreground bg-muted/40">
-                    <th className="text-left font-medium px-4 py-2">Project</th>
-                    <th className="text-right font-medium px-4 py-2">Open order</th>
-                    <th className="text-right font-medium px-4 py-2">Billed</th>
-                    <th className="text-right font-medium px-4 py-2">Collected</th>
-                    <th className="text-right font-medium px-4 py-2">Outstanding</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full text-caption">
+                <TableHeader>
+                  <TableRow className="text-overline text-muted-foreground bg-muted/40">
+                    <TableHead className="text-left font-medium px-4 py-2">Project</TableHead>
+                    <TableHead className="text-right font-medium px-4 py-2">Open order</TableHead>
+                    <TableHead className="text-right font-medium px-4 py-2">Billed</TableHead>
+                    <TableHead className="text-right font-medium px-4 py-2">Collected</TableHead>
+                    <TableHead className="text-right font-medium px-4 py-2">Outstanding</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {pmgProjects.map((p) => (
-                    <tr key={p.name} className="border-t border-border">
-                      <td className="px-4 py-2 text-foreground">{p.name}</td>
-                      <td className="px-4 py-2 text-right tabular text-muted-foreground">₹{p.openOrder.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
-                      <td className="px-4 py-2 text-right tabular text-muted-foreground">₹{p.billed.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
-                      <td className="px-4 py-2 text-right tabular text-muted-foreground">₹{p.collected.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
-                      <td className={`px-4 py-2 text-right tabular font-medium ${p.outstanding > 0 ? "text-warn" : "text-good"}`}>
+                    <TableRow key={p.name} className="border-t border-border">
+                      <TableCell className="px-4 py-2 text-foreground">{p.name}</TableCell>
+                      <TableCell className="px-4 py-2 text-right tabular text-muted-foreground">₹{p.openOrder.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</TableCell>
+                      <TableCell className="px-4 py-2 text-right tabular text-muted-foreground">₹{p.billed.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</TableCell>
+                      <TableCell className="px-4 py-2 text-right tabular text-muted-foreground">₹{p.collected.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</TableCell>
+                      <TableCell className={`px-4 py-2 text-right tabular font-medium ${p.outstanding > 0 ? "text-warn" : "text-good"}`}>
                         ₹{p.outstanding.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </CardContent></Card>

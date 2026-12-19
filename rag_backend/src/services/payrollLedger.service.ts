@@ -1,3 +1,4 @@
+import { computeLeaveDays } from "./leaveApplication.service";
 import prisma from "../prisma/client";
 import { arrearsLedger, ArrearsMonth } from "./arrears.service";
 import { PolicyConfigService } from "./policyConfig.service";
@@ -92,10 +93,10 @@ export function runLeaveLedger(opening: number, months: LeaveMonthIn[]): LeaveMo
 
 /**
  * First month the system adjusts lost days from the leave balance on its own. Earlier months (the ones
- * HR keyed on the leave sheet, April to October 2026) are kept at HR's figures, so the balances HR
+ * HR keyed on the leave sheet, April to November 2026) are kept at HR's figures, so the balances HR
  * entered stay exactly as they are.
  */
-export const AUTO_ADJUST_FROM = { year: 2026, month: 11 };
+export const AUTO_ADJUST_FROM = { year: 2026, month: 12 };
 
 /** The leave sheet starts in April 2026, the start of the financial year it was kept for. */
 export const LEAVE_START = { year: 2026, month: 4 };
@@ -190,11 +191,18 @@ export async function syncLeaveBalancesFromLedger(now: Date = new Date(), force 
     const ids = emps.map((e) => e.EMPNO);
     const ledger = await payrollLedger(ids, now.getFullYear(), now.getMonth() + 1, now);
     const rows = await prisma.leaveBalance.findMany({ where: { employeeId: { in: ids }, leaveType: "CL" } });
+    // The ledger counts leave only up to today. Approved leave still to come stays deducted, or the days could be taken twice.
+    const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const ahead = new Map<string, number>();
+    for (const a of await prisma.leaveApplication.findMany({ where: { employeeId: { in: ids }, leaveType: "CL", status: "APPROVED", endDate: { gt: today } } })) {
+        const from = a.startDate > today ? a.startDate : new Date(today.getTime() + 86_400_000);
+        ahead.set(a.employeeId, (ahead.get(a.employeeId) ?? 0) + computeLeaveDays(from, a.endDate, a.halfDay));
+    }
     let changed = 0;
     for (const b of rows) {
         const pos = ledger.get(b.employeeId);
         if (!pos) continue;
-        const used = Math.max(0, r2(b.accrued + b.carriedForward - pos.leave.closing));
+        const used = Math.max(0, r2(b.accrued + b.carriedForward - pos.leave.closing + (ahead.get(b.employeeId) ?? 0)));
         if (Math.abs(used - b.used) > 0.001) {
             await prisma.leaveBalance.update({ where: { id: b.id }, data: { used } });
             changed++;

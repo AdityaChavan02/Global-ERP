@@ -1,3 +1,4 @@
+import { ARREAR_REQUESTS_FROM } from "../utils/weeklyOffWork";
 import { onePerDay } from "../utils/dayRows";
 import ExcelJS from "exceljs";
 import prisma from "../prisma/client";
@@ -131,10 +132,10 @@ function addEmployeeSheet(
         }
         const shortLeaveUsed = !!rec?.isShortHours && !!rec.punchIn && rec.penalty === "NONE";
         if (rec?.isShortHours && rec.punchIn) notes.push(shortLeaveUsed ? `Short leave (left at ${outTime}, ${hours ?? 0} h) - paid as a full day` : `Short day (${hours ?? 0} h, under ${rules.minFull} h) - half day cut`);
-        if (cell?.unpaidOff) { notes.push("Not paid: absent the day before and after"); lostOffs.push(d.day); }
+        if (cell?.unpaidOff) { notes.push("Not paid: absent the day before and after."); lostOffs.push(d.day); }
         if (cell?.weeklyOffDay && (code === "P" || code === "HA")) {
             const h = hours ?? 0;
-            notes.push(year * 12 + month < 2026 * 12 + 11 ? "Worked on weekly off - arrear earned" : h > 6 ? "Worked on weekly off (over 6 hours) - 1 arrear day earned" : h > 4 ? "Worked on weekly off (4 to 6 hours) - half an arrear day earned" : "Worked on weekly off but 4 hours or less - no arrear");
+            notes.push(`${year}-${String(month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` >= ARREAR_REQUESTS_FROM ? `Worked on weekly off, arrear request approved - ${(cell.arrearCredit ?? 0) >= 1 ? "1 arrear day" : "half an arrear day"} earned` : year * 12 + month < 2026 * 12 + 11 ? "Worked on weekly off - arrear earned" : h > 6 ? "Worked on weekly off (over 6 hours) - 1 arrear day earned" : h > 4 ? "Worked on weekly off (4 to 6 hours) - half an arrear day earned" : "Worked on weekly off but 4 hours or less - no arrear");
             workedOffs.push({ day: d.day, hours: h });
         }
         if (code === "A") absentDays.push(d.day);
@@ -165,7 +166,7 @@ function addEmployeeSheet(
     const endRow = 7 + days.length;
     const t = row.totals;
     const totals: [string, number | string][] = [
-        ["Days present", r2(t.pr)], ["Weekly offs worked (arrear)", r2(t.weeklyOffWorked)], ["Absent days (not paid)", r2(t.ab)], ["Half days", t.ha], ["Late arrivals", lateCount],
+        ["Days present", r2(t.pr)], ["Weekly offs worked (arrear)", r2(t.weeklyOffWorked)], ["Away days (not paid)", r2(t.ab)], ["Half days", t.ha], ["Late arrivals", lateCount],
         ["Approved leave", r2(t.lv)], ["Weekly offs paid", t.wo], ["Holidays paid", t.ph], ["Arrear days earned", r2(t.arrearsEarned)],
     ];
     ws.mergeCells(endRow + 1, 1, endRow + 1, 7);
@@ -219,7 +220,7 @@ function addEmployeeSheet(
             lateDays.forEach((l) => line(`   Late - ${ordinal(l.day)} ${MONTHS[month - 1].slice(0, 3)}`, `Came at ${l.time} (${l.why}). ${l.penalty === "NONE" ? "This is one of the free lates of the month, so nothing is cut." : `So ${penaltyWords(l.penalty)}.`}`, l.penalty === "FULL_DAY" ? "-1 day" : l.penalty === "HALF_DAY" ? "-0.5 day" : "No cut", l.penalty === "NONE" ? "good" : "cut"));
         }
         if (workedOffs.length || pay.arrearDays || pay.arrearAdjusted) {
-            line("Arrears (weekly offs you worked)", `A weekly off you work is saved as arrear: over 6 hours is a full day, over 4 hours is half a day, 4 hours or less is nothing. Arrears are used first to cover lost days, before any leave balance. Earned this month: ${r2(pay.arrearDays)}. Used to cover lost days this month: ${r2(pay.arrearAdjusted)}. Left to use later: ${r2(pay.arrearBalance)}.`, `${r2(pay.arrearAdjusted)} used`, pay.arrearAdjusted > 0 ? "good" : "");
+            line("Arrears (weekly offs you worked)", `A weekly off you work earns arrear: from 19 December 2026 send an arrear request (6 hours or more is a full day, 3 hours or more is half a day) and it counts once your department head and Finance & HR approve it. Before that date it was read from the punches. Arrears are used first to cover lost days, before any leave balance. Earned this month: ${r2(pay.arrearDays)}. Used to cover lost days this month: ${r2(pay.arrearAdjusted)}. Left to use later: ${r2(pay.arrearBalance)}.`, `${r2(pay.arrearAdjusted)} used`, pay.arrearAdjusted > 0 ? "good" : "");
         }
         line("Days not paid (loss of pay)", pay.lopDays > 0 ? `${r2(pay.lopDays)} day(s) are not paid after the rules above.` : "No days were lost this month.", `${r2(pay.lopDays)} day(s)`, pay.lopDays > 0 ? "cut" : "good");
         line("3. Your fixed monthly salary", `Your fixed monthly salary before any cuts is about ${money(monthlyGross)}. It is paid in proportion to the days you are paid for: ${money(monthlyGross)} x ${paid} / ${T}.`, money(pay.grossEarnings));

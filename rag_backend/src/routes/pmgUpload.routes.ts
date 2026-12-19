@@ -28,7 +28,7 @@ router.post('/pmg/projects/analyze-file', upload.single('file'), async (req, res
     try {
       extractedText = fs.readFileSync(filePath, 'utf8');
     } catch (e) {
-      extractedText = "Mock extracted text for project containing Client Scope: Must consider sustainability and 1000 users.";
+      extractedText = "Mock extracted text for project containing Client Scope needs to consider sustainability and 1000 users.";
     }
 
     const prompt = `
@@ -64,7 +64,7 @@ router.post('/pmg/projects/analyze-file', upload.single('file'), async (req, res
     res.json({ success: true, data: result });
   } catch (error) {
     console.error('Error analyzing file:', error);
-    res.status(500).json({ success: false, error: 'Failed to analyze file' });
+    res.status(500).json({ success: false, error: 'We couldn\'t analyze file.' });
   }
 });
 

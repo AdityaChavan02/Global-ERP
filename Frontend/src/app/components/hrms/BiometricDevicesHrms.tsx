@@ -66,6 +66,7 @@ export default function BiometricDevicesHrms() {
   const [moreTarget, setMoreTarget] = useState<{ code: string; name: string; linked: boolean; blocked: boolean } | null>(null);
   const [nameTarget, setNameTarget] = useState<{ mode: "RENAME" | "ADD"; code: string; name: string } | null>(null);
   const [reconciling, setReconciling] = useState(false);
+  const [progress, setProgress] = useState("");
   const [busyDevice, setBusyDevice] = useState<string | null>(null);
   const [testingDevice, setTestingDevice] = useState<string | null>(null);
 
@@ -94,12 +95,18 @@ export default function BiometricDevicesHrms() {
   const runReconcile = async () => {
     setReconciling(true);
     try {
-      const r = await biometricApi.reconcile();
-      if (r.success) {
-        notify.success(`Reconcile done: ${r.data?.reResolved ?? 0} punches resolved, ${r.data?.foldedDays ?? 0} days re-folded.`);
-        load();
-      } else notify.error(r.message || "Reconcile failed.");
-    } catch { notify.error("Could not reach the server."); } finally { setReconciling(false); }
+      // The last 90 days, a week at a time, oldest first, so no request runs for minutes.
+      let resolved = 0, days = 0;
+      const day = (back: number) => new Date(Date.now() - back * 86_400_000).toLocaleDateString("en-CA");
+      for (let back = 90; back > 0; back -= 7) {
+        const r = await biometricApi.reconcile({ from: day(back), to: day(Math.max(0, back - 6)) });
+        if (!r.success) { notify.error(r.message || "Reconcile didn't go through."); return; }
+        resolved += r.data?.reResolved ?? 0; days += r.data?.foldedDays ?? 0;
+        setProgress(`${Math.min(100, Math.round(((97 - back) / 90) * 100))}%`);
+      }
+      notify.success(`Reconcile of the last 90 days done: ${resolved} punches resolved, ${days} days re-folded.`);
+      load();
+    } catch { notify.error("Could not reach the server."); } finally { setReconciling(false); setProgress(""); }
   };
 
   const repull = async (d: BiometricDevice) => {
@@ -107,7 +114,7 @@ export default function BiometricDevicesHrms() {
     try {
       const r = await biometricApi.repullRoster(d.id);
       if (r.success) notify.success(r.message || "Roster re-pull queued.");
-      else notify.error(r.message || "Could not queue the re-pull.");
+      else notify.error(r.message || "We couldn't queue the re-pull just now. Please try again.");
     } catch { notify.error("Could not reach the server."); } finally { setBusyDevice(null); }
   };
 
@@ -116,7 +123,7 @@ export default function BiometricDevicesHrms() {
     try {
       const r = await biometricApi.testPollDevice(d.id);
       if (r.success) notify.success(`Connected. ${r.ingested ?? 0} new punch(es) pulled from ${d.name}.`);
-      else notify.error(r.error || r.message || "Could not connect to the device.");
+      else notify.error(r.error || r.message || "We couldn't connect to the device just now. Please try again.");
       load();
     } catch { notify.error("Could not reach the server."); } finally { setTestingDevice(null); }
   };
@@ -126,7 +133,7 @@ export default function BiometricDevicesHrms() {
     try {
       const r = await biometricApi.updateDevice(d.id, { isActive: !d.isActive });
       if (r.success) { notify.success(`${d.name} ${d.isActive ? "deactivated" : "activated"}.`); load(); }
-      else notify.error(r.message || "Could not update the device.");
+      else notify.error(r.message || "We couldn't update the device just now. Please try again.");
     } catch { notify.error("Could not reach the server."); } finally { setBusyDevice(null); }
   };
 
@@ -134,7 +141,7 @@ export default function BiometricDevicesHrms() {
     try {
       const r = await biometricApi.deleteEnrollment(e.id);
       if (r.success) { notify.success("Override removed."); load(); }
-      else notify.error(r.message || "Could not remove the override.");
+      else notify.error(r.message || "We couldn't remove the override just now. Please try again.");
     } catch { notify.error("Could not reach the server."); }
   };
 
@@ -153,7 +160,7 @@ export default function BiometricDevicesHrms() {
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
           <Button write size="sm" onClick={runReconcile} disabled={reconciling}>
-            <RotateCw className="w-3.5 h-3.5" /> {reconciling ? "Reconciling." : "Reconcile now"}
+            <RotateCw className="w-3.5 h-3.5" /> {reconciling ? `Reconciling ${progress}` : "Reconcile now"}
           </Button>
         </div>
       </div>
@@ -406,7 +413,7 @@ export default function BiometricDevicesHrms() {
                       <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
                     )}
                     {unmapped?.length === 0 && (
-                      <TableRow><TableCell colSpan={6} className="text-center text-good py-8">Nothing unmapped. Every recorded punch resolved to an employee.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={6} className="text-center text-good py-8">Nothing yet unmapped. Every recorded punch resolved to an employee.</TableCell></TableRow>
                     )}
                     {unmapped?.map((g) => (
                       <TableRow key={`${g.deviceSerial}|${g.deviceUserId}`} className="hover:bg-muted">
@@ -511,7 +518,7 @@ function AddDeviceDialog({ device, onClose, onSaved }: { device?: BiometricDevic
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    if (!serialNumber.trim() || !name.trim()) { notify.error("Serial number and name are required."); return; }
+    if (!serialNumber.trim() || !name.trim()) { notify.error("Please add serial number and name."); return; }
     if (connectionMode === "PULL_TCP" && !ipAddress.trim()) { notify.error("IP address is required for a LAN-pull device."); return; }
     setBusy(true);
     try {
@@ -528,7 +535,7 @@ function AddDeviceDialog({ device, onClose, onSaved }: { device?: BiometricDevic
         ? await biometricApi.updateDevice(device!.id, body)
         : await biometricApi.saveDevice(body);
       if (r.success) { notify.success("Device saved."); onSaved(); }
-      else notify.error(r.message || "Could not save the device.");
+      else notify.error(r.message || "We couldn't save the device just now. Please try again.");
     } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
   };
 
@@ -609,7 +616,7 @@ function MapCodeDialog({
         const rec = r.reconcile;
         notify.success(`Mapped ${target.code} to ${empno.trim()}.${rec ? ` ${rec.reResolved} punches resolved.` : ""}`);
         onSaved();
-      } else notify.error(r.message || "Could not map the code.");
+      } else notify.error(r.message || "We couldn't map the code just now. Please try again.");
     } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
   };
   return (
@@ -729,13 +736,13 @@ function TerminalMoreDialog({ target, serial, onClose, onSent }: { target: { cod
           </div>
           {target.linked && (
             <div>
-              <Label>{target.blocked ? "Punches are blocked" : "Block punches"}</Label>
-              <p className="text-caption text-muted-foreground mt-1">{target.blocked ? "This person's scans are kept but not counted as attendance." : "The terminal still accepts the scan, but it is not counted as attendance. Nothing is deleted."}</p>
+              <Label>{target.blocked ? "Punches are paused" : "Block punches"}</Label>
+              <p className="text-caption text-muted-foreground mt-1">{target.blocked ? "This person's scans are kept but not counted as attendance." : "The terminal still accepts the scan, but it is not counted as attendance. Nothing is removed."}</p>
               <Button write variant="outline" className="mt-2" disabled={busy} onClick={() => send({ kind: target.blocked ? "UNBLOCK" : "BLOCK" }, target.blocked ? "Unblocked." : "Blocked.")}>{target.blocked ? "Unblock" : "Block"}</Button>
             </div>
           )}
           <div className="rounded-md border border-destructive/40 p-3">
-            <Label className="text-destructive">Delete from the terminal</Label>
+            <Label className="text-destructive">Remove from the terminal</Label>
             <p className="text-caption text-muted-foreground mt-1">Removes this person and their fingerprints and face from the terminal only. The employee, punches and attendance in the product are not touched. To enrol them again they must scan fingers again. Type the code {target.code} to confirm.</p>
             <div className="flex gap-2 mt-2">
               <Input value={confirm} inputMode="numeric" onChange={(e) => setConfirm(e.target.value.replace(/\D/g, "").slice(0, 9))} />

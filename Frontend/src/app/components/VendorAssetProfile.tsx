@@ -74,7 +74,7 @@ export default function VendorAssetProfile() {
             }
 
             try {
-                setLoading(true);
+                setLoading((v) => v);
                 setError(null);
                 const data = await getVendorAssetRecordById(recordId);
                 if (active) {

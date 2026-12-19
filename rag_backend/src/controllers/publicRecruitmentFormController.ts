@@ -16,7 +16,7 @@ export const getRecruitmentFormByToken = async (req: Request, res: Response) => 
     });
     if (!submission) return res.status(404).json({ success: false, error: "This form link is not valid." });
     if (submission.expiresAt && submission.expiresAt < new Date()) {
-      return res.status(410).json({ success: false, error: "This form link has expired." });
+      return res.status(410).json({ success: false, error: "This form link has ended." });
     }
 
     let roundNumber: number | null = null;
@@ -43,7 +43,7 @@ export const getRecruitmentFormByToken = async (req: Request, res: Response) => 
     });
   } catch (error: any) {
     console.error("[PublicRecruitmentForm] get error:", error);
-    return res.status(500).json({ success: false, error: "Could not load the form." });
+    return res.status(500).json({ success: false, error: "We couldn't load the form just now. Please try again in a moment." });
   }
 };
 
@@ -58,7 +58,7 @@ export const submitRecruitmentFormByToken = async (req: Request, res: Response) 
     const existing = await prisma.recruitmentFormSubmission.findUnique({ where: { token } });
     if (!existing) return res.status(404).json({ success: false, error: "This form link is not valid." });
     if (existing.expiresAt && existing.expiresAt < new Date()) {
-      return res.status(410).json({ success: false, error: "This form link has expired." });
+      return res.status(410).json({ success: false, error: "This form link has ended." });
     }
     if (existing.status === "Submitted") {
       return res.status(409).json({ success: false, error: "This form has already been submitted." });

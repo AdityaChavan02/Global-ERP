@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { Role } from "@prisma/client";
-import prisma from "../prisma/client";
+import prisma, { hiddenEmpnos } from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { HrmsRequest } from "../middleware/rbac";
 import { AuditService } from "../services/audit.service";
@@ -19,9 +19,19 @@ const actor = (req: HrmsRequest) => req.user?.email ?? req.user?.employee_id ?? 
 
 import { allowedFor as phonePunchAllowed } from "../services/phonePunch.service";
 
+/** How this person signs in: their mobile number when they use one, otherwise their email. */
+async function signInIdOf(req: HrmsRequest): Promise<string | null> {
+    const id = Number((req.user as { id?: number } | undefined)?.id);
+    if (Number.isFinite(id)) {
+        const rows = await prisma.$queryRaw<{ mobile: string }[]>`select mobile from login_mobiles where user_id = ${id} limit 1`;
+        if (rows[0]?.mobile) return rows[0].mobile;
+    }
+    return req.user?.email ?? null;
+}
+
 export const getMyModules = async (req: HrmsRequest, res: Response) =>
     res.json({
-        success: true, tier: getAccessTier(req), areas: await effectiveAreas(req), modules: await effectiveModules(req),
+        success: true, loginId: await signInIdOf(req), tier: getAccessTier(req), areas: await effectiveAreas(req), modules: await effectiveModules(req),
         phonePunch: await phonePunchAllowed(String(req.user?.employee_id ?? req.user?.empno ?? "")),
         rulesOwner: await isRulesOwner(req.user?.employee_id ?? req.user?.empno),
     });
@@ -77,9 +87,13 @@ export const resetTemplate = async (req: HrmsRequest, res: Response) => {
 /** GET /api/access/users?q= - people with a login, found by name. */
 export const searchUsers = async (req: HrmsRequest, res: Response) => {
     const q = String(req.query.q ?? "").trim().toLowerCase();
-    const users = await prisma.user.findMany({ orderBy: { id: "asc" }, select: { id: true, email: true, role: true, department_id: true, employee_id: true, areaAccess: true, accessPacks: true } });
-    const emps = await prisma.employee.findMany({ where: { EMPNO: { in: users.map((u) => u.employee_id) } }, select: { EMPNO: true, name: true, department: true, designation: true } });
-    const by = new Map(emps.map((e) => [e.EMPNO, e]));
+    // People who have left: their login is closed (renamed @closed.invalid) and their record is EXITED. They are not listed here.
+    const users = await prisma.user.findMany({ where: { NOT: { email: { endsWith: "@closed.invalid" } } }, orderBy: { id: "asc" }, select: { id: true, email: true, role: true, department_id: true, employee_id: true, areaAccess: true, accessPacks: true } });
+    const emps = await prisma.employee.findMany({ where: { EMPNO: { in: users.map((u) => u.employee_id) }, status: { not: "EXITED" } }, select: { EMPNO: true, name: true, department: true, designation: true } });
+    const hiddenList = await hiddenEmpnos();
+    // Someone kept out of the employee lists still sees their own login here, so they can set their own access.
+    const unlisted = new Set(hiddenList.includes(req.user?.employee_id ?? "") ? [] : hiddenList);
+    const by = new Map(emps.filter((e) => !unlisted.has(e.EMPNO)).map((e) => [e.EMPNO, e]));
     const rows = users.filter((u) => by.has(u.employee_id)).map((u) => {
         const e = by.get(u.employee_id)!;
         return { id: u.id, empNo: u.employee_id, name: e.name.trim(), department: e.department, designation: e.designation, role: u.role, packs: u.accessPacks, hrDepartment: u.department_id === "dept-hr", own: Object.keys(cleanGrantMap(u.areaAccess)).length, locked: PROTECTED.includes(u.role) };
@@ -92,7 +106,7 @@ export const searchUsers = async (req: HrmsRequest, res: Response) => {
 export const getUserAccess = async (req: HrmsRequest, res: Response) => {
     const id = Number(req.params.id);
     const u = await prisma.user.findUnique({ where: { id }, select: { id: true, email: true, role: true, department_id: true, employee_id: true, areaAccess: true, accessPacks: true } });
-    if (!u) return res.status(404).json({ success: false, message: "Login not found." });
+    if (!u) return res.status(404).json({ success: false, message: "We couldn't find login. It may have been moved or removed." });
     const e = await prisma.employee.findUnique({ where: { EMPNO: u.employee_id }, select: { name: true, department: true, designation: true } });
     const resolved = await resolvePerson({ id: u.id, role: u.role, department_id: u.department_id, employee_id: u.employee_id });
     const own = cleanGrantMap(u.areaAccess);
@@ -108,7 +122,7 @@ export const getUserAccess = async (req: HrmsRequest, res: Response) => {
 export const saveUserAccess = async (req: HrmsRequest, res: Response) => {
     const id = Number(req.params.id);
     const user = await prisma.user.findUnique({ where: { id } });
-    if (!user) return res.status(404).json({ success: false, message: "Login not found." });
+    if (!user) return res.status(404).json({ success: false, message: "We couldn't find login. It may have been moved or removed." });
     const data: Record<string, unknown> = {};
     if (req.body?.grants !== undefined) {
         const grants = cleanGrantMap(req.body.grants);
@@ -129,7 +143,7 @@ export const saveUserAccess = async (req: HrmsRequest, res: Response) => {
         else if (user.department_id === "dept-hr") data.department_id = null;
     }
     if (req.body?.hrDepartment !== undefined) data.department_id = req.body.hrDepartment ? "dept-hr" : user.department_id === "dept-hr" ? null : user.department_id;
-    if (!Object.keys(data).length) return res.status(400).json({ success: false, message: "Nothing to change." });
+    if (!Object.keys(data).length) return res.status(400).json({ success: false, message: "Nothing yet to change." });
     const updated = await prisma.user.update({ where: { id }, data: data as never });
     clearAccessCache();
     const who = (await prisma.employee.findUnique({ where: { EMPNO: user.employee_id }, select: { name: true } }))?.name?.trim() ?? user.email;

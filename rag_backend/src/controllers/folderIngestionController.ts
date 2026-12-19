@@ -53,7 +53,7 @@ export class FolderIngestionController {
 
     } catch (error: any) {
       console.error('[FolderIngestionController] Error:', error);
-      return res.status(500).json({ error: error.message || 'Internal Server Error' });
+      return res.status(500).json({ error: error.message || 'Something went wrong on our side. Please try again in a moment.' });
     }
   }
 }

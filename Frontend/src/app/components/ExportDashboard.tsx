@@ -1160,7 +1160,7 @@ function CreateInquiryModal({
                                 <input type="text" placeholder="Dimensions (L × W × H in mm)" value={rfqData.sectionB.dimensions} onChange={(e) => setRfqB('dimensions', e.target.value)} className={inputClass} />
                                 {/* Packing Material - multi-select chips */}
                                 <div className="col-span-2">
-                                    <label className="block text-caption text-muted-foreground mb-1">Packing Material Required</label>
+                                    <label className="block text-caption text-muted-foreground mb-1">Packing Material needed</label>
                                     <div className="flex flex-wrap gap-1.5">
                                         {["Wooden Box", "Wooden Crate", "Plywood Box", "Corrugated Box", "Pallet", "VCI Packaging", "Bubble Wrap", "Foam Padding", "Stretch Wrap", "Shrink Wrap", "Vacuum Packing", "HDPE Cover", "Metal Crate", "Export Packing"].map(opt => {
                                             const sel = (rfqData.sectionB.packingMaterial || []).includes(opt);
@@ -1243,7 +1243,7 @@ function CreateInquiryModal({
                                 </div>
                                 {/* Barcode Required - radio */}
                                 <div>
-                                    <label className="block text-caption text-muted-foreground mb-1">Barcode Required</label>
+                                    <label className="block text-caption text-muted-foreground mb-1">Barcode needed</label>
                                     <div className="flex gap-4 mt-2">
                                         {["Yes", "No"].map(opt => (
                                             <label key={opt} className="inline-flex items-center gap-1.5 text-body cursor-pointer">
@@ -1922,7 +1922,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                             <SField label="Total Labels" value={sC.totalLabels} />
                             <SField label="Labels per Package" value={sC.labelsPerPackage} />
                             <SField label="Colors" value={sC.colors} />
-                            <SField label="Barcode Required" value={sC.barcodeRequired} />
+                            <SField label="Barcode needed" value={sC.barcodeRequired} />
                             <SField label="Compliance Marks" value={sC.complianceMarks} />
                         </>}
                     </SSection>

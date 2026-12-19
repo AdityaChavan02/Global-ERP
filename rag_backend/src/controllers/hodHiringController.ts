@@ -32,7 +32,7 @@ async function headContext(req: AuthRequest): Promise<{ empno: string; departmen
 }
 
 const notHead = (res: Response) =>
-    res.status(403).json({ success: false, error: "Only a department head can use department hiring." });
+    res.status(403).json({ success: false, error: "Use department hiring is done by a department head. Please ask them if you need a hand." });
 
 const sameDept = (a: string | null | undefined, b: string) => (a ?? "").toLowerCase() === b.toLowerCase();
 
@@ -71,7 +71,7 @@ export const hodOverview = async (req: AuthRequest, res: Response) => {
         return res.json({ success: true, isHead: true, department: ctx.department, roles, titles: titles.map((t) => t.title) });
     } catch (e: any) {
         console.error("[Hod hiring] overview error:", e);
-        return res.status(500).json({ success: false, error: "Could not load your department's hiring." });
+        return res.status(500).json({ success: false, error: "We couldn't load your department's hiring just now. Please try again in a moment." });
     }
 };
 
@@ -134,7 +134,7 @@ export const hodSetJd = async (req: AuthRequest, res: Response) => {
         });
         return res.json({ success: true, role: updated });
     } catch {
-        return res.status(500).json({ success: false, error: "Could not save the job description." });
+        return res.status(500).json({ success: false, error: "We couldn't save the job description just now. Please try again." });
     }
 };
 

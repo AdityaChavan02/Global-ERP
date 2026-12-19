@@ -216,7 +216,7 @@ export async function setContractorWorkerRate(
     monthlyRate: number,
     actor: { userId?: number; actorLabel?: string },
 ) {
-    if (!Number.isFinite(monthlyRate) || monthlyRate <= 0) throw new Error("The monthly rate must be a positive number.");
+    if (!Number.isFinite(monthlyRate) || monthlyRate <= 0) throw new Error("The monthly rate needs to be a positive number.");
     const ptAnnual = Number(await PolicyConfigService.get<number>("ctc.pt_annual")) || 2400;
     const ctcAnnual = round(monthlyRate * 12);
     const basicAnnual = round(ctcAnnual * 0.5);

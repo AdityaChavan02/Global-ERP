@@ -84,13 +84,16 @@ export function RegulariseDrawer({
   const submit = async () => {
     if (!date) { notify.error("Pick a working day."); return; }
     if (!note.trim()) { notify.error("Choose a reason for the correction."); return; }
-    if (!punchIn && !punchOut) { notify.error("Set at least one of the times."); return; }
+    const clearIn = !punchIn && !!record?.punchIn, clearOut = !punchOut && !!record?.punchOut;
+    if (!punchIn && !punchOut && !clearIn && !clearOut) { notify.error("Set or clear at least one of the times."); return; }
     setSubmitting(true);
     try {
       await hrmsApi.createRegularisation({
         date,
         requestedPunchIn: punchIn ?? null,
         requestedPunchOut: punchOut ?? null,
+        clearPunchIn: clearIn,
+        clearPunchOut: clearOut,
         note: note.trim(),
       });
       notify.success("Regularisation request sent to your reporting manager.");

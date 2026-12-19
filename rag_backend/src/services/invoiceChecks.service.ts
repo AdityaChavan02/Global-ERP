@@ -73,7 +73,7 @@ export function warningsFor(r: { vendorGstin: string | null; purchaseCost: numbe
     if (r.vendorGstin && !gstinValid(r.vendorGstin)) out.push("The GST number does not pass its check, so one character may be misread.");
     const t = totalsOf(text);
     if (t.adds === false) out.push("The amount and taxes on the invoice do not add up, so check the price.");
-    if (r.purchaseCost != null && t.total != null && Math.abs(t.total - r.purchaseCost) > 1) out.push("The price may be wrong: check it against the invoice total.");
+    if (r.purchaseCost != null && t.total != null && Math.abs(t.total - r.purchaseCost) > 1) out.push("The price may be not quite right: check it against the invoice total.");
     if (r.purchaseDate && r.purchaseDate > new Date().toLocaleDateString("en-CA")) out.push("The date is in the future, so check it.");
     return out;
 }

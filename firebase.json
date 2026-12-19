@@ -4,6 +4,7 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       { "source": "/api/**", "run": { "serviceId": "clusterhr-api", "region": "asia-south1" } },
+      { "source": "/iclock/**", "run": { "serviceId": "clusterhr-api", "region": "asia-south1" } },
       { "source": "/storage/**", "run": { "serviceId": "clusterhr-api", "region": "asia-south1" } },
       { "source": "/storage-private/**", "run": { "serviceId": "clusterhr-api", "region": "asia-south1" } },
       { "source": "**", "destination": "/index.html" }

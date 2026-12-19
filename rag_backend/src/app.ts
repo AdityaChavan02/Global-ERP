@@ -1,3 +1,5 @@
+import { tallyAdminRoutes, tallyAgentRoutes } from "./routes/tallyConnection.routes";
+import { erpMasterRoutes } from "./routes/erpMaster.routes";
 import { capsToWords } from "./middleware/capsToWords";
 import { openFile } from "./config/fileVault";
 import { safeLinks } from "./middleware/safeLinks";
@@ -13,9 +15,10 @@ import { settleDecided } from "./middleware/settleDecided";
 import "dotenv/config";
 import { authMiddleware } from "./middleware/authMiddleware";
 import { requireAuth } from "./middleware/rbac";
+import { requireArea } from "./utils/areaAccess";
 import path from "path";
 import fs from "fs";
-import express from "express";
+import express, { Router } from "express";
 import prisma from "./prisma/client";
 import cors from "cors";
 import { securityHeaders, hideInternalErrors, rateLimit, personOrAddress, corsOrigin } from "./middleware/security";
@@ -62,6 +65,7 @@ import exitRoutes from "./routes/exitRoutes";
 import recruitmentRoutes from "./routes/recruitment.routes";
 import recruitmentRequestsRoutes from "./routes/recruitmentRequests.routes";
 import lateStayRoutes from "./routes/lateStay.routes";
+import arrearRequestRoutes from "./routes/arrearRequest.routes";
 import requisitionRoutes from "./routes/requisition.routes";
 import salaryProposalRoutes from "./routes/salaryProposal.routes";
 import hrReportsRoutes from "./routes/hrReports.routes";
@@ -76,7 +80,6 @@ import seniorLoginRoutes from "./routes/seniorLogins.routes";
 import publicRecruitmentFormRoutes from "./routes/publicRecruitmentForm.routes";
 import hiringPipelineRoutes from "./routes/hiringPipeline.routes";
 import publicHiringRoutes from "./routes/publicHiring.routes";
-import flagRoutes from "./routes/flag.routes";
 import pmgUploadRoutes from "./routes/pmgUpload.routes";
 import iclockRoutes from "./routes/iclock.routes";
 import phonePunchRoutes from "./routes/phonePunch.routes";
@@ -116,7 +119,8 @@ app.use("/api/login", rateLimit({ windowMs: 15 * 60_000, max: 100, message: slow
 // shares one internet address, so the per-address limit is generous.
 const askedPerson = (req: express.Request) => String(req.body?.mobile ?? "").replace(/[^0-9]/g, "").slice(-10);
 app.use("/api/pin/sign-in", rateLimit({ windowMs: 15 * 60_000, max: 15, key: askedPerson, message: slowDown }));
-app.use(["/api/pin/sign-in", "/api/pin/new"], rateLimit({ windowMs: 15 * 60_000, max: 200, message: slowDown }));
+app.use("/api/pin/forgot", rateLimit({ windowMs: 60 * 60_000, max: 10, key: askedPerson, message: slowDown }));
+app.use(["/api/pin/sign-in", "/api/pin/new", "/api/pin/forgot"], rateLimit({ windowMs: 15 * 60_000, max: 200, message: slowDown }));
 // Online, mobile number and PIN are the only way in (owner's decision, 2026-11-30). Unset PIN_ONLY to bring passwords back.
 if (process.env.PIN_ONLY === "true") {
   app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/set-new-password"], (_req, res) => { res.status(403).json({ message: "Sign in with your mobile number and PIN." }); });
@@ -129,6 +133,10 @@ app.use("/api", rateLimit({ windowMs: 60_000, max: 900, key: personOrAddress }))
 // The product runs as HR only. The other modules' addresses stay switched off unless deliberately turned on, so they
 // cannot be used to reach data. Public uploads (candidates attach documents without a login) are limited tightly.
 const NON_HR_MODULES = process.env.NON_HR_MODULES === "true";
+/** Puts sign-in plus a module grant in front of every exact address a router serves, without touching other routers sharing "/api". */
+function guardPaths(r: Router, area: string) {
+  for (const l of (r as unknown as { stack: { route?: { path: string } }[] }).stack) if (l.route) app.all("/api" + l.route.path, authMiddleware, requireAuth, requireArea(area));
+}
 app.use(["/api/storage/upload", "/api/storage-only/upload"], rateLimit({ windowMs: 60_000, max: 20 }));
 app.use(cookieParser());
 app.use(hostingCookie); // Firebase Hosting forwards only the "__session" cookie
@@ -136,7 +144,7 @@ app.use("/internal", internalRoutes); // scheduled jobs, with a key; not forward
 app.use("/api", safeLinks); // no "javascript:" links stored for someone else to click
 app.use("/api", sanitizeInput);
 // Things a double tap must not raise twice.
-for (const path of ["/api/leave/apply", "/api/comp-off/request-work", "/api/reimbursements", "/api/grievances", "/api/late-stay", "/api/requisitions", "/api/salary-proposals", "/api/attendance/regularisations"]) {
+for (const path of ["/api/leave/apply", "/api/comp-off/request-work", "/api/reimbursements", "/api/grievances", "/api/late-stay", "/api/arrear-requests", "/api/requisitions", "/api/salary-proposals", "/api/attendance/regularisations"]) {
   app.post(path, onceOnly);
 }
 app.use("/api", decisionAudit); // keeps a record of consents, signatures and decisions
@@ -179,7 +187,7 @@ app.use("/storage", authMiddleware, requireAuth, async (req, res) => {
   try {
     file = resolveInside(localStorageRoot, decodeURIComponent(req.path).replace(/^\/+/, ""));
   } catch {
-    return res.status(400).json({ message: "Invalid path" });
+    return res.status(400).json({ message: "That address isn't available." });
   }
   if (req.path.includes("/.") || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.status(404).json({ message: "Not found" });
   // Judged on where the file really is (after any ../ in the address), without the bucket name.
@@ -200,16 +208,16 @@ app.get("/storage-private/:bucket/*splat", (req, res) => {
   const expires = Number(req.query.expires);
   const sig = String(req.query.sig || "");
   if (!storagePath || !expires || !sig) {
-    return res.status(400).json({ message: "Missing signature" });
+    return res.status(400).json({ message: "This link needs a signature." });
   }
   if (!verifyAssetSignature(storagePath, bucket, expires, sig)) {
-    return res.status(403).json({ message: "Invalid or expired signature" });
+    return res.status(403).json({ message: "This link has expired. Please request a new one." });
   }
   let absPath: string;
   try {
     absPath = resolveInside(path.join(localStorageRoot, String(bucket)), storagePath);
   } catch {
-    return res.status(400).json({ message: "Invalid path" });
+    return res.status(400).json({ message: "That address isn't available." });
   }
   if (!fs.existsSync(absPath)) {
     return res.status(404).json({ message: "Not found" });
@@ -228,11 +236,8 @@ app.use("/api", teamChatRoutes);
 app.use("/api", seniorLoginRoutes);
 app.use("/api", payslipRoutes);
 if (NON_HR_MODULES) app.use("/api", employeeQueryRoutes); // AI database questions: not part of the HR product
-if (NON_HR_MODULES) app.use("/api", exportVendorRoutes);
 app.use("/api", formSubmissionRoutes);
-if (NON_HR_MODULES) app.use("/api", procurementRoutes);
 app.use("/api", mailRoutes);
-if (NON_HR_MODULES) app.use("/api", inquiryRoutes);
 if (NON_HR_MODULES) app.use("/api", chatRoutes);
 app.use("/api", assetRoutes);
 if (NON_HR_MODULES) app.use("/api", ragRoutes);
@@ -247,12 +252,19 @@ app.use("/api", assetRegisterRoutes);
 app.use("/api", assetPartsRoutes);
 // Projects, tasks and the task calendar are not in the HR product, and expect database row rules that do not exist.
 // They need ownership checks in code before they are ever switched on.
-if (NON_HR_MODULES) {
-  app.use("/api/pmg", pmgRoutes);
-  app.use("/api/tasks", tasksRoutes);
-  app.use("/api/calendar", calendarRoutes);
-}
-if (NON_HR_MODULES) app.use("/api/finance", financeRoutes);
+// The business modules outside HR. Each address is behind sign-in and the module's own grant in Access & Roles (nobody
+// holds it by default), so only the people given it can reach it. The AI database, search and currency routes stay off.
+app.use(["/api/pmg", "/api/tasks", "/api/calendar"], authMiddleware, requireAuth, requireArea("work_modules"));
+app.use("/api/finance", authMiddleware, requireAuth, requireArea("finance_modules"));
+for (const r of [exportVendorRoutes, procurementRoutes, inquiryRoutes, pmgUploadRoutes] as Router[]) guardPaths(r, "work_modules");
+app.use("/api/pmg", pmgRoutes);
+app.use("/api/tasks", tasksRoutes);
+app.use("/api/calendar", calendarRoutes);
+app.use("/api/finance", financeRoutes);
+app.use("/api/erp/tally", tallyAdminRoutes); // each route carries its own sign-in and the erp_modules grant
+app.use("/api/erp/master", erpMasterRoutes); // items, parties, units, numbering: erp_master grant
+app.use("/api/tally-agent", tallyAgentRoutes); // the agent on the customer's PC, with its own key
+app.use("/api", exportVendorRoutes, procurementRoutes, inquiryRoutes, pmgUploadRoutes);
 app.use("/api", notificationRoutes);
 app.use("/api", reminderRoutes);
 app.use("/api", policyConfigRoutes);
@@ -269,6 +281,7 @@ app.use("/api", exitRoutes);
 app.use("/api/recruitment", recruitmentRoutes);
 app.use("/api/recruitment-requests", recruitmentRequestsRoutes);
 app.use("/api/late-stay", lateStayRoutes);
+app.use("/api/arrear-requests", arrearRequestRoutes);
 app.use("/api/my-requests", myRequestRoutes); // edit or withdraw your own request while nobody has acted on it
 app.use("/api/requisitions", requisitionRoutes);
 app.use("/api/salary-proposals", salaryProposalRoutes);
@@ -287,8 +300,6 @@ app.use("/api/channels", channelsRoutes);
 app.use("/api", publicRecruitmentFormRoutes);
 app.use("/api", hiringPipelineRoutes);
 app.use("/api", publicHiringRoutes);
-if (NON_HR_MODULES) app.use("/api", flagRoutes);
-if (NON_HR_MODULES) app.use("/api", pmgUploadRoutes);
 
 // eSSL / ZKTeco biometric device push (ADMS). Mounted at the domain root
 // because the device firmware uses fixed /iclock/* paths and cannot send
@@ -313,7 +324,7 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   if (res.headersSent) return next(err);
   const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
   console.error("[error]", req.method, req.path, status, err?.message || err);
-  res.status(status).json({ message: status < 500 ? "Invalid request" : "Something went wrong. Please try again." });
+  res.status(status).json({ message: status < 500 ? "We couldn't read that request." : "That didn't go through. Please try again." });
 });
 
 export default app;

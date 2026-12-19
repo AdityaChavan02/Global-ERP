@@ -55,7 +55,7 @@ export const getAllAssetAssignments = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error fetching asset assignments:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch asset assignments" });
+    return res.status(500).json({ success: false, message: "We couldn't load asset assignments just now. Please try again in a moment." });
   }
 };
 
@@ -91,7 +91,7 @@ export const getAllVendorAssetRecords = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error fetching vendor asset records:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch vendor asset records" });
+    return res.status(500).json({ success: false, message: "We couldn't load vendor asset records just now. Please try again in a moment." });
   }
 };
 
@@ -105,7 +105,7 @@ export const getVendorAssetRecordById = async (req: Request, res: Response) => {
     });
 
     if (!record) {
-      return res.status(404).json({ success: false, message: "Vendor asset record not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find vendor asset record. It may have been moved or removed." });
     }
 
     return res.status(200).json({
@@ -117,7 +117,7 @@ export const getVendorAssetRecordById = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error fetching vendor asset record:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch vendor asset record" });
+    return res.status(500).json({ success: false, message: "We couldn't load vendor asset record just now. Please try again in a moment." });
   }
 };
 
@@ -131,7 +131,7 @@ export const getAssetAssignmentByEmployee = async (req: Request, res: Response) 
     });
 
     if (!assignment) {
-      return res.status(404).json({ success: false, message: "Asset assignment not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find asset assignment. It may have been moved or removed." });
     }
 
     return res.status(200).json({
@@ -144,7 +144,7 @@ export const getAssetAssignmentByEmployee = async (req: Request, res: Response) 
     });
   } catch (error) {
     console.error("Error fetching asset assignment:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch asset assignment" });
+    return res.status(500).json({ success: false, message: "We couldn't load asset assignment just now. Please try again in a moment." });
   }
 };
 
@@ -159,14 +159,14 @@ export const createOrUpdateAssetAssignment = async (req: Request, res: Response)
     if (!employeeId || !employeeName || assetList.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Missing required fields: employeeId, employeeName, assets",
+        message: "Please add required fields: employeeId, employeeName, assets to continue.",
       });
     }
 
     // Ensure referenced employee exists in Employee master table
     const employee = await prisma.employee.findUnique({ where: { EMPNO: employeeId } });
     if (!employee) {
-      return res.status(400).json({ success: false, message: 'Employee number not found in master records' });
+      return res.status(400).json({ success: false, message: 'Employee number not found in master records.' });
     }
 
     const assignment = await prisma.assetAssignment.upsert({
@@ -221,7 +221,7 @@ export const createOrUpdateAssetAssignment = async (req: Request, res: Response)
     });
   } catch (error) {
     console.error("Error creating/updating asset assignment:", error);
-    return res.status(500).json({ success: false, message: "Failed to create/update asset assignment" });
+    return res.status(500).json({ success: false, message: "We couldn't create/update asset assignment." });
   }
 };
 
@@ -234,7 +234,7 @@ export const createVendorAssetRecord = async (req: Request, res: Response) => {
     if (!vendorName || assetList.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Missing required fields: vendorName, assets",
+        message: "Please add required fields: vendorName, assets to continue.",
       });
     }
 
@@ -271,7 +271,7 @@ export const createVendorAssetRecord = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error creating vendor asset record:", error);
-    return res.status(500).json({ success: false, message: "Failed to create vendor asset record" });
+    return res.status(500).json({ success: false, message: "We couldn't create vendor asset record just now. Please try again." });
   }
 };
 
@@ -296,7 +296,7 @@ export const updateAssetAssignmentStatus = async (req: Request, res: Response) =
     });
   } catch (error) {
     console.error("Error updating asset assignment status:", error);
-    return res.status(500).json({ success: false, message: "Failed to update asset assignment status" });
+    return res.status(500).json({ success: false, message: "We couldn't update asset assignment status just now. Please try again." });
   }
 };
 
@@ -309,10 +309,10 @@ export const deleteAssetAssignment = async (req: Request, res: Response) => {
       where: { id: assignmentId },
     });
 
-    return res.status(200).json({ success: true, message: "Asset assignment deleted successfully" });
+    return res.status(200).json({ success: true, message: "Asset assignment removed." });
   } catch (error) {
     console.error("Error deleting asset assignment:", error);
-    return res.status(500).json({ success: false, message: "Failed to delete asset assignment" });
+    return res.status(500).json({ success: false, message: "We couldn't remove asset assignment just now. Please try again." });
   }
 };
 
@@ -332,7 +332,7 @@ export const getAssetIssuance = async (req: AuthRequest, res: Response) => {
       : res.status(404).json({ success: false, message: "No issuance record for this employee." });
   } catch (error) {
     console.error("Error fetching asset issuance:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch asset issuance" });
+    return res.status(500).json({ success: false, message: "We couldn't load asset issuance just now. Please try again in a moment." });
   }
 };
 
@@ -343,7 +343,7 @@ export const upsertAssetIssuance = async (req: AuthRequest, res: Response) => {
     const b = req.body ?? {};
     const employee = await db(req).employee.findUnique({ where: { EMPNO: empNo } });
     if (!employee) {
-      return res.status(400).json({ success: false, message: "Employee number not found in master records" });
+      return res.status(400).json({ success: false, message: "Employee number not found in master records." });
     }
     const row = await db(req).assetAssignment.upsert({
       where: { employeeId: empNo },
@@ -364,7 +364,7 @@ export const upsertAssetIssuance = async (req: AuthRequest, res: Response) => {
     return res.status(200).json({ success: true, data: row });
   } catch (error) {
     console.error("Error saving asset issuance:", error);
-    return res.status(500).json({ success: false, message: "Failed to save asset issuance" });
+    return res.status(500).json({ success: false, message: "We couldn't save asset issuance just now. Please try again." });
   }
 };
 
@@ -443,7 +443,7 @@ export const reportAssetHealthController = async (req: HrmsRequest, res: Respons
     }
     const { healthStatus, healthReason, healthNote } = req.body as { healthStatus?: string; healthReason?: string; healthNote?: string };
     if (!isValidHealthStatus(healthStatus)) {
-      return res.status(400).json({ success: false, message: "A valid healthStatus is required." });
+      return res.status(400).json({ success: false, message: "Please add a valid healthStatus." });
     }
     const updated = await reportAssetHealth({
       assetDetailId: req.params.id as string,
@@ -472,7 +472,7 @@ export const uploadAssetDetailPhoto = async (req: HrmsRequest, res: Response) =>
     }
     const existing = await getAssetDetail(req.params.id as string);
     if (!existing) {
-      return res.status(404).json({ success: false, message: "Asset not found." });
+      return res.status(404).json({ success: false, message: "We couldn't find asset. It may have been moved or removed." });
     }
     const isOwner = existing.assetAssignment.employeeId === req.employee?.EMPNO;
     if (!isOwner && !isHrDepartmentUser(req) && !isAdminDepartmentUser(req)) {
@@ -500,7 +500,7 @@ export const getAssetRegisterController = async (_req: HrmsRequest, res: Respons
 export const getAssetDetailController = async (req: HrmsRequest, res: Response) => {
   const detail = await getAssetDetail(req.params.id as string);
   if (!detail) {
-    return res.status(404).json({ success: false, message: "Asset not found." });
+    return res.status(404).json({ success: false, message: "We couldn't find asset. It may have been moved or removed." });
   }
   const isOwner = detail.assetAssignment.employeeId === req.employee?.EMPNO;
   if (!isOwner && !isHrDepartmentUser(req) && !isAdminDepartmentUser(req) && !(await areaLevelFor(req, "onboarding")) && !(await areaLevelFor(req, "payroll"))) {

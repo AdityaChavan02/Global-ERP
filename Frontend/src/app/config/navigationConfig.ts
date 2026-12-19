@@ -92,6 +92,9 @@ export interface NavGroup {
 }
 
 const always = () => true;
+/** Whoever has something to approve: managers, and Finance & HR. */
+const decides = (u: CurrentUser | null) => isManagerOrAbove(u) || hasArea(u, "attendance") || hasArea(u, "payroll");
+
 /** Assets: whoever Access & Roles gives the Assets module. */
 const seesAssets = (u: CurrentUser | null) => hasArea(u, "assets");
 
@@ -132,9 +135,33 @@ export const DIRECTOR_ITEMS: NavItem[] = [
   { id: "dir-inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
 ];
 
-// The HR product has no separate department or finance workspaces; the lists stay (empty) so the shell keeps working.
-export const DEPARTMENT_ITEMS: NavItem[] = [];
-export const FINANCE_ITEMS: NavItem[] = [];
+// Work and Finance spaces: only for whoever Access & Roles gives the "Work modules" / "Finance modules" module (nobody by default).
+const dev = (id: string, label: string, path: string, icon: NavIcon): NavItem => ({ id, label, path, icon, visible: (u) => hasArea(u, id.startsWith("fin-") ? "finance_modules" : "work_modules") });
+export const DEPARTMENT_ITEMS: NavItem[] = [
+  dev("wk-admin", "Admin", "/admin-dashboard", RiBuilding2Fill),
+  dev("wk-export", "Export", "/export-dashboard", RiShipFill),
+  dev("wk-procurement", "Procurement", "/procurement-dashboard", RiShoppingCartFill),
+  dev("wk-vendors", "Vendor Management", "/vendor-management", RiStore2Fill),
+  dev("wk-pmg", "PMG Dashboard", "/pmg-dashboard", RiBarChartBoxFill),
+  dev("wk-pmg-projects", "PMG Projects", "/pmg-projects", RiTodoFill),
+  dev("wk-pmg-deliverables", "Master Deliverables", "/pmg/master-deliverables", RiStackFill),
+  dev("wk-pmg-vendors", "Vendor Master Data", "/pmg/vendor-master-data", RiBuilding4Fill),
+  dev("wk-mechanical", "Mechanical", "/mechanical-dashboard", RiToolsFill),
+  dev("wk-design", "Design Projects", "/design/projects", RiPencilRulerFill),
+  dev("wk-delivery", "Delivery Head", "/delivery-head-dashboard", RiTruckFill),
+];
+export const ERP_ITEMS: NavItem[] = [
+  { id: "erp-tally", label: "Tally connection", path: "/erp/tally", icon: RiFileTransferFill, visible: (u) => hasArea(u, "erp_modules") },
+  { id: "erp-tally-data", label: "Tally data", path: "/erp/tally-data", icon: RiFileList3Fill, visible: (u) => hasArea(u, "erp_modules") },
+  { id: "erp-tally-send", label: "Send to Tally", path: "/erp/tally-send", icon: RiFileTransferFill, visible: (u) => hasArea(u, "erp_modules") },
+];
+export const FINANCE_ITEMS: NavItem[] = [
+  dev("fin-dashboard", "Finance Dashboard", "/finance-dashboard", RiLineChartFill),
+  dev("fin-billing", "Project Billing", "/finance/billing", RiBillFill),
+  dev("fin-collections", "Collections", "/finance/collections", RiHandCoinFill),
+  dev("fin-claims", "Travel Claims", "/finance/travel-claims", RiRefundFill),
+  dev("fin-travel", "Travel Analytics", "/finance/travel-analytics", RiFlightTakeoffFill),
+];
 
 // HR manages HRMS tools. Employee Master is the one shared read-only view
 // available to the Admin department as well.
@@ -145,32 +172,15 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-main-group",
     label: "",
     items: [
+      { id: "hr-decisions", label: "Decisions", path: "/decisions", icon: RiCheckboxCircleFill, visible: (u) => decides(u) },
       { id: "hr-assets", label: "Assets", path: "/hrms/asset-register", icon: RiComputerFill, visible: seesAssets },
       { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: RiLineChartFill, visible: (u) => hasArea(u, "dashboard") },
       { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "insights") },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => hasArea(u, "employees") },
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => hasArea(u, "attendance") },
       { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: (u) => hasArea(u, "leave") },
-      { id: "hr-punch-places", label: "Punch Places", path: "/hrms/punch-places", icon: RiFingerprintFill, visible: (u) => managesArea(u, "attendance") || worksFor(u, "payroll") || u?.role === "TEAM_LEADER" },
-      { id: "hr-reviews", label: "Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
-
-      { id: "hr-late-stay", label: "Waiver Requests", path: "/hrms/late-stay", icon: RiTimeFill, visible: (u) => hasArea(u, "late_stay") },
-    ]
-  },
-  {
-    id: "hr-hiring-group",
-    label: "Hiring",
-    icon: RiUserSearchFill,
-    items: [
-      { id: "hr-salary-decisions", label: "Salary Decisions", path: "/hrms/salary-decisions", icon: RiMoneyDollarCircleFill, visible: (u) => hasArea(u, "salary_decisions") },
-      { id: "hr-reports", label: "HR Reports", path: "/hrms/reports", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "hr_reports") && !hasArea(u, "dashboard") },
-      { id: "hr-training", label: "Training", path: "/hrms/training", icon: RiStarFill, visible: (u) => hasArea(u, "training") },
-      { id: "hr-induction", label: "Induction", path: "/hrms/induction", icon: RiTeamFill, visible: (u) => hasArea(u, "induction") },
-      { id: "hr-records", label: "Uniform, Shoes, ID Cards", path: "/hrms/employee-records", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "records") },
-      { id: "hr-manpower", label: "Manpower Requisition", path: "/hrms/manpower", icon: RiUserSearchFill, visible: (u) => hasArea(u, "manpower") },
-      { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
-      { id: "hr-recruitment-logs", label: "Forms & Logs", path: "/hrms/recruitment-logs", icon: RiInboxArchiveFill, visible: (u) => hasArea(u, "recruitment") },
-      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: (u) => hasArea(u, "onboarding") },
+      // Waiver Requests is a tab in Leave Management; it only stays here for people who handle waivers but not leave.
+      { id: "hr-late-stay", label: "Waiver Requests", path: "/hrms/late-stay", icon: RiTimeFill, visible: (u) => hasArea(u, "late_stay") && !hasArea(u, "leave") },
     ]
   },
   {
@@ -181,42 +191,63 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: RiMoneyRupeeCircleFill, visible: (u) => hasArea(u, "payroll") },
       { id: "hr-advances", label: "Advance Deduction", path: "/hrms/advances", icon: RiMoneyRupeeCircleFill, visible: (u) => hasArea(u, "payroll") },
       { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefund2Fill, visible: (u) => hasArea(u, "payroll") },
+      { id: "hr-salary-decisions", label: "Salary Decisions", path: "/hrms/salary-decisions", icon: RiMoneyDollarCircleFill, visible: (u) => hasArea(u, "salary_decisions") },
+    ]
+  },
+  {
+    id: "hr-hiring-group",
+    label: "Hiring",
+    icon: RiUserSearchFill,
+    items: [
+      { id: "hr-manpower", label: "Manpower Requisition", path: "/hrms/manpower", icon: RiUserSearchFill, visible: (u) => hasArea(u, "manpower") },
+      { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
+      { id: "hr-recruitment-logs", label: "Forms & Logs", path: "/hrms/recruitment-logs", icon: RiInboxArchiveFill, visible: (u) => hasArea(u, "recruitment") },
+      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: (u) => hasArea(u, "onboarding") },
+      { id: "hr-induction", label: "Induction", path: "/hrms/induction", icon: RiTeamFill, visible: (u) => hasArea(u, "induction") },
+    ]
+  },
+  {
+    id: "hr-team-group",
+    label: "Team",
+    icon: RiStarFill,
+    items: [
+      { id: "hr-reviews", label: "Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => hasArea(u, "performance") },
+      { id: "hr-training", label: "Training", path: "/hrms/training", icon: RiStarFill, visible: (u) => hasArea(u, "training") },
+      { id: "hr-records", label: "Uniform, Shoes, ID Cards", path: "/hrms/employee-records", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "records") },
+      { id: "hr-punch-places", label: "Punch Places", path: "/hrms/punch-places", icon: RiFingerprintFill, visible: (u) => managesArea(u, "attendance") || worksFor(u, "payroll") || u?.role === "TEAM_LEADER" },
+      { id: "hr-reports", label: "HR Reports", path: "/hrms/reports", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "hr_reports") && !hasArea(u, "dashboard") },
     ]
   },
   {
     id: "hr-services-group",
-    label: "People Services",
+    label: "Services and Exit",
     icon: RiFileList3Fill,
     items: [
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: RiFileList3Fill, visible: (u) => hasArea(u, "documents") },
       { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: RiErrorWarningFill, visible: (u) => hasArea(u, "grievance") },
       { id: "hr-company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: RiBookletFill, visible: (u) => hasArea(u, "policies") },
-    ]
-  },
-  {
-    id: "hr-exit-group",
-    label: "Separation",
-    icon: RiLogoutCircleRFill,
-    items: [
       { id: "hr-exit-overview", label: "Exit", path: "/hrms/exit", icon: RiLogoutBoxFill, visible: (u) => hasArea(u, "separation") },
       // Finance's own screens: the same area that grants the settlement.
       { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "exit_settlement") },
       { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: RiSafe2Fill, visible: (u) => hasArea(u, "exit_settlement") },
     ]
   },
+  // Not a drop-down any more: the dark rail shows these as its own Settings button (and Audit Log, Help).
   {
     id: "hr-setup-group",
-    label: "Setup",
+    label: "Settings",
     icon: RiSettings4Fill,
     items: [
-      { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: (u) => hasArea(u, "policies") },
-      { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: (u) => hasArea(u, "contractors") },
+      { id: "hr-policy", label: "Settings", path: "/hrms/policy", icon: RiFileSettingsFill, visible: (u) => hasArea(u, "policies") },
       { id: "hr-access", label: "Access & Roles", path: "/hrms/access", icon: RiShieldKeyholeFill, visible: (u) => hasArea(u, "access_roles") },
-      { id: "hr-audit", label: "Audit Log", path: "/audit", icon: RiFileHistoryFill, visible: (u) => !!(u?.areas as Record<string, string> | undefined)?.audit_log },
+      { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: (u) => hasArea(u, "contractors") },
       { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: (u) => hasArea(u, "company_settings") },
     ]
   }
 ];
+
+/** Audit Log: its own button on the dark rail, for those allowed to see it. */
+export const AUDIT_ITEM: NavItem = { id: "hr-audit", label: "Audit Log", path: "/audit", icon: RiFileHistoryFill, visible: (u) => !!(u?.areas as Record<string, string> | undefined)?.audit_log };
 
 // Personal self-service items: every employee's own HR record, in its own
 // sidebar section. HR users see this too, separate from the
@@ -237,11 +268,14 @@ export const MY_HR_ITEMS: NavItem[] = [
   // Only people an administrator has switched on for punching with their phone see it.
   { id: "my-punch", label: "Phone Punch", path: "/hrms/my-punch", icon: RiFingerprintFill, visible: (u) => !!u?.phonePunch },
   { id: "my-late-stay", label: "Late Arrival Waiver", path: "/hrms/my-late-stay", icon: RiTimeFill, visible: always },
+  { id: "my-arrear", label: "Arrear Request", path: "/hrms/my-arrear", icon: RiCalendarCheckFill, visible: always },
+  { id: "my-decisions", label: "Decisions", path: "/decisions", icon: RiCheckboxCircleFill, visible: (u) => decides(u) },
   { id: "my-trainings", label: "My Trainings", path: "/hrms/my-trainings", icon: RiStarFill, visible: always },
   { id: "my-performance", label: "Performance Review", path: "/hrms/my-performance", icon: RiStarFill, visible: always },
   { id: "my-induction", label: "My Induction", path: "/hrms/my-induction", icon: RiTeamFill, visible: always },
   { id: "my-documents", label: "Documents", path: "/hrms/my-documents", icon: RiFolderUserFill, visible: always },
-  { id: "my-it-assets", label: "Assets", path: "/hrms/my-it-assets", icon: RiComputerFill, visible: always },
+  // Managers and senior management only, for now.
+  { id: "my-it-assets", label: "Assets", path: "/hrms/my-it-assets", icon: RiComputerFill, visible: (u) => isManagerOrAbove(u) },
   { id: "my-grievance", label: "Raise an Issue", path: "/hrms/my-grievance", icon: RiFeedbackFill, visible: always },
   { id: "company-policies", label: "Company Policies", path: "/hrms/my-company-policies", icon: RiBook2Fill, visible: always },
   { id: "my-inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
@@ -252,7 +286,8 @@ export const MY_HR_ITEMS: NavItem[] = [
  * left out on a phone, where it has its own tab.
  */
 export const MY_HR_GROUPS: { id: string; label: string; ids: string[] }[] = [
-  { id: "time", label: "Time", ids: ["my-attendance", "my-leave", "my-holidays", "my-late-stay", "my-punch"] },
+  { id: "decide", label: "Approvals", ids: ["my-decisions"] },
+  { id: "time", label: "Time", ids: ["my-attendance", "my-leave", "my-holidays", "my-late-stay", "my-arrear", "my-punch"] },
   { id: "pay", label: "Pay", ids: ["my-salary-payslips", "my-reimbursement"] },
   { id: "work", label: "Work and growth", ids: ["my-dashboard", "my-performance", "my-trainings", "my-induction"] },
   { id: "records", label: "Documents and assets", ids: ["my-documents", "my-it-assets"] },

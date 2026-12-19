@@ -62,7 +62,7 @@ export function EmployeeDocumentsPanel({ empNo }: { empNo: string | null }) {
       await refresh();
       notify.success("Document uploaded.");
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Upload failed.");
+      notify.error(e instanceof Error ? e.message : "Upload didn't go through.");
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -75,7 +75,7 @@ export function EmployeeDocumentsPanel({ empNo }: { empNo: string | null }) {
       await hrmsApi.deleteDocument(id);
       setDocs((prev) => prev.filter((d) => d.id !== id));
     } catch {
-      notify.error("Could not delete that document.");
+      notify.error("We couldn't remove that document just now. Please try again.");
     } finally {
       setDeletingId(null);
     }

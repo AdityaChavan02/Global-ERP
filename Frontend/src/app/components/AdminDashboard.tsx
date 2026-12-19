@@ -1,4 +1,5 @@
 import { WriteButton } from "./ui/view-only";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { getCurrentUser, hasArea } from "../utils/auth";
 import { useEffect, useMemo, useState } from "react";
 
@@ -10,6 +11,7 @@ import AddEmployeeDialog from "./hrms/AddEmployeeDialog";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import { notify } from "./ui/notify";
+import { EmployeeDownloadsMenu } from "./hr/EmployeeDownloadsMenu";
 import { TableToolbar } from "./ui/table-toolbar";
 import { GridTable } from "./ui/grid-table";
 import { RowActions } from "./ui/row-actions";
@@ -148,6 +150,8 @@ interface AdminDashboardProps {
   showTabNavigation?: boolean;
   /** When true, shows HR-only actions: delete employee, CTC edit, documents, form downloads */
   showMasterActions?: boolean;
+  /** "Edit team" access: the row menu appears only for the people below the signed-in person, and delete is left out. */
+  teamOnly?: boolean;
 }
 
 const formatDisplayDate = (value?: string | null) => {
@@ -166,6 +170,7 @@ export default function AdminDashboard({
   initialTab = "master",
   showTabNavigation = true,
   showMasterActions = false,
+  teamOnly = false,
 }: AdminDashboardProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -559,10 +564,18 @@ export default function AdminDashboard({
   const [editEmpNo, setEditEmpNo] = useState<string | null>(null);
   const { people, reload: reloadPeople } = usePeople(tab === "master");
   const [fillManagers, setFillManagers] = useState(false);
-  const toFill = showMasterActions ? missingManagers(people).length : 0;
+  const manageAll = showMasterActions && !teamOnly;
+  const toFill = manageAll ? missingManagers(people).length : 0;
+  // Edit team: who is below the signed-in person, asked from the server so it matches what the server will allow.
+  const [team, setTeam] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!teamOnly) return;
+    fetch("/api/employees/my-team", { credentials: "same-origin" }).then((r) => r.json()).then((d) => setTeam(new Set(d.empNos ?? []))).catch(() => setTeam(new Set()));
+  }, [teamOnly]);
+  const menuFor = (empNo: string) => showMasterActions && (!teamOnly || !!team?.has(empNo));
   // A manager is always shown by name; until the names have loaded (or if one is missing) the cell stays blank, never the number.
   const managerName = (form: any) =>
-    form.reportingManagerId ? (people.find((p) => p.empNo === form.reportingManagerId)?.name ?? "-") : "-";
+    form.reportingManagerId ? (people.find((p) => p.empNo === form.reportingManagerId)?.name ?? form.reportingManagerName ?? "-") : "-";
   // Senior management have a login but no employee number (their internal key is never shown or punched with).
   const shownEmpNo = (form: any) => (/senior/i.test(String(form.grade ?? "")) || /^DIR\d+$/.test(String(form.employeeNumber ?? "")) ? "" : form.employeeNumber || "");
   // The table caches each cell by row, so the manager name is put into the data itself: it is recalculated when the names arrive.
@@ -581,7 +594,7 @@ export default function AdminDashboard({
     { kind: "custom" as const, write: true, label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
     ...(hasArea(getCurrentUser(), "payroll") ? [{ kind: "custom" as const, label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) }] : []),
     { kind: "custom" as const, write: true, label: sendingLoginFor === record.id ? "Sending..." : "Send login details", icon: KeyRound, iconClassName: "text-good", disabled: sendingLoginFor === record.id, onClick: () => handleSendLoginDetails(record) },
-    { kind: "delete" as const, label: "Delete", onClick: () => handleDeleteEmployee(record) },
+    ...(teamOnly ? [] : [{ kind: "delete" as const, label: "Delete", onClick: () => handleDeleteEmployee(record) }]),
   ];
   const [payslipsEmp, setPayslipsEmp] = useState<{ empNo: string; name: string } | null>(null);
 
@@ -643,7 +656,7 @@ export default function AdminDashboard({
       if (masterTotal !== null) setMasterTotal(masterTotal - 1);
     } catch (err: any) {
       console.error("Delete employee failed:", err);
-      notify.error(err?.message || "Failed to delete employee");
+      notify.error(err?.message || "We couldn't remove employee just now. Please try again.");
     }
   };
 
@@ -767,73 +780,73 @@ export default function AdminDashboard({
               </div>
               <div className="overflow-x-auto min-w-0">
                 {assetView === "it" ? (
-                  <table className="w-full text-body">
-                    <thead className="bg-muted">
-                      <tr>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee No.</th>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee Name</th>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Asset Name</th>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Serial / Model</th>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Warranty Date</th>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
+                  <Table className="w-full text-body">
+                    <TableHeader className="bg-muted">
+                      <TableRow>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee No.</TableHead>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee Name</TableHead>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Asset Name</TableHead>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Serial / Model</TableHead>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Warranty Date</TableHead>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-border">
                       {filteredEmployeeAssetRows.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="px-4 py-8 text-center text-body text-muted-foreground">No IT asset assignments yet</td>
-                        </tr>
+                        <TableRow>
+                          <TableCell colSpan={6} className="px-4 py-8 text-center text-body text-muted-foreground">No IT asset assignments yet</TableCell>
+                        </TableRow>
                       ) : (
                         filteredEmployeeAssetRows.map((row) => (
-                          <tr key={row.id} className="hover:bg-muted align-top">
-                            <td className="px-4 py-3 text-foreground">{row.employeeId}</td>
-                            <td className="px-4 py-3 text-foreground font-medium">
+                          <TableRow key={row.id} className="hover:bg-muted align-top">
+                            <TableCell className="px-4 py-3 text-foreground">{row.employeeId}</TableCell>
+                            <TableCell className="px-4 py-3 text-foreground font-medium">
                               <Link to={`/asset-profile/${row.employeeId}`} className="hover:text-primary/90 hover:underline">
                                 {row.employeeName}
                               </Link>
-                            </td>
-                            <td className="px-4 py-3 text-foreground">{row.assetName}</td>
-                            <td className="px-4 py-3 text-foreground">{row.serialNumber || "-"}</td>
-                            <td className="px-4 py-3 text-foreground">{getWarrantyDate(row)}</td>
-                            <td className="px-4 py-3 text-foreground">{row.status}</td>
-                          </tr>
+                            </TableCell>
+                            <TableCell className="px-4 py-3 text-foreground">{row.assetName}</TableCell>
+                            <TableCell className="px-4 py-3 text-foreground">{row.serialNumber || "-"}</TableCell>
+                            <TableCell className="px-4 py-3 text-foreground">{getWarrantyDate(row)}</TableCell>
+                            <TableCell className="px-4 py-3 text-foreground">{row.status}</TableCell>
+                          </TableRow>
                         ))
                       )}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 ) : (
-                  <table className="w-full text-body">
-                    <thead className="bg-muted">
-                      <tr>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Vendor</th>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Appliance Name</th>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Serial / Model</th>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Warranty Date</th>
-                        <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
+                  <Table className="w-full text-body">
+                    <TableHeader className="bg-muted">
+                      <TableRow>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Vendor</TableHead>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Appliance Name</TableHead>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Serial / Model</TableHead>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Warranty Date</TableHead>
+                        <TableHead className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-border">
                       {filteredVendorAssetRows.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="px-4 py-8 text-center text-body text-muted-foreground">No vendor appliance records yet</td>
-                        </tr>
+                        <TableRow>
+                          <TableCell colSpan={5} className="px-4 py-8 text-center text-body text-muted-foreground">No vendor appliance records yet</TableCell>
+                        </TableRow>
                       ) : (
                         filteredVendorAssetRows.map((row) => (
-                          <tr key={row.id} className="hover:bg-muted align-top">
-                            <td className="px-4 py-3 text-foreground font-medium">
+                          <TableRow key={row.id} className="hover:bg-muted align-top">
+                            <TableCell className="px-4 py-3 text-foreground font-medium">
                               <Link to={`/vendor-profile/${row.recordId}`} className="hover:text-primary/90 hover:underline">
                                 {row.vendorName}
                               </Link>
-                            </td>
-                            <td className="px-4 py-3 text-foreground">{row.assetName}</td>
-                            <td className="px-4 py-3 text-foreground">{row.serialNumber || row.modelName || "-"}</td>
-                            <td className="px-4 py-3 text-foreground">{getWarrantyDate(row)}</td>
-                            <td className="px-4 py-3 text-foreground">{row.status}</td>
-                          </tr>
+                            </TableCell>
+                            <TableCell className="px-4 py-3 text-foreground">{row.assetName}</TableCell>
+                            <TableCell className="px-4 py-3 text-foreground">{row.serialNumber || row.modelName || "-"}</TableCell>
+                            <TableCell className="px-4 py-3 text-foreground">{getWarrantyDate(row)}</TableCell>
+                            <TableCell className="px-4 py-3 text-foreground">{row.status}</TableCell>
+                          </TableRow>
                         ))
                       )}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 )}
               </div>
             </div>
@@ -847,7 +860,7 @@ export default function AdminDashboard({
               <div className="text-caption text-muted-foreground">
                 {masterTotal === null ? "Loading total..." : <><strong className="text-foreground">{masterTotal}</strong> employee{masterTotal === 1 ? "" : "s"} registered</>}
               </div>
-              {showMasterActions && (
+              {manageAll && (
                 <Button write size="sm" onClick={() => setAddEmployeeOpen(true)}>
                   <Plus className="h-4 w-4 mr-1" /> Add employee
                 </Button>
@@ -931,7 +944,9 @@ export default function AdminDashboard({
                   options: [{ value: "All Levels", label: "All Levels" }, ...filterOptions.levels],
                 },
               ]}
-            />
+           >
+              {showMasterActions && <div className="ml-auto"><EmployeeDownloadsMenu /></div>}
+            </TableToolbar>
 
             <div className={phone ? "" : "flex min-h-[calc(100dvh-14rem)] flex-col bg-card border border-border rounded-field overflow-hidden"}>
               {phone && (
@@ -948,7 +963,7 @@ export default function AdminDashboard({
                         <span className="block truncate text-body text-muted-foreground">{[record.form.designation, ((record.form as any).departments?.length ? (record.form as any).departments.join(", ") : record.form.department)].filter(Boolean).join(" · ") || "-"}</span>
                         {managerName(record.form) !== "-" && <span className="block truncate text-caption text-muted-foreground">Reports to {managerName(record.form)}</span>}
                       </button>
-                      {showMasterActions && <RowActions moreActions={masterActions(record)} />}
+                      {menuFor(record.id) && <RowActions moreActions={masterActions(record)} />}
                     </li>
                   ))}
                 </ul>
@@ -976,16 +991,16 @@ export default function AdminDashboard({
                       id: "actions", header: "", enableSorting: false, enableHiding: false, meta: { columnsMenu: true },
                       cell: ({ row }: { row: { original: MasterRecord } }) => { const record = row.original; return (
                         <div className="w-8" onClick={(e) => e.stopPropagation()}>
-                          <RowActions
+                          {menuFor(record.id) && <RowActions
                             moreActions={[
                               { kind: "view", label: "Preview", onClick: () => openDocDrawer(record, "preview") },
                               { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
                               { kind: "custom", write: true, label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
                               ...(hasArea(getCurrentUser(), "payroll") ? [{ kind: "custom" as const, label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) }] : []),
                               { kind: "custom", write: true, label: sendingLoginFor === record.id ? "Sending..." : "Send login details", icon: KeyRound, iconClassName: "text-good", disabled: sendingLoginFor === record.id, onClick: () => handleSendLoginDetails(record) },
-                              { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
+                              ...(teamOnly ? [] : [{ kind: "delete" as const, label: "Delete", onClick: () => handleDeleteEmployee(record) }]),
                             ]}
-                          />
+                          />}
                         </div>
                       ); },
                     }] : []),

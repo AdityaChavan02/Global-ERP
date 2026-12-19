@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { useNavigate } from "react-router";
 import { Clock, ShieldAlert, Radio, AlertTriangle, ListTodo, ExternalLink, BarChart3 } from "lucide-react";
 import { Badge } from "../ui/badge";
@@ -138,29 +139,29 @@ export default function PmgProjectOverview({
             <span className="text-label text-foreground">Department progress</span>
           </div>
           <div className="px-4 py-3">
-            <table className="w-full text-caption table-plain">
-              <tbody>
+            <Table className="w-full text-caption table-plain">
+              <TableBody>
                 {scoped.disciplines.filter((d) => d.inScope).map((d) => {
                   const dp = Math.round((d.issued / Math.max(1, d.planned)) * 100);
                   return (
-                    <tr key={d.key}>
-                      <td className="py-1.5 pr-3 text-muted-foreground whitespace-nowrap w-[110px]">{d.label}</td>
-                      <td className="py-1.5 w-full">
+                    <TableRow key={d.key}>
+                      <TableCell className="py-1.5 pr-3 text-muted-foreground whitespace-nowrap w-[110px]">{d.label}</TableCell>
+                      <TableCell className="py-1.5 w-full">
                         <div className="h-2 rounded-full bg-muted overflow-hidden">
                           <div className={`h-full rounded-full ${DEPT_BAR[d.key] ?? "bg-primary"}`} style={{ width: `${dp}%` }} />
                         </div>
-                      </td>
-                      <td className={`py-1.5 pl-3 text-right tabular whitespace-nowrap w-[64px] ${d.overdue > 0 ? "text-crit font-semibold" : "text-foreground"}`}>
+                      </TableCell>
+                      <TableCell className={`py-1.5 pl-3 text-right tabular whitespace-nowrap w-[64px] ${d.overdue > 0 ? "text-crit font-semibold" : "text-foreground"}`}>
                         {d.issued}/{d.planned}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
                 {scoped.disciplines.filter((d) => d.inScope).length === 0 && (
-                  <tr><td className="py-2 text-muted-foreground">No departments in scope.</td></tr>
+                  <TableRow><TableCell className="py-2 text-muted-foreground">No departments in scope.</TableCell></TableRow>
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}
@@ -213,44 +214,44 @@ export default function PmgProjectOverview({
               <span className="text-caption text-muted-foreground">{combined.length} open</span>
             </div>
             <div className="overflow-x-auto flex-1 min-h-[300px]">
-              <table className="w-full text-caption">
-                <thead>
-                  <tr className="text-overline text-muted-foreground">
-                    <th className="text-left px-4 py-2">Item</th>
-                    <th className="text-left px-4 py-2">Project / owner</th>
-                    <th className="text-left px-4 py-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full text-caption">
+                <TableHeader>
+                  <TableRow className="text-overline text-muted-foreground">
+                    <TableHead className="text-left px-4 py-2">Item</TableHead>
+                    <TableHead className="text-left px-4 py-2">Project / owner</TableHead>
+                    <TableHead className="text-left px-4 py-2">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {loading ? (
-                    <tr><td colSpan={3} className="px-4 py-10 text-center text-muted-foreground">Loading.</td></tr>
+                    <TableRow><TableCell colSpan={3} className="px-4 py-10 text-center text-muted-foreground">Loading.</TableCell></TableRow>
                   ) : combined.length === 0 ? (
-                    <tr><td colSpan={3} className="px-4 py-10 text-center text-muted-foreground">All caught up.</td></tr>
+                    <TableRow><TableCell colSpan={3} className="px-4 py-10 text-center text-muted-foreground">All caught up.</TableCell></TableRow>
                   ) : (
                     combined.map((a, i) => {
                       const Icon = kindIcon(a.kind);
                       return (
-                        <tr
+                        <TableRow
                           key={i}
                           onClick={() => setDrill({ kind: "attention-one", title: a.title, item: a })}
                           className="border-t border-border cursor-pointer hover:bg-muted/40"
                         >
-                          <td className="px-4 py-2.5">
+                          <TableCell className="px-4 py-2.5">
                             <div className="flex items-center gap-2 min-w-0">
                               <Icon className={`w-3.5 h-3.5 shrink-0 ${a.kind === "overdue" ? "text-crit" : a.kind === "risk" ? "text-warn" : "text-muted-foreground"}`} />
                               <span className="text-foreground truncate">{a.title}</span>
                             </div>
-                          </td>
-                          <td className="px-4 py-2.5 text-muted-foreground truncate">{a.detail}</td>
-                          <td className="px-4 py-2.5">
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5 text-muted-foreground truncate">{a.detail}</TableCell>
+                          <TableCell className="px-4 py-2.5">
                             <Badge variant={a.kind === "overdue" ? "critical" : a.kind === "risk" ? "warning" : "secondary"}>{a.meta}</Badge>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </div>
@@ -263,30 +264,30 @@ export default function PmgProjectOverview({
               <span className="text-caption text-muted-foreground ml-auto">audit log</span>
             </div>
             <div className="overflow-x-auto flex-1 min-h-[300px]">
-              <table className="w-full text-caption">
-                <thead>
-                  <tr className="text-overline text-muted-foreground">
-                    <th className="text-left px-4 py-2">Owner</th>
-                    <th className="text-left px-4 py-2">Activity update</th>
-                    <th className="text-left px-4 py-2">Time</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full text-caption">
+                <TableHeader>
+                  <TableRow className="text-overline text-muted-foreground">
+                    <TableHead className="text-left px-4 py-2">Owner</TableHead>
+                    <TableHead className="text-left px-4 py-2">Activity update</TableHead>
+                    <TableHead className="text-left px-4 py-2">Time</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {activity.length === 0 ? (
-                    <tr><td colSpan={3} className="px-4 py-10 text-center text-muted-foreground">No activity yet.</td></tr>
+                    <TableRow><TableCell colSpan={3} className="px-4 py-10 text-center text-muted-foreground">No activity yet.</TableCell></TableRow>
                   ) : (
                     activity.map((row, i) => (
-                      <tr key={i} onClick={() => nav(`/tasks?task=${row.taskId}`)} className="border-t border-border cursor-pointer hover:bg-muted/40">
-                        <td className="px-4 py-2.5 text-foreground whitespace-nowrap">{row.owner}</td>
-                        <td className="px-4 py-2.5 text-muted-foreground">{row.update}</td>
-                        <td className="px-4 py-2.5 text-muted-foreground tabular whitespace-nowrap">
+                      <TableRow key={i} onClick={() => nav(`/tasks?task=${row.taskId}`)} className="border-t border-border cursor-pointer hover:bg-muted/40">
+                        <TableCell className="px-4 py-2.5 text-foreground whitespace-nowrap">{row.owner}</TableCell>
+                        <TableCell className="px-4 py-2.5 text-muted-foreground">{row.update}</TableCell>
+                        <TableCell className="px-4 py-2.5 text-muted-foreground tabular whitespace-nowrap">
                           {row.time.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </div>

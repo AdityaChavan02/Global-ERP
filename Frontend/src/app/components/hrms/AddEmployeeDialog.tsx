@@ -11,7 +11,9 @@ import { Label } from "../ui/label";
 import { Checkbox } from "../ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
-import { createEmployeeManually, getNextEmployeeNumber } from "../../services/adminApi";
+import { Combobox } from "../ui/combobox";
+import { DEFAULT_NATIONALITY, NATIONALITIES } from "../../config/nationalities";
+import { createEmployeeManually, getNextEmployeeNumber, getEmployeeFilterOptions } from "../../services/adminApi";
 import { ManagerSelect } from "./ManagerSelect";
 import { usePeople } from "../../utils/reportingManager";
 
@@ -26,13 +28,15 @@ interface Props {
 }
 
 const EMPTY = {
-  name: "", biometricCode: "", EMPNO: "", gender: "", dateOfBirth: "", presentMobile: "", companyMobile: "", useCompanyMobile: false, presentEmail: "",
+  nationality: DEFAULT_NATIONALITY, name: "", biometricCode: "", EMPNO: "", gender: "", dateOfBirth: "", presentMobile: "", companyMobile: "", useCompanyMobile: false, presentEmail: "",
   department: "", designation: "", dateOfJoining: "", employmentType: "PERMANENT", workMode: "OFFICE",
   employeeClass: "OFFICE_STAFF", customShiftStart: "", customShiftEnd: "", reportingManagerId: "", company: "sukhakarta",
   panNo: "", aadhaar: "", uanNumber: "", bankName: "", bankAccountNumber: "", bankIfscCode: "", ctcPA: "", monthlyRate: "", hourlyRate: "",
   overtimeEligible: false, overtimeThresholdHours: "",
   createLogin: false, level: "JUNIOR", loginEmail: "",
 };
+
+const titleCase = (s: string) => s.replace(/\s+/g, " ").trimStart().split(" ").map((w) => (/[A-Z]/.test(w) || !w ? w : w[0].toUpperCase() + w.slice(1))).join(" ");
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
@@ -68,6 +72,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
   const { people } = usePeople(open);
   const [f, setF] = useState(EMPTY);
   const [nextEmpno, setNextEmpno] = useState("");
+  const [designations, setDesignations] = useState<{ value: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ message: string; login: { email: string; role: string; tempPassword: string } | null } | null>(null);
 
@@ -77,6 +82,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
     setDepts((initial as { department?: string } | undefined)?.department ? [String((initial as { department?: string }).department)] : []);
     setResult(null);
     getNextEmployeeNumber().then((r) => setNextEmpno(r.data?.empno ?? "")).catch(() => setNextEmpno(""));
+    getEmployeeFilterOptions().then((r) => setDesignations((r.data?.designations ?? []).map((value) => ({ value })))).catch(() => undefined);
   }, [open]);
 
   const set = (k: keyof typeof EMPTY, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
@@ -85,14 +91,19 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
 
   const submit = async () => {
     if (!f.name.trim()) return notify.error("Enter the employee's name.");
+    if (!f.biometricCode.trim()) return notify.error("Enter the biometric code.");
+    if (!f.gender) return notify.error("Choose the gender.");
+    if (f.presentMobile.replace(/\D/g, "").length !== 10) return notify.error("Enter the 10-digit personal mobile number.");
     if (!f.department.trim()) return notify.error("Choose or type a department.");
+    if (!f.designation.trim()) return notify.error("Choose or type a designation.");
     if (!f.dateOfJoining) return notify.error("Enter the date of joining.");
+    if (f.aadhaar.replace(/\D/g, "").length !== 12) return notify.error("Enter the 12-digit Aadhaar number.");
     if (f.overtimeEligible && !Number(f.overtimeThresholdHours)) return notify.error("Enter the hours after which overtime starts.");
     setSaving(true);
     try {
-      const body: Record<string, unknown> = { ...f, departments: depts, department: depts[0] ?? f.department };
+      const body: Record<string, unknown> = { ...f, designation: titleCase(f.designation), departments: depts, department: depts[0] ?? f.department };
+      delete body.EMPNO; // the number is fixed by the system
       if (f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR") {
-        if (!Number(f.monthlyRate)) { setSaving(false); return notify.error("Enter this worker's monthly pay rate."); }
         body.employmentType = "CONTRACTOR_LABOR";
       }
       delete body.company;
@@ -105,7 +116,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
       setResult({ message: res.message, login: res.login });
       onCreated();
     } catch (e: any) {
-      notify.error(e?.message ?? "Could not add the employee.");
+      notify.error(e?.message ?? "We couldn't add the employee just now. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -139,13 +150,13 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
               <Field label="Full name *">
                 <Input value={f.name} onChange={(e) => set("name", sanitize("name", e.target.value))} />
               </Field>
-              <Field label="Biometric code (PIN on the eSSL device)">
-                <Input value={f.biometricCode} onChange={(e) => set("biometricCode", e.target.value)} placeholder="e.g. 46" inputMode="numeric" />
+              <Field label="Biometric code (PIN on the device) *">
+                <Input value={f.biometricCode} onChange={(e) => set("biometricCode", e.target.value)} placeholder="e.g. 46" inputMode="numeric" readOnly={!!initial?.biometricCode} disabled={!!initial?.biometricCode} />
               </Field>
-              <Field label="Employee number">
-                <Input value={f.EMPNO} onChange={(e) => set("EMPNO", e.target.value)} placeholder={f.biometricCode && /^\d+$/.test(f.biometricCode) ? `EMP${f.biometricCode.padStart(3, "0")}` : nextEmpno} />
+              <Field label="Employee number" hint="Set by the system.">
+                <Input value={f.biometricCode && /^\d+$/.test(f.biometricCode) ? `EMP${f.biometricCode.padStart(3, "0")}` : nextEmpno} readOnly disabled />
               </Field>
-              <Field label="Gender">
+              <Field label="Gender *">
                 <Select value={f.gender || undefined} onValueChange={(v) => set("gender", v)}>
                   <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                   <SelectContent>
@@ -155,8 +166,9 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                   </SelectContent>
                 </Select>
               </Field>
+              <Field label="Nationality"><Combobox value={f.nationality} options={NATIONALITIES} allowCreate onChange={(v) => set("nationality", v)} /></Field>
               <Field label="Date of birth"><Input type="date" value={f.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} /></Field>
-              <Field label="Personal mobile (signs in with this)"><Input value={f.presentMobile} inputMode="tel" onChange={(e) => set("presentMobile", sanitize("phone10", e.target.value))} /></Field>
+              <Field label="Personal mobile * (signs in with this)"><Input value={f.presentMobile} inputMode="tel" onChange={(e) => set("presentMobile", sanitize("phone10", e.target.value))} /></Field>
               <CompanyNumberField number={f.companyMobile} use={f.useCompanyMobile} onChange={(n) => setF((p) => ({ ...p, ...n }))} />
               <Field label="Personal email"><Input type="email" value={f.presentEmail} onChange={(e) => set("presentEmail", e.target.value)} /></Field>
             </Section>
@@ -165,9 +177,9 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
               <Field label="Departments *">
                 <DepartmentMultiSelect value={depts} options={departments} onChange={chooseDepts} />
               </Field>
-              <Field label="Designation"><Input value={f.designation} onChange={(e) => set("designation", e.target.value)} /></Field>
+              <Field label="Designation *"><Combobox value={f.designation} options={designations} allowCreate placeholder="Choose or type a designation" searchPlaceholder="Search, or type a new one" onChange={(v) => set("designation", titleCase(v))} /></Field>
               <Field label="Date of joining *"><Input type="date" value={f.dateOfJoining} onChange={(e) => set("dateOfJoining", e.target.value)} /></Field>
-              <Field label="Company">
+              <Field label="Company *">
                 <Select value={f.company} onValueChange={(v) => set("company", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -175,7 +187,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Employment type">
+              <Field label="Employment type *">
                 <Select value={f.employmentType} onValueChange={(v) => set("employmentType", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -188,7 +200,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Shift class">
+              <Field label="Shift class *">
                 <Select value={f.employeeClass} onValueChange={(v) => set("employeeClass", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -206,7 +218,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                   </div>
                 )}
               </Field>
-              <Field label="Works at">
+              <Field label="Works at *">
                 <Select value={f.workMode} onValueChange={(v) => set("workMode", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -236,7 +248,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
                 <Field label="Annual CTC (INR)"><Input inputMode="numeric" value={f.ctcPA} onChange={(e) => set("ctcPA", e.target.value)} /></Field>
               )}
               <Field label="PAN"><Input value={f.panNo} onChange={(e) => set("panNo", sanitize("pan", e.target.value))} /></Field>
-              <Field label="Aadhaar"><Input value={f.aadhaar} inputMode="numeric" onChange={(e) => set("aadhaar", sanitize("digits12", e.target.value))} /></Field>
+              <Field label="Aadhaar *"><Input value={f.aadhaar} inputMode="numeric" onChange={(e) => set("aadhaar", sanitize("digits12", e.target.value))} /></Field>
               <Field label="UAN (PF)"><Input value={f.uanNumber} inputMode="numeric" onChange={(e) => set("uanNumber", sanitize("digits12", e.target.value))} /></Field>
               <Field label="Bank name"><Input value={f.bankName} onChange={(e) => set("bankName", e.target.value)} /></Field>
               <Field label="Bank account number"><Input value={f.bankAccountNumber} inputMode="numeric" onChange={(e) => set("bankAccountNumber", sanitize("bankAccount", e.target.value))} /></Field>

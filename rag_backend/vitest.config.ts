@@ -6,7 +6,7 @@ export default defineConfig({
         // Scoped to the HRMS suite only. tests/pca.test.ts predates this
         // setup and is its own hand-rolled runner (calls process.exit
         // directly) invoked separately via ts-node, not a vitest spec.
-        include: ["tests/hrms/**/*.test.ts"],
+        include: ["tests/hrms/**/*.test.ts", "tests/erp/**/*.test.ts"],
         testTimeout: 30000,
         hookTimeout: 30000,
         // HRMS integration tests share one Postgres instance and must not run

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { InsightsSection } from "../ui/insights-section";
 import { ChevronRight } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { SplitView, PanelHeader, Tiles, Bar, Who } from "./ReviewKit";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { GridTable } from "../ui/grid-table";
 import { request } from "../../services/apiClient";
 import { average, monthName, ReviewLine, Trend, type WrittenReview } from "./TeamReviews";
 
@@ -34,32 +35,20 @@ export default function AllReviews({ embedded = false }: { embedded?: boolean })
         <div className="space-y-2 p-5"><Trend reviews={picked} />{picked.map((r) => <ReviewLine key={r.id} r={r} who />)}</div>
       </div>
     ) : null}>
-      <Tiles items={[{ label: "People reviewed", value: everyone.length }, { label: "Reviews written", value: (rows ?? []).length }, { label: "Average rating", value: overall === "-" ? "-" : `${overall} / 5` }, { label: "Departments", value: depts.length }]} />
+      <InsightsSection id="all-reviews"><Tiles items={[{ label: "People reviewed", value: everyone.length }, { label: "Reviews written", value: (rows ?? []).length }, { label: "Average rating", value: overall === "-" ? "-" : `${overall} / 5` }, { label: "Departments", value: depts.length }]} /></InsightsSection>
       <Bar search={search} onSearch={setSearch} placeholder="Search name, department or designation" onClear={search || dept !== "ALL" ? () => { setSearch(""); setDept("ALL"); } : undefined}
         selects={[{ id: "dept", label: "Department", value: dept, onChange: setDept, options: [{ value: "ALL", label: "All departments" }, ...depts.map((d) => ({ value: d, label: d }))] }]} />
       {rows === null && <p className="py-8 text-center text-muted-foreground">Loading...</p>}
       {rows && people.length === 0 && <p className="rounded-xl border border-dashed border-border py-10 text-center text-muted-foreground">No reviews yet.</p>}
       {people.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <Table>
-            <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Department</TableHead><TableHead>Reviews</TableHead><TableHead>Latest</TableHead><TableHead>Latest rating</TableHead><TableHead className="w-8" /></TableRow></TableHeader>
-            <TableBody>
-              {people.map((list) => {
-                const l = list[0];
-                return (
-                  <TableRow key={l.empNo} onClick={() => setOpen(l.empNo)} className={`cursor-pointer ${open === l.empNo ? "bg-primary/5" : ""}`}>
-                    <TableCell><Who name={l.name} sub={l.designation} /></TableCell>
-                    <TableCell className="text-body text-foreground">{l.department || "-"}</TableCell>
-                    <TableCell className="tabular text-body">{list.length}</TableCell>
-                    <TableCell className="text-body text-muted-foreground">{monthName(l.period)}</TableCell>
-                    <TableCell className="tabular text-body font-semibold">{average(l).toFixed(1)} <span className="text-caption font-normal text-muted-foreground">/ 5</span></TableCell>
-                    <TableCell><ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden /></TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <GridTable<Row[]> data={people} getRowId={(l) => l[0].empNo} onRowClick={(l) => setOpen(l[0].empNo)} storageKey="all-reviews" columns={[
+          { id: "emp", header: "Employee", accessorFn: (l) => l[0].name, cell: ({ row }) => <Who name={row.original[0].name} sub={row.original[0].designation} /> },
+          { id: "dept", header: "Department", accessorFn: (l) => l[0].department ?? "", cell: ({ getValue }) => <span className="text-body text-foreground">{(getValue() as string) || "-"}</span> },
+          { id: "n", header: "Reviews", accessorFn: (l) => l.length, cell: ({ getValue }) => <span className="tabular text-body">{getValue() as number}</span> },
+          { id: "latest", header: "Latest", accessorFn: (l) => l[0].period, cell: ({ row }) => <span className="text-body text-muted-foreground">{monthName(row.original[0].period)}</span> },
+          { id: "rating", header: "Latest rating", accessorFn: (l) => average(l[0]), cell: ({ row }) => <span className="tabular text-body font-semibold">{average(row.original[0]).toFixed(1)} <span className="text-caption font-normal text-muted-foreground">/ 5</span></span> },
+          { id: "go", header: "", enableSorting: false, enableHiding: false, cell: () => <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden /> },
+        ]} />
       )}
     </SplitView>
   );

@@ -54,7 +54,7 @@ export const markNotificationRead = async (req: HrmsRequest, res: Response) => {
     if (!empno) return;
     const read = req.body?.read !== false;
     const ok = await NotificationService.markRead(req.params.id as string, empno, read);
-    if (!ok) return res.status(404).json({ success: false, message: "Notification not found." });
+    if (!ok) return res.status(404).json({ success: false, message: "We couldn't find notification. It may have been moved or removed." });
     res.status(200).json({ success: true });
 };
 
@@ -70,7 +70,7 @@ export const markNotificationActionTaken = async (req: HrmsRequest, res: Respons
     const empno = requireOwnEmployee(req, res);
     if (!empno) return;
     const ok = await NotificationService.markActionTaken(req.params.id as string, empno);
-    if (!ok) return res.status(404).json({ success: false, message: "Notification not found." });
+    if (!ok) return res.status(404).json({ success: false, message: "We couldn't find notification. It may have been moved or removed." });
     res.status(200).json({ success: true });
 };
 
@@ -78,7 +78,7 @@ export const deleteNotification = async (req: HrmsRequest, res: Response) => {
     const empno = requireOwnEmployee(req, res);
     if (!empno) return;
     const ok = await NotificationService.softDelete(req.params.id as string, empno);
-    if (!ok) return res.status(404).json({ success: false, message: "Notification not found." });
+    if (!ok) return res.status(404).json({ success: false, message: "We couldn't find notification. It may have been moved or removed." });
     res.status(200).json({ success: true });
 };
 
@@ -101,7 +101,7 @@ export const quickDecideNotification = async (req: HrmsRequest, res: Response) =
     if (!empno) return;
 
     const n = await prisma.notification.findFirst({ where: { id: req.params.id as string, recipientEmployeeId: empno } });
-    if (!n) return res.status(404).json({ success: false, message: "Notification not found." });
+    if (!n) return res.status(404).json({ success: false, message: "We couldn't find notification. It may have been moved or removed." });
     if (categoryForType(n.type) !== "approvals") {
         return res.status(400).json({ success: false, message: "This notification is not an approval." });
     }

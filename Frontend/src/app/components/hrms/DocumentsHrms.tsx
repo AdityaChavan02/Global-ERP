@@ -65,7 +65,7 @@ function MyDocumentsSection() {
   const [viewAt, setViewAt] = useState<number | null>(null);
 
   async function load(silent = false) {
-    if (!silent) setLoading(true);
+    if (!silent) setLoading((v) => v);
     try {
       const res = await hrmsApi.listMyDocuments();
       setDocs(res.data ?? []);
@@ -92,7 +92,7 @@ function MyDocumentsSection() {
       setAddOpen(false);
       setReason("");
     } catch (e) {
-      setUploadError(e instanceof Error ? e.message : "Failed to upload document.");
+      setUploadError(e instanceof Error ? e.message : "We couldn't upload document just now. Please try again.");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -316,19 +316,19 @@ function DocumentCenterSection() {
   const person = who && who !== EVERYONE ? people.find((p) => p.EMPNO === who) : undefined;
 
   async function load(silent = false) {
-    if (!silent) setLoading(true);
+    if (!silent) setLoading((v) => v);
     try {
       if (who && who !== EVERYONE) setTheirs((await hrmsApi.listDocumentsForEmployee(who)).data ?? []);
       else setHrDocs((await hrmsApi.listHrDocuments()).data ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the documents.");
+      setError(e instanceof Error ? e.message : "We couldn't load the documents just now. Please try again in a moment.");
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    tasksApi.directory().then((r) => r.success && setPeople(r.employees)).catch(() => setError("Could not load the list of people."));
+    tasksApi.directory().then((r) => r.success && setPeople(r.employees)).catch(() => setError("We couldn't load the list of people just now. Please try again in a moment."));
   }, []);
   useEffect(() => {
     load();
@@ -349,7 +349,7 @@ function DocumentCenterSection() {
       notify.success("Document saved.");
       await load(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to upload document.");
+      setError(e instanceof Error ? e.message : "We couldn't upload document just now. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -377,7 +377,7 @@ function DocumentCenterSection() {
       else await hrmsApi.deleteHrDocument(id);
       await load(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not delete.");
+      setError(e instanceof Error ? e.message : "We couldn't remove that just now. Please try again.");
     }
   }
 
@@ -498,13 +498,13 @@ function PendingSection() {
       {d.toCheck.length > 0 && (
         <section className="rounded-card border border-border bg-card p-4">
           <h2 className="text-body font-semibold text-foreground">Uploaded, waiting to be checked</h2>
-          <p className="mb-2 text-caption text-muted-foreground">Choose the person under Document Center to verify or reject.</p>
+          <p className="mb-2 text-caption text-muted-foreground">Choose the person under Document Center to verify or decline.</p>
           <div className="flex flex-wrap gap-2">{d.toCheck.map((p) => <Badge key={p.empNo} variant="secondary">{p.name} · {p.count}</Badge>)}</div>
         </section>
       )}
       <Input aria-label="Search people" placeholder="Search name or department" value={find} onChange={(e) => setFind(e.target.value)} />
       <ul className="divide-y divide-border rounded-card border border-border bg-card px-4">
-        {shown.length === 0 && <li className="py-8 text-center text-body text-muted-foreground">Nobody is missing a document here.</li>}
+        {shown.length === 0 && <li className="py-8 text-center text-body text-muted-foreground">Everyone has their documents here.</li>}
         {shown.map((p) => (
           <li key={p.empNo} className="flex flex-wrap items-center justify-between gap-2 py-3">
             <span className="min-w-0"><span className="block truncate text-body font-medium text-foreground">{p.name}</span><span className="block text-caption text-muted-foreground">{p.department ?? "-"}</span></span>

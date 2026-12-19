@@ -87,7 +87,7 @@ export const createProposal = async (req: HrmsRequest, res: Response) => {
         let employeeId: string | null = null, candidateId: string | null = null;
         if (kind === "NEW_HIRE") {
             const c = await prisma.recruitmentCandidate.findUnique({ where: { id: String(b.candidateId ?? "") } });
-            if (!c) return res.status(404).json({ success: false, message: "Candidate not found." });
+            if (!c) return res.status(404).json({ success: false, message: "We couldn't find candidate. It may have been moved or removed." });
             const open = await prisma.salaryProposal.findFirst({ where: { candidateId: c.id, status: { in: ["DRAFT", "PENDING_DIRECTOR", "PENDING_FINANCE", "FIXED"] } } });
             if (open) return res.status(409).json({ success: false, message: "A salary decision already exists for this candidate." });
             candidateId = c.id; subjectName = c.name; department = c.department; designationFrom = null;
@@ -119,7 +119,7 @@ export const createProposal = async (req: HrmsRequest, res: Response) => {
 /** PATCH /api/salary-proposals/:id  - HR edits the quotes while it is still a draft. */
 export const updateProposal = async (req: HrmsRequest, res: Response) => {
     const who = await whoAmI(req);
-    if (!who.isHr) return res.status(403).json({ success: false, message: "Only HR can change the quotes." });
+    if (!who.isHr) return res.status(403).json({ success: false, message: "Change the quotes is done by HR. Please ask them if you need a hand." });
     const p = await prisma.salaryProposal.findUnique({ where: { id: String(req.params.id) } });
     if (!p || p.status !== "DRAFT") return res.status(400).json({ success: false, message: "Quotes can be changed only while the decision is a draft." });
     const b = req.body ?? {};
@@ -137,18 +137,18 @@ export const updateProposal = async (req: HrmsRequest, res: Response) => {
 /** DELETE /api/salary-proposals/:id - only a draft, which nobody has been asked to decide yet. */
 export const deleteProposal = async (req: HrmsRequest, res: Response) => {
     const who = await whoAmI(req);
-    if (!who.isHr) return res.status(403).json({ success: false, message: "Only HR can delete a draft." });
+    if (!who.isHr) return res.status(403).json({ success: false, message: "Delete a draft is done by HR. Please ask them if you need a hand." });
     const p = await prisma.salaryProposal.findUnique({ where: { id: String(req.params.id) } });
     if (!p || p.status !== "DRAFT") return res.status(400).json({ success: false, message: "Only a draft can be deleted." });
     await prisma.salaryProposal.delete({ where: { id: p.id } });
-    await AuditService.logAction({ userId: req.user?.id, action: "Salary decision draft deleted", moduleName: "SalaryDecisions", recordId: p.id, targetEmpno: p.employeeId ?? undefined, previousValue: { hodQuote: p.hodQuote, hrQuote: p.hrQuote, kind: p.kind } });
+    await AuditService.logAction({ userId: req.user?.id, action: "Salary decision draft removed.", moduleName: "SalaryDecisions", recordId: p.id, targetEmpno: p.employeeId ?? undefined, previousValue: { hodQuote: p.hodQuote, hrQuote: p.hrQuote, kind: p.kind } });
     return res.json({ success: true });
 };
 
 /** POST /api/salary-proposals/:id/submit - HR sends it to the director (never to finance). */
 export const submitProposal = async (req: HrmsRequest, res: Response) => {
     const who = await whoAmI(req);
-    if (!who.isHr) return res.status(403).json({ success: false, message: "Only HR can send this to the director." });
+    if (!who.isHr) return res.status(403).json({ success: false, message: "Send this to the director is done by HR. Please ask them if you need a hand." });
     const p = await prisma.salaryProposal.findUnique({ where: { id: String(req.params.id) } });
     if (!p || p.status !== "DRAFT") return res.status(400).json({ success: false, message: "Only a draft can be sent." });
     if (!p.hodQuote && !p.hrQuote) return res.status(400).json({ success: false, message: "Enter at least one quote first." });
@@ -191,7 +191,7 @@ export const directorDecision = async (req: HrmsRequest, res: Response) => {
 export const financeDecision = async (req: HrmsRequest, res: Response) => {
     try {
         const who = await whoAmI(req);
-        if (!who.isFinance) return res.status(403).json({ success: false, message: "Only the finance approver can confirm a salary." });
+        if (!who.isFinance) return res.status(403).json({ success: false, message: "Confirm a salary is done by the finance approver. Please ask them if you need a hand." });
         const p = await prisma.salaryProposal.findUnique({ where: { id: String(req.params.id) } });
         if (!p || p.status !== "PENDING_FINANCE" || !p.directorAmount) return res.status(400).json({ success: false, message: "This decision is not waiting for finance." });
         const decision = String(req.body?.decision ?? "").toUpperCase();

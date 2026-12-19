@@ -89,15 +89,15 @@ export const createInquiry = async (req: AuthRequest, res: Response) => {
     const isRfq = normalizedFormType === "PACKING_LABELLING_WH_RFQ";
 
     if (!normalizedFormType || !sectionA || !sectionB || !sectionC) {
-      return res.status(400).json({ success: false, message: "Form type and sections A, B, C are required" });
+      return res.status(400).json({ success: false, message: "Please add form type and sections A, B, C." });
     }
     if (!supportedVendorFormTypes.has(normalizedFormType)) {
       return res.status(400).json({ success: false, message: "This inquiry type does not have an active vendor form yet" });
     }
     if (isRfq && !sectionD) {
-      return res.status(400).json({ success: false, message: "Section D (Storage Requirements) is required for Packing/Labelling/Warehouse RFQ" });
+      return res.status(400).json({ success: false, message: "Section D (Storage Requirements) is needed for Packing/Labelling/Warehouse RFQ." });
     } if (!vendorIds || !Array.isArray(vendorIds) || vendorIds.length === 0) {
-      return res.status(400).json({ success: false, message: "At least one vendor must be selected" });
+      return res.status(400).json({ success: false, message: "At least one vendor needs to be selected." });
     }
 
     const referenceNumber = await generateInquiryReference();
@@ -170,7 +170,7 @@ export const createInquiry = async (req: AuthRequest, res: Response) => {
     });
   } catch (error) {
     console.error("Error creating inquiry:", error);
-    return res.status(500).json({ success: false, message: "Failed to create inquiry" });
+    return res.status(500).json({ success: false, message: "We couldn't create inquiry just now. Please try again." });
   }
 };
 
@@ -229,7 +229,7 @@ export const getInquiryByToken = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error fetching inquiry:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch inquiry" });
+    return res.status(500).json({ success: false, message: "We couldn't load inquiry just now. Please try again in a moment." });
   }
 };
 
@@ -250,10 +250,10 @@ export const submitInquiryResponse = async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: "Invalid or expired access token" });
     }
     if (assignment.inquiry.expiresAt && new Date() > new Date(assignment.inquiry.expiresAt)) {
-      return res.status(400).json({ success: false, message: "This inquiry has expired and can no longer be submitted." });
+      return res.status(400).json({ success: false, message: "This inquiry has ended and can no longer be submitted." });
     }
     if (assignment.submission?.status === "SUBMITTED" || assignment.submission?.status === "APPROVED") {
-      return res.status(400).json({ success: false, message: "Form has already been submitted. You cannot resubmit." });
+      return res.status(400).json({ success: false, message: "Form has already been submitted. You can't yet resubmit." });
     }
 
     const submission = await (db.inquirySubmission as any).upsert({
@@ -300,7 +300,7 @@ export const submitInquiryResponse = async (req: Request, res: Response) => {
     return res.status(200).json({ success: true, data: submission, message: "Response submitted successfully" });
   } catch (error) {
     console.error("Error submitting response:", error);
-    return res.status(500).json({ success: false, message: "Failed to submit response" });
+    return res.status(500).json({ success: false, message: "We couldn't submit response just now. Please try again." });
   }
 };
 
@@ -311,7 +311,7 @@ export const getVendorSubmissions = async (req: AuthRequest, res: Response) => {
   try {
     const vendorEmail = (req.user?.email as string | undefined) || "";
     if (!vendorEmail) {
-      return res.status(400).json({ success: false, message: "Vendor email is required" });
+      return res.status(400).json({ success: false, message: "Please add vendor email." });
     }
     const submissions = await db.inquirySubmission.findMany({
       where: { vendorEmail },
@@ -321,7 +321,7 @@ export const getVendorSubmissions = async (req: AuthRequest, res: Response) => {
     return res.status(200).json({ success: true, data: submissions });
   } catch (error) {
     console.error("Error fetching vendor submissions:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch submissions" });
+    return res.status(500).json({ success: false, message: "We couldn't load submissions just now. Please try again in a moment." });
   }
 };
 
@@ -343,7 +343,7 @@ export const getInquirySubmissions = async (req: Request, res: Response) => {
     return res.status(200).json({ success: true, data: submissions });
   } catch (error) {
     console.error("Error fetching inquiry submissions:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch submissions" });
+    return res.status(500).json({ success: false, message: "We couldn't load submissions just now. Please try again in a moment." });
   }
 };
 
@@ -380,7 +380,7 @@ export const listRejectedInquirySubmissions = async (req: Request, res: Response
     return res.status(200).json({ success: true, data: submissions, pagination: { total, limit: take, offset: skip } });
   } catch (error) {
     console.error("Error fetching rejected inquiry submissions:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch rejected submissions" });
+    return res.status(500).json({ success: false, message: "We couldn't load rejected submissions just now. Please try again in a moment." });
   }
 };
 
@@ -395,7 +395,7 @@ export const sendInquiry = async (req: Request, res: Response) => {
       include: { vendorAssignments: true },
     });
     if (!inquiry) {
-      return res.status(404).json({ success: false, message: "Inquiry not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find inquiry. It may have been moved or removed." });
     }
 
     // Resend emails
@@ -422,7 +422,7 @@ export const sendInquiry = async (req: Request, res: Response) => {
     return res.status(200).json({ success: true, data: updatedInquiry, message: "Inquiry sent to vendors" });
   } catch (error) {
     console.error("Error sending inquiry:", error);
-    return res.status(500).json({ success: false, message: "Failed to send inquiry" });
+    return res.status(500).json({ success: false, message: "We couldn't send inquiry just now. Please try again." });
   }
 };
 
@@ -545,7 +545,7 @@ export const rejectSubmission = async (req: AuthRequest, res: Response) => {
       console.error("Failed to send rejection email:", mailError);
     }
 
-    return res.status(200).json({ success: true, data: submission, message: "Submission rejected. Vendor can now resubmit with corrections." });
+    return res.status(200).json({ success: true, data: submission, message: "Submission not approved. Vendor can now resubmit with corrections." });
   } catch (error) {
     console.error("Error rejecting submission:", error);
     return res.status(500).json({ success: false, message: "Failed to reject submission" });
@@ -603,7 +603,7 @@ export const listInquiries = async (req: Request, res: Response) => {
     return res.status(200).json({ success: true, data: inquiries, pagination: { total, limit: take, offset: skip } });
   } catch (error) {
     console.error("Error fetching inquiries:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch inquiries" });
+    return res.status(500).json({ success: false, message: "We couldn't load inquiries just now. Please try again in a moment." });
   }
 };
 
@@ -637,7 +637,7 @@ export const listApprovedInquiryArchives = async (req: Request, res: Response) =
     return res.status(200).json({ success: true, data: archives, pagination: { total, limit: take, offset: skip } });
   } catch (error) {
     console.error("Error fetching approved inquiry archives:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch approved inquiry archives" });
+    return res.status(500).json({ success: false, message: "We couldn't load approved inquiry archives just now. Please try again in a moment." });
   }
 };
 
@@ -648,7 +648,7 @@ export const compareApprovedInquiry = async (req: Request, res: Response) => {
     const inquiryId = typeof req.query.inquiryId === "string" ? req.query.inquiryId : undefined;
 
     const archive = await (prisma as any).approvedInquiryArchive.findUnique({ where: { id: archiveId } });
-    if (!archive) return res.status(404).json({ success: false, message: "Approved inquiry archive not found" });
+    if (!archive) return res.status(404).json({ success: false, message: "We couldn't find approved inquiry archive. It may have been moved or removed." });
 
     const inquiry = inquiryId
       ? await db.exportInquiry.findUnique({
@@ -660,7 +660,7 @@ export const compareApprovedInquiry = async (req: Request, res: Response) => {
     return res.status(200).json({ success: true, data: { archive, inquiry } });
   } catch (error) {
     console.error("Error comparing approved inquiry:", error);
-    return res.status(500).json({ success: false, message: "Failed to compare approved inquiry" });
+    return res.status(500).json({ success: false, message: "We couldn't compare approved inquiry." });
   }
 };
 
@@ -671,12 +671,12 @@ export const deleteInquiry = async (req: AuthRequest, res: Response) => {
     const { reason } = req.body as { reason?: string };
     const userEmail = (req.user?.email as string | undefined) || "system";
     if (!reason?.trim()) {
-      return res.status(400).json({ success: false, message: "Reason for deletion is required" });
+      return res.status(400).json({ success: false, message: "Please add reason for deletion." });
     }
 
     const inquiry = await db.exportInquiry.findUnique({ where: { id: inquiryId } });
     if (!inquiry || (inquiry as any).deletedAt) {
-      return res.status(404).json({ success: false, message: "Inquiry not found" });
+      return res.status(404).json({ success: false, message: "We couldn't find inquiry. It may have been moved or removed." });
     }
 
     const deleted = await db.exportInquiry.update({
@@ -696,9 +696,9 @@ export const deleteInquiry = async (req: AuthRequest, res: Response) => {
       newValue: deleted,
     });
 
-    return res.status(200).json({ success: true, data: deleted, message: "Inquiry deleted" });
+    return res.status(200).json({ success: true, data: deleted, message: "Inquiry removed." });
   } catch (error) {
     console.error("Error deleting inquiry:", error);
-    return res.status(500).json({ success: false, message: "Failed to delete inquiry" });
+    return res.status(500).json({ success: false, message: "We couldn't remove inquiry just now. Please try again." });
   }
 };

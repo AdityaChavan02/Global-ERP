@@ -9,6 +9,8 @@ import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { sendEmail } from "./mailService";
 import { loginMailbox, reachable } from "../utils/mailbox";
 import { AuditService } from "./audit.service";
+import { usersHolding } from "../utils/areaAccess";
+import { NotificationService } from "./notification.service";
 
 /**
  * Everything to do with a login's credential lifecycle: HR handing a new
@@ -177,6 +179,49 @@ export async function requestPasswordReset(email: string): Promise<void> {
     html: credentialEmailHtml({ name: user.username, email: user.email, code }),
     department: "HR",
   }).catch(() => false);
+}
+
+/**
+ * Forgot PIN: a one-time code to the registered email, and everyone with HR access is told that it was asked for.
+ * The answer to the person is the same whatever happens, so it never says which numbers have a login.
+ */
+export async function requestPinReset(user: { id: number; username: string; email: string; employee_id: string }): Promise<void> {
+  const recent = await prisma.accountAccessEvent.findFirst({
+    where: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", createdAt: { gt: new Date(Date.now() - 60_000) } },
+  });
+  if (recent) return;
+  await prisma.accountAccessEvent.updateMany({
+    where: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", completedAt: null, codeExpiresAt: { gt: new Date() } },
+    data: { codeExpiresAt: new Date() },
+  });
+  const address = await deliverableAddress(user);
+  let sent = false;
+  if (address) {
+    const code = generateResetCode();
+    await prisma.accountAccessEvent.create({
+      data: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", sentToEmail: address, codeHash: await bcrypt.hash(code, 10), codeExpiresAt: new Date(Date.now() + RESET_CODE_TTL_MS) },
+    });
+    sent = await sendEmail({
+      to: address,
+      subject: "{{ORGANIZATION_NAME}} - Your PIN reset code",
+      html: `<p>Your one-time code to set a new ClusterHR PIN is <b style="font-size:20px;letter-spacing:4px">${code}</b>.</p><p>It works once, for 15 minutes. If you did not ask for it, ignore this email and tell HR.</p>`,
+      department: "HR",
+    }).then((r) => r !== false).catch(() => false);
+  } else {
+    await prisma.accountAccessEvent.create({ data: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", sentToEmail: "(told HR)" } });
+  }
+  const [a, b] = await Promise.all([usersHolding("employees", "edit"), usersHolding("access_roles", "edit")]);
+  const name = (await prisma.employee.findUnique({ where: { EMPNO: user.employee_id }, select: { name: true } }))?.name?.trim() || user.username;
+  const body = sent
+    ? `${name} (${user.employee_id}) asked to reset their sign-in PIN. A one-time code was emailed to their registered address.`
+    : `${name} (${user.employee_id}) forgot their PIN but no code could be emailed. Check their email in Employee Master, or reset the PIN in Access and Roles.`;
+  const stamp = Date.now();
+  for (const to of new Set([...a, ...b].map((u) => u.employee_id))) {
+    await NotificationService.send({
+      recipientEmployeeId: to, type: "pin_reset_requested", title: `PIN reset asked: ${name}`, body,
+      relatedEntityType: "PasswordHelp", relatedEntityId: user.employee_id, dedupeKey: `pinforgot:${user.id}:${stamp}`,
+    }).catch(() => undefined);
+  }
 }
 
 /** The login's own address if it is a mailbox, otherwise the one on the employee record. */

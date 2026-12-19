@@ -26,7 +26,7 @@ export const createSalaryStructureForEmployee = async (req: AuthRequest, res: Re
 
         const existing = await getCurrentSalaryStructure(empNo as string);
         if (existing && !reason?.trim()) {
-            return res.status(400).json({ success: false, message: "A reason is required when revising an existing salary structure." });
+            return res.status(400).json({ success: false, message: "A reason is needed when revising an existing salary structure." });
         }
 
         const created = await createSalaryStructure(
@@ -39,7 +39,7 @@ export const createSalaryStructureForEmployee = async (req: AuthRequest, res: Re
         return res.status(201).json({ success: true, data: created });
     } catch (error: any) {
         console.error("Create salary structure error:", error);
-        return res.status(400).json({ success: false, message: error?.message ?? "Failed to create salary structure." });
+        return res.status(400).json({ success: false, message: error?.message ?? "We couldn't create salary structure just now. Please try again." });
     }
 };
 

@@ -171,7 +171,7 @@ export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const CODE_STYLE: Record<Exclude<DayCode, "">, { fill: string; font: string; label: string }> = {
     P: { fill: "FFFFFF", font: "000000", label: "Present" },
     A: { fill: "FF0000", font: "FFFFFF", label: "Absent" },
-    HA: { fill: "FCE4D6", font: "000000", label: "Half day (half present, half absent)" },
+    HA: { fill: "FCE4D6", font: "000000", label: "Half day (half present, half absent)." },
     WO: { fill: "FFF2CC", font: "000000", label: "Weekly off (Thursday)" },
     PH: { fill: "E2EFDA", font: "000000", label: "Paid holiday" },
     LV: { fill: "DDEBF7", font: "000000", label: "Approved leave (paid)" },

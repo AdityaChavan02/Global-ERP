@@ -46,17 +46,17 @@ function OpenRoleDialog({ open, onOpenChange, titles, onDone }: { open: boolean;
   const submit = async () => {
     if (!title.trim()) { notify.error("Choose or type the role."); return; }
     if (!hiring.hiringType) { notify.error("Choose the kind of hiring."); return; }
-    if (file && file.size > 15 * 1024 * 1024) { notify.error("The file must be under 15 MB."); return; }
+    if (file && file.size > 15 * 1024 * 1024) { notify.error("The file needs to be under 15 MB."); return; }
     setBusy(true);
     try {
       let jd: { jdFileUrl?: string; jdFileName?: string } = {};
       if (file) { const { downloadURL } = await uploadFile(file, "recruitment-jd"); jd = { jdFileUrl: downloadURL, jdFileName: file.name }; }
       const res = await hodHiringApi.createRole({ title: titleCase(title), headcount: Math.max(1, parseInt(headcount) || 1), notes: notes.trim() || undefined, ...hiringPayload(hiring.hiringType, hiring.months), ...briefPayload(brief), ...jd });
-      if (!res.success) { notify.error(res.error || "Could not open the role."); return; }
+      if (!res.success) { notify.error(res.error || "We couldn't open the role just now. Please try again."); return; }
       notify.success("Role opened.");
       setTitle(""); setHeadcount("1"); setNotes(""); setHiring({ hiringType: "", months: "" }); setBrief(emptyBrief); setFile(null);
       onOpenChange(false); onDone();
-    } catch { notify.error("Could not open the role. Try again."); }
+    } catch { notify.error("We couldn't open the role. Please try again."); }
     finally { setBusy(false); }
   };
 
@@ -106,11 +106,11 @@ function AddCandidateDialog({ role, onClose, onDone }: { role: HodRole | null; o
     setBusy(true);
     try {
       const res = await hodHiringApi.addCandidate(role.id, { name: name.trim(), email: email.trim(), phone: phone.trim() || undefined, source: source || undefined, expectedCtc: ctc.trim() || undefined });
-      if (!res.success) { notify.error(res.error || "Could not add the candidate."); return; }
+      if (!res.success) { notify.error(res.error || "We couldn't add the candidate just now. Please try again."); return; }
       notify.success("Candidate added. HR has been told.");
       setName(""); setEmail(""); setPhone(""); setSource(""); setCtc("");
       onClose(); onDone();
-    } catch { notify.error("Could not add the candidate. Try again."); }
+    } catch { notify.error("We couldn't add the candidate. Please try again."); }
     finally { setBusy(false); }
   };
   return (
@@ -142,13 +142,13 @@ function RoleCard({ role, onChanged, onAdd }: { role: HodRole; onChanged: () => 
   const [busy, setBusy] = useState(false);
   const upload = async (file: File | null) => {
     if (!file) return;
-    if (file.size > 15 * 1024 * 1024) { notify.error("The file must be under 15 MB."); return; }
+    if (file.size > 15 * 1024 * 1024) { notify.error("The file needs to be under 15 MB."); return; }
     setBusy(true);
     try {
       const { downloadURL } = await uploadFile(file, "recruitment-jd");
       const res = await hodHiringApi.setJd(role.id, { fileUrl: downloadURL, fileName: file.name });
-      if (res.success) { notify.success("Job description saved."); onChanged(); } else notify.error(res.error || "Could not save the file.");
-    } catch { notify.error("The file could not be uploaded."); }
+      if (res.success) { notify.success("Job description saved."); onChanged(); } else notify.error(res.error || "We couldn't save the file just now. Please try again.");
+    } catch { notify.error("We couldn't upload the file just now. Please try again."); }
     finally { setBusy(false); }
   };
   const kind = hiringLabel(role.hiringType);

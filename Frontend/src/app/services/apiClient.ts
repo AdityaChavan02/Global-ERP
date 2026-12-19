@@ -26,6 +26,37 @@ export function refreshOnce(): Promise<boolean> {
   return refreshInFlight;
 }
 
+/**
+ * Structural sharing: when a read comes back with the same data as last time, hand back the very same objects, and where
+ * only one record changed, keep every other record as it was. Screens then see "nothing changed" for everything but the
+ * one changed row, so only that row is redrawn.
+ */
+function share(prev: any, next: any): any {
+  if (prev === next) return prev;
+  if (Array.isArray(prev) && Array.isArray(next)) {
+    let same = prev.length === next.length;
+    const out = next.map((n, i) => {
+      const v = i < prev.length ? share(prev[i], n) : n;
+      if (v !== prev[i]) same = false;
+      return v;
+    });
+    return same ? prev : out;
+  }
+  if (prev && next && typeof prev === "object" && typeof next === "object" && !Array.isArray(prev) && !Array.isArray(next)) {
+    const pk = Object.keys(prev), nk = Object.keys(next);
+    let same = pk.length === nk.length;
+    const out: Record<string, any> = {};
+    for (const k of nk) {
+      const v = k in prev ? share(prev[k], next[k]) : next[k];
+      if (v !== prev[k]) same = false;
+      out[k] = v;
+    }
+    return same ? prev : out;
+  }
+  return next;
+}
+const lastRead = new Map<string, any>();
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -39,20 +70,33 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * (a re-sent /login or /refresh is harmless). On final failure it throws a
  * message a user can read instead of the raw "Failed to fetch".
  */
+/** A request that has gone quiet is given up on, so a screen is never left waiting for ever. Cold starts take up to ~40s. */
+const GET_TIMEOUT_MS = 45_000;
+const WRITE_TIMEOUT_MS = 90_000;
+
 async function fetchResilient(input: string, init: RequestInit, retry: boolean): Promise<Response> {
   const attempts = retry ? 4 : 1;
   for (let i = 0; i < attempts; i++) {
     try {
-      return await fetch(input, init);
+      if (init.signal) return await fetch(input, init); // the caller manages its own cancelling
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), retry ? GET_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+      try {
+        return await fetch(input, { ...init, signal: stop.signal });
+      } finally {
+        clearTimeout(timer);
+      }
     } catch (err) {
-      if (i === attempts - 1) {
-        throw new Error("Cannot reach the server. Check your connection and try again in a moment.", { cause: err });
+      // A request we gave up on has already waited 45 s: try once more, not three times.
+      const stalled = err instanceof DOMException && err.name === "AbortError";
+      if (i === attempts - 1 || (stalled && i >= 1)) {
+        throw new Error("We couldn't connect just now. Please check your internet and try again.", { cause: err });
       }
       await sleep([600, 1500, 3500][i] ?? 3500);
     }
   }
   // unreachable
-  throw new Error("Cannot reach the server.");
+  throw new Error("We couldn't connect just now. Please check your internet and try again.");
 }
 
 export async function request<T = ApiResponse>(url: string, options: RequestInit = {}): Promise<T> {
@@ -103,6 +147,12 @@ export async function request<T = ApiResponse>(url: string, options: RequestInit
   if (!response.ok) {
     const err = data?.error ?? data?.message ?? `Server error (${response.status}): ${response.statusText || 'Unavailable'}`;
     throw new Error(err);
+  }
+  if (method === 'GET' && !url.includes('/storage/signed-url')) {
+    data = share(lastRead.get(url), data);
+    lastRead.delete(url);
+    lastRead.set(url, data);
+    if (lastRead.size > 150) lastRead.delete(lastRead.keys().next().value as string);
   }
   return data as T;
 }

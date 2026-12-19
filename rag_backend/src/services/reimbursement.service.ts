@@ -76,13 +76,13 @@ async function firstApprover(employeeId: string): Promise<string | null> {
 export async function submitReimbursement(params: SubmitReimbursementParams) {
 
     if (!params.description || !params.description.trim()) {
-        throw new ReimbursementValidationError("A description is required.");
+        throw new ReimbursementValidationError("Please add a description.");
     }
     if (!(params.amount > 0 && params.amount <= 10_000_000)) {
-        throw new ReimbursementValidationError("Amount must be greater than zero.");
+        throw new ReimbursementValidationError("Amount needs to be greater than zero.");
     }
     if (params.billTo === ReimbursementBillTo.PROJECT && !params.projectId) {
-        throw new ReimbursementValidationError("A project is required when billing to a project.");
+        throw new ReimbursementValidationError("A project is needed when billing to a project.");
     }
     // The route is fixed, not chosen: department head first, then Finance.
     const finance = await financeEmpno();
@@ -230,7 +230,7 @@ export async function decideReimbursement(params: DecideReimbursementParams) {
     await NotificationService.send({
         recipientEmployeeId: reimbursement.employeeId,
         type: "reimbursement_decided",
-        title: params.decision === "APPROVED" ? "Your reimbursement was approved" : "Your reimbursement was rejected",
+        title: params.decision === "APPROVED" ? "Your reimbursement was approved" : "Your reimbursement wasn't approved.",
         body: params.decision === "APPROVED"
             ? `Rs. ${reimbursement.amount.toLocaleString("en-IN")} approved.`
             : `Reason: ${updated.rejectReason}`,
@@ -295,6 +295,6 @@ registerQuickDecider("reimbursement_pending", async (reimbursementId, ctx) => {
         reimbursementId,
         decidingEmpno: ctx.empno,
         decision: ctx.decision,
-        rejectReason: ctx.decision === "REJECTED" ? "Rejected from the notification inbox." : undefined,
+        rejectReason: ctx.decision === "REJECTED" ? "Not approved from the notification inbox." : undefined,
     });
 });

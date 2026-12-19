@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { measured } from "../../utils/measured";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { SentActions } from "../ui/sent-actions";
 import { Check, X } from "lucide-react";
+import { InsightsSection } from "../ui/insights-section";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -80,7 +82,7 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
     } catch (e: any) { notify.error(e?.message || "Could not save."); }
     finally { setBusy(null); }
   };
-  if (rows.length === 0) return <p className="text-caption text-muted-foreground">Nothing here yet.</p>;
+  if (rows.length === 0) return <p className="text-caption text-muted-foreground">All caught up. Nothing here yet.</p>;
   const label = (r: Row) => (r.status === "PENDING" ? (r.seniorOnly ? "With senior management" : "Waiting for HR") : r.status === "APPROVED" ? "Approved" : "Declined");
   return (
     <>
@@ -158,10 +160,13 @@ function List({ rows, hr, onChanged }: { rows: Row[]; hr: boolean; onChanged: ()
   );
 }
 
-function Manage({ all, onChanged }: { all: Row[]; onChanged: () => void }) {
-  const [search, setSearch] = useState("");
-  const [dept, setDept] = useState("ALL");
+function Manage({ all, onChanged, embedded = false, extSearch = "", extDept = "ALL", insightsSlot }: { all: Row[]; onChanged: () => void; embedded?: boolean; extSearch?: string; extDept?: string; insightsSlot?: HTMLElement | null }) {
+  const [ownSearch, setSearch] = useState("");
+  const [ownDept, setDept] = useState("ALL");
   const [status, setStatus] = useState("ALL");
+  // Inside Leave & Comp-Off the page search and department filter drive this tab.
+  const search = embedded ? extSearch : ownSearch;
+  const dept = embedded ? extDept : ownDept;
   const depts = [...new Set(all.map((r) => r.department).filter(Boolean))].sort() as string[];
   const q = search.trim().toLowerCase();
   const rows = all.filter((r) => (dept === "ALL" || r.department === dept) && (status === "ALL" || r.status === status) && (!q || `${r.employeeName ?? ""} ${r.employeeId} ${r.department ?? ""} ${r.reason}`.toLowerCase().includes(q)));
@@ -179,16 +184,8 @@ function Manage({ all, onChanged }: { all: Row[]; onChanged: () => void }) {
   const byPerson = new Map<string, number>();
   for (const r of counted) byPerson.set(r.employeeName ?? r.employeeId, (byPerson.get(r.employeeName ?? r.employeeId) ?? 0) + 1);
   const topPeople = [...byPerson].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n).slice(0, 6);
-  return (
-    <>
-      <Bar search={search} onSearch={setSearch} placeholder="Search person, department or reason" onClear={search || dept !== "ALL" || status !== "ALL" ? () => { setSearch(""); setDept("ALL"); setStatus("ALL"); } : undefined}
-        selects={[
-          { id: "dept", label: "Department", value: dept, onChange: setDept, options: [{ value: "ALL", label: "All departments" }, ...depts.map((d) => ({ value: d, label: d }))] },
-          { id: "status", label: "Status", value: status, onChange: setStatus, options: [{ value: "ALL", label: "Any status" }, { value: "PENDING", label: "Waiting" }, { value: "APPROVED", label: "Approved" }, { value: "REJECTED", label: "Declined" }] },
-        ]} />
-      <List rows={rows} hr onChanged={onChanged} />
-      <section className="space-y-4">
-        <h2 className="text-section text-foreground">Across departments</h2>
+  const insights = (
+        <div className="space-y-4">
         <Tiles items={[
           { label: "Requests", value: rows.length },
           { label: "Waiting", value: count("PENDING"), tone: count("PENDING") ? "text-warn" : "text-foreground" },
@@ -212,13 +209,23 @@ function Manage({ all, onChanged }: { all: Row[]; onChanged: () => void }) {
             </div>
           </div>
         )}
-      </section>
+        </div>
+  );
+  return (
+    <>
+      {embedded ? (insightsSlot ? createPortal(insights, insightsSlot) : null) : <InsightsSection id="waivers" title="Across departments">{insights}</InsightsSection>}
+      {!embedded && <Bar search={search} onSearch={setSearch} placeholder="Search person, department or reason" onClear={search || dept !== "ALL" || status !== "ALL" ? () => { setSearch(""); setDept("ALL"); setStatus("ALL"); } : undefined}
+        selects={[
+          { id: "dept", label: "Department", value: dept, onChange: setDept, options: [{ value: "ALL", label: "All departments" }, ...depts.map((d) => ({ value: d, label: d }))] },
+          { id: "status", label: "Status", value: status, onChange: setStatus, options: [{ value: "ALL", label: "Any status" }, { value: "PENDING", label: "Waiting" }, { value: "APPROVED", label: "Approved" }, { value: "REJECTED", label: "Declined" }] },
+        ]} />}
+      <List rows={rows} hr onChanged={onChanged} />
     </>
   );
 }
 
 /** mine: the person own grace requests, in My HR. manage: the requests waiting for HR to decide. */
-export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "manage" }) {
+export default function LateStayHrms({ mode = "manage", embedded = false, search = "", dept = "ALL", insightsSlot }: { mode?: "mine" | "manage"; embedded?: boolean; search?: string; dept?: string; insightsSlot?: HTMLElement | null }) {
   const user = getCurrentUser();
   const hr = worksFor(user, "late_stay");
   const [mine, setMine] = useState<Row[]>([]);
@@ -226,7 +233,6 @@ export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "man
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    setLoading(true);
     try {
       const m = await request<{ success: boolean; data: Row[] }>(`/late-stay/mine`);
       if (m.success) setMine(m.data);
@@ -237,16 +243,15 @@ export default function LateStayHrms({ mode = "manage" }: { mode?: "mine" | "man
   useEffect(() => { load(); }, [hr]);
   useLiveRefresh(() => void load());
 
-  return (
-    <PageContainer title={mode === "mine" ? "Late Arrival Waiver" : "Waiver Requests"}>
+  const body = (
       <div className="space-y-6">
-        {mode === "manage" && hr && <Manage all={all} onChanged={load} />}
+        {mode === "manage" && hr && <Manage all={all} onChanged={load} embedded={embedded} extSearch={search} extDept={dept} insightsSlot={insightsSlot} />}
         {mode === "mine" && <RequestForm onSent={load} />}
         {mode === "mine" && (<section className="space-y-2">
           <h2 className="text-section text-foreground">My requests</h2>
           <List rows={mine} hr={false} onChanged={load} />
         </section>)}
       </div>
-    </PageContainer>
   );
+  return embedded ? body : <PageContainer title={mode === "mine" ? "Late Arrival Waiver" : "Waiver Requests"}>{body}</PageContainer>;
 }

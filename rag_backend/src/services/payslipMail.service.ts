@@ -234,7 +234,7 @@ export function individualMail(name: string, month: number, year: number) {
         html: shell(`
   <p>Dear ${esc(first)},</p>
   <p>Your payslip for <strong>${m}</strong> is attached to this email as a PDF. We have also attached an Excel sheet with your attendance for the month (late days are marked in dark yellow) and a short, plain explanation of how your salary was worked out.</p>
-  <p>Please check the days and amounts. If anything looks wrong, reply to this email or speak to HR before the end of the week and it will be looked into.</p>
+  <p>Please check the days and amounts. If anything looks not quite right, reply to this email or speak to HR before the end of the week and it will be looked into.</p>
   <p>Thank you for your work this month.</p>
   <p>Regards,<br>Finance and HR<br>${esc(COMPANY_NAME)}</p>`),
         text: `Dear ${first},\n\nYour payslip for ${m} is attached as a PDF, with an Excel sheet of your attendance and how your salary was worked out. If anything looks wrong, reply to this email or speak to HR.\n\nRegards,\nFinance and HR\n${COMPANY_NAME}`,
@@ -250,7 +250,7 @@ export function departmentMail(department: string, month: number, year: number, 
   <p>Hello ${esc(department)} team,</p>
   <p>The payslips for <strong>${m}</strong> of the people below are attached to this email, one PDF each, together with one Excel file that has a sheet for every person: their attendance day by day, and how their salary was worked out. These colleagues have no email address of their own, so please print the payslips and hand each one to the person named on it.</p>
   <ul style="padding-left:18px">${rows}</ul>
-  <p>If a payslip looks wrong, reply to this email or tell HR and it will be corrected.</p>
+  <p>If a payslip looks not quite right, reply to this email or tell HR and it will be corrected.</p>
   <p>Regards,<br>Finance and HR<br>${esc(COMPANY_NAME)}</p>`),
         text: `Hello ${department} team,\n\nThe payslips for ${m} of the following people are attached (one PDF each, plus one Excel file with a sheet for every person showing attendance and how the salary was worked out). They have no email of their own, so please print and hand each one over:\n${names.map((n) => `- ${n.name} (${n.empNo})`).join("\n")}\n\nRegards,\nFinance and HR\n${COMPANY_NAME}`,
     };
@@ -275,7 +275,7 @@ export async function sendPayslipMail(
 ): Promise<SendReport> {
     const plan = await planPayslipMail(month, year, opts.onlyEmpNos ?? []);
     if (plan.confirmation.required && !plan.confirmation.confirmed) {
-        return { sent: 0, failed: 0, skipped: 0, mails: [], message: "Payroll for this month has not been confirmed yet. The confirmer must confirm it before payslips are emailed." };
+        return { sent: 0, failed: 0, skipped: 0, mails: [], message: "Payroll for this month has not been confirmed yet. The confirmer needs to confirm it before payslips are emailed." };
     }
     if (plan.review.done < plan.review.total) {
         return { sent: 0, failed: 0, skipped: 0, mails: [], message: `Finance has checked ${plan.review.done} of ${plan.review.total} payslips. Check every payslip before sending.` };

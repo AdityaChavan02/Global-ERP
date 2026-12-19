@@ -71,7 +71,7 @@ async function checkDeviceHealth() {
                     title: `Attendance device "${label}" has gone silent`,
                     body: staleMinutes
                         ? `No contact from this device for ${staleMinutes} minutes (last seen ${device.lastSeenAt!.toISOString()}). Punches during this window won't show up until it reconnects - check its network/power.`
-                        : `This device has never contacted the server. Check its network setup.`,
+                        : `Not connected yet. Please check its network.`,
                     relatedEntityType: "BiometricDevice",
                     relatedEntityId: device.id,
                     severity: "critical",

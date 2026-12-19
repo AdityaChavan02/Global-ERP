@@ -77,7 +77,7 @@ export const postPunch = async (req: HrmsRequest, res: Response) => {
         console.error("[phone-punch] failed:", e);
         // A fault on our side is written down for HR, so it can be told apart from a person who never tried.
         await prisma.$executeRaw`insert into hr_phone_attempts (employee_id, stage, step, message, device) values (${me(req)}, 'FAIL', 'server', ${("Server error: " + (e instanceof Error ? e.message : String(e))).slice(0, 300)}, ${String(req.headers["user-agent"] ?? "").slice(0, 160)})`.catch(() => undefined);
-        return res.status(500).json({ success: false, message: "Could not record the punch. Try again." });
+        return res.status(500).json({ success: false, message: "We couldn't record the punch. Please try again." });
     }
 };
 
@@ -147,7 +147,7 @@ const validSite = (b: Record<string, unknown>) => {
     const name = str(b.name, 80), lat = Number(b.latitude), lng = Number(b.longitude), radius = Math.round(Number(b.radius ?? 150));
     if (!name) return "Give the site a name.";
     if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) return "The latitude and longitude are not valid.";
-    if (!Number.isFinite(radius) || radius < 20 || radius > 2000) return "The allowed distance must be between 20 and 2000 metres.";
+    if (!Number.isFinite(radius) || radius < 20 || radius > 2000) return "The allowed distance needs to be between 20 and 2000 metres.";
     return { name, lat, lng, radius };
 };
 export const adminAddSite = async (req: HrmsRequest, res: Response) => {
@@ -163,7 +163,7 @@ export const adminUpdateSite = async (req: HrmsRequest, res: Response) => {
     if (typeof v === "string") return res.status(400).json({ success: false, message: v });
     const active = req.body?.isActive !== false;
     const n = await prisma.$executeRaw`update hr_phone_sites set name = ${v.name}, latitude = ${v.lat}, longitude = ${v.lng}, radius_m = ${v.radius}, is_active = ${active} where id = ${String(req.params.id)}`;
-    if (!n) return res.status(404).json({ success: false, message: "That site was not found." });
+    if (!n) return res.status(404).json({ success: false, message: "We couldn't find that site. It may have been moved or removed." });
     await AuditService.logAction({ userId: req.user?.id, action: `Phone punch: work site changed (${v.name})`, moduleName: "Attendance", entityType: "PhoneSite", entityId: String(req.params.id), ipAddress: ip(req) });
     return res.json({ success: true });
 };
@@ -171,7 +171,7 @@ export const adminDeleteSite = async (req: HrmsRequest, res: Response) => {
     const id = String(req.params.id);
     await prisma.$executeRaw`update hr_phone_profiles set site_ids = array_remove(site_ids, ${id}) where ${id} = any(site_ids)`;
     const n = await prisma.$executeRaw`delete from hr_phone_sites where id = ${id}`;
-    if (!n) return res.status(404).json({ success: false, message: "That site was not found." });
+    if (!n) return res.status(404).json({ success: false, message: "We couldn't find that site. It may have been moved or removed." });
     await AuditService.logAction({ userId: req.user?.id, action: "Phone punch: work site removed", moduleName: "Attendance", entityType: "PhoneSite", entityId: id, ipAddress: ip(req) });
     return res.json({ success: true });
 };
@@ -238,7 +238,7 @@ export const listProof = async (req: HrmsRequest, res: Response) => {
 };
 
 export const getPicture = async (req: HrmsRequest, res: Response) => {
-    if (!(await mayReview(req))) return res.status(403).json({ success: false, message: "Only HR and finance can see punch pictures." });
+    if (!(await mayReview(req))) return res.status(403).json({ success: false, message: "See punch pictures is done by HR and finance. Please ask them if you need a hand." });
     const rows = await prisma.$queryRaw<{ employee_id: string; selfie_enc: string | null }[]>`select employee_id, selfie_enc from hr_phone_punch_log where id = ${String(req.params.id)}`;
     if (!rows[0]?.selfie_enc) return res.status(404).json({ success: false, message: "There is no picture for this punch." });
     await AuditService.logAction({ userId: req.user?.id, action: "Phone punch: picture viewed", moduleName: "Attendance", targetEmpno: rows[0].employee_id, entityType: "PhonePunch", entityId: String(req.params.id), ipAddress: ip(req) });
@@ -250,7 +250,7 @@ export const lookUpPlace = async (req: HrmsRequest, res: Response) => {
     const all = await mayReview(req);
     if (!all && req.user?.role !== "TEAM_LEADER") return res.status(403).json({ success: false, message: "You cannot see punch locations." });
     const found = await pp.placeOfPunch(String(req.params.id)).catch((e) => { console.error("[phone-punch] place lookup:", e); return null; });
-    if (!found) return res.status(404).json({ success: false, message: "That punch was not found." });
+    if (!found) return res.status(404).json({ success: false, message: "We couldn't find that punch. It may have been moved or removed." });
     if (!all && !(await subordinatesOf(me(req))).has(found.employeeId)) return res.status(403).json({ success: false, message: "This person is not in your team." });
     return res.json({ success: true, ...found.place });
 };
@@ -267,7 +267,7 @@ export const decideFlagged = async (req: HrmsRequest, res: Response) => {
     const caller = me(req);
     const hr = (await usersHolding("attendance", "edit")).some((u) => u.employee_id === caller);
     if (!hr) return res.status(403).json({ success: false, message: "Only HR can decide this." });
-    if (caller === row.employee_id) return res.status(403).json({ success: false, message: "You cannot decide your own punch." });
+    if (caller === row.employee_id) return res.status(403).json({ success: false, message: "You can't yet decide your own punch." });
     if (decision === "APPROVED") {
         const held = await prisma.$queryRaw<{ proof_enc: string | null }[]>`select proof_enc from hr_phone_punch_log where id = ${String(req.params.id)}`;
         let direction: pp.Direction | undefined;

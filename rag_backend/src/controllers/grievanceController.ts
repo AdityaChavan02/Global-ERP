@@ -125,7 +125,7 @@ export const updateGrievanceStatusController = async (req: HrmsRequest, res: Res
         const { id } = req.params;
         const { status, resolution } = req.body as { status?: string; resolution?: string };
         if (!isValidStatus(status)) {
-            return res.status(400).json({ success: false, message: "A valid status is required." });
+            return res.status(400).json({ success: false, message: "Please add a valid status." });
         }
         const actingAsAssigneeEmpno = isHrDepartmentUser(req) ? undefined : req.employee?.EMPNO;
         const updated = await updateGrievanceStatus({ grievanceId: id as string, status, resolution, actingAsAssigneeEmpno });

@@ -1,4 +1,5 @@
 import Loader from "../ui/loader";
+import { InsightsSection } from "../ui/insights-section";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
@@ -129,7 +130,7 @@ function ReviewPanel({ row, period, formula, onClose, onSaved }: { row: TeamRevi
       notify.success("Review saved.");
       onSaved();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not save the review.");
+      notify.error(e instanceof Error ? e.message : "We couldn't save the review just now. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -244,12 +245,12 @@ export default function TeamReviews({ embedded = false }: { embedded?: boolean }
   const body = (
     <SplitView panel={editing ? <ReviewPanel key={editing.EMPNO} row={editing} period={period} formula={formula} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} /> : null}>
       {period && <p className="text-label font-semibold text-foreground">{monthName(period)}</p>}
-      <Tiles items={[
+      <InsightsSection id="team-reviews"><Tiles items={[
         { label: "People in your team", value: all.length },
         { label: "Reviewed", value: reviewed.length, tone: "text-good", hint: all.length ? `${Math.round((reviewed.length / all.length) * 100)}% done` : undefined },
         { label: "Still to review", value: all.length - reviewed.length, tone: all.length - reviewed.length ? "text-warn" : "text-foreground" },
         { label: "Average rating", value: avg === "-" ? "-" : `${avg} / 5` },
-      ]} />
+      ]} /></InsightsSection>
       <Bar search={search} onSearch={setSearch} placeholder="Search name, number or designation"
         onClear={filtersOn ? () => { setSearch(""); setDept("ALL"); setStatus("ALL"); } : undefined}
         selects={[

@@ -19,6 +19,8 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "leave.cl.annual_days": 12,
     // Leave encashment is not used. Off hides it from exit settlements; turn on only if it is ever needed.
     "leave.encashment.enabled": false,
+    // Directors and senior management stay out of every HR list and table unless this is turned on.
+    "hr.show_directors": false,
     "leave.cl.monthly_accrual": 1,
     // false = unused casual leave carries into the next year (it keeps accumulating)
     "leave.cl.lapse_at_year_end": false,
@@ -78,6 +80,9 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // Contract workers are counted on hours worked and are not judged by this.
     "attendance.half_day.extra_minutes": 60,
     "attendance.half_day.grace_minutes": 30,
+    // This close to a full day still counts as full; and the month's first half day is not cut. Both from this date.
+    "attendance.short_day.tolerance_minutes": 15,
+    "attendance.half_day.excused_from": "2026-11-01",
     // People on the company payroll who are paid on hours worked like contract workers (comma-separated employee numbers).
     "attendance.hours_based_empnos": "EMP008",
     // The office rules above apply from this India date (2026 onward). Earlier months keep their stored values.
@@ -154,6 +159,8 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "payroll.double_shift.regular_hours": 8,
     // Overtime on a day counts only when it is more than this many minutes (then all of it counts). Staff and contractors.
     "payroll.overtime.minimum_minutes": 30,
+    // "EMP015:4" = on that weekday (1 Monday .. 7 Sunday) every hour that person works is overtime, not a normal day.
+    "payroll.overtime.full_days": "",
     "payroll.arrears.enabled": true,
     "payroll.leave_adjustment.enabled": true,
     // Attendance rules
@@ -186,6 +193,10 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "attendance.class.custom.full_day_shortfall_minutes": 30,
     // Biometric device: how the terminal's scans are read into shifts.
     "biometric.read_punch_state": true,
+    // Only punches the terminal sends itself are taken; the old office-PC program is turned away.
+    "biometric.terminal_only": true,
+    // The In / Out key decides from this date; a doubtful day goes to the department head.
+    "biometric.follow_key_from": "2026-12-11",
     "biometric.duplicate_scan_seconds": 180,
     "biometric.min_shift_hours": 4,
     "biometric.max_shift_hours": 16,
@@ -238,10 +249,10 @@ const CACHE_TTL_MS = 20_000;
 export function validatePolicyValue(key: string, value: unknown): string | null {
     if (!(key in POLICY_DEFAULTS)) return `Unknown setting: ${key}`;
     const def = POLICY_DEFAULTS[key];
-    if (typeof def === "boolean") return typeof value === "boolean" ? null : "This must be on or off.";
+    if (typeof def === "boolean") return typeof value === "boolean" ? null : "This need to be on or off.";
     if (typeof def === "number") {
         if (typeof value !== "number" || !Number.isFinite(value)) return "This must be a number.";
-        if (value < 0) return "This cannot be negative.";
+        if (value < 0) return "This can't yet be negative.";
         if (key.includes("percent") && value > 1) return "Enter this as a fraction, for example 0.12 for 12%.";
         if (/\.(pay_from_day|pay_to_day)$/.test(key) && (value < 1 || value > 31)) return "Enter a day between 1 and 31.";
         if (/minutes$/.test(key) && value > 600) return "That is more than 10 hours.";
@@ -252,11 +263,11 @@ export function validatePolicyValue(key: string, value: unknown): string | null 
         return null;
     }
     if (Array.isArray(def)) {
-        if (!Array.isArray(value)) return "This must be a list of numbers separated by commas.";
+        if (!Array.isArray(value)) return "This need to be a list of numbers separated by commas.";
         return value.every((v) => typeof v === "number" && v >= 0) ? null : "Use whole numbers separated by commas.";
     }
     if (typeof def === "string") {
-        if (typeof value !== "string") return "This must be text.";
+        if (typeof value !== "string") return "This need to be text.";
         if (/(_time|cutoff)$/.test(key) && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return key.endsWith("full_day_min_time") ? "Use hours and minutes like 11:30." : "Use 24-hour time like 09:30.";
         if (key.endsWith("effective_from") && Number.isNaN(Date.parse(value))) return "Use a date like 2026-01-01.";
         return null;

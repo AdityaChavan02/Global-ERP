@@ -1,0 +1,2 @@
+# Shree Sai Distributors (FMCG distributor, Nashik)
+Exercises: 4 principals (interstate IGST purchases), 160 retailers (registered and unregistered), 78 SKUs in cases/pieces, two godowns with stock-journal transfers, GST rate split 5/18 with round-off, bill-by-bill with part payments, returns via Credit Note with stock back in, scheme discounts via a custom voucher type, salesmen as cost centres, price levels, custom fields (Principal SKU Code, Route), counter cash sales, optional journals. Stock never goes negative.

@@ -80,7 +80,7 @@ export default function DesignProjects() {
   }
 
   const pendCards = [
-    { key: "overdue", label: "Overdue revisions", icon: AlertTriangle, tone: "text-crit bg-crit-soft border-crit/20", n: pending?.counts.overdue ?? 0, items: pending?.overdue ?? [] },
+    { key: "overdue", label: "Revisions waiting longest", icon: AlertTriangle, tone: "text-crit bg-crit-soft border-crit/20", n: pending?.counts.overdue ?? 0, items: pending?.overdue ?? [] },
     { key: "noPlan", label: "Drawings with no revision planned", icon: CircleDashed, tone: "text-warn bg-warn-soft border-warn/20", n: pending?.counts.noPlan ?? 0, items: pending?.noPlan ?? [] },
     { key: "upcoming", label: "Next deadlines", icon: CalendarClock, tone: "text-primary bg-primary/10 border-primary/20", n: pending?.counts.upcoming ?? 0, items: pending?.upcoming ?? [] },
   ];
@@ -106,7 +106,7 @@ export default function DesignProjects() {
                     </li>
                   ))}
                   {c.n > 3 && <li className="text-caption text-muted-foreground">+{c.n - 3} more</li>}
-                  {c.n === 0 && <li className="text-caption text-muted-foreground">Nothing pending</li>}
+                  {c.n === 0 && <li className="text-caption text-muted-foreground">All caught up. Nothing pending.</li>}
                 </ul>
               </div>
             ))}

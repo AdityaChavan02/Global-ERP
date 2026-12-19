@@ -6,9 +6,10 @@ import { startOfDay } from "./attendance.service";
 import { recomputePenalties, monthRangeOf, istDateKey, hoursBasedEmpnos } from "./attendancePenalty.service";
 import { istMinutesOf } from "../utils/attendancePenaltyRules";
 import { markPayrollDirty } from "./payrollRefreshQueue";
+import { withdrawLeaveForWorkedDay } from "./leaveWorkedDay.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService, overtimeMinimumMinutes } from "./policyConfig.service";
-import { overtimeHoursForDay, overtimeAfterHours } from "../utils/payrollRules";
+import { overtimeHoursForDay, overtimeAfterHours, istWeekday, parseFullOvertimeDays } from "../utils/payrollRules";
 import { customShiftOf, nightArrivalFrom, setCustomShortfallMinutes } from "../utils/customShift";
 import { shiftPunches, PunchMode, ChainOptions, pairing, setPairingLimits } from "../utils/punchPairing";
 import { graceMinutesFor } from "./lateStay.service";
@@ -750,6 +751,7 @@ export async function ingestPunches(params: {
         })
         : [];
     const known = new Map(stored_.map((p) => [`${p.deviceUserId}|${p.punchAt.getTime()}`, p]));
+    const resolved = new Map<string, string | null>();
 
     for (const ev of events) {
         // Canonicalise the code here too - not every caller comes through
@@ -760,7 +762,9 @@ export async function ingestPunches(params: {
         const existing = known.get(key);
         if (existing?.employeeId) { duplicates++; continue; }
 
-        const employeeId = await resolveEmployeeId(deviceSerial, deviceUserId);
+        // One lookup per person per batch: a replayed history repeats the same few codes hundreds of times.
+        let employeeId = resolved.get(deviceUserId);
+        if (employeeId === undefined) { employeeId = await resolveEmployeeId(deviceSerial, deviceUserId); resolved.set(deviceUserId, employeeId); }
         if (!employeeId) unmapped++;
 
         if (existing) {
@@ -857,16 +861,42 @@ function shiftWindowOn(dayStart: Date, shift: { startTime: string; endTime: stri
  * Works the overtime of saved days out again under the current rule. Older days were counted from hours worked, which
  * paid for early arrival too. Only people switched on for overtime are touched, and only that one figure changes.
  */
+const fullOvertimeDays = async () => parseFullOvertimeDays(await PolicyConfigService.get<string>("payroll.overtime.full_days").catch(() => ""));
+
+const overtimeDone = new Map<string, { stamp: string; at: number }>();
+/** Everything the stored overtime of a period depends on, read in one go. */
+async function overtimeStamp(employeeIds: string[], from: Date, to: Date): Promise<string> {
+    const [days, people, rosters, rules] = await Promise.all([
+        prisma.attendanceRecord.aggregate({ where: { employeeId: { in: employeeIds }, date: { gte: from, lte: to } }, _count: true, _max: { updatedAt: true } }),
+        prisma.employee.findMany({ where: { EMPNO: { in: employeeIds } }, orderBy: { EMPNO: "asc" }, select: { EMPNO: true, overtimeEligible: true, overtimeThresholdHours: true, shiftPattern: true, employeeClass: true, customShiftStart: true, customShiftEnd: true } }),
+        prisma.shiftAssignment.findMany({ where: { employeeId: { in: employeeIds }, date: { gte: from, lte: to } }, orderBy: { id: "asc" }, select: { id: true, shiftProfileId: true } }),
+        Promise.all([overtimeMinimumMinutes(), PolicyConfigService.get<string>("payroll.overtime.full_days")]),
+    ]);
+    return JSON.stringify([days._count, days._max.updatedAt, people, rosters, rules]);
+}
+
+// ponytail: remembered per server instance; the ten-minute limit covers a shift profile's own times being edited.
 export async function refreshOvertime(employeeIds: string[], from: Date, to: Date): Promise<void> {
+    const key = `${from.toISOString()}|${to.toISOString()}|${[...employeeIds].sort().join()}`;
+    const seen = overtimeDone.get(key);
+    if (seen && Date.now() - seen.at < 10 * 60_000 && seen.stamp === (await overtimeStamp(employeeIds, from, to))) return;
+    await reworkOvertime(employeeIds, from, to);
+    overtimeDone.set(key, { stamp: await overtimeStamp(employeeIds, from, to), at: Date.now() });
+}
+
+async function reworkOvertime(employeeIds: string[], from: Date, to: Date): Promise<void> {
     const minimumMinutes = await overtimeMinimumMinutes();
+    const fullDays = await fullOvertimeDays();
     const people = await prisma.employee.findMany({ where: { EMPNO: { in: employeeIds }, overtimeEligible: true, NOT: { shiftPattern: "DOUBLE" } }, select: { EMPNO: true, overtimeThresholdHours: true, organizationId: true } });
     for (const p of people) {
-        const rows = await prisma.attendanceRecord.findMany({ where: { employeeId: p.EMPNO, date: { gte: from, lte: to }, punchIn: { not: null } }, select: { id: true, date: true, punchIn: true, punchOut: true, punchOut2: true, overtimeHours: true } });
+        const rows = await prisma.attendanceRecord.findMany({ where: { employeeId: p.EMPNO, date: { gte: from, lte: to }, punchIn: { not: null } }, select: { id: true, date: true, punchIn: true, punchOut: true, punchOut2: true, hoursWorked: true, overtimeHours: true } });
         for (const r of rows) {
             const dayStart = startOfDay(r.date);
             let shift = await resolveShiftForDay(p.EMPNO, dayStart, p.organizationId ?? DEFAULT_ORG_ID);
             if (istMinutesOf(r.punchIn!) >= 15 * 60 && !(await isDayShiftOnly(p.EMPNO, dayStart, r.punchIn!))) shift = await nightShiftFor();
-            const hours = overtimeAfterHours({ minimumMinutes, eligible: true, thresholdHours: p.overtimeThresholdHours, ...shiftWindowOn(dayStart, shift), punchOut: r.punchOut2 ?? r.punchOut });
+            const hours = fullDays.get(p.EMPNO) === istWeekday(dayStart)
+                ? overtimeHoursForDay({ minimumMinutes, eligible: true, thresholdHours: 0.0001, hoursWorked: r.hoursWorked })
+                : overtimeAfterHours({ minimumMinutes, eligible: true, thresholdHours: p.overtimeThresholdHours, ...shiftWindowOn(dayStart, shift), punchOut: r.punchOut2 ?? r.punchOut });
             if (Math.abs(hours - (r.overtimeHours ?? 0)) > 0.001) await prisma.attendanceRecord.update({ where: { id: r.id }, data: { overtimeHours: hours } });
         }
     }
@@ -918,28 +948,30 @@ async function deviceSendsDirection(serial: string): Promise<boolean> {
 
 const stateCache = new Map<string, { at: number; holds: boolean }>();
 /**
- * The office punch agent reads the terminal over the network and files the terminal's punch state (0 in, 1 out, 4 overtime
- * in, 5 overtime out) in the verify column, with a status of 0. A terminal is read that way when its recent scans
- * have only those values there, and both 0 and 1 among them.
+ * Two formats arrive from the same terminal. Sent by the terminal itself (more than four columns): the punch state
+ * (0 in, 1 out, 4 overtime in, 5 overtime out) is the status, and the next column says how the person was recognised.
+ * Read by the office punch agent (four columns): the status is always 0 and the state is filed in that next column.
  */
+export const fromTerminalItself = (rawLine: string | null | undefined): boolean => (rawLine ?? "").split("\t").length > 4;
+
+/** True when the agent's lines from this terminal carry the state: only state values there, with both 0 and 1 among them. */
 async function verifyHoldsState(serial: string): Promise<boolean> {
     if ((await PolicyConfigService.get<boolean>("biometric.read_punch_state").catch(() => true)) === false) return false;
     const hit = stateCache.get(serial);
     if (hit && Date.now() - hit.at < 10 * 60_000) return hit.holds;
     const since = new Date(Date.now() - 60 * 86_400_000);
-    const [ins, outs, other] = await Promise.all([
-        prisma.biometricPunch.count({ where: { deviceSerial: serial, verifyMode: "0", punchAt: { gte: since } } }),
-        prisma.biometricPunch.count({ where: { deviceSerial: serial, verifyMode: "1", punchAt: { gte: since } } }),
-        prisma.biometricPunch.count({ where: { deviceSerial: serial, verifyMode: { notIn: ["0", "1", "4", "5"] }, NOT: { verifyMode: null }, punchAt: { gte: since } } }),
-    ]);
-    const holds = ins > 0 && outs > 0 && other === 0;
+    const rows = await prisma.$queryRaw<{ v: string | null }[]>`
+        SELECT DISTINCT verify_mode AS v FROM hr_biometric_punches
+        WHERE device_serial = ${serial} AND punch_at >= ${since} AND array_length(string_to_array(raw_line, E'\t'), 1) <= 4`;
+    const seen = rows.map((r) => r.v).filter((v): v is string => v !== null);
+    const holds = seen.includes("0") && seen.includes("1") && seen.every((v) => ["0", "1", "4", "5"].includes(v));
     stateCache.set(serial, { at: Date.now(), holds });
     return holds;
 }
 
 /** The way in or out the person chose, when the scan carries it: the phone buttons, or a terminal's In/Out keys. */
-function directionOf(p: { verifyMode: string | null; deviceStatus: string | null }, deviceSendsKeys: boolean, stateInVerify = false): "IN" | "OUT" | undefined {
-    if (stateInVerify && !p.verifyMode?.startsWith("PHONE")) {
+export function directionOf(p: { verifyMode: string | null; deviceStatus: string | null; rawLine?: string | null }, deviceSendsKeys: boolean, stateInVerify = false): "IN" | "OUT" | undefined {
+    if (stateInVerify && !p.verifyMode?.startsWith("PHONE") && !fromTerminalItself(p.rawLine)) {
         if (p.verifyMode === "0" || p.verifyMode === "4") return "IN";
         if (p.verifyMode === "1" || p.verifyMode === "5") return "OUT";
     }
@@ -949,6 +981,21 @@ function directionOf(p: { verifyMode: string | null; deviceStatus: string | null
     if (st === "4") return "IN";
     if (st === "0" && deviceSendsKeys) return "IN";
     return undefined;
+}
+
+export async function askHeadToReview(employeeId: string, day: string, doubt: string, recordId: string): Promise<void> {
+    const { resolveApproverCandidates } = await import("./approvalWorkflow.service");
+    const [heads, emp] = await Promise.all([
+        resolveApproverCandidates(employeeId, "MANAGER"),
+        prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { name: true } }),
+    ]);
+    for (const head of heads.filter((h) => h !== employeeId)) {
+        await NotificationService.send({
+            recipientEmployeeId: head, type: "punch_review", severity: "warning", requiresAction: true,
+            title: `Check punches: ${emp?.name?.trim() ?? employeeId}, ${day.split("-").reverse().join("/")}`,
+            body: doubt, relatedEntityType: "AttendanceRecord", relatedEntityId: recordId, dedupeKey: `punch-review:${employeeId}:${day}`,
+        });
+    }
 }
 
 export async function foldEmployeeDay(employeeId: string, day: Date): Promise<void> {
@@ -986,7 +1033,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const chain: ChainOptions = {};
     if (mode === "AUTO") {
         // Read back far enough to find where a run of shifts starts, and use the roster and approved corrections as anchors.
-        const back = new Date(dayStart.getTime() - 10 * 86_400_000);
+        const back = new Date(dayStart.getTime() - 45 * 86_400_000);
         const older = await prisma.biometricPunch.findMany({ where: { employeeId, punchAt: { gte: back, lt: fromAt } }, orderBy: { punchAt: "asc" } });
         chainRaw = [...older.map((p) => ({ ...p, dir: directionOf(p, trustedDevices.has(p.deviceSerial), stateDevices.has(p.deviceSerial)) })), ...raw];
         const rosterRows = await prisma.shiftAssignment.findMany({
@@ -996,7 +1043,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         chain.nightDays = new Set(rosterRows.filter((r) => r.shiftProfile.crossesMidnight).map((r) => r.date.toISOString().slice(0, 10)));
         chain.dayDays = new Set(rosterRows.filter((r) => !r.shiftProfile.crossesMidnight).map((r) => r.date.toISOString().slice(0, 10)));
         const fixes = await prisma.attendanceRegularisation.findMany({
-            where: { employeeId, status: "APPROVED", date: { gte: back, lte: new Date(dayStart.getTime() + 2 * 86_400_000) }, requestedPunchIn: { not: null }, requestedPunchOut: { not: null } },
+            where: { employeeId, status: "APPROVED", reversedAt: null, date: { gte: back, lte: new Date(dayStart.getTime() + 2 * 86_400_000) }, requestedPunchIn: { not: null }, requestedPunchOut: { not: null } },
             select: { requestedPunchIn: true, requestedPunchOut: true },
         });
         chain.consumed = fixes.map((f) => {
@@ -1005,6 +1052,8 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
             return { from: new Date(f.requestedPunchIn!.getTime() - 30 * 60_000), to: new Date(to.getTime() + 45 * 60_000) };
         });
     }
+    // From this date the key pressed decides; earlier days keep the reading by times (policy "biometric.follow_key_from").
+    chain.timesOnly = istDateKey(dayStart) < ((await PolicyConfigService.get<string>("biometric.follow_key_from").catch(() => null)) ?? "2026-12-11");
     const dayRes = shiftPunches(chainRaw, istDateKey(dayStart), mode, chain);
     const all = dayRes.all;
     const pair1 = dayRes.pairs[0] ?? { inAt: null, outAt: null };
@@ -1031,9 +1080,9 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     // (Never for day-shift staff: their lone evening scan is a way out with no way in.)
     // An approved correction is what the person worked: it wins over the scans, so a later re-read cannot undo it.
     const approved = await prisma.attendanceRegularisation.findFirst({
-        where: { employeeId, date: dayStart, status: "APPROVED" },
+        where: { employeeId, date: dayStart, status: "APPROVED", reversedAt: null },
         orderBy: [{ decidedAt: "desc" }, { createdAt: "desc" }],
-        select: { requestedPunchIn: true, requestedPunchOut: true },
+        select: { requestedPunchIn: true, requestedPunchOut: true, clearPunchIn: true, clearPunchOut: true },
     });
     const fixedIn = approved?.requestedPunchIn ?? null;
     let fixedOut = approved?.requestedPunchOut ?? null;
@@ -1072,7 +1121,9 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         if (existing.punchOut && (!punchOut || existing.punchOut > punchOut)) punchOut = existing.punchOut;
     }
     if (fixedIn) punchIn = fixedIn;
+    else if (approved?.clearPunchIn) punchIn = null; // a time removed by an approved correction stays removed
     if (fixedOut) punchOut = fixedOut;
+    else if (approved?.clearPunchOut) punchOut = null;
 
     // Hours are the time actually between the way in and the way out of each pair (never first scan to last scan).
     const span = (a: Date | null, b: Date | null) => (a && b ? (b.getTime() - a.getTime()) / 3_600_000 : 0);
@@ -1098,7 +1149,10 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     // beyond that person's own daily threshold (e.g. 12h or 10h).
     // Overtime is only the time after working hours; a double shift keeps its own hours-based rule.
     const minimumMinutes = await safe(overtimeMinimumMinutes, 30, "overtime minimum");
-    const overtimeHours = isDouble
+    const allOvertime = !!emp?.overtimeEligible && (await fullOvertimeDays()).get(employeeId) === istWeekday(dayStart);
+    const overtimeHours = allOvertime
+        ? overtimeHoursForDay({ minimumMinutes, eligible: true, thresholdHours: 0.0001, hoursWorked })
+        : isDouble
         ? overtimeHoursForDay({ minimumMinutes, eligible: true, thresholdHours: emp?.overtimeThresholdHours ?? 8, hoursWorked })
         : overtimeAfterHours({ minimumMinutes, eligible: !!emp?.overtimeEligible, thresholdHours: emp?.overtimeThresholdHours, ...shiftWindowOn(dayStart, shiftForDay), punchOut: punchOut2 ?? punchOut });
 
@@ -1112,7 +1166,11 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     if (hoursWorked !== null && hoursWorked > (isDouble ? 25 : MAX_PLAUSIBLE_HOURS)) reasons.push(`implausible span (${hoursWorked.toFixed(1)}h)`);
     if (dayRes.unsure && !approved) reasons.push(`shift not confirmed: read as a ${dayRes.unsure} shift from the clock`);
     if (hadFuturePunch) reasons.push("future-dated punch ignored");
-    if (dayRes.mixedUp) reasons.push("In/Out buttons pressed the wrong way round: read by time");
+    if (dayRes.mixedUp) reasons.push("In/Out buttons pressed the not quite right way round: read by time.");
+    // A shift still running has no Out yet: nothing to question until it is over.
+    const stillOpen = !!punchIn && !punchOut && now - punchIn.getTime() < 16 * 3_600_000;
+    const doubt = dayRes.doubt && !approved && !stillOpen ? dayRes.doubt : null;
+    if (doubt) reasons.push(doubt);
     if (emp?.status === "EXITED" || (emp?.exitDate && deviceFirst.getTime() > emp.exitDate.getTime())) {
         reasons.push("punch after employee exit");
     }
@@ -1129,7 +1187,12 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         create: { employeeId, date: dayStart, ...common },
         update: common,
     });
+    // They came in on a day of approved leave: it is an ordinary day, not leave.
+    if (punchIn || punchOut) await safe(() => withdrawLeaveForWorkedDay(employeeId, istDateKey(dayStart)), false, "leave on a worked day");
     await recomputePenalties([employeeId], monthRangeOf(dayStart));
+
+    // The department head is asked to look at a doubtful day, once, while it is still fresh.
+    if (doubt && now - dayStart.getTime() < 3 * 86_400_000) await safe(() => askHeadToReview(employeeId, istDateKey(dayStart), doubt, saved.id), undefined, "head review notice");
 
     // Tell the person the first time today is marked late (the dedupe key stops repeats when the day is re-read).
     const isToday = dayStart.toLocaleDateString("en-CA") === new Date().toLocaleDateString("en-CA");
@@ -1207,14 +1270,19 @@ export async function reconcile(params: { from?: Date; to?: Date; pendingOnly?: 
     // in the same month, so folding out of date order gives the wrong ladder.
     const ordered = [...days.values()].sort((a, b) => a.date.getTime() - b.date.getTime());
     let foldedDays = 0;
+    const failedFold = new Set<string>();
     for (const { employeeId, date } of ordered) {
         try {
             await foldEmployeeDay(employeeId, date);
             foldedDays++;
         } catch (err) {
+            failedFold.add(employeeId);
             console.error(`[biometric] reconcile fold failed for ${employeeId} ${calendarDateKey(date)}:`, err);
         }
     }
+    // A punch the fold leaves unmarked (contractors, a punch outside the day's window) would be read again every 15
+    // minutes for ever, which kept the one server busy for over a minute each time. Mark what was read; failures stay pending.
+    if (params.pendingOnly && ordered.length) await prisma.biometricPunch.updateMany({ where: { ...where, employeeId: { not: null, notIn: [...failedFold] }, processedAt: null }, data: { processedAt: new Date() } });
     if (ordered.length) await recomputePenalties([...new Set(ordered.map((d) => d.employeeId))], { from: ordered[0].date, to: new Date(ordered[ordered.length - 1].date.getTime() + 86399999) });
     // Days corrected by hand are judged again too (they may hold no scan at all).
     if (params.deviceUserId) return { reResolved, foldedDays };

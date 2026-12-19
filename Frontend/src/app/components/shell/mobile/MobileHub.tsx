@@ -38,11 +38,11 @@ export default function MobileHub() {
         </div>
       )}
       {tab.id === "time" && user?.phonePunch && (
-        <Link to="/hrms/my-punch" className="flex min-h-20 items-center gap-4 rounded-2xl bg-primary px-5 text-primary-foreground active:opacity-90">
+        <Link to="/hrms/my-punch" className="flex min-h-20 items-center gap-4 rounded-2xl bg-primary px-5 !text-white active:opacity-90">
           <Fingerprint className="h-9 w-9 shrink-0" aria-hidden />
           <span className="flex-1">
-            <span className="block text-section font-semibold">Punch in or out</span>
-            <span className="block text-body opacity-80">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
+            <span className="block text-section font-semibold !text-white">Punch in or out</span>
+            <span className="block text-body opacity-80 !text-white">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
           </span>
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>

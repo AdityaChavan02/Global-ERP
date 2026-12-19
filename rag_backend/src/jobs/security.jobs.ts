@@ -14,7 +14,7 @@ const since = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 export async function checkForTrouble(): Promise<void> {
     const failed = await prisma.auditLog.groupBy({ by: ["recordId"], where: { createdAt: { gte: since(15) }, action: { startsWith: "Sign-in refused" } }, _count: true });
     for (const f of failed.filter((x) => x._count >= 8)) {
-        await tellContact({ title: "Many failed sign-ins", body: `${f._count} refused sign-ins for ${f.recordId} in 15 minutes.`, dedupeKey: `sec:fail:${f.recordId}:${day()}` });
+        await tellContact({ title: "Repeated sign-in attempts", body: `${f._count} refused sign-ins for ${f.recordId} in 15 minutes.`, dedupeKey: `sec:fail:${f.recordId}:${day()}` });
     }
     const exports = await prisma.auditLog.groupBy({ by: ["userId"], where: { createdAt: { gte: since(15) }, moduleName: "Exports" }, _count: true });
     for (const e of exports.filter((x) => x._count >= 15)) {

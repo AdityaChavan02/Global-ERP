@@ -21,7 +21,7 @@ function RailButton({
   onPick: (space: ShellSpace) => void;
 }) {
   const Icon = space.Icon;
-  const unread = useChatUnread();
+  const unread = useChatUnread(space.id === "chat");
   return (
     <button
       onClick={() => onPick(space)}
@@ -67,8 +67,10 @@ export default function RailNav({
   panelOpen: boolean;
   onTogglePanel: () => void;
 }) {
-  const scrollSpaces = spaces.filter((s) => s.id !== "personal");
-  const personalSpace = spaces.find((s) => s.id === "personal");
+  const lowIds = ["help"];
+  const scrollSpaces = spaces.filter((s) => s.id !== "personal" && s.id !== "settings" && !lowIds.includes(s.id));
+  const lowSpaces = spaces.filter((s) => lowIds.includes(s.id));
+  const personalSpace = spaces.find((s) => s.id === "settings");
 
   return (
     <nav className="h-full w-[51px] shrink-0 rounded-md bg-rail flex flex-col items-center py-2 gap-1.5 overflow-hidden" style={{ marginRight: "var(--shell-gap, 2px)" }}>
@@ -89,6 +91,14 @@ export default function RailNav({
           <RailButton key={space.id} space={space} active={space.id === activeId} onPick={onPick} />
         ))}
       </div>
+
+      {lowSpaces.length > 0 && (
+        <div className="shrink-0 w-full flex flex-col items-center gap-1">
+          {lowSpaces.map((space) => (
+            <RailButton key={space.id} space={space} active={space.id === activeId} onPick={onPick} />
+          ))}
+        </div>
+      )}
 
       {personalSpace && (
         <div className="shrink-0 w-full flex flex-col items-center border-t border-white/10 pt-2">

@@ -1,4 +1,5 @@
 import { useIsMobile } from "../ui/use-mobile";
+import { InsightsSection } from "../ui/insights-section";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { SentActions } from "../ui/sent-actions";
 import { WriteButton } from "../ui/view-only";
@@ -22,7 +23,7 @@ import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 const ISSUE_TYPES = [
   "Harassment or misconduct",
-  "My personal data (see, correct or delete)",
+  "My personal data (see, correct or remove).",
   "Payroll or benefits",
   "Workplace or facilities",
   "Manager or team",
@@ -138,7 +139,7 @@ function GrievanceDrawer({
       onChanged();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to update status.");
+      setError(e instanceof Error ? e.message : "We couldn't update status just now. Please try again.");
     } finally {
       setUpdating(false);
     }
@@ -152,7 +153,7 @@ function GrievanceDrawer({
       onChanged();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to assign issue.");
+      setError(e instanceof Error ? e.message : "We couldn't assign issue.");
     } finally {
       setAssigning(false);
     }
@@ -252,7 +253,7 @@ function GrievanceDrawer({
                 </SelectContent>
               </Select>
               <Textarea
-                placeholder="Resolution note (required to resolve or close)..."
+                placeholder="Resolution note (needed to resolve or close)..."
                 value={resolution}
                 onChange={(e) => setResolution(e.target.value)}
                 rows={3}
@@ -308,7 +309,7 @@ export default function GrievanceHrms() {
   const [drawerMode, setDrawerMode] = useState<"HR" | "ASSIGNEE">("ASSIGNEE");
 
   async function loadMine() {
-    setLoadingMine(true);
+    setLoadingMine((v) => v);
     try {
       const res = await hrmsApi.listMyGrievances();
       setMyGrievances(res.data ?? []);
@@ -320,7 +321,7 @@ export default function GrievanceHrms() {
   }
 
   async function loadAssignedToMe() {
-    setLoadingAssigned(true);
+    setLoadingAssigned((v) => v);
     try {
       const res = await hrmsApi.listGrievancesAssignedToMe();
       setAssignedToMe(res.data ?? []);
@@ -333,7 +334,7 @@ export default function GrievanceHrms() {
 
   async function loadQueue() {
     if (!isHrUser) return;
-    setLoadingQueue(true);
+    setLoadingQueue((v) => v);
     try {
       const res = await hrmsApi.listAllGrievances(statusFilter === "ALL" ? undefined : statusFilter);
       setQueue(res.data ?? []);
@@ -410,7 +411,7 @@ export default function GrievanceHrms() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!subject.trim() || !description.trim()) {
-      setSubmitError("Subject and description are required.");
+      setSubmitError("Please add subject and description.");
       return;
     }
     setSubmitting(true);
@@ -429,7 +430,7 @@ export default function GrievanceHrms() {
       setAttachments([]);
       loadMine();
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : "Failed to submit issue.");
+      setSubmitError(e instanceof Error ? e.message : "We couldn't submit issue just now. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -614,7 +615,7 @@ export default function GrievanceHrms() {
                   <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
                 )}
                 {!loadingAssigned && assignedToMe.length === 0 && (
-                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nothing assigned to you.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">All caught up. Nothing assigned to you.</TableCell></TableRow>
                 )}
                 {!loadingAssigned && assignedToMe.map((g) => (
                   <TableRow key={g.id} className="hover:bg-muted">
@@ -642,11 +643,13 @@ export default function GrievanceHrms() {
 
   const issueManagementContent = (
     <div className="space-y-6">
-      <div className="grid gap-4 @md:grid-cols-3">
-        <StatCard label="Open issues" value={openIssues.length} tone="primary" hint="Not yet resolved" />
-        <StatCard label="Overdue" value={overdueIssues.length} tone={overdueIssues.length > 0 ? "crit" : "good"} hint="Past their SLA deadline" />
-        <StatCard label="Resolved" value={resolvedIssues.length} tone="good" hint="Resolved or closed" />
-      </div>
+      <InsightsSection id="grievance">
+        <div className="grid gap-4 @md:grid-cols-3">
+          <StatCard label="Open issues" value={openIssues.length} tone="primary" hint="Not yet resolved" />
+          <StatCard label="Overdue" value={overdueIssues.length} tone={overdueIssues.length > 0 ? "crit" : "good"} hint="Past their SLA deadline" />
+          <StatCard label="Resolved" value={resolvedIssues.length} tone="good" hint="Resolved or closed" />
+        </div>
+      </InsightsSection>
 
       <Card>
         <CardContent className="pt-6">

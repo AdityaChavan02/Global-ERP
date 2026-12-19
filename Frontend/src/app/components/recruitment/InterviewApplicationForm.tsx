@@ -125,7 +125,7 @@ export default function InterviewApplicationForm() {
 
   const uploadCv = async (file: File | null) => {
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { setCvError("The file must be under 10 MB."); return; }
+    if (file.size > 10 * 1024 * 1024) { setCvError("The file needs to be under 10 MB."); return; }
     setCvBusy(true);
     setCvError(null);
     try {
@@ -141,7 +141,7 @@ export default function InterviewApplicationForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.fullName.trim() || !f.email.trim() || !f.mobile.trim()) {
-      setErrorMessage("Full name, email and mobile number are required.");
+      setErrorMessage("Please add full name, email and mobile number.");
       return;
     }
     if (!cv) {

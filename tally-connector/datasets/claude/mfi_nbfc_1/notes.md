@@ -1,0 +1,2 @@
+# Mahalakshmi Micro Finance (microfinance NBFC, Kolhapur)
+Exercises: ~720 borrower ledgers (small loans), weekly group collections as one voucher with dozens of ledger lines (principal per borrower plus interest income to a field-officer cost centre), processing fee with GST at disbursement, repeat loan cycles, carried opening loan balances, missed instalments, NPA write-offs, quarterly provision journals, co-lending and bank borrowings, interest with TDS, weekly cash-to-bank contra. No stock, no bill-by-bill.

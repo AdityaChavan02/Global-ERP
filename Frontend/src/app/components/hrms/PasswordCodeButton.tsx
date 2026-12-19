@@ -18,7 +18,7 @@ export default function PasswordCodeButton({ empNo, name }: { empNo: string; nam
       const r = await request<{ success: boolean; code: string }>(`/account-access/reset-code/${encodeURIComponent(empNo)}`, { method: "POST" });
       setCode(r.code);
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not make a code.");
+      notify.error(e instanceof Error ? e.message : "We couldn't make a code just now. Please try again.");
     } finally {
       setBusy(false);
     }

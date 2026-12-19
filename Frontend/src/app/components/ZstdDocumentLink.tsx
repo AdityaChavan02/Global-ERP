@@ -40,7 +40,7 @@ export default function ZstdDocumentLink({ url, className, children }: ZstdDocum
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
     } catch (error) {
       console.error('Failed to open document:', error);
-      notify.error('Failed to open document. Please try again later.');
+      notify.error('We couldn\'t open document. Please try again later.');
     } finally {
       setLoading(false);
     }

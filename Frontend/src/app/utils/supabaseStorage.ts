@@ -74,7 +74,7 @@ export const uploadPDF = async (
     onProgress?: (progress: number) => void
 ) => {
     if (file.type !== 'application/pdf') {
-        throw new Error('File must be a PDF');
+        throw new Error('File needs to be a PDF.');
     }
     const folder = typeof folderOrProgress === 'string' ? folderOrProgress : 'pdfs';
     const progressCb = typeof folderOrProgress === 'function' ? folderOrProgress : onProgress;
@@ -90,7 +90,7 @@ export const uploadImage = async (
     onProgress?: (progress: number) => void
 ) => {
     if (!file.type.startsWith('image/')) {
-        throw new Error('File must be an image');
+        throw new Error('File needs to be an image.');
     }
     const folder = typeof folderOrProgress === 'string' ? folderOrProgress : 'images';
     const progressCb = typeof folderOrProgress === 'function' ? folderOrProgress : onProgress;

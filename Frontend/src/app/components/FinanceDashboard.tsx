@@ -232,7 +232,7 @@ export default function FinanceDashboard() {
 
   // Load Data from Backend Database
   const loadData = async () => {
-    setIsLoading(true);
+    setIsLoading((v) => v);
     try {
       // 1. Load claims from DB
       const claimRes = await getTravelClaims();

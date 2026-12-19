@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { useLiveRefresh } from "../hooks/useLiveRefresh";
 import { KeyRound, Mail, ShieldAlert } from "lucide-react";
 import PageContainer from "./shell/PageContainer";
@@ -38,7 +39,7 @@ export default function SystemAdminDashboard() {
   const [resetting, setResetting] = useState(false);
 
   const load = (silent = false) => {
-    if (silent) setRefreshing(true); else setLoading(true);
+    if (silent) setRefreshing(true); else setLoading((v) => v);
     return accountAccessApi.listLog()
       .then((r) => { if (r.success) setRows(r.data); })
       .catch(() => {})
@@ -116,54 +117,54 @@ export default function SystemAdminDashboard() {
 
         <div className="bg-card rounded-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-caption">
-              <thead>
-                <tr className="bg-muted/60 text-overline text-muted-foreground">
-                  <th className="px-3 py-2 text-left font-medium">Event</th>
-                  <th className="px-3 py-2 text-left font-medium">Employee</th>
-                  <th className="px-3 py-2 text-left font-medium">Sent to</th>
-                  <th className="px-3 py-2 text-left font-medium">Initiated by</th>
-                  <th className="px-3 py-2 text-left font-medium">When</th>
-                  <th className="px-3 py-2 text-left font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="w-full text-caption">
+              <TableHeader>
+                <TableRow className="bg-muted/60 text-overline text-muted-foreground">
+                  <TableHead className="px-3 py-2 text-left font-medium">Event</TableHead>
+                  <TableHead className="px-3 py-2 text-left font-medium">Employee</TableHead>
+                  <TableHead className="px-3 py-2 text-left font-medium">Sent to</TableHead>
+                  <TableHead className="px-3 py-2 text-left font-medium">Initiated by</TableHead>
+                  <TableHead className="px-3 py-2 text-left font-medium">When</TableHead>
+                  <TableHead className="px-3 py-2 text-left font-medium">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {loading ? (
-                  <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading...</td></tr>
+                  <TableRow><TableCell colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading...</TableCell></TableRow>
                 ) : shown.length === 0 ? (
-                  <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No credential events match.</td></tr>
+                  <TableRow><TableCell colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No credential events match.</TableCell></TableRow>
                 ) : (
                   shown.map((r) => {
                     const Icon = TYPE_ICON[r.type] ?? KeyRound;
                     return (
-                      <tr key={r.id} className="border-t border-border">
-                        <td className="px-3 py-2">
+                      <TableRow key={r.id} className="border-t border-border">
+                        <TableCell className="px-3 py-2">
                           <span className="inline-flex items-center gap-1.5 text-foreground">
                             <Icon className="h-3.5 w-3.5 text-muted-foreground" /> {TYPE_LABEL[r.type] ?? r.type}
                           </span>
-                        </td>
-                        <td className="px-3 py-2">
+                        </TableCell>
+                        <TableCell className="px-3 py-2">
                           <div className="text-foreground">{r.name}</div>
                           <div className="text-muted-foreground">{r.empno}</div>
-                        </td>
-                        <td className="px-3 py-2 text-muted-foreground">{r.sentToEmail}</td>
-                        <td className="px-3 py-2 text-muted-foreground">{r.initiatedByEmpno ?? "Self-service"}</td>
-                        <td className="px-3 py-2 tabular text-muted-foreground">{fmt(r.createdAt)}</td>
-                        <td className="px-3 py-2">
+                        </TableCell>
+                        <TableCell className="px-3 py-2 text-muted-foreground">{r.sentToEmail}</TableCell>
+                        <TableCell className="px-3 py-2 text-muted-foreground">{r.initiatedByEmpno ?? "Self-service"}</TableCell>
+                        <TableCell className="px-3 py-2 tabular text-muted-foreground">{fmt(r.createdAt)}</TableCell>
+                        <TableCell className="px-3 py-2">
                           {r.type === "FORGOT_PASSWORD_REQUESTED" ? (
                             r.completedAt ? <Badge variant="success">Completed</Badge>
-                              : r.expired ? <Badge variant="critical">Expired, unused</Badge>
+                              : r.expired ? <Badge variant="critical">Ended, not used</Badge>
                               : <Badge variant="warning">Awaiting code</Badge>
                           ) : (
                             <Badge variant="secondary">Sent</Badge>
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       </div>

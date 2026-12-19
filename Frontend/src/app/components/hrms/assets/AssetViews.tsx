@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { InsightsSection } from "../../ui/insights-section";
 import { Plus } from "lucide-react";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
@@ -65,6 +66,8 @@ export function AssetDashboard({ rows, meta, onOpen, version }: { rows: Asset[];
   const needs = att ? att.down.length + att.overdue.length + att.low.length : 0;
   return (
     <div className="space-y-4">
+      <InsightsSection id="assets-dashboard">
+      <div className="space-y-4">
       <Tiles items={[
         { label: "Assets", value: live.length, hint: `${live.filter((a) => a.assignedTo).length} with employees` },
         { label: "Need attention", value: needs || unhealthy, tone: needs || unhealthy ? "text-warn" : "text-good", hint: `${overdue} maintenance overdue` },
@@ -86,6 +89,8 @@ export function AssetDashboard({ rows, meta, onOpen, version }: { rows: Asset[];
           <Bars data={forecast} xKey="name" stacked legend format={(v) => rupees(v)} height={220} yWidth={70} series={[{ key: "maintenance", name: "Maintenance", tone: "amber" }, { key: "replacement", name: "Replacement", tone: "rose" }]} />
         </Card>
       )}
+      </div>
+      </InsightsSection>
       <Card title="Recently bought">
         <Table>
           <TableHeader><TableRow><TableHead>Asset</TableHead><TableHead>Kind</TableHead><TableHead>Department</TableHead><TableHead>With</TableHead><TableHead>Bought</TableHead>{money(meta) && <TableHead className="text-right">Price</TableHead>}</TableRow></TableHeader>
@@ -97,7 +102,7 @@ export function AssetDashboard({ rows, meta, onOpen, version }: { rows: Asset[];
             ))}
           </TableBody>
         </Table>
-        {recent.length === 0 && <p className="py-6 text-center text-muted-foreground">Nothing added yet. Use Add asset and drop in an invoice.</p>}
+        {recent.length === 0 && <p className="py-6 text-center text-muted-foreground">Nothing yet added yet. Use Add asset and drop in an invoice.</p>}
       </Card>
       <div><h2 className="mb-2 text-section font-semibold text-foreground">Needs attention</h2><AttentionView version={version} onOpen={onOpen} /></div>
     </div>
@@ -114,6 +119,8 @@ export function CompanyAssets({ rows, meta, onOpen }: { rows: Asset[]; meta: Met
   const value = shown.reduce((t, a) => t + (a.purchaseCost ?? 0), 0);
   return (
     <div className="space-y-4">
+      <InsightsSection id="assets-company">
+      <div className="space-y-4">
       <Tiles items={[
         { label: "Assets", value: shown.length },
         { label: "With employees", value: shown.filter((a) => a.assignedTo).length },
@@ -124,6 +131,8 @@ export function CompanyAssets({ rows, meta, onOpen }: { rows: Asset[]; meta: Met
         <Card title="By kind" className="lg:col-span-3"><Bars data={count(shown, (a) => kind(a.category)).slice(0, 8)} xKey="name" series={[{ key: "value", name: "Assets", tone: "indigo" }]} height={200} /></Card>
         <Card title="Condition" className="lg:col-span-2"><Donut data={healthData(shown)} center={{ value: String(shown.length), label: "assets" }} height={200} /></Card>
       </div>
+      </div>
+      </InsightsSection>
       <Filter meta={meta} q={q} setQ={setQ} dept={dept} setDept={setDept} extra={[
         { id: "cat", label: "Kind", value: cat, onChange: setCat, options: [{ value: "ALL", label: "All kinds" }, ...meta.categories.map((c) => ({ value: c.key, label: c.label }))] },
         { id: "st", label: "Condition", value: st, onChange: setSt, options: [{ value: "ALL", label: "Any condition" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))] },
@@ -159,6 +168,8 @@ export function EmployeeAssets({ rows, meta, onOpen }: { rows: Asset[]; meta: Me
   const top = (() => { const m = new Map<string, number>(); for (const a of shown) m.set(a.assignedName ?? "", (m.get(a.assignedName ?? "") ?? 0) + 1); return [...m].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 8); })();
   return (
     <div className="space-y-4">
+      <InsightsSection id="assets-employees">
+      <div className="space-y-4">
       <Tiles items={[
         { label: "Assets with employees", value: shown.length }, { label: "Employees holding assets", value: new Set(shown.map((a) => a.assignedTo)).size },
         { label: "Not healthy", value: shown.filter((a) => a.status !== "HEALTHY").length, tone: "text-warn" },
@@ -168,6 +179,8 @@ export function EmployeeAssets({ rows, meta, onOpen }: { rows: Asset[]; meta: Me
         <Card title="Who holds the most" className="lg:col-span-3"><Bars data={top} xKey="name" series={[{ key: "value", name: "Assets", tone: "teal" }]} layout="vertical" yWidth={140} height={Math.max(180, top.length * 32)} /></Card>
         <Card title="With employees or not" className="lg:col-span-2"><Donut data={[{ name: "With employees", value: held.length, tone: "indigo" as const }, { name: "With the company", value: live.length - held.length, tone: "slate" as const }].filter((d) => d.value)} center={{ value: String(live.length), label: "assets" }} height={200} /></Card>
       </div>
+      </div>
+      </InsightsSection>
       <Filter meta={meta} q={q} setQ={setQ} dept={dept} setDept={setDept} />
       {shown.length === 0 ? <Empty>No asset is with anyone.</Empty> : (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
@@ -242,6 +255,8 @@ export function MaintenanceSchedule({ rows, meta, onOpen, version }: { rows: Ass
   const byMonth = (() => { const m = new Map<string, number>(); for (const a of withPlan) if (a.nextMaintenanceOn) m.set(monthKey(a.nextMaintenanceOn), (m.get(monthKey(a.nextMaintenanceOn)) ?? 0) + 1); return [...m].sort().slice(0, 12).map(([k, value]) => ({ name: monthShort(k), value })); })();
   return (
     <div className="space-y-4">
+      <InsightsSection id="assets-maintenance">
+      <div className="space-y-4">
       <Tiles items={[
         { label: "Overdue", value: n("OVERDUE"), tone: n("OVERDUE") ? "text-crit" : "text-good" }, { label: "Due this week or reported", value: n("SOON"), tone: n("SOON") ? "text-warn" : "text-foreground" },
         { label: "Scheduled later", value: n("LATER") }, { label: "No schedule set", value: none, hint: "give the asset a gap in days" },
@@ -250,8 +265,10 @@ export function MaintenanceSchedule({ rows, meta, onOpen, version }: { rows: Ass
         <Card title="Due, month by month" className="lg:col-span-3"><Bars data={byMonth} xKey="name" series={[{ key: "value", name: "Assets due", tone: "amber" }]} height={200} /></Card>
         <Card title="Where things stand" className="lg:col-span-2"><Donut data={[{ name: "Overdue", value: n("OVERDUE"), tone: "rose" as const }, { name: "Due soon", value: n("SOON"), tone: "amber" as const }, { name: "Scheduled", value: n("LATER"), tone: "green" as const }].filter((d) => d.value)} center={{ value: String(withPlan.length), label: "tracked" }} height={200} /></Card>
       </div>
+      </div>
+      </InsightsSection>
       <Filter meta={meta} q={q} setQ={setQ} dept={dept} setDept={setDept} extra={[{ id: "when", label: "Status", value: when, onChange: setWhen, options: [{ value: "ALL", label: "All" }, { value: "OVERDUE", label: "Overdue" }, { value: "SOON", label: "Due soon" }, { value: "LATER", label: "Scheduled" }] }]} />
-      {shown.length === 0 ? <Empty>Nothing is due or reported.</Empty> : (
+      {shown.length === 0 ? <Empty>Nothing yet is due or reported.</Empty> : (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
           <Table>
             <TableHeader><TableRow><TableHead>Asset</TableHead><TableHead>Department</TableHead><TableHead>With</TableHead><TableHead>Every</TableHead><TableHead>Last done</TableHead><TableHead>Next due</TableHead><TableHead>Status</TableHead>{money(meta) && <TableHead className="text-right">Cost each time</TableHead>}</TableRow></TableHeader>
@@ -300,11 +317,15 @@ export function ConsumablesView({ meta, assets }: { meta: Meta; assets: Asset[] 
   const runway = shown.filter((c) => c.daysLeft != null).sort((a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0)).slice(0, 8).map((c) => ({ name: c.name, value: c.daysLeft ?? 0 }));
   return (
     <div className="space-y-4">
+      <InsightsSection id="assets-consumables">
+      <div className="space-y-4">
       <Tiles items={[
         { label: "Items", value: shown.length }, { label: "Running low", value: low.length, tone: low.length ? "text-warn" : "text-good" },
         { label: "Stock value", value: rupees(stockValue) }, { label: "Used per month", value: shown.reduce((t, c) => t + (c.usedPerMonth || 0), 0), hint: "units across all items" },
       ]} />
       {runway.length > 0 && <Card title="Days of stock left"><Bars data={runway} xKey="name" series={[{ key: "value", name: "Days", tone: "teal" }]} colorBy={(r) => (Number(r.value) < 15 ? "rose" : Number(r.value) < 30 ? "amber" : "green")} layout="vertical" yWidth={150} height={Math.max(180, runway.length * 32)} /></Card>}
+      </div>
+      </InsightsSection>
       <Bar search={q} onSearch={setQ} placeholder="Search item or supplier" onClear={q || dept !== "ALL" ? () => { setQ(""); setDept("ALL"); } : undefined}
         selects={[{ id: "d", label: "Department", value: dept, onChange: setDept, options: [{ value: "ALL", label: "All" }, ...meta.departments.map((d) => ({ value: d, label: d }))] }]}>
         {meta.me.manage && <Button write className="h-11" onClick={() => { setV({}); setForm("new"); }}><Plus className="h-4 w-4" /> Add item</Button>}

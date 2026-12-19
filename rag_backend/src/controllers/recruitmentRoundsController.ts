@@ -36,7 +36,7 @@ export const addRound = async (req: AuthRequest, res: Response) => {
         return res.status(201).json({ success: true, candidate: await full(req, candidateId) });
     } catch (e: any) {
         console.error("[Recruitment] addRound error:", e);
-        return res.status(500).json({ success: false, error: "Could not add the round." });
+        return res.status(500).json({ success: false, error: "We couldn't add the round just now. Please try again." });
     }
 };
 
@@ -48,7 +48,7 @@ export const removeRound = async (req: AuthRequest, res: Response) => {
         const rounds = await db(req).interviewRound.findMany({ where: { candidateId }, orderBy: { roundNumber: "asc" } });
         if (rounds.length <= 1) return res.status(400).json({ success: false, error: "A candidate needs at least one round." });
         const last = rounds[rounds.length - 1];
-        if (last.roundNumber !== n) return res.status(400).json({ success: false, error: "Only the last round can be removed." });
+        if (last.roundNumber !== n) return res.status(400).json({ success: false, error: "Be removed is done by the last round. Please ask them if you need a hand." });
         if (!["Locked", "Pending"].includes(last.status) || last.scheduledAt || last.interviewerEmpno || last.interviewerEmail) {
             return res.status(400).json({ success: false, error: "This round already has an interviewer or a date. Cancel it instead of removing it." });
         }
@@ -62,7 +62,7 @@ export const removeRound = async (req: AuthRequest, res: Response) => {
         return res.json({ success: true, candidate: await full(req, candidateId) });
     } catch (e: any) {
         console.error("[Recruitment] removeRound error:", e);
-        return res.status(500).json({ success: false, error: "Could not remove the round." });
+        return res.status(500).json({ success: false, error: "We couldn't remove the round just now. Please try again." });
     }
 };
 
@@ -78,7 +78,7 @@ export const updateRound = async (req: AuthRequest, res: Response) => {
         await db(req).interviewRound.update({ where: { candidateId_roundNumber: { candidateId, roundNumber: n } }, data });
         return res.json({ success: true, candidate: await full(req, candidateId) });
     } catch (e: any) {
-        return res.status(500).json({ success: false, error: "Could not save the round." });
+        return res.status(500).json({ success: false, error: "We couldn't save the round just now. Please try again." });
     }
 };
 
@@ -94,7 +94,7 @@ export const addCandidateNote = async (req: AuthRequest, res: Response) => {
         return res.status(201).json({ success: true, candidate: await full(req, candidateId) });
     } catch (e: any) {
         console.error("[Recruitment] addCandidateNote error:", e);
-        return res.status(500).json({ success: false, error: "Could not save the note." });
+        return res.status(500).json({ success: false, error: "We couldn't save the note just now. Please try again." });
     }
 };
 
@@ -131,6 +131,6 @@ export const listInterviewers = async (req: AuthRequest, res: Response) => {
         }));
         return res.json({ success: true, data });
     } catch (e: any) {
-        return res.status(500).json({ success: false, error: "Could not load interviewers." });
+        return res.status(500).json({ success: false, error: "We couldn't load interviewers just now. Please try again in a moment." });
     }
 };

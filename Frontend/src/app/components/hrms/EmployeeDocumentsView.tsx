@@ -42,7 +42,7 @@ export function DocumentPreview({ docs, index, onIndex, onClose }: { docs: Emplo
           <div className="min-h-0 flex-1 overflow-y-auto bg-muted/40 p-3">
             {isPdf(d) ? <PdfView key={d.id} url={d.downloadURL} title={d.filename} />
               : isImage(d) ? <img key={d.id} src={d.downloadURL} alt={d.filename} className="mx-auto max-h-full max-w-full rounded border border-border bg-white object-contain" />
-              : <p className="py-16 text-center text-caption text-muted-foreground">This kind of file cannot be previewed. Use Download.</p>}
+              : <p className="py-16 text-center text-caption text-muted-foreground">This kind of file can't yet be previewed. Use Download.</p>}
           </div>
           <div className="flex shrink-0 items-center justify-between border-t border-border bg-card px-3 py-2">
             <button type="button" className={nav} disabled={index === 0} onClick={() => onIndex(index - 1)}><ChevronLeft className="h-4 w-4" />Back</button>

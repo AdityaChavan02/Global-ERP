@@ -11,7 +11,7 @@ export async function fetchPayslipPdf(payslip: Record<string, unknown>, fileName
     });
   let res = await send();
   if (res.status === 401 && (await refreshOnce())) res = await send();
-  if (!res.ok) throw new Error("Could not draw the payslip PDF. Please try again.");
+  if (!res.ok) throw new Error("We couldn't draw the payslip PDF. Please try again just now. Please try again.");
   const blob = await res.blob();
   return new File([blob], fileName, { type: "application/pdf" });
 }

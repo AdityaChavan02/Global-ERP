@@ -43,7 +43,7 @@ export async function reportAssetHealth(params: {
         throw new AssetHealthError("This asset is not assigned to you.");
     }
     if (params.healthStatus !== AssetHealthStatus.WORKING_FINE && !params.healthReason?.trim()) {
-        throw new AssetHealthError("A reason is required when reporting anything other than Working Fine.");
+        throw new AssetHealthError("A reason is needed when reporting anything other than Working Fine.");
     }
 
     const updated = await prisma.iTAssetDetail.update({

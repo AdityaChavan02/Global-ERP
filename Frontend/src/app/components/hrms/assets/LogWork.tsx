@@ -97,7 +97,7 @@ export function LogWork({ asset, onClose, onDone }: { asset: { id: string; name:
                     </div>
                   </Field>
                   <Field label="Part taken out" wide>
-                    <Pick value={v.oldId ?? ""} onChange={set("oldId")} options={[{ value: "", label: "Nothing taken out (a new part is added)" }, ...(m?.parts.map((p) => ({ value: p.id, label: `${p.name} · ${p.code}` })) ?? [])]} placeholder="Choose" />
+                    <Pick value={v.oldId ?? ""} onChange={set("oldId")} options={[{ value: "", label: "Nothing yet taken out (a new part is added)." }, ...(m?.parts.map((p) => ({ value: p.id, label: `${p.name} · ${p.code}` })) ?? [])]} placeholder="Choose" />
                   </Field>
                   {oldPart && <Field label="The old part goes to" wide><Pick value={v.fate ?? "SCRAP"} onChange={set("fate")} options={[{ value: "SCRAP", label: "Scrap" }, { value: "STORE", label: "Store (still good)" }, { value: "REPAIR", label: "Repair" }]} placeholder="Choose" /></Field>}
                   <Field label="New part">{input("newName")}</Field>

@@ -44,7 +44,7 @@ export default function HolidayCalendarWidget({
     const now = new Date();
     Promise.all([-1, 0, 1].map((step) => hrmsApi.listHolidays(now.getFullYear() + step)))
       .then((years) => setHolidays(years.flatMap((y) => y.data ?? [])))
-      .catch((e) => console.error("Failed to load holidays", e))
+      .catch((e) => console.error("We couldn't load holidays just now. Please try again in a moment.", e))
       .finally(() => setLoading(false));
   }, []);
 

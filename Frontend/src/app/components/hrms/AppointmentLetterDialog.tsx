@@ -30,11 +30,11 @@ export default function AppointmentLetterDialog({
       });
       let res = await send();
       if (res.status === 401 && (await refreshOnce())) res = await send();
-      if (!res.ok) { notify.error("Could not draw the letter."); return; }
+      if (!res.ok) { notify.error("We couldn't draw the letter just now. Please try again."); return; }
       const url = URL.createObjectURL(await res.blob());
       window.open(url, "_blank", "noopener");
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch { notify.error("Could not draw the letter."); }
+    } catch { notify.error("We couldn't draw the letter just now. Please try again."); }
     finally { setBusy(false); }
   };
 
@@ -43,7 +43,7 @@ export default function AppointmentLetterDialog({
     setBusy(true);
     try {
       const r = await recruitmentApi.startOnboarding(candidate.id, body);
-      if (!r.success) { notify.error((r as any).error || "Could not send."); return; }
+      if (!r.success) { notify.error((r as any).error || "We couldn't send that just now. Please try again."); return; }
       onSent(r.candidate, r.emailed, r.candidatePortalUrl);
     } catch { notify.error("Could not reach the server."); }
     finally { setBusy(false); }

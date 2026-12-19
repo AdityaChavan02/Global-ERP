@@ -21,6 +21,8 @@ export interface PunchPair<T> {
 }
 
 export interface DayPunches<T> {
+    /** Why the keys pressed do not add up to a clean in and out, in words for the department head. */
+    doubt?: string;
     /** The In / Out buttons the person pressed disagree with the order of the day, so the times were read instead. */
     mixedUp?: boolean;
     /** Read from the clock alone and could equally be the other kind of shift: HR should confirm it. */
@@ -83,14 +85,14 @@ function directed<T extends Scan>(scans: T[]): PunchPair<T> {
     return { inAt, outAt: [...after].reverse().find((p) => p.dir !== "IN") ?? null };
 }
 
-function dedupe<T extends Scan>(sorted: T[], windowMs: number): T[] {
+function dedupe<T extends Scan>(sorted: T[], windowMs: number, keepBothKeys = false): T[] {
     const kept: T[] = [];
     for (const p of sorted) {
         const last = kept[kept.length - 1];
         // A quick In followed by Out (or the reverse), both chosen by the person, are two different punches.
         const opposite = !!p.dir && !!last?.dir && p.dir !== last.dir;
         // An Out and then an In seconds apart is a wrong key then the right one: the Out never happened.
-        if (last && opposite && last.dir === "OUT" && p.dir === "IN" && p.punchAt.getTime() - last.punchAt.getTime() < windowMs) kept.pop();
+        if (!keepBothKeys && last && opposite && last.dir === "OUT" && p.dir === "IN" && p.punchAt.getTime() - last.punchAt.getTime() < windowMs) kept.pop();
         else if (last && !opposite && p.punchAt.getTime() - last.punchAt.getTime() < windowMs) continue;
         kept.push(p);
     }
@@ -98,6 +100,8 @@ function dedupe<T extends Scan>(sorted: T[], windowMs: number): T[] {
 }
 
 export interface ChainOptions {
+    /** A day before the key-decides rule began: read by the times, as it was. */
+    timesOnly?: boolean;
     /** Days (IST yyyy-mm-dd) the roster puts the person on a shift that starts in the evening. */
     nightDays?: Set<string>;
     /** Days the roster puts the person on a day shift. */
@@ -114,7 +118,16 @@ export interface ChainOptions {
  * decides which scan starts the shift, so people who rotate (two days, five nights) read correctly.
  */
 function chainShifts<T extends Scan>(sorted: T[], dayKey: string, o: ChainOptions): DayPunches<T> {
-    const scans = dedupe(sorted, pairing.dupMs).filter((p) => !o.consumed?.some((c) => p.punchAt >= c.from && p.punchAt <= c.to));
+    const all = dedupe(sorted, pairing.dupMs).filter((p) => !o.consumed?.some((c) => p.punchAt >= c.from && p.punchAt <= c.to));
+    // A run of shifts starts with the first scan after a day off (no scan for 20 hours or more): an evening scan starts a
+    // night run, a morning scan a day run, and the run keeps that rhythm from there. Reading from an arbitrary scan
+    // instead (the start of the window) flips a 12-hour night run into day shifts and puts each way out on the next day.
+    let from = 0;
+    for (let q = 1; q < all.length; q++) {
+        if (istKey(all[q].punchAt) > dayKey) break;
+        if (all[q].punchAt.getTime() - all[q - 1].punchAt.getTime() >= 20 * 3_600_000) from = q;
+    }
+    const scans = all.slice(from);
     const forced = new Set<T>();
     for (const k of o.nightDays ?? []) { const f = scans.find((p) => istKey(p.punchAt) === k && istMin(p.punchAt) >= 15 * 60); if (f) forced.add(f); }
     for (const k of o.dayDays ?? []) { const f = scans.find((p) => istKey(p.punchAt) === k && istMin(p.punchAt) >= 4 * 60 && istMin(p.punchAt) < 13 * 60); if (f) forced.add(f); }
@@ -156,7 +169,66 @@ function chainShifts<T extends Scan>(sorted: T[], dayKey: string, o: ChainOption
     return { all: [mine.inAt!, ...(mine.outAt ? [mine.outAt] : [])], pairs: [mine], unsure };
 }
 
+/**
+ * Owner's rule: the key pressed decides. When every scan carries In or Out, In goes in the way-in column and Out in the
+ * way-out column; nothing is moved. What does not add up is described in `doubt`, with what the times suggest, for the
+ * department head to confirm or correct. Scans without a key are still read by their times.
+ */
 export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode, opts: ChainOptions = {}): DayPunches<T> {
+    if (opts.timesOnly || punches.length === 0 || !punches.every((p) => p.dir)) return readByTimes(punches, dayKey, mode, opts);
+    const read = byKeys(punches, dayKey, mode, opts);
+    const guess = readByTimes(punches, dayKey, mode, opts).pairs[0];
+    const mine = read.pairs[0];
+    const differs = !!guess && (guess.inAt?.punchAt.getTime() !== mine?.inAt?.punchAt.getTime() || guess.outAt?.punchAt.getTime() !== mine?.outAt?.punchAt.getTime());
+    if (!differs || !read.doubt) return read;
+    const at = (p: T | null) => (p ? `${istKey(p.punchAt).slice(5).split("-").reverse().join("/")} ${hhmm(p.punchAt)}` : "none");
+    return { ...read, doubt: `${read.doubt} By the times it looks like in ${at(guess.inAt)}, out ${at(guess.outAt)}.` };
+}
+
+const hhmm = (d: Date) => `${String(Math.floor(istMin(d) / 60)).padStart(2, "0")}:${String(istMin(d) % 60).padStart(2, "0")}`;
+
+function byKeys<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode, o: ChainOptions): DayPunches<T> {
+    const window = mode === "DOUBLE" ? 20_000 : pairing.dupMs;
+    const scans: T[] = [];
+    for (const p of [...punches].sort((a, b) => a.punchAt.getTime() - b.punchAt.getTime())) {
+        const last = scans[scans.length - 1];
+        if (last && last.dir === p.dir && p.punchAt.getTime() - last.punchAt.getTime() < window) continue; // the same key tapped twice
+        if (!o.consumed?.some((c) => p.punchAt >= c.from && p.punchAt <= c.to)) scans.push(p);
+    }
+    const shifts: PunchPair<T>[] = [];
+    const since = (a: T, b: T) => b.punchAt.getTime() - a.punchAt.getTime();
+    let open: T | null = null;
+    for (const p of scans) {
+        if (p.dir === "IN") {
+            if (open && since(open, p) < pairing.minMs) continue; // pressed In again soon after: the first stands
+            if (open) shifts.push({ inAt: open, outAt: null });
+            open = p;
+        } else if (open && since(open, p) <= pairing.maxMs) {
+            shifts.push({ inAt: open, outAt: p });
+            open = null;
+        } else {
+            if (open) { shifts.push({ inAt: open, outAt: null }); open = null; }
+            const last = shifts[shifts.length - 1];
+            if (last?.inAt && last.outAt && since(last.inAt, p) <= pairing.maxMs) last.outAt = p; // a later Out: the last one stands
+            else shifts.push({ inAt: null, outAt: p });
+        }
+    }
+    if (open) shifts.push({ inAt: open, outAt: null });
+
+    const mine = shifts.filter((x) => istKey((x.inAt ?? x.outAt)!.punchAt) === dayKey);
+    if (mine.length === 0) return { all: [], pairs: [] };
+    const used = mine.flatMap((x) => [x.inAt, x.outAt]).filter((p): p is T => !!p);
+    const inAt = mine.find((x) => x.inAt)?.inAt ?? null;
+    let outAt = [...mine].reverse().find((x) => x.outAt)?.outAt ?? null;
+    if (inAt && outAt && outAt.punchAt < inAt.punchAt) outAt = null; // an earlier Out is not the end of a later In
+    const stray = mine.filter((x) => !x.inAt && inAt && x.outAt!.punchAt < inAt.punchAt).map((x) => `An Out at ${hhmm(x.outAt!.punchAt)} has no In before it.`);
+    const long = !!inAt && !!outAt && since(inAt, outAt) > pairing.maxMs;
+    const pairs = long ? mine.slice(0, 2) : [{ inAt, outAt }];
+    const doubt = [...stray, !inAt ? "Out pressed with no In before it." : "", !outAt ? "No Out after the In." : ""].filter(Boolean).join(" ");
+    return { all: used, pairs, doubt: doubt || undefined };
+}
+
+export function readByTimes<T extends Scan>(punches: T[], dayKey: string, mode: PunchMode, opts: ChainOptions = {}): DayPunches<T> {
     const sorted = [...punches].sort((a, b) => a.punchAt.getTime() - b.punchAt.getTime());
 
     if (mode === "DAY") {
@@ -188,40 +260,67 @@ export function shiftPunches<T extends Scan>(punches: T[], dayKey: string, mode:
 
     if (!sorted.some((p) => p.dir)) return chainShifts(sorted, dayKey, opts);
 
-    // AUTO: walk the calendar days in order so a night shift's way out is not mistaken for the next way in.
-    const byDay = new Map<string, T[]>();
-    for (const p of dedupe(sorted, pairing.dupMs)) {
+    return keyedShifts(sorted, dayKey, opts);
+}
+
+/** Rest needed between two shifts of someone who is not a double-shift worker. */
+const MIN_REST_MS = 3_600_000;
+const SHORT_STINT_MS = 15 * 60_000;
+/** A scan this close to the start or end of a shift is an extra tap, not a shift of its own. */
+const EXTRA_TAP_MS = 2 * 3_600_000;
+
+/**
+ * Scans with In / Out keys, for people who work days or nights. Keys are pressed wrongly often, so the times make the
+ * pairs (a way out is 4 to 16 hours after its way in) and the keys only choose between readings: of all the ways to
+ * pair the scans, take the one with the most shifts that agree best with the keys and the roster. One wrong key can no
+ * longer turn a night into a day, or push every later way out onto the next day.
+ */
+function keyedShifts<T extends Scan>(sorted: T[], dayKey: string, o: ChainOptions): DayPunches<T> {
+    // An Out and an In a moment apart are both kept: leaving a night and starting the day is exactly that.
+    const scans = dedupe(sorted, pairing.dupMs, true).filter((p) => !o.consumed?.some((c) => p.punchAt >= c.from && p.punchAt <= c.to));
+    const t = scans.map((p) => p.punchAt.getTime());
+    const key = (p: T, want: "IN" | "OUT") => (!p.dir ? 0 : p.dir === want ? 1 : -1);
+    const rostered = (p: T) => {
         const k = istKey(p.punchAt);
-        byDay.set(k, [...(byDay.get(k) ?? []), p]);
-    }
-    const keys = [...byDay.keys()].sort();
-    if (keys.length === 0) return { all: [], pairs: [] };
-    const result = new Map<string, { all: T[]; pair: PunchPair<T> | null }>();
-    let prevKey: string | null = null;
-    let prevNight = false;
-    for (let k = keys[0]; k <= nextKey(keys[keys.length - 1]); k = nextKey(k)) {
-        const scans = [...(byDay.get(k) ?? [])];
-        if (prevNight && prevKey && scans.length > 0 && scans[0].dir === "OUT" && istMin(scans[0].punchAt) < 14 * 60) {
-            const out = scans.shift()!;
-            const prev = result.get(prevKey)!;
-            prev.pair!.outAt = out;
-            prev.all.push(out);
+        const at = istMin(p.punchAt);
+        return (o.nightDays?.has(k) && at >= 15 * 60) || (o.dayDays?.has(k) && at >= 4 * 60 && at < 13 * 60) ? 1 : 0;
+    };
+    const best = new Array<number>(scans.length + 1).fill(0);
+    const outOf = new Array<number>(scans.length).fill(-1);
+    const after = (j: number) => { let k = j + 1; while (k < scans.length && t[k] - t[j] < MIN_REST_MS && !(scans[j].dir === "OUT" && scans[k].dir === "IN")) k++; return k; };
+    for (let i = scans.length - 1; i >= 0; i--) {
+        best[i] = best[i + 1];
+        for (let j = i + 1; j < scans.length && t[j] - t[i] <= pairing.maxMs; j++) {
+            const agree = key(scans[i], "IN") + key(scans[j], "OUT");
+            // A short stint counts only inside one day, half an hour or more, with the keys not both against it.
+            const short = t[j] - t[i] < pairing.minMs;
+            if (short && (t[j] - t[i] < SHORT_STINT_MS || agree < 0 || istKey(scans[i].punchAt) !== istKey(scans[j].punchAt))) continue;
+            const score = (short ? 5 : 30) + 10 * agree + 10 * rostered(scans[i]) + (scans.length - i) / 1000 + best[after(j)];
+            if (score >= best[i]) { best[i] = score; outOf[i] = j; }
         }
-        prevNight = false;
-        if (scans.length === 0) { result.set(k, { all: [], pair: null }); prevKey = k; continue; }
-        const first = scans[0];
-        const last = scans[scans.length - 1];
-        const spanMs = last.punchAt.getTime() - first.punchAt.getTime();
-        // An evening start is a night shift, unless the person also marked Out that same day.
-        if (first.dir === "IN" && !scans.some((p) => p.dir === "OUT") && istMin(first.punchAt) >= 15 * 60 && (scans.length === 1 || spanMs < 6 * 3_600_000)) {
-            result.set(k, { all: [first], pair: { inAt: first, outAt: null } });
-            prevNight = true;
-        } else {
-            result.set(k, { all: scans, pair: scans.some((p) => p.dir) ? directed(scans) : { inAt: first, outAt: scans.length > 1 ? last : null } });
-        }
-        prevKey = k;
     }
-    const mine = result.get(dayKey);
-    if (!mine || !mine.pair) return { all: [], pairs: [] };
-    return { all: mine.all, pairs: [mine.pair] };
+    const shifts: [number, number][] = [];
+    for (let i = 0; i < scans.length; ) {
+        if (outOf[i] < 0) { i++; continue; }
+        shifts.push([i, outOf[i]]);
+        i = after(outOf[i]);
+    }
+    const mine = shifts.filter(([i]) => istKey(scans[i].punchAt) === dayKey);
+    if (mine.length) {
+        const mixedUp = mine.some(([a, b]) => scans[a].dir === "OUT" || scans[b].dir === "IN");
+        // Stepping out and back is still one day: the first way in and the last way out are what show. A stretch longer
+        // than one shift can be is two shifts (a day and then a night), and both stay.
+        const [i, j] = [mine[0][0], mine[mine.length - 1][1]];
+        const pairs = t[j] - t[i] <= pairing.maxMs
+            ? [{ inAt: scans[i], outAt: scans[j] }]
+            : [{ inAt: scans[i], outAt: scans[mine[0][1]] }, { inAt: scans[mine[1][0]], outAt: scans[j] }];
+        return { all: pairs.flatMap((p) => [p.inAt, p.outAt]), pairs, mixedUp };
+    }
+    // No complete shift began today: a lone scan, unless it is only an extra tap around a shift.
+    const lone = scans.filter((p, i) => istKey(p.punchAt) === dayKey && !shifts.some(([a, b]) => (i >= a && i <= b) || Math.abs(t[i] - t[a]) < EXTRA_TAP_MS || Math.abs(t[i] - t[b]) < EXTRA_TAP_MS));
+    if (lone.length === 0) return { all: [], pairs: [] };
+    // An evening scan is the start of a night whose way out has not been read yet; earlier in the day the key says.
+    const first = lone[0];
+    const isOut = first.dir === "OUT" && istMin(first.punchAt) < LONE_OUT_FROM;
+    return { all: lone, pairs: [isOut ? { inAt: null, outAt: first } : { inAt: first, outAt: null }], mixedUp: first.dir === "OUT" && !isOut };
 }

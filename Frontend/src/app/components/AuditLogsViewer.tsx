@@ -3,7 +3,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { ResizableDrawer } from "./ui/resizable-drawer";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Download, SlidersHorizontal } from "lucide-react";
 import { useIsMobile } from "./ui/use-mobile";
@@ -82,6 +82,7 @@ interface AuditLogRow {
   entityType: string | null;
   fieldName: string | null;
   targetEmpno: string | null;
+  targetName?: string | null;
   recordId: string | null;
   previousValue: unknown;
   newValue: unknown;
@@ -107,15 +108,9 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
 
   // Filters
   const [q, setQ] = useState("");
-  const [actor, setActor] = useState("");
-  const [targetEmpno, setTargetEmpno] = useState("");
   const [department, setDepartment] = useState(fixedDepartment || "");
-  const [module, setModule] = useState("");
   const [area, setArea] = useState("");
   const [archive, setArchive] = useState<{ month: string; rows: number; sizeBefore: number; sizeStored: number }[] | null>(null);
-  const [entityType, setEntityType] = useState("");
-  const [field, setField] = useState("");
-  const [action, setAction] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [offset, setOffset] = useState(0);
@@ -123,21 +118,15 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
   const buildParams = () => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
-    if (actor) params.set("actor", actor);
-    if (targetEmpno) params.set("targetEmpno", targetEmpno);
     if (department) params.set("department", department);
-    if (module) params.set("module", module);
     if (area) params.set("area", area);
-    if (entityType) params.set("entityType", entityType);
-    if (field) params.set("field", field);
-    if (action) params.set("action", action);
     if (startDate) params.set("startDate", startDate);
     if (endDate) params.set("endDate", endDate);
     return params;
   };
 
   const fetchLogs = async () => {
-    setLoading(true);
+    setLoading((v) => v);
     try {
       const params = buildParams();
       params.set("limit", String(PAGE_SIZE));
@@ -155,7 +144,7 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
   useEffect(() => {
     fetchLogs();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, actor, targetEmpno, department, module, area, entityType, field, action, startDate, endDate, offset]);
+  }, [q, department, area, startDate, endDate, offset]);
 
   // Any filter change resets to the first page.
   const setFilter = (setter: (v: string) => void) => (v: string) => {
@@ -168,13 +157,10 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
   const rangeEnd = Math.min(offset + logs.length, total);
 
   return (
-    <div className="bg-card rounded-card shadow-raised border border-border overflow-hidden mt-6">
-      <div className="p-6 border-b border-border flex flex-col gap-4">
-        <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-section text-foreground">Audit Log</h2>
-            <p className="text-body text-muted-foreground mt-1">Every tracked change, scoped to what you're allowed to see</p>
-          </div>
+    <div className="mt-2 min-w-0">
+      <div className="flex flex-col gap-4 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-body text-muted-foreground">Every tracked change, scoped to what you're allowed to see</p>
           <div className="flex gap-2">
             <Button onClick={fetchLogs} variant="secondary">Refresh</Button>
             <Button
@@ -212,26 +198,8 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
           </div>
         )}
 
-        <div className="flex flex-wrap gap-3">
-          <Input type="text" placeholder="Search..." className="w-full md:w-48" value={q} onChange={(e) => setFilter(setQ)(e.target.value)} />
-          {phone && <Button variant="outline" onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters}><SlidersHorizontal className="h-4 w-4" /> {moreFilters ? "Hide filters" : "More filters"}</Button>}
-          <div className={phone ? (moreFilters ? "grid w-full grid-cols-2 gap-2 [&>*]:!w-full" : "hidden") : "contents"}>
-          <Input type="text" placeholder="Actor..." className="w-40" value={actor} onChange={(e) => setFilter(setActor)(e.target.value)} />
-          <Input type="text" placeholder="Employee EMPNO..." className="w-40" value={targetEmpno} onChange={(e) => setFilter(setTargetEmpno)(e.target.value)} />
-          <Select value={department || "All"} onValueChange={(v) => setFilter(setDepartment)(v === "All" ? "" : v)} disabled={!!fixedDepartment}>
-            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All">All Departments</SelectItem>
-              <SelectItem value="HR/ADMIN">HR/ADMIN</SelectItem>
-              <SelectItem value="PROCUREMENT">PROCUREMENT</SelectItem>
-              <SelectItem value="ARCHITECTURE">ARCHITECTURE</SelectItem>
-              <SelectItem value="MECHANICAL">MECHANICAL</SelectItem>
-              <SelectItem value="ELECTRICAL">ELECTRICAL</SelectItem>
-              <SelectItem value="PLUMBING">PLUMBING</SelectItem>
-              <SelectItem value="STRUCTURAL">STRUCTURAL</SelectItem>
-              <SelectItem value="EXPORT">EXPORT</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input type="text" placeholder="Search anything..." className="w-full md:w-64" value={q} onChange={(e) => setFilter(setQ)(e.target.value)} />
           <select aria-label="Area" value={area} onChange={(e) => setFilter(setArea)(e.target.value)} className="h-9 w-48 rounded-field border border-border bg-input-background px-2 text-body">
             <option value="">All areas</option>
             <option value="corrections">Attendance corrections</option>
@@ -244,79 +212,45 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
             <option value="approvals">Approvals</option>
             <option value="exports">Exports</option>
           </select>
-          <Input type="text" placeholder="Module..." className="w-36" value={module} onChange={(e) => setFilter(setModule)(e.target.value)} />
-          <Input type="text" placeholder="Entity type..." className="w-36" value={entityType} onChange={(e) => setFilter(setEntityType)(e.target.value)} />
-          <Input type="text" placeholder="Field..." className="w-32" value={field} onChange={(e) => setFilter(setField)(e.target.value)} />
-          <Input type="text" placeholder="Action..." className="w-36" value={action} onChange={(e) => setFilter(setAction)(e.target.value)} />
           <Input type="date" aria-label="From date" className="w-40" value={startDate} onChange={(e) => setFilter(setStartDate)(e.target.value)} />
           <Input type="date" aria-label="To date" className="w-40" value={endDate} onChange={(e) => setFilter(setEndDate)(e.target.value)} />
-          </div>
         </div>
       </div>
 
-      <div className="overflow-x-auto min-w-0">
+      <div className="min-w-0 rounded-card border border-border">
         <Table className="text-caption text-left">
           <TableHeader>
             <TableRow className="bg-muted text-muted-foreground">
               <TableHead className="text-overline whitespace-nowrap">Date & Time</TableHead>
-              <TableHead className="text-overline whitespace-nowrap">Actor</TableHead>
-              <TableHead className="text-overline whitespace-nowrap">Department</TableHead>
-              <TableHead className="text-overline whitespace-nowrap">Action</TableHead>
-              <TableHead className="text-overline whitespace-nowrap">Module</TableHead>
-              <TableHead className="text-overline whitespace-nowrap">Field</TableHead>
-              <TableHead className="text-overline whitespace-nowrap">Employee</TableHead>
-              <TableHead className="text-overline whitespace-nowrap">Details</TableHead>
+              <TableHead className="text-overline">Who</TableHead>
+              <TableHead className="text-overline">What happened</TableHead>
+              <TableHead className="text-overline">About</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={8} className="p-8 text-center text-muted-foreground">Loading audit logs...</TableCell>
+                <TableCell colSpan={4} className="p-8 text-center text-muted-foreground">Loading audit logs...</TableCell>
               </TableRow>
             ) : logs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="p-8 text-center text-muted-foreground">No logs found matching criteria.</TableCell>
+                <TableCell colSpan={4} className="p-8 text-center text-muted-foreground">No logs found matching criteria.</TableCell>
               </TableRow>
             ) : (
               logs.map((log) => (
-                <TableRow key={log.id}>
+                <TableRow key={log.id} onClick={() => setSelectedLog(log)} className="cursor-pointer hover:bg-muted/40">
                   <TableCell className="whitespace-nowrap text-muted-foreground">
                     {new Date(log.createdAt).toLocaleString("en-GB")}
                   </TableCell>
                   <TableCell>
                     <div className="font-medium text-foreground">{log.employeeName || "System"}</div>
-                    {log.designation && log.designation !== "N/A" && (
-                      <div className="text-caption text-muted-foreground">{log.designation}</div>
-                    )}
+                    <div className="text-caption text-muted-foreground">{[log.designation && log.designation !== "N/A" ? log.designation : null, log.department].filter(Boolean).join(" · ")}</div>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    <span className="inline-block px-2.5 py-1 bg-muted text-foreground rounded-field text-caption font-medium">
-                      {log.department || "N/A"}
-                    </span>
+                  <TableCell className="max-w-[28rem]">
+                    <div className="text-foreground [overflow-wrap:anywhere]">{log.action}</div>
+                    <div className="text-caption text-muted-foreground">{log.moduleName}</div>
                   </TableCell>
-                  <TableCell>
-                    <Badge variant={
-                      log.action.includes("Deleted") ? "critical" :
-                      log.action.includes("Updated") ? "default" :
-                      log.action.includes("Approved") || log.action.includes("Generated") ? "success" :
-                      "secondary"
-                    }>
-                      {log.action}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{log.moduleName}</TableCell>
-                  <TableCell className="text-muted-foreground">{log.fieldName || <span className="text-muted-foreground">-</span>}</TableCell>
-                  <TableCell className="font-mono text-caption text-muted-foreground">{log.targetEmpno || log.recordId || "-"}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {log.newValue ? (
-                      <button
-                        onClick={() => setSelectedLog(log)}
-                        className="text-primary hover:underline text-caption"
-                      >
-                        View Changes
-                      </button>
-                    ) : "-"}
-                  </TableCell>
+                  <TableCell className="text-foreground">{log.targetName || log.targetEmpno || "-"}</TableCell>
                 </TableRow>
               ))
             )}
@@ -332,38 +266,39 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
         </div>
       </div>
 
-      <Dialog open={!!selectedLog} onOpenChange={(o) => { if (!o) setSelectedLog(null); }}>
-        <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
-          {selectedLog && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="text-section">Audit Log Details</DialogTitle>
-                <p className="text-body text-muted-foreground mt-1">{selectedLog.action} - {selectedLog.moduleName} ({selectedLog.targetEmpno || selectedLog.recordId})</p>
-              </DialogHeader>
-              <div className="overflow-hidden flex-1 flex flex-col">
-                {(selectedLog.previousValue && selectedLog.newValue) ? (
-                  <DiffViewer prev={selectedLog.previousValue} curr={selectedLog.newValue} />
-                ) : (
-                  <div className="flex flex-col @lg:flex-row gap-6 h-full">
-                    {!!selectedLog.previousValue && (
-                      <div className="flex-1 overflow-hidden flex flex-col">
-                        <h4 className="text-label text-muted-foreground mb-2">Previous Value</h4>
-                        <ObjectViewer data={selectedLog.previousValue} />
-                      </div>
-                    )}
-                    {!!selectedLog.newValue && (
-                      <div className="flex-1 overflow-hidden flex flex-col">
-                        <h4 className="text-label text-muted-foreground mb-2">New Value</h4>
-                        <ObjectViewer data={selectedLog.newValue} />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ResizableDrawer open={!!selectedLog} onClose={() => setSelectedLog(null)} title="Audit entry" subtitle={selectedLog ? new Date(selectedLog.createdAt).toLocaleString("en-GB") : undefined}>
+        {selectedLog && (
+          <div className="space-y-4 p-4 md:p-5">
+            <div className="rounded-card border border-border">
+              <Table className="text-caption text-left">
+                <TableBody>
+                  {([
+                    ["What happened", selectedLog.action],
+                    ["Done by", [selectedLog.employeeName || "System", selectedLog.designation && selectedLog.designation !== "N/A" ? selectedLog.designation : null].filter(Boolean).join(", ")],
+                    ["Department", selectedLog.department],
+                    ["About", selectedLog.targetName ? `${selectedLog.targetName} (${selectedLog.targetEmpno})` : selectedLog.targetEmpno],
+                    ["Where", selectedLog.moduleName],
+                    ["Record", selectedLog.entityType ? `${selectedLog.entityType}${selectedLog.recordId ? ` ${selectedLog.recordId}` : ""}` : selectedLog.recordId],
+                    ["Field changed", selectedLog.fieldName],
+                  ] as [string, string | null | undefined][]).filter(([, v]) => v).map(([k, v]) => (
+                    <TableRow key={k}>
+                      <TableCell className="w-1/3 bg-muted/30 px-4 py-2 font-medium text-foreground">{k}</TableCell>
+                      <TableCell className="px-4 py-2 text-foreground [overflow-wrap:anywhere]">{v}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            {(selectedLog.previousValue || selectedLog.newValue) ? (
+              (selectedLog.previousValue && selectedLog.newValue) ? (
+                <div><h4 className="mb-2 text-label text-muted-foreground">What changed</h4><DiffViewer prev={selectedLog.previousValue} curr={selectedLog.newValue} /></div>
+              ) : (
+                <div><h4 className="mb-2 text-label text-muted-foreground">{selectedLog.newValue ? "New values" : "Previous values"}</h4><ObjectViewer data={selectedLog.newValue || selectedLog.previousValue} /></div>
+              )
+            ) : <p className="text-caption text-muted-foreground">No further details were recorded for this entry.</p>}
+          </div>
+        )}
+      </ResizableDrawer>
     </div>
   );
 }

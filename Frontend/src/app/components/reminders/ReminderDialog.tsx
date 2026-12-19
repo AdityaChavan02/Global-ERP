@@ -65,7 +65,7 @@ export default function ReminderDialog({
         onSaved?.(res.data);
         onClose();
       } else {
-        notify.error(res.message || "Could not save the reminder.");
+        notify.error(res.message || "We couldn't save the reminder just now. Please try again.");
       }
     } catch {
       notify.error("Could not reach the server.");
