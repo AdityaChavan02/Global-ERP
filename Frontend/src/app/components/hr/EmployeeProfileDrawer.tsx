@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react";
 import { MedicalPolicyView, MedicalPolicyEditor } from "./MedicalPolicy";
 import { MyDetailsEditor } from "./MyDetailsEditor";
 import { EmployeeDocumentsView } from "../hrms/EmployeeDocumentsView";
@@ -43,12 +44,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /** A block of details; a field the server did not send is not drawn, and a block with nothing in it is left out. */
 function Block({ title, items }: { title: string; items: [string, unknown][] }) {
-  const shown = items.filter(([, v]) => v !== undefined && v !== null && v !== "");
+  // Empty fields show as "Not added"; only what the server withheld is left out.
+  const shown = items.filter(([, v]) => v !== undefined);
   if (!shown.length) return null;
   return (
     <Section title={title}>
       <div className="grid grid-cols-1 gap-x-6 divide-y divide-border @md:grid-cols-2 @md:divide-y-0">
-        {shown.map(([k, v]) => <Field key={k} label={k} value={String(v)} />)}
+        {shown.map(([k, v]) => <Field key={k} label={k} value={v === null || v === "" ? null : String(v)} />)}
       </div>
     </Section>
   );
@@ -67,7 +69,8 @@ function Listed({ title, value }: { title: string; value: unknown }) {
   const rows = (Array.isArray(value) ? value : value && typeof value === "object" ? [value] : [])
     .map((r) => (r && typeof r === "object" ? Object.entries(r as Record<string, unknown>).filter(([k, v]) => k !== "id" && (typeof v === "string" || typeof v === "number") && String(v).trim()) : []))
     .filter((r) => r.length);
-  if (!rows.length) return null;
+  if (value === undefined) return null;
+  if (!rows.length) return <Section title={title}><p className="py-2.5 text-body text-muted-foreground/50">Not added</p></Section>;
   return (
     <Section title={title}>
       <ul className="divide-y divide-border">
@@ -94,6 +97,7 @@ export function EmployeeProfileDrawer({
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
+  const [editing, setEditing] = useState(false);
   const { people } = usePeople(!!empNo);
   const [training, setTraining] = useState<{ data: any[]; completed: number; hours: number } | null>(null);
 
@@ -140,12 +144,18 @@ export function EmployeeProfileDrawer({
       >
         <DialogHeader className="border-b border-border px-5 py-3.5 shrink-0 space-y-0 flex-row items-center justify-between">
           <DialogTitle className="text-section">Employee Profile</DialogTitle>
-
+          {!editing && !!employee && getCurrentUser()?.employee_id === employee.EMPNO && (
+            <Button type="button" size="sm" variant="outline" className="mr-8" onClick={() => setEditing(true)}><Pencil className="h-3.5 w-3.5" /> Edit profile</Button>
+          )}
         </DialogHeader>
 
         {loading ? (
           <Loader />
 
+        ) : employee && editing ? (
+          <div className="@container flex-1 overflow-y-auto overscroll-contain bg-muted/40 p-5">
+            <MyDetailsEditor employee={employee as any} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); setReload((n) => n + 1); }} />
+          </div>
         ) : employee ? (
           <div className="@container flex-1 space-y-4 overflow-y-auto overscroll-contain bg-muted/40 p-5">
             <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -173,9 +183,6 @@ export function EmployeeProfileDrawer({
               </div>
             </div>
 
-            {getCurrentUser()?.employee_id === employee.EMPNO && (
-              <div className="mb-3"><MyDetailsEditor employee={employee as any} onSaved={() => setReload((n) => n + 1)} /></div>
-            )}
             <Section title="Contact">
               <div className="grid grid-cols-1 gap-x-6 @md:grid-cols-2">
                 <Field label="Email" value={employee.presentEmail} />
