@@ -29,13 +29,14 @@ export default function MobileHub() {
   return (
     <div className={wide ? "mx-auto max-w-5xl space-y-6 px-8 py-8" : "mx-auto max-w-xl space-y-5 px-4 py-4"}>
       {tab.account && !opened && (
-        <div className="flex items-center gap-3">
+        <button type="button" disabled={!user?.employee_id} onClick={() => navigate({ search: `?empProfile=${encodeURIComponent(user!.employee_id!)}` })} className="flex w-full items-center gap-3 text-left active:opacity-70">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-body font-semibold text-primary-foreground">{getUserInitials(user?.name)}</div>
           <div className="min-w-0">
             <div className="truncate text-section font-semibold text-foreground">{user?.name ?? "My account"}</div>
-            <div className="truncate text-body text-muted-foreground">{user?.email}</div>
+            <div className="truncate text-body text-muted-foreground">{user?.employee_id ? "View and edit my profile" : user?.email}</div>
           </div>
-        </div>
+          {user?.employee_id && <ChevronRight className="ml-auto h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />}
+        </button>
       )}
       {tab.id === "time" && user?.phonePunch && (
         <Link to="/hrms/my-punch" className="flex min-h-20 items-center gap-4 rounded-2xl bg-primary px-5 !text-white active:opacity-90">

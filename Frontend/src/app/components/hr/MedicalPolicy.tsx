@@ -172,6 +172,7 @@ function MemberCard({ empNo, initial, onChanged, onDiscard }: { empNo: string; i
   const [d, setD] = useState<Draft>(initial);
   const [busy, setBusy] = useState(false);
   const [docType, setDocType] = useState(DOC_TYPES[0]);
+  const [pending, setPending] = useState<{ type: string; file: File }[]>([]); // chosen before the person is saved
   const photoRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
@@ -181,8 +182,11 @@ function MemberCard({ empNo, initial, onChanged, onDiscard }: { empNo: string; i
     setBusy(true);
     try {
       const body = JSON.stringify({ relation: d.relation, firstName: d.firstName, lastName: d.lastName, phone: d.phone, dob: d.dob || null, age: d.dob ? null : d.age, photo: d.photo });
-      await request(d.id ? `${base(empNo)}/members/${d.id}` : `${base(empNo)}/members`, { method: d.id ? "PUT" : "POST", body });
-      notify.success(d.id ? "Saved." : "Person added. You can attach their documents now.");
+      const r = await request<{ data: { id: string } }>(d.id ? `${base(empNo)}/members/${d.id}` : `${base(empNo)}/members`, { method: d.id ? "PUT" : "POST", body });
+      const failed: string[] = [];
+      for (const p of d.id ? [] : pending) await upload(empNo, r.data.id, p.type, p.file).catch(() => failed.push(p.file.name));
+      if (failed.length) notify.error(`Person added, but these didn't upload: ${failed.join(", ")}. Add them again on the card.`);
+      else notify.success(d.id ? "Saved." : "Person added.");
       await onChanged();
       if (!d.id) onDiscard(); // the saved person now shows up as a proper card in the list
     } catch (e) { notify.error(e instanceof Error ? e.message : "We couldn't save that just now."); }
@@ -201,7 +205,8 @@ function MemberCard({ empNo, initial, onChanged, onDiscard }: { empNo: string; i
     try { set({ photo: await squareJpeg(f) }); } catch { notify.error("We couldn't read that picture."); }
   };
   const addDoc = async (f?: File) => {
-    if (!f || !d.id) return;
+    if (!f) return;
+    if (!d.id) { setPending((x) => [...x, { type: docType, file: f }]); if (fileRef.current) fileRef.current.value = ""; return; }
     setBusy(true);
     try { await upload(empNo, d.id, docType, f); onChanged(); notify.success("Document added."); await refreshDocs(); }
     catch (e) { notify.error(e instanceof Error ? e.message : "The upload didn't go through."); }
@@ -244,8 +249,18 @@ function MemberCard({ empNo, initial, onChanged, onDiscard }: { empNo: string; i
 
         <div>
           <Label className="mb-1.5">Documents</Label>
-          {!d.id ? <p className="text-caption text-muted-foreground">Save this person first, then attach Aadhaar, PAN or other documents.</p> : (
             <div className="space-y-2">
+              {pending.length > 0 && (
+                <ul className="space-y-1">
+                  {pending.map((p, i) => (
+                    <li key={i} className="flex items-center gap-2 rounded-field border border-border px-2.5 py-1.5 text-caption">
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate text-foreground">{p.type} · {p.file.name}</span>
+                      <button type="button" aria-label={`Remove ${p.file.name}`} onClick={() => setPending((x) => x.filter((_, n) => n !== i))} className="rounded-field p-1 text-crit hover:bg-crit-soft"><Trash2 className="h-3.5 w-3.5" /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {d.documents.length > 0 && (
                 <ul className="space-y-1">
                   {d.documents.map((x) => (
@@ -257,7 +272,7 @@ function MemberCard({ empNo, initial, onChanged, onDiscard }: { empNo: string; i
                   ))}
                 </ul>
               )}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Select value={docType} onValueChange={setDocType}>
                   <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
                   <SelectContent>{DOC_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
@@ -266,7 +281,6 @@ function MemberCard({ empNo, initial, onChanged, onDiscard }: { empNo: string; i
                 <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload</Button>
               </div>
             </div>
-          )}
         </div>
 
         <div className="flex gap-2">

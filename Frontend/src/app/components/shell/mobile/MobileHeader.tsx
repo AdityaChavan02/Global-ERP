@@ -6,15 +6,17 @@ import { hrmsApi } from "../../../services/hrmsApi";
 
 import { APP_NAME } from "../../../config/brand";
 import { getCurrentUser } from "../../../utils/auth";
+import { Avatar } from "../../ui/avatar";
 
 import { tabForPath, tabsFor, titleForPath } from "./hubs";
 
-/** Phone top bar: back, where you are, notifications. Nothing else. */
+/** Phone top bar: back, where you are, notifications, your own profile. */
 export default function MobileHeader() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const group = new URLSearchParams(search).get("group");
-  const tabs = tabsFor(getCurrentUser());
+  const user = getCurrentUser();
+  const tabs = tabsFor(user);
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     hrmsApi.unreadCount().then((r) => setUnread(r.count ?? 0)).catch(() => setUnread(0));
@@ -44,7 +46,11 @@ export default function MobileHeader() {
         <Bell className="h-5 w-5" aria-hidden />
         {unread > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-warn" />}
       </button>
-
+      {user?.employee_id && (
+        <button type="button" aria-label="My profile" onClick={() => navigate({ search: `?empProfile=${encodeURIComponent(user.employee_id!)}` })} className="flex h-11 w-11 items-center justify-center rounded-full active:bg-accent">
+          <Avatar name={user.name ?? "Me"} photo={user.photo} size={30} />
+        </button>
+      )}
     </header>
   );
 }
