@@ -46,7 +46,7 @@
     "react-dom": "^19.2.6",
     "react-hook-form": "7.78.0",
     "react-router-dom": "^7.15.0",
-    "recharts": "^2.15.4",
+    "recharts": "^3.11.3",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.0",
     "zstdify": "^1.4.0"
