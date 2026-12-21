@@ -5,11 +5,7 @@ const pins = require("/app/dist/services/pin.service");
 const crypto = require("crypto");
 const bcrypt = require("/app/node_modules/bcrypt");
 
-const PEOPLE = [
-  { name: "Rajesh Chavan", mobile: "[number removed]" },
-  { name: "Sagar Shinde", mobile: "[number removed]" },
-  { name: "Santosh Tidke", mobile: "[number removed]" },
-];
+const PEOPLE = JSON.parse(process.env.SENIOR_PEOPLE || "[]"); // [{ "name": "...", "mobile": "10 digits" }], set by the .ps1 from handover\senior-people.json (not in GitHub)
 
 async function nextEmpno() {
   const rows = await prisma.employee.findMany({ where: { EMPNO: { startsWith: "EMP" } }, select: { EMPNO: true } });
@@ -19,6 +15,7 @@ async function nextEmpno() {
 }
 
 (async () => {
+  if (!PEOPLE.length) throw new Error("No people given: create handover/senior-people.json.");
   console.log("name,employee no,mobile,login,starting PIN,note");
   for (const p of PEOPLE) {
     const notes = [];
