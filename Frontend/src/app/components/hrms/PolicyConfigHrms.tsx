@@ -282,6 +282,7 @@ export default function PolicyConfigHrms() {
   return (
     <PageContainer
       title="Policy Configuration"
+      stickyActions
       actions={(
         <div className="flex items-center gap-2">
           <Button variant="outline" disabled={saving || pending.length === 0} onClick={discard}>Discard</Button>
