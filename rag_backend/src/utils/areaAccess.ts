@@ -153,6 +153,8 @@ export async function resolvePerson(p: Person): Promise<Resolved> {
   const dept = empno ? await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { department: true, departments: true } }) : null;
   if (!preview.hrOnly || empno === rulesOwner || ["HR", "ADMIN"].includes(String(p.role)) || packs.includes("HR") || packs.includes("ADMIN")
     || [dept?.department, ...(dept?.departments ?? [])].some((d) => /\bhr\b/i.test(d ?? ""))) base.hr_preview = { level: "edit", scope: "ALL" };
+  // A department head (someone with people reporting to them) rates those people's skills.
+  if (empno && (await prisma.employee.count({ where: { reportingManagerId: empno, deletedAt: null } }))) base.team_skills = { level: "edit", scope: "BELOW" };
   return { grants: base, sources };
 }
 

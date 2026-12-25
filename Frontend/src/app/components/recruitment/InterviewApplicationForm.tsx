@@ -84,7 +84,7 @@ export default function InterviewApplicationForm() {
 
   const [f, setF] = useState<Record<string, string>>({
     fullName: "", dateOfBirth: "", mobile: "", email: "", currentLocation: "", nationality: "",
-    maritalStatus: "", languagesKnown: "", currentAddress: "", permanentAddress: "",
+    maritalStatus: "", guardianName: "", gender: "", declaration: "", signature: "", languagesKnown: "", currentAddress: "", permanentAddress: "",
     totalExperience: "", relevantExperience: "", currentCompany: "", currentDesignation: "",
     noticePeriod: "", reasonForChange: "", currentCtc: "", expectedCtc: "", availableToJoin: "", willingToRelocate: "",
     keySkills: "", certifications: "", majorProjects: "",
@@ -141,8 +141,16 @@ export default function InterviewApplicationForm() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!f.fullName.trim() || !f.email.trim() || !f.mobile.trim()) {
+    if (!f.fullName.trim() || !f.email.trim() || !/^\D*(\d\D*){10,}$/.test(f.mobile)) {
       setErrorMessage("Please add full name, email and mobile number.");
+      return;
+    }
+    if (!f.guardianName.trim() || !f.gender) {
+      setErrorMessage("Please add your father's or guardian's name and gender.");
+      return;
+    }
+    if (f.declaration !== "Yes" || !f.signature.trim()) {
+      setErrorMessage("Please accept the declaration and type your full name as signature.");
       return;
     }
     if (!cv) {
@@ -209,6 +217,13 @@ export default function InterviewApplicationForm() {
               <Select value={f.maritalStatus} onValueChange={(v) => setF((p) => ({ ...p, maritalStatus: v }))}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>{MARITAL.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+            <Field label="Father's / guardian's name"><Input value={f.guardianName} onChange={set("guardianName")} placeholder="Full name" /></Field>
+            <Field label="Gender">
+              <Select value={f.gender} onValueChange={(v) => setF((p) => ({ ...p, gender: v }))}>
+                <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                <SelectContent>{["Female", "Male", "Other"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
             <Field label="Languages known"><Input value={f.languagesKnown} onChange={set("languagesKnown")} placeholder="e.g. English, Hindi, Marathi" /></Field>
@@ -306,10 +321,10 @@ export default function InterviewApplicationForm() {
           ) : (
             <label className="flex cursor-pointer items-center justify-center gap-2 rounded-field border border-dashed border-border px-3 py-4 text-caption text-muted-foreground hover:border-primary hover:text-foreground">
               <Paperclip className="w-4 h-4" />
-              {cvBusy ? "Uploading." : "Attach your CV (PDF or Word, up to 10 MB)"}
+              {cvBusy ? "Uploading." : "Attach your CV (PDF or photo, up to 10 MB)"}
               <input
                 type="file"
-                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"
                 className="hidden"
                 disabled={cvBusy}
                 onChange={(e) => { uploadCv(e.target.files?.[0] ?? null); e.target.value = ""; }}
@@ -319,7 +334,14 @@ export default function InterviewApplicationForm() {
           {cvError && <p className="text-caption text-crit">{cvError}</p>}
         </section>
 
-        <p className="text-caption text-muted-foreground">By submitting, you confirm the information provided is true and correct to the best of your knowledge.</p>
+        <section className="space-y-3">
+          <h2 className="text-overline text-primary">Declaration</h2>
+          <label className="flex items-start gap-2 text-caption">
+            <input type="checkbox" className="mt-0.5" checked={f.declaration === "Yes"} onChange={(e) => setF((p) => ({ ...p, declaration: e.target.checked ? "Yes" : "" }))} />
+            <span>I declare that the information provided is true and correct to the best of my knowledge.</span>
+          </label>
+          <Field label="Signature (type your full name)"><Input value={f.signature} onChange={set("signature")} placeholder="Your full name" /></Field>
+        </section>
         <Button type="submit" className="w-full" disabled={busy || cvBusy}>{busy ? "Submitting." : "Submit application"}</Button>
       </form>
     </PublicFormShell>

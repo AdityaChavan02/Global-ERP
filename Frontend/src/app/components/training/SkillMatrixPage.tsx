@@ -12,7 +12,7 @@ const OPTIONS: [string, string][] = LEVELS.map((name, i) => [String(i), i ? `${i
 
 interface Rating { required: number; current: number; reviewDue: boolean }
 interface Person { id: string; name: string; designation: string | null; ratings: Record<string, Rating> }
-interface Matrix { groups: string[]; group: string; departments: string[]; department: string; skills: { id: string; name: string }[]; people: Person[]; employees: { id: string; name: string }[] }
+interface Matrix { groups: string[]; group: string; departments: string[]; department: string; skills: { id: string; name: string }[]; people: Person[]; employees: { id: string; name: string }[]; teamOnly?: boolean }
 interface History { required: number; current: number; at: string; by: string | null }
 
 /** Excel opens this; a leading = + - @ is quoted so a name can never run as a formula. */
@@ -63,7 +63,7 @@ export default function SkillMatrixPage() {
 
   return (
     <PageContainer title="Skill matrix" actions={<div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={loadStandard}>Add standard skills</Button>
+      {!m?.teamOnly && <Button variant="outline" onClick={loadStandard}>Add standard skills</Button>}
       <Button variant="outline" disabled={!m?.people.length} onClick={() => m && download(m)}>Download for Excel</Button>
       <Button disabled={!m?.skills.length} onClick={() => show("", "")}>Rate a person</Button>
     </div>}>

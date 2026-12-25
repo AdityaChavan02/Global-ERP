@@ -93,10 +93,13 @@ describe("HR forms", () => {
         const { clearAccessCache } = await import("../../src/utils/areaAccess");
         preview.hrOnly = true; clearAccessCache();
         try {
-            for (const path of ["/api/hr-forms", "/api/hr-forms/kinds", "/api/hr-overview/org", "/api/training/matrix", "/api/training-centre/students"]) {
+            for (const path of ["/api/hr-forms", "/api/hr-forms/kinds", "/api/hr-overview/org", "/api/training-centre/students"]) {
                 expect((await call("emp", path)).status, path).toBe(403);
                 expect((await call("boss", path)).status, path).toBe(403);
             }
+            // The one exception the owner asked for: a department head rates their own people's skills.
+            expect((await call("emp", "/api/training/matrix")).status).toBe(403);
+            expect((await call("boss", "/api/training/matrix")).body.teamOnly).toBe(true);
             const f = (await start("hr", "training_need", "emp")).body.id;
             const need = { trainingArea: "Safety & 5S", training: "5S", reason: "Skill Improvement", priority: "High" };
             expect((await act("hr", f, "submit", need)).status).toBe(200);

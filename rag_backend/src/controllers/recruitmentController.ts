@@ -47,10 +47,11 @@ async function emailForm(opts: {
   url: string;
   extra?: string;
 }) {
+  const safe = (opts.candidateName || "there").replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const html = `
     <div>
       <h2 style="margin:0 0 12px 0;font-size:20px;color:#1a448c;">${opts.formLabel}</h2>
-      <p>Hello ${opts.candidateName || "there"},</p>
+      <p>Hello ${safe},</p>
       <p>${opts.extra || `Please complete the <strong>${opts.formLabel}</strong> using the secure link below.`}</p>
       <p style="margin:24px 0">
         <a href="${opts.url}" style="background:#1a448c;color:#ffffff;padding:12px 26px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block">
@@ -688,8 +689,9 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
     letter.data.letterNo = issued.letterNo;
 
     let onboardingId = candidate.onboardingCandidateId;
-    if (!onboardingId) {
-      onboardingId = `cand_${crypto.randomBytes(6).toString("hex")}`;
+    // Early links had a short id the candidate could not use: issue a fresh one.
+    if (!onboardingId || /^cand_[0-9a-f]{12}$/.test(onboardingId)) {
+      onboardingId = `cand_${crypto.randomBytes(16).toString("hex")}`;
       // OnboardingSubmission is not RLS-migrated for write via req.db here;
       // use the shared client, same as the existing onboarding flow.
       await prisma.onboardingSubmission.create({

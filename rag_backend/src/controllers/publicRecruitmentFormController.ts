@@ -64,6 +64,18 @@ export const submitRecruitmentFormByToken = async (req: Request, res: Response) 
       return res.status(409).json({ success: false, error: "This form has already been submitted." });
     }
 
+    if (JSON.stringify(formData).length > 100_000) return res.status(400).json({ success: false, error: "The form is too long." });
+    if (existing.formType === "interview_application") {
+      const said = (k: string) => String(formData[k] ?? "").trim();
+      if (!said("guardianName") || !said("gender") || said("declaration") !== "Yes" || !said("signature")) {
+        return res.status(400).json({ success: false, error: "Please fill the guardian's name and gender, accept the declaration and sign." });
+      }
+      // Only a file uploaded here can be the CV: a candidate cannot point HR at an address of their own.
+      if (said("cvUrl") && !/^\/storage\/[\w-]+\/recruitment-cv\/[\w.-]+$/.test(said("cvUrl"))) {
+        return res.status(400).json({ success: false, error: "Please attach your CV again." });
+      }
+    }
+
     const submission = await prisma.recruitmentFormSubmission.update({
       where: { token },
       data: { formData, status: "Submitted", submittedAt: new Date() },

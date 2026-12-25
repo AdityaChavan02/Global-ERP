@@ -17,7 +17,7 @@ import { recruitmentApi, SubmissionDetail } from "../../services/recruitmentApi"
 const LABELS: Record<string, string> = {
   fullName: "Full name", dateOfBirth: "Date of birth", mobile: "Mobile", email: "Email",
   currentLocation: "Current location", nationality: "Nationality", maritalStatus: "Marital status",
-  languagesKnown: "Languages known", currentAddress: "Current address", permanentAddress: "Permanent address",
+  languagesKnown: "Languages known", guardianName: "Father's / guardian's name", gender: "Gender", declaration: "Declaration accepted", signature: "Signature (typed)", currentAddress: "Current address", permanentAddress: "Permanent address",
   totalExperience: "Total experience", relevantExperience: "Relevant experience", currentCompany: "Current company",
   currentDesignation: "Current designation", noticePeriod: "Notice period", reasonForChange: "Reason for change",
   currentCtc: "Current CTC", expectedCtc: "Expected CTC", availableToJoin: "Available to join",

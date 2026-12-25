@@ -149,7 +149,7 @@ export function logout(navigate: (path: string) => void, opts: { keepPush?: bool
 }
 
 export type AreaKey =
-  | "hr_preview"
+  | "hr_preview" | "team_skills"
   | "dashboard" | "insights" | "hr_reports" | "employees" | "attendance" | "late_stay" | "mgmt_tasks" | "performance"
   | "training" | "induction" | "records" | "manpower" | "recruitment" | "onboarding" | "salary_decisions"
   | "payroll" | "leave" | "documents" | "grievance" | "policies"

@@ -1,4 +1,5 @@
-import { Response } from "express";
+import { grantsFor } from "../utils/areaAccess";
+import { Response, NextFunction } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
 
@@ -35,21 +36,40 @@ export const loadStandardSkills = async (req: HrmsRequest, res: Response) => {
 
 /** GET /api/training/matrix?group=Machine%20Shop&department=Laser */
 export const skillMatrix = async (req: HrmsRequest, res: Response) => {
+    const team = (req as TeamRequest).skillTeam;
     const skillsAll = await prisma.hrSkill.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }] });
     const groups = [...new Set(skillsAll.map((s) => s.category ?? "Other"))];
     const group = groups.includes(String(req.query.group)) ? String(req.query.group) : groups[0] ?? "";
     const skills = skillsAll.filter((s) => (s.category ?? "Other") === group);
     const ratings = await prisma.employeeSkill.findMany({ where: { skillId: { in: skills.map((s) => s.id) } } });
-    const active = await prisma.employee.findMany({ where: { status: { not: "EXITED" } }, select: { EMPNO: true, name: true, department: true, designation: true }, orderBy: { name: "asc" } });
+    const active = await prisma.employee.findMany({ where: { status: { not: "EXITED" }, ...(team ? { EMPNO: { in: team } } : {}) }, select: { EMPNO: true, name: true, department: true, designation: true }, orderBy: { name: "asc" } });
     const departments = [...new Set(active.map((e) => e.department).filter(Boolean) as string[])].sort();
     const department = departments.includes(String(req.query.department)) ? String(req.query.department) : "";
     // With no department chosen, only the people already rated in this group, so the table stays readable.
     const rated = new Set(ratings.map((r) => r.employeeId));
-    const people = active.filter((e) => (department ? e.department === department : rated.has(e.EMPNO))).map((e) => ({
+    const people = active.filter((e) => (department ? e.department === department : !!team || rated.has(e.EMPNO))).map((e) => ({
         id: e.EMPNO, name: e.name?.trim() ?? e.EMPNO, department: e.department, designation: e.designation,
         ratings: Object.fromEntries(ratings.filter((r) => r.employeeId === e.EMPNO).map((r) => [r.skillId, { required: r.requiredLevel, current: r.currentLevel, reviewDue: Date.now() - r.updatedAt.getTime() > SIX_MONTHS }])),
     }));
-    return res.json({ success: true, groups, group, departments, department, skills: skills.map((s) => ({ id: s.id, name: s.name })), people, employees: active.map((e) => ({ id: e.EMPNO, name: e.name?.trim() ?? e.EMPNO })) });
+    return res.json({ success: true, teamOnly: !!team, groups, group, departments, department, skills: skills.map((s) => ({ id: s.id, name: s.name })), people, employees: active.map((e) => ({ id: e.EMPNO, name: e.name?.trim() ?? e.EMPNO })) });
+};
+
+type TeamRequest = HrmsRequest & { skillTeam?: string[] };
+
+/** Training staff (whole company), or a department head for the people who report to them. */
+export const skillRater = async (req: HrmsRequest, res: Response, next: NextFunction) => {
+    const me = req.user?.employee_id ?? req.user?.empno ?? "";
+    const g = await grantsFor(req);
+    if (g.hr_preview && g.training?.scope === "ALL" && (req.method === "GET" || g.training.level === "edit")) {
+        (req as { moduleElevated?: boolean }).moduleElevated = true;
+        return next();
+    }
+    const team = me ? (await prisma.employee.findMany({ where: { reportingManagerId: me, deletedAt: null }, select: { EMPNO: true } })).map((e) => e.EMPNO) : [];
+    const target = String(req.params.empNo ?? req.body?.employeeId ?? "");
+    if (!team.length || (target && !team.includes(target))) return res.status(403).json({ success: false, message: "You can rate only the people who report to you." });
+    (req as TeamRequest).skillTeam = team;
+    (req as { moduleElevated?: boolean }).moduleElevated = true;
+    next();
 };
 
 /** GET /api/training/skill-history/:empNo/:skillId */

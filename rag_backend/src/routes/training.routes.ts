@@ -4,6 +4,7 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, loadEmployeeContext } from "../middleware/rbac";
 import * as T from "../controllers/trainingController";
 import * as M from "../controllers/skillMatrixController";
+import { skillRater } from "../controllers/skillMatrixController";
 
 // Training. HR manages it; every employee can read their own trainings, give feedback and download their certificates.
 const router = Router();
@@ -28,12 +29,12 @@ router.post("/trainings/:id/assign", requireArea("training"), T.assignTraining);
 router.patch("/assignments/:id", requireArea("training"), T.updateAssignment);
 router.post("/assignments/:id/certificate", requireArea("training"), T.issueCertificate);
 router.post("/remind", requireArea("training"), T.sendReminders);
-router.put("/employee-skills", requireArea("training"), T.rateSkill);
+router.put("/employee-skills", skillRater, T.rateSkill);
 router.get("/skills-of/:empNo", requireArea("training"), T.skillsOf);
 router.get("/gaps", requireArea("training"), T.listGaps);
 const released = requireArea("hr_preview");
-// The matrix shows everyone, so it needs the module for the whole company.
-router.get("/matrix", released, requireArea("training", { needAll: true }), M.skillMatrix);
-router.get("/skill-history/:empNo/:skillId", released, requireArea("training", { needAll: true }), M.skillHistory);
+// The matrix shows everyone with the Training module for the whole company; a department head sees only their own people.
+router.get("/matrix", skillRater, M.skillMatrix);
+router.get("/skill-history/:empNo/:skillId", skillRater, M.skillHistory);
 router.post("/skills/standard", released, requireArea("training", { needAll: true }), M.loadStandardSkills);
 export default router;

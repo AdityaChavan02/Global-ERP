@@ -102,7 +102,7 @@ export class HiringPipeline {
         if (!offer) throw new Error("This offer link is not valid.");
         if (offer.accepted_at) return { offer, alreadyAccepted: true };
 
-        const onboardingId = `cand_${crypto.randomBytes(6).toString("hex")}`;
+        const onboardingId = `cand_${crypto.randomBytes(16).toString("hex")}`;
         await prisma.onboardingSubmission.create({
             data: {
                 id: onboardingId,

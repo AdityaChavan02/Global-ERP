@@ -301,6 +301,7 @@ export const MY_HR_ITEMS: NavItem[] = [
   { id: "my-decisions", label: "Decisions", path: "/decisions", icon: RiCheckboxCircleFill, visible: (u) => decides(u) },
   { id: "my-trainings", label: "My Trainings", path: "/hrms/my-trainings", icon: RiStarFill, visible: always },
   { id: "my-forms", label: "My Forms", path: "/hrms/forms", icon: RiStarFill, visible: released(always) },
+  { id: "my-team-skills", label: "Team skills", path: "/hrms/training/skills", icon: RiStarFill, visible: (u) => hasArea(u, "team_skills") && !hasArea(u, "training") },
   { id: "my-mgmt-tasks", label: "Tasks", path: "/hrms/my-mgmt-tasks", icon: RiTodoFill, visible: (u) => hasArea(u, "mgmt_tasks") },
   { id: "my-dsi", label: "DSI", path: "/hrms/my-dsi", icon: RiStarFill, visible: (u) => (u as { features?: { dsi?: boolean } } | null)?.features?.dsi !== false },
   { id: "my-performance", label: "Performance Review", path: "/hrms/my-performance", icon: RiStarFill, visible: always },
@@ -321,7 +322,7 @@ export const MY_HR_GROUPS: { id: string; label: string; ids: string[] }[] = [
   { id: "decide", label: "Approvals", ids: ["my-decisions"] },
   { id: "time", label: "Time", ids: ["my-attendance", "my-leave", "my-holidays", "my-late-stay", "my-arrear", "my-punch"] },
   { id: "pay", label: "Pay", ids: ["my-salary-payslips", "my-reimbursement"] },
-  { id: "work", label: "Work and growth", ids: ["my-dashboard", "my-mgmt-tasks", "my-dsi", "my-performance", "my-trainings", "my-forms", "my-induction"] },
+  { id: "work", label: "Work and growth", ids: ["my-dashboard", "my-mgmt-tasks", "my-dsi", "my-performance", "my-trainings", "my-team-skills", "my-forms", "my-induction"] },
   { id: "records", label: "Documents and assets", ids: ["my-documents", "my-it-assets"] },
   { id: "help", label: "Company and help", ids: ["company-policies", "my-grievance"] },
 ];
