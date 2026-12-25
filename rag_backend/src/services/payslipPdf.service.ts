@@ -1,3 +1,5 @@
+import prisma from "../prisma/client";
+import { advanceAccount } from "./advanceAccount.service";
 import { companyName } from "../config/companyName";
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
 import { ENGINEERING_CLUSTER_LOGO } from "../config/companyLogos";
@@ -47,6 +49,7 @@ export interface PayslipPdfData {
     pt: number;
     tds?: number | null;
     advance?: number | null;
+    emi?: number | null;
     totalDeductions: number;
     netPayable: number;
     /** Full monthly earnings before loss of pay, and the loss-of-pay amount. When set, earnings are shown in full and loss of pay is a deduction. */
@@ -97,6 +100,17 @@ const safe = (s: unknown) =>
 function dataUrlBytes(url: string): Uint8Array | null {
     const m = /^data:image\/(png|jpe?g);base64,(.+)$/i.exec(url);
     return m ? Uint8Array.from(Buffer.from(m[2], "base64")) : null;
+}
+
+/** The advance record to print, when payroll ticked "show on payslip" for that month. */
+async function advanceLine(d: PayslipPdfData): Promise<string | null> {
+    const month = `${d.payYear}-${String(d.payMonth).padStart(2, "0")}`;
+    const entry = await prisma.salaryAdvanceDeduction.findUnique({ where: { employeeId_month: { employeeId: String(d.empNo), month } } });
+    if (!entry?.showOnPayslip) return null;
+    const upTo = (await advanceAccount(String(d.empNo))).history.filter((l) => l.date <= `${month}-31`);
+    const sum = (k: "GIVEN" | "REPAID") => upTo.filter((l) => l.kind === k).reduce((a, l) => a + l.amount, 0);
+    const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-IN")}`;
+    return `Salary advance: given ${rs(sum("GIVEN"))}, taken from this salary ${rs(entry.deductFromPayslip ? entry.deductAmount : 0)}, paid back so far ${rs(sum("REPAID"))}, still to pay ${rs(Math.max(0, sum("GIVEN") - sum("REPAID")))}.`;
 }
 
 export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
@@ -229,6 +243,7 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
     deductions.push(["Provident fund (PF)", d.epf], ["ESI", d.esi], ["Professional tax", d.pt]);
     if (num(d.tds) > 0) deductions.push(["Income tax (TDS)", num(d.tds)]);
     if (num(d.advance) > 0) deductions.push(["Salary advance", num(d.advance)]);
+    if (num(d.emi) > 0) deductions.push(["Bank EMI (paid by company)", num(d.emi)]);
 
     const rows = Math.max(earnings.length, deductions.length);
     const rowH = 19;
@@ -279,6 +294,15 @@ export async function renderPayslipPdf(d: PayslipPdfData): Promise<Buffer> {
         textCenter(value, cx, y - 15, 11, bold, INK);
     });
     y -= 44;
+
+    // ── Advance record, when payroll ticked "show in payslip" ───
+    const note = await advanceLine(d);
+    if (note) {
+        text(page, "SALARY ADVANCE", M, y, 8.2, bold, ACCENT);
+        rule(y - 6, M, W - M, ACCENT, 1);
+        textCenter(note.replace(/^Salary advance: /, ""), W / 2, y - 22, 8.4, reg, INK);
+        y -= 44;
+    }
 
     // ── Footer ──────────────────────────────────────────────────
     textCenter("This is a computer-generated payslip and does not require a physical signature.", W / 2, 46, 7.2, reg, MUTED);

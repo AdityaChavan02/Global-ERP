@@ -1,3 +1,4 @@
+import { getCurrentUser } from "../../utils/auth";
 import { renderCell } from "../ui/cell";
 import { WriteButton } from "../ui/view-only";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
@@ -12,6 +13,7 @@ import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Button } from "../ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Badge } from "../ui/badge";
 import { useReactTable, getCoreRowModel, flexRender, type ColumnDef } from "@tanstack/react-table";
 import { usePeople } from "../../utils/reportingManager";
@@ -21,6 +23,7 @@ import { fieldMeta, CONTROLLED_BY, isSwitchKey } from "../../config/policyFieldM
 import DepartmentEmailsCard from "./DepartmentEmailsCard";
 import PhonePunchAdminHrms from "./PhonePunchAdminHrms";
 
+import { askConfirm } from "../ui/confirm-dialog";
 const HOLIDAY_TYPE_BADGE: Record<HolidayType, "default" | "secondary" | "success"> = {
   GOVT: "default",
   OPTIONAL: "secondary",
@@ -86,6 +89,10 @@ export default function PolicyConfigHrms() {
   const [edits, setEdits] = useState<Record<string, string | boolean>>({});
   const [rowError, setRowError] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  // Pay and attendance settings must say from which date they apply; payslips from that month are worked out again.
+  const [asking, setAsking] = useState<{ changes: { key: string; value: unknown; label: string }[] } | null>(null);
+  const [appliesFrom, setAppliesFrom] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`; });
+  const [includeConfirmed, setIncludeConfirmed] = useState(false);
   const { people } = usePeople(true);
 
   // Holiday calendar: HR adds every holiday themselves.
@@ -141,7 +148,7 @@ export default function PolicyConfigHrms() {
   }
 
   async function removeHoliday(h: Holiday) {
-    if (!window.confirm(`Remove "${h.name}"? Attendance and payroll for that day will treat it as a working day.`)) return;
+    if (!(await askConfirm(`Remove "${h.name}"? Attendance and payroll for that day will treat it as a working day.`))) return;
     setHolidays((prev) => prev.filter((x) => x.id !== h.id));
     try {
       await hrmsApi.deleteHoliday(h.id);
@@ -247,15 +254,27 @@ export default function PolicyConfigHrms() {
       return;
     }
     if (changes.length === 0) return;
+    await send(changes);
+  }
+
+  const monthName = (m: { month: number; year: number }) => new Date(m.year, m.month - 1, 1).toLocaleString("en-GB", { month: "long", year: "numeric" });
+
+  /** The server says when a date is needed; nothing has been saved at that point. */
+  async function send(changes: { key: string; value: unknown; label: string }[], applies?: { effectiveFrom: string; includeConfirmed: boolean }) {
     setSaving(true);
     try {
-      const res = await hrmsApi.savePolicyChanges(changes);
+      const res = await hrmsApi.savePolicyChanges(changes, applies);
       if (!res.ok) {
+        if (res.code === "EFFECTIVE_FROM_REQUIRED") { setAsking({ changes }); return; }
         setRowError(res.errors ?? {});
         notify.error(res.message || "No changes to save.");
         return;
       }
-      notify.success(`Saved ${res.saved ?? changes.length} change${(res.saved ?? changes.length) === 1 ? "" : "s"}.`);
+      setAsking(null);
+      const n = res.saved ?? changes.length;
+      const months = res.effects?.months ?? [];
+      const skipped = res.effects?.skipped ?? [];
+      notify.success(`Saved ${n} change${n === 1 ? "" : "s"}.${months.length ? ` Payslips from ${monthName(months[0])} are being worked out again.` : ""}${skipped.length ? ` ${skipped.map(monthName).join(", ")} left as they are: finance has confirmed ${skipped.length === 1 ? "it" : "them"}.` : ""}`);
       setEdits({});
       setRowError({});
       await load(true);
@@ -290,6 +309,35 @@ export default function PolicyConfigHrms() {
         </div>
       )}
     >
+      <Dialog open={!!asking} onOpenChange={(o) => { if (!o && !saving) setAsking(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>From which date does this apply?</DialogTitle>
+            <DialogDescription>
+              These settings change pay or attendance. Payslips from the month of this date up to this month are worked out again with the new settings. Earlier months stay as they are.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 px-1">
+            <ul className="list-disc space-y-1 pl-5 text-body text-muted-foreground">
+              {asking?.changes.map((c) => <li key={c.key}>{c.label}</li>)}
+            </ul>
+            <div>
+              <label htmlFor="applies-from" className="mb-1 block text-caption font-medium text-foreground">Applies from</label>
+              <Input id="applies-from" type="date" value={appliesFrom} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setAppliesFrom(e.target.value)} />
+              <p className="mt-1 text-caption text-muted-foreground">Attendance rules count from this day. Pay settings (PF, overtime, salary split) count for the whole month.</p>
+            </div>
+            <label className="flex items-start gap-2 text-body">
+              <input type="checkbox" className="mt-1 h-4 w-4" checked={includeConfirmed} onChange={(e) => setIncludeConfirmed(e.target.checked)} />
+              <span>Also work out months that finance has already confirmed<span className="block text-caption text-muted-foreground">Only finance can do this. Left unticked, confirmed months do not change.</span></span>
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={saving} onClick={() => setAsking(null)}>Cancel</Button>
+            <Button write disabled={saving || !appliesFrom} onClick={() => asking && send(asking.changes, { effectiveFrom: appliesFrom, includeConfirmed })}>{saving ? "Saving..." : "Save and recalculate"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {error && (
         <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
@@ -517,7 +565,7 @@ function SettingsTable({ rows, current, switchOn, pendingKeys, rowError, setEdit
         if (kind === "boolean") return <Switch checked={val === true} disabled={locked} onCheckedChange={(checked) => setEdit(row.key, checked)} aria-label={meta.label} />;
         if (row.key === "access.configurer_empno") {
           return (
-            <Select value={String(val)} onValueChange={(v) => setEdit(row.key, v)}>
+            <Select value={String(val)} disabled={!(getCurrentUser() as { superAdmin?: boolean } | null)?.superAdmin} onValueChange={(v) => setEdit(row.key, v)}>
               <SelectTrigger className="h-9 w-full text-body"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(people.some((p) => p.empNo === String(val)) ? people : [{ empNo: String(val), name: String(val) }, ...people]).map((p) => <SelectItem key={p.empNo} value={p.empNo}>{p.name}</SelectItem>)}

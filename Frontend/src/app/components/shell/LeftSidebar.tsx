@@ -35,7 +35,9 @@ export default function LeftSidebar({
       return;
     }
     onOpenPanel();
-    const first = space.sections.flatMap((s) => s.items)[0];
+    const items = space.sections.flatMap((s) => s.items);
+    // My HR opens on the person's own dashboard; its first listed item can be Approvals, which sits outside the My HR space.
+    const first = (space.id === "personal" && items.find((i) => i.id === "my-dashboard")) || items[0];
     if (first) navigate(first.path);
   }
 

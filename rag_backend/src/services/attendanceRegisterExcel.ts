@@ -24,12 +24,20 @@ export const excelStyle = (code: ShownCode) => (code === "AR" || code === "UL" ?
 export const shownCode = (cell: DayCell): DayCode | "AR" | "UL" | "PL" =>
     isArrearDay(cell) && cell.code === "P" ? "AR" : cell.code === "A" && cell.unpaidLeave === 1 ? "UL" : cell.code === "LV" ? "PL" : cell.code;
 
-function safeSheetName(name: string): string {
-    return name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim() || "Attendance";
+/** Excel allows 31 characters and no two sheets alike. A long company name is shortened before the last word ("... LEAVE"), which says what the sheet is. */
+export function uniqueSheetName(wb: ExcelJS.Workbook, name: string): string {
+    let clean = name.replace(/[\\/?*[\]:]/g, " ").trim() || "Attendance";
+    if (clean.length > 31) {
+        const tail = clean.split(/\s+/).pop()!.slice(0, 15);
+        clean = `${clean.slice(0, 30 - tail.length).trim()} ${tail}`;
+    }
+    let out = clean;
+    for (let n = 2; wb.worksheets.some((w) => w.name.toLowerCase() === out.toLowerCase()); n++) out = `${clean.slice(0, 30 - String(n).length).trim()} ${n}`;
+    return out;
 }
 
 export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: RegisterRow[], sheetName: string, heading: string) {
-    const ws = wb.addWorksheet(safeSheetName(sheetName), { views: [{ state: "frozen", xSplit: 3, ySplit: 4 }] });
+    const ws = wb.addWorksheet(uniqueSheetName(wb, sheetName), { views: [{ state: "frozen", xSplit: 3, ySplit: 4 }] });
     const lastDayCol = FIRST_DAY_COL + reg.daysInMonth - 1;
     const sumStart = lastDayCol + 1;
     const lastCol = sumStart + SUMMARY_HEADERS.length - 1;
@@ -212,7 +220,7 @@ const head = (ws: ExcelJS.Worksheet, rowNo: number, labels: string[]) => {
 export function addLedgerSheets(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: RegisterRow[], leaveName: string, arrearsName: string) {
     const staff = (rows as Ledgered[]).filter((r) => r.arrears);
 
-    const lw = wb.addWorksheet(safeSheetName(leaveName), { views: [{ state: "frozen", xSplit: 3, ySplit: 3 }] });
+    const lw = wb.addWorksheet(uniqueSheetName(wb, leaveName), { views: [{ state: "frozen", xSplit: 3, ySplit: 3 }] });
     lw.mergeCells(1, 1, 1, 11);
     lw.getCell(1, 1).value = `LEAVE SHEET ${reg.label} (after adjusting lost days)`;
     lw.getCell(1, 1).font = { bold: true, size: 14 };
@@ -230,7 +238,7 @@ export function addLedgerSheets(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows
     lw.getCell(5 + staff.length, 3).value = "Balance left = balance at start + generated - paid leave taken - adjusted against lost days. Paid leave is shown as PL on the register.";
     lw.getCell(5 + staff.length, 3).font = { italic: true, size: 9 };
 
-    const aw = wb.addWorksheet(safeSheetName(arrearsName), { views: [{ state: "frozen", xSplit: 3, ySplit: 3 }] });
+    const aw = wb.addWorksheet(uniqueSheetName(wb, arrearsName), { views: [{ state: "frozen", xSplit: 3, ySplit: 3 }] });
     aw.mergeCells(1, 1, 1, 10);
     aw.getCell(1, 1).value = `ARREARS SHEET ${reg.label}`;
     aw.getCell(1, 1).font = { bold: true, size: 14 };

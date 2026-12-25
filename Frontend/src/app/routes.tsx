@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- routing manifest:
    lazy() route components and the router are module data, not an HMR unit. */
+import { PrivacyPage, DeleteDataPage } from "./components/LegalPages";
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Outlet, Navigate, useRouteError, isRouteErrorResponse } from "react-router";
 import Login from "./components/Login";
@@ -62,6 +63,13 @@ const AttendanceHrms = lazy(() => import("./components/hrms/AttendanceHrms"));
 const LateStayHrms = lazy(() => import("./components/hrms/LateStayHrms"));
 const ManpowerRequisitionHrms = lazy(() => import("./components/hrms/ManpowerRequisitionHrms"));
 const SalaryDecisionsHrms = lazy(() => import("./components/hrms/SalaryDecisionsHrms"));
+const SkillMatrixPage = lazy(() => import("./components/training/SkillMatrixPage"));
+const FormsPage = lazy(() => import("./components/forms/FormsPage"));
+const OrgChartPage = lazy(() => import("./components/forms/OrgChartPage"));
+const HrMisPage = lazy(() => import("./components/forms/HrMisPage"));
+const StudentsPage = lazy(() => import("./components/training/StudentsPage"));
+const BatchesPage = lazy(() => import("./components/training/BatchesPage"));
+const StudentPortal = lazy(() => import("./components/training/StudentPortal"));
 const TrainingHrms = lazy(() => import("./components/hrms/TrainingHrms"));
 const MyTrainingsHrms = lazy(() => import("./components/hrms/MyTrainingsHrms"));
 const InductionHrms = lazy(() => import("./components/hrms/InductionHrms"));
@@ -93,6 +101,9 @@ const ReimbursementHrms = lazy(() => import("./components/hrms/ReimbursementHrms
 
 const EmployeeEditPage = lazy(() => import("./components/hrms/EmployeeEditPage"));
 const MyDashboardHrms = lazy(() => import("./components/hrms/MyDashboardHrms"));
+const DsiHrms = lazy(() => import("./components/hrms/DsiHrms"));
+const MgmtTasksHrms = lazy(() => import("./components/hrms/MgmtTasksHrms"));
+const GratuityHrms = lazy(() => import("./components/hrms/GratuityHrms"));
 const MyHolidays = lazy(() => import("./components/hrms/MyHolidays"));
 const ReviewsHrms = lazy(() => import("./components/hrms/ReviewsHrms"));
 
@@ -191,6 +202,9 @@ export const router = createBrowserRouter([
     ErrorBoundary: RouteError,
     children: [
   { path: "/", Component: Login },
+  { path: "/privacy", Component: PrivacyPage },
+  { path: "/delete-data", Component: DeleteDataPage },
+  { path: "/student", Component: StudentPortal }, // students sign in here, apart from the staff app
 
   // Unified app shell (navbar + left sidebar + Copilot panel): dashboard,
   // AI chat, and every HRMS page live here now, all reachable from one
@@ -234,6 +248,11 @@ export const router = createBrowserRouter([
       { path: "/hrms/salary-payslips", Component: SalaryAndPayslips },
       { path: "/hrms/my-salary", Component: SalaryAndPayslips },
       { path: "/hrms/my-dashboard", Component: MyDashboardHrms },
+      { path: "/hrms/my-dsi", Component: DsiHrms },
+      { path: "/hrms/dsi-records", Component: DsiHrms },
+      { path: "/hrms/gratuity", Component: GratuityHrms },
+      { path: "/hrms/my-mgmt-tasks", Component: MgmtTasksHrms },
+      { path: "/hrms/mgmt-tasks", Component: MgmtTasksHrms },
       { path: "/hrms/my-holidays", Component: MyHolidays },
 
       // My HR portal: employee-side views of the shared HR pages. They keep
@@ -248,6 +267,13 @@ export const router = createBrowserRouter([
       { path: "/hrms/manpower", Component: ManpowerRequisitionHrms },
       { path: "/hrms/salary-decisions", Component: SalaryDecisionsHrms },
       { path: "/hrms/training", Component: TrainingHrms },
+      { path: "/hrms/training/skills", Component: SkillMatrixPage },
+      { path: "/hrms/forms", Component: FormsPage },
+      { path: "/hrms/forms/:kind", Component: FormsPage },
+      { path: "/hrms/org-chart", Component: OrgChartPage },
+      { path: "/hrms/mis", Component: HrMisPage },
+      { path: "/hrms/training/students", Component: StudentsPage },
+      { path: "/hrms/training/batches", Component: BatchesPage },
       { path: "/hrms/my-trainings", Component: MyTrainingsHrms },
       { path: "/hrms/induction", element: <InductionHrms mode="manage" /> },
       { path: "/hrms/my-induction", element: <InductionHrms mode="mine" /> },

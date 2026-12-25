@@ -12,6 +12,7 @@ import { NotificationService } from "../services/notification.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { findMentions } from "../utils/mentions";
 import { PolicyConfigService } from "../services/policyConfig.service";
+import { shrinkUpload } from "../config/imageShrink";
 
 /**
  * One room for managers and senior management: messages with a topic, mentions and pictures. Nobody else can read or
@@ -128,7 +129,7 @@ router.post("/team-chat/messages", (req, res, next) => upload(req, res, (e: unkn
     if (files.length) fs.mkdirSync(dir(), { recursive: true });
     for (let i = 0; i < files.length; i++) {
         const name = `${crypto.randomUUID()}.${kinds[i]!.ext}`;
-        fs.writeFileSync(path.join(dir(), name), sealFile(files[i].buffer));
+        fs.writeFileSync(path.join(dir(), name), sealFile(await shrinkUpload(files[i].buffer, kinds[i]!.mime)));
         await prisma.messageAttachment.create({ data: { messageId: message.id, fileName: name, url: `chat-private/${name}`, mimeType: kinds[i]!.mime, sizeBytes: files[i].size, organizationId: DEFAULT_ORG_ID } });
     }
     stamp = Math.max(Date.now(), stamp + 1);

@@ -7,6 +7,7 @@ import { Badge } from "../ui/badge";
 import { formatRegisterDate } from "../../utils/dateFormat";
 import { getCurrentUser } from "../../utils/auth";
 import { DESIGN_DEPARTMENT_BY_DEPARTMENT_ID } from "../../constants/designDepartment";
+import { Hint } from "../ui/hint";
 
 interface DesignProject {
   projectId: string;
@@ -113,9 +114,7 @@ export default function DesignProjects() {
           </div>
         )}
 
-        <p className="text-caption text-muted-foreground">
-          Projects your sub-department is assigned to. Open one to see its Drawing Register.
-        </p>
+        <div className="flex justify-end"><Hint>Projects your sub-department is assigned to. Open one to see its Drawing Register.</Hint></div>
 
         {loading ? (
           <div className="text-body text-muted-foreground py-10 text-center">Loading projects...</div>

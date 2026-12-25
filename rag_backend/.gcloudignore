@@ -17,3 +17,5 @@ models/
 page6*
 temp.txt
 *.md
+
+!assets/gratuity/*.pdf

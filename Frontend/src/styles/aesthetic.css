@@ -21,9 +21,9 @@
   --fs-display:    clamp(1.45rem, 1.25rem + 0.9vw, 2rem);
 
   --fw-regular: 400;
-  --fw-medium: 500;
-  --fw-semibold: 600;
-  --fw-bold: 700;
+  --fw-medium: 450;
+  --fw-semibold: 500;
+  --fw-bold: 600;
 
   --lh-tight: 1.2;
   --lh-snug: 1.4;
@@ -32,6 +32,8 @@
   /* Back-fill the vars theme.css references but never declared */
   --font-weight-medium: var(--fw-medium);
   --font-weight-normal: var(--fw-regular);
+  --font-weight-semibold: var(--fw-semibold);
+  --font-weight-bold: var(--fw-bold);
   --text-base: var(--fs-body);
   --text-lg: var(--fs-section);
   --text-sm: var(--fs-caption);

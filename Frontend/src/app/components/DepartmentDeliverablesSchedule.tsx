@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { DatePicker } from "./ui/date-picker";
 
+import { askConfirm } from "./ui/confirm-dialog";
 export interface DepartmentDeliverablesProps {
   department: "Architecture" | "Structural" | "Mechanical" | "Electrical" | "PHE&FF";
   title?: string;
@@ -236,7 +237,7 @@ export default function DepartmentDeliverablesSchedule({
 
   const handleDeleteDrawing = async (id?: string) => {
     if (!id) return;
-    if (!window.confirm("Are you sure you want to delete this drawing deliverable?")) return;
+    if (!(await askConfirm("Are you sure you want to delete this drawing deliverable?"))) return;
     try {
       const res = await fetch(`/api/pmg/deliverables/${id}`, { credentials: "same-origin", method: "DELETE" });
       const data = await res.json();

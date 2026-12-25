@@ -31,7 +31,7 @@ async function around(lat: number, lng: number): Promise<Nearby[]> {
     const d = await get("https://places.googleapis.com/v1/places:searchNearby", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key(), "X-Goog-FieldMask": "places.displayName,places.primaryTypeDisplayName,places.location" },
-        body: JSON.stringify({ maxResultCount: 5, rankPreference: "DISTANCE", languageCode: "en", regionCode: "IN", locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: 60 } } }),
+        body: JSON.stringify({ maxResultCount: 10, rankPreference: "DISTANCE", languageCode: "en", regionCode: "IN", locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: 150 } } }),
     });
     return (d.places ?? []).map((p: any) => ({
         name: String(p.displayName?.text ?? "").slice(0, 120),

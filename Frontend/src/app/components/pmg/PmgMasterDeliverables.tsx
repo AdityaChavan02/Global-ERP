@@ -7,6 +7,7 @@ import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { Hint } from "../ui/hint";
 
 interface Deliverable {
   id: string;
@@ -91,9 +92,7 @@ export default function PmgMasterDeliverables() {
   return (
     <PageContainer title="Master Deliverables">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <p className="text-caption text-muted-foreground">
-          Every drawing / deliverable across every PMG project, in one register.
-        </p>
+        <div className="flex justify-end"><Hint>Every drawing / deliverable across every PMG project, in one register.</Hint></div>
         <Button variant="ghost" size="sm" onClick={refresh} disabled={refreshing}>
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh
         </Button>

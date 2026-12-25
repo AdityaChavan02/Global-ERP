@@ -94,9 +94,10 @@ export function protect(client: PrismaClient): PrismaClient {
     });
     const form = { formData: { needs: { formData: true }, compute: (e: Record<string, unknown>) => openForm(e.formData) } };
     return client.$extends({
-        query: { employee: sealing(seal), ...Object.fromEntries(FORM_MODELS.map((m) => [m, sealing(sealFormData)])) },
+        query: { employee: sealing(seal), student: sealing(seal), ...Object.fromEntries(FORM_MODELS.map((m) => [m, sealing(sealFormData)])) },
         result: {
             employee: { aadhaar: open("aadhaar"), panNo: open("panNo"), bankAccountNumber: open("bankAccountNumber"), passportNo: open("passportNo") },
+            student: { aadhaar: open("aadhaar"), panNo: open("panNo"), bankAccountNumber: open("bankAccountNumber") },
             ...Object.fromEntries(FORM_MODELS.map((m) => [m, form])),
         },
     } as any) as unknown as PrismaClient;

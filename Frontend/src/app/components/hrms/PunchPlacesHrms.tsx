@@ -327,7 +327,7 @@ export default function PunchPlacesHrms() {
                     <>
                       <p translate="no">{found.address ?? open.proof.address ?? (found.available ? "No street address for this spot." : "Google Maps did not answer.")}</p>
                       {found.nearby.length > 0 && (
-                        <div><p className="font-semibold">Next to this spot</p>
+                        <div><p className="font-semibold">Companies and places near this spot</p>
                           <ul translate="no">{found.nearby.map((n) => <li key={n.name + n.meters}>{n.name} ({n.kind}, {n.meters} m)</li>)}</ul></div>
                       )}
                       {found.available && <p className="text-muted-foreground" translate="no">Google Maps</p>}
@@ -337,7 +337,8 @@ export default function PunchPlacesHrms() {
                   {open.proof.note && <p><span className="font-semibold">They wrote: </span><span translate="no">{open.proof.note}</span></p>}
                   {open.proof.warnings.length > 0 && <ul className="rounded-field border border-warn/40 bg-warn-soft px-3 py-2">{open.proof.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
                   <div className="flex flex-wrap gap-2">
-                    <a className="inline-flex items-center gap-1 text-primary underline" href={`https://www.google.com/maps/search/?api=1&query=${open.proof.lat},${open.proof.lng}`} target="_blank" rel="noopener noreferrer">Open this spot in Google Maps <ExternalLink className="w-3.5 h-3.5" /></a>
+                    <a className="inline-flex items-center gap-1 text-primary underline" href={`https://www.google.com/maps/search/companies/@${open.proof.lat},${open.proof.lng},19z`} target="_blank" rel="noopener noreferrer">See companies around it on Google Maps</a>
+                    <a className="inline-flex items-center gap-1 text-primary underline" href={`https://www.google.com/maps?q=${open.proof.lat},${open.proof.lng}&z=18`} target="_blank" rel="noopener noreferrer">Open this spot in Google Maps <ExternalLink className="w-3.5 h-3.5" /></a>
                   </div>
                 </div>
               )}

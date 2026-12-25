@@ -27,9 +27,8 @@ export function loadFaceApi(): Promise<FaceApi> {
   return apiPromise;
 }
 
-export type Challenge = "blink" | "turn_left" | "turn_right";
+export type Challenge = "turn_left" | "turn_right";
 export const CHALLENGE_TEXT: Record<Challenge, string> = {
-  blink: "Close your eyes for a second, then open",
   turn_left: "Slowly turn your head to your left",
   turn_right: "Slowly turn your head to your right",
 };
@@ -166,30 +165,43 @@ export const isFrontal = (r: Reading) => Math.abs(r.yawValue - 0.5) < 0.13 && r.
 
 /** Tracks one movement across readings. */
 export class LivenessTracker {
-  private closed = false;
   private baseYaw: number | null = null;
-  private open = 0;
-  private first: number[] = [];
+  private recent: number[] = [];
+  private smooth: number | null = null;
+  private hits = 0;
+  /** 0 to 1: how far the turn has come, for the progress ring. */
+  progress = 0;
   done = false;
   private action: Challenge;
   constructor(action: Challenge) { this.action = action; }
+  /** Smoothed sideways shift from the straight-ahead position, positive when the nose moves toward the right of the image. */
+  private shift(r: Reading) {
+    this.smooth = this.smooth === null ? r.yawValue : this.smooth * 0.55 + r.yawValue * 0.45; // evens out a jittery frame
+    if (this.baseYaw === null) {
+      // The straight-ahead position is the middle of the first steady frames, wherever the person happens to be looking.
+      this.recent.push(r.yawValue);
+      if (this.recent.length >= 4) { const s = [...this.recent].sort((a, b) => a - b); this.baseYaw = s[Math.floor(s.length / 2)]; }
+      return null;
+    }
+    return this.smooth - this.baseYaw;
+  }
   feed(r: Reading) {
     if (this.done || r.faces !== 1) return;
-    if (this.action === "blink") {
-      // Judged against this person's own open eyes, so small or spectacled eyes work too.
-      // The middle of the first three looks: one odd reading cannot set the mark and pass as a blink.
-      if (this.first.length < 3) { this.first.push(r.earValue); this.open = [...this.first].sort((a, b) => a - b)[Math.floor(this.first.length / 2)]; return; }
-      if (r.earValue < this.open * 0.82) this.closed = true;
-      else if (this.closed && r.earValue > this.open * 0.92) this.done = true;
-    } else {
-      if (this.baseYaw === null) { if (Math.abs(r.yawValue - 0.5) < 0.12) this.baseYaw = r.yawValue; return; }
-      const shift = r.yawValue - this.baseYaw;
-      // The camera image is not mirrored here: turning to your left moves the nose toward the right side of the image.
-      if (this.action === "turn_left" && shift > 0.13) this.done = true;
-      if (this.action === "turn_right" && shift < -0.13) this.done = true;
-    }
+    const sh = this.shift(r);
+    if (sh === null) return;
+    // The camera image is not mirrored here: turning to your left moves the nose toward the right side of the image.
+    const toward = this.action === "turn_left" ? sh : -sh;
+    this.progress = Math.max(this.progress, Math.min(1, Math.max(0, toward) / SHIFT_NEEDED));
+    // A clear turn held for two readings in a row counts; one jumpy reading does not.
+    this.hits = toward > SHIFT_NEEDED ? this.hits + 1 : 0;
+    if (this.hits >= 2) { this.done = true; this.progress = 1; }
+  }
+  /** The face went out of view: at a sharp turn the camera loses it, so a turn that was well under way counts. */
+  lost() {
+    if (!this.done && this.baseYaw !== null && this.progress >= 0.6) { this.done = true; this.progress = 1; }
   }
 }
+const SHIFT_NEEDED = 0.09;
 
 export const distance = (a: ArrayLike<number>, b: ArrayLike<number>) => { let s = 0; for (let i = 0; i < 128; i++) s += (a[i] - b[i]) ** 2; return Math.sqrt(s); };
 export function average(vs: Float32Array[]): number[] {

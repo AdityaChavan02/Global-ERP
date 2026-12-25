@@ -14,6 +14,7 @@ router.get("/me", ...auth, c.getMine);
 router.post("/consent", ...auth, perPerson(60_000, 10), c.postConsent);
 router.post("/enrol", ...auth, perPerson(60_000, 6), c.postEnrol);
 router.get("/challenge", ...auth, perPerson(60_000, 60), c.getChallenge);
+router.post("/precheck", ...auth, perPerson(60_000, 30), c.postPrecheck);
 router.post("/punch", ...auth, perPerson(60_000, 30), c.postPunch);
 router.post("/presence", ...auth, perPerson(60_000, 20), c.postPresence);
 router.post("/attempt", ...auth, perPerson(60_000, 40), c.postAttempt);

@@ -45,6 +45,7 @@ import { buildPayslipHtml } from "../utils/hrDocumentBuilders";
 import { downloadHtmlAsPdf } from "../utils/pdfUtils";
 
 
+import { askConfirm } from "./ui/confirm-dialog";
 interface AssetRow {
   assetName: string;
   assetId: string;
@@ -165,6 +166,9 @@ const getWarrantyDate = (row: { warrantyDate?: string | null; dateExpires?: stri
   formatDisplayDate(row.warrantyDate || row.dateExpires || null);
 
 
+
+/** Table text that wraps onto at most two lines; anything longer is hidden (the full text shows on hover). */
+const Clamp = ({ text }: { text: string }) => <span className="line-clamp-2 max-w-[16rem] break-words" title={text}>{text}</span>;
 
 export default function AdminDashboard({
   initialTab = "master",
@@ -648,7 +652,7 @@ export default function AdminDashboard({
   };
 
   const handleDeleteEmployee = async (record: MasterRecord) => {
-    if (!confirm(`Are you sure you want to delete employee ${record.form.name || record.id} (${record.id})? Their pay, attendance and leave history is kept for the records.`)) return;
+    if (!(await askConfirm(`Are you sure you want to delete employee ${record.form.name || record.id} (${record.id})? Their pay, attendance and leave history is kept for the records.`))) return;
     try {
       await deleteEmployee(record.id);
       notify.success(`Employee ${record.form.name || record.id} deleted successfully`);
@@ -918,6 +922,8 @@ export default function AdminDashboard({
                     { value: "INTERN", label: "Intern" },
                     { value: "APPRENTICE", label: "Apprentice" },
                     { value: "CONTRACT", label: "Contract" },
+                    { value: "FIXED_TERM", label: "Fixed-term" },
+                    { value: "TRAINEE", label: "Trainee" },
                     { value: "CONTRACTOR_LABOR", label: "Contractor labour" },
                   ],
                 },
@@ -980,13 +986,13 @@ export default function AdminDashboard({
                   onRowClick={(r) => openProfile(r.id)}
                   columns={[
                     { id: "sno", header: "S.No", enableSorting: false, enableHiding: false, cell: ({ row, table }) => <span className="text-muted-foreground tabular">{masterPage * masterLimit + table.getRowModel().rows.findIndex((r) => r.id === row.id) + 1}</span> },
-                    { id: "empNo", header: "Employee No.", accessorFn: (r) => shownEmpNo(r.form), cell: ({ getValue }) => (getValue() as string) || "-" },
+                    { id: "empNo", header: "Employee No.", accessorFn: (r) => shownEmpNo(r.form), cell: ({ getValue }) => <Clamp text={(getValue() as string) || "-"} /> },
                     { id: "name", header: "Employee Name", enableHiding: false, accessorFn: (r) => r.form.name || "", cell: ({ row, getValue }) => (
-                      <button type="button" onClick={(e) => { e.stopPropagation(); openProfile(row.original.id); }} className="text-left font-medium hover:text-primary hover:underline">{(getValue() as string) || "N/A"}</button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); openProfile(row.original.id); }} className="line-clamp-2 break-words text-left font-medium hover:text-primary hover:underline">{(getValue() as string) || "N/A"}</button>
                     ) },
-                    { id: "designation", header: "Designation", accessorFn: (r) => r.form.designation || "", cell: ({ getValue }) => (getValue() as string) || "-" },
-                    { id: "department", header: "Department", accessorFn: (r) => ((r.form as any).departments?.length ? (r.form as any).departments.join(", ") : r.form.department) || "", cell: ({ getValue }) => (getValue() as string) || "-" },
-                    { id: "manager", header: "Reporting Manager", accessorFn: (r) => r.managerLabel, cell: ({ getValue }) => getValue() as string },
+                    { id: "designation", header: "Designation", accessorFn: (r) => r.form.designation || "", cell: ({ getValue }) => <Clamp text={(getValue() as string) || "-"} /> },
+                    { id: "department", header: "Department", accessorFn: (r) => ((r.form as any).departments?.length ? (r.form as any).departments.join(", ") : r.form.department) || "", cell: ({ getValue }) => <Clamp text={(getValue() as string) || "-"} /> },
+                    { id: "manager", header: "Reporting Manager", accessorFn: (r) => r.managerLabel, cell: ({ getValue }) => <Clamp text={getValue() as string} /> },
                     ...(showMasterActions ? [{
                       id: "actions", header: "", enableSorting: false, enableHiding: false, meta: { columnsMenu: true },
                       cell: ({ row }: { row: { original: MasterRecord } }) => { const record = row.original; return (

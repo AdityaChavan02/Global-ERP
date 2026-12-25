@@ -4,7 +4,7 @@ import { Response } from "express";
 import prisma from "../prisma/client";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { NotificationService } from "../services/notification.service";
-import { requestGrace, decideGrace, stayedMinutes } from "../services/lateStay.service";
+import { requestGrace, decideGrace, stayedMinutes, waiverRules } from "../services/lateStay.service";
 import { usersHolding } from "../utils/areaAccess";
 
 const me = (req: HrmsRequest) => req.user?.employee_id ?? req.user?.empno ?? "";
@@ -19,7 +19,7 @@ export const previewStay = async (req: HrmsRequest, res: Response) => {
     const workDate = String(req.query.workDate ?? "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(workDate)) return res.status(400).json({ success: false, message: "Choose a day." });
     const { minutes, lastOut } = await stayedMinutes(me(req), workDate);
-    return res.json({ success: true, stayedMinutes: minutes, lastPunchOut: lastOut });
+    return res.json({ success: true, stayedMinutes: minutes, lastPunchOut: lastOut, ...(await waiverRules()) });
 };
 
 export const createRequest = async (req: HrmsRequest, res: Response) => {

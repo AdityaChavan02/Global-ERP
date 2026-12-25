@@ -155,7 +155,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
             return res.status(400).json({ success: false, message: "Level needs to be Junior, Manager or Senior." });
         }
         const gender = ["MALE", "FEMALE", "OTHER"].includes(String(b.gender)) ? b.gender : null;
-        const employmentType = ["PERMANENT", "PROBATION", "INTERN", "CONTRACT", "CONTRACTOR_LABOR"].includes(String(b.employmentType))
+        const employmentType = ["PERMANENT", "PROBATION", "INTERN", "APPRENTICE", "CONTRACT", "FIXED_TERM", "TRAINEE", "CONTRACTOR_LABOR"].includes(String(b.employmentType))
             ? b.employmentType
             : "PERMANENT";
         const workMode = ["OFFICE", "ONSITE", "REMOTE"].includes(String(b.workMode)) ? b.workMode : "OFFICE";

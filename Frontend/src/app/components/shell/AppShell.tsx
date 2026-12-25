@@ -17,6 +17,7 @@ import { RightPanelProvider } from "./RightPanelProvider";
 import { useRightPanelReservation } from "./rightPanel";
 import { useAccountThemeSync } from "../../../theme/useAccountThemeSync";
 import { EmployeeProfileDrawer } from "../hr/EmployeeProfileDrawer";
+import { WhatsNewDialog } from "./WhatsNewDialog";
 
 const PANEL_KEY = "global-erp.shell.panelOpen";
 
@@ -157,6 +158,7 @@ function AppShellInner() {
       {phone && <MobileNav />}
       <NotificationToaster />
       <IdleTimeoutProvider />
+      <WhatsNewDialog />
 
       {searchParams.get("empProfile") && (
         <EmployeeProfileDrawer

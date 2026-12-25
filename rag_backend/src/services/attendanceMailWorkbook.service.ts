@@ -56,7 +56,7 @@ const penaltyWords = (p: string) => (p === "FULL_DAY" ? "a full day's pay is cut
 
 interface PayFigures {
     paidDays: number; totalDays: number; lopDays: number; arrearDays: number; arrearAdjusted: number; arrearBalance: number;
-    grossEarnings: number; basicSalary: number; epf: number; esi: number; pt: number; tds: number; advance: number; overtime: number; otHours: number;
+    grossEarnings: number; basicSalary: number; epf: number; esi: number; pt: number; tds: number; advance: number; emi?: number; overtime: number; otHours: number;
     totalDeductions: number; netPayable: number; holidayDays: number; weeklyOffDays: number; workedDays: number;
 }
 
@@ -232,6 +232,7 @@ function addEmployeeSheet(
         line("6. Professional tax", `State tax of ${money(EXPLAIN_POLICY.ptMonthly)} a month (${money(EXPLAIN_POLICY.ptFebruary)} in February).`, pay.pt ? `- ${money(pay.pt)}` : "None", pay.pt ? "cut" : "");
         if (pay.tds > 0) line("Income tax (TDS)", "Tax deducted at source for the month.", `- ${money(pay.tds)}`, "cut");
         if (pay.advance > 0) line("Salary advance", "An advance you took, recovered from this month's salary.", `- ${money(pay.advance)}`, "cut");
+        if ((pay.emi ?? 0) > 0) line("Bank EMI", "Your bank EMI, paid by the company and taken from this month's salary.", `- ${money(pay.emi ?? 0)}`, "cut");
         line("7. Total deductions", "PF + ESI + professional tax + any tax or advance.", `- ${money(pay.totalDeductions)}`, "cut");
         line("8. Salary paid to you", `Earned gross ${money(pay.grossEarnings)} less deductions ${money(pay.totalDeductions)}.`, money(pay.netPayable), "good");
     }

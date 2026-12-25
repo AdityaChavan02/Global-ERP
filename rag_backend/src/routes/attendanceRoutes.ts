@@ -18,6 +18,7 @@ import {
     listMyRegularisationsController,
     listManagerRegularisationsController,
     decideRegularisationController,
+    editRegularisationController,
     raiseTeamRegularisationController,
     createHrRegularisationController, listUndoableRegularisationsController, reverseRegularisationController, confirmShiftKindController,
 } from "../controllers/attendanceController";
@@ -59,6 +60,7 @@ router.get("/attendance/my-summary", ...globalMiddlewares, getMyAttendanceSummar
 router.post("/attendance/regularisations", ...globalMiddlewares, createRegularisationController);
 router.get("/attendance/regularisations/mine", ...globalMiddlewares, listMyRegularisationsController);
 router.get("/attendance/regularisations/pending", ...globalMiddlewares, listManagerRegularisationsController);
+router.patch("/attendance/regularisations/:id/times", ...globalMiddlewares, requireArea("attendance"), editRegularisationController);
 router.patch("/attendance/regularisations/:id/decide", ...globalMiddlewares, decideRegularisationController);
 // A department head asks for a correction for someone on their team (reason required); HR decides.
 router.post("/attendance/team/:empNo/regularisation", ...globalMiddlewares, requireManagerOrAbove, raiseTeamRegularisationController);

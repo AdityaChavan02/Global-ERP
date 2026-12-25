@@ -1,5 +1,6 @@
 import OvertimeWho from "./OvertimeWho";
 import { GridTable } from "../ui/grid-table";
+import { LedgerDrawer, LedgerDownload } from "./SalaryLedger";
 import type { ColumnDef } from "@tanstack/react-table";
 import PayslipMailPanel from "./PayslipMailPanel";
 import { DownloadMenu } from "../ui/download-menu";
@@ -47,6 +48,7 @@ import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 
+import { askConfirm } from "../ui/confirm-dialog";
 interface MasterRecord {
   id: string;
   email: string;
@@ -99,6 +101,8 @@ export default function PayslipGenerationHrms() {
   const [workedDaysMap, setWorkedDaysMap] = useState<Record<string, number>>({});
   const [otHoursMap, setOtHoursMap] = useState<Record<string, number>>({});
   const [advanceMap, setAdvanceMap] = useState<Record<string, number>>({});
+  const [emiMap, setEmiMap] = useState<Record<string, number>>({});
+  const [statutoryOffMap, setStatutoryOffMap] = useState<Record<string, { pf: boolean; pt: boolean; esi: boolean }>>({});
   const [otEligibleMap, setOtEligibleMap] = useState<Record<string, boolean>>({});
   const [dayBreakdownMap, setDayBreakdownMap] = useState<Record<string, { holiday: number; weeklyOff: number; leave: number; worked?: number; arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number; leaveAdjusted?: number }>>({});
   const [structureMap, setStructureMap] = useState<Record<string, PayStructureMonthly>>({});
@@ -114,6 +118,7 @@ export default function PayslipGenerationHrms() {
   const [payslipShowHistory, setPayslipShowHistory] = useState(false);
   const [payslipHistoryLoading, setPayslipHistoryLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [ledgerFor, setLedgerFor] = useState<{ empNo: string; name: string } | null>(null);
 
   // Multi-Month Export Modal state
   const [isZipModalOpen, setIsZipModalOpen] = useState(false);
@@ -143,7 +148,7 @@ export default function PayslipGenerationHrms() {
   async function handleSendPreviewMail() {
     if (!previewPayslipData) return;
     const code = previewPayslipData.employeeCode ?? previewPayslipData.empNo;
-    if (!window.confirm(`Email ${previewPayslipData.employeeName}'s payslip for ${formatPayMonth(payslipMonth, payslipYear)} now? It goes to their personal email, or to the department mailbox if they have none.`)) return;
+    if (!(await askConfirm(`Email ${previewPayslipData.employeeName}'s payslip for ${formatPayMonth(payslipMonth, payslipYear)} now? It goes to their personal email, or to the department mailbox if they have none.`))) return;
     setPreviewSending(true);
     try {
       const res = await hrmsApi.sendPayslipMail({ month: payslipMonth, year: payslipYear, empNos: [code], resend: true });
@@ -192,19 +197,16 @@ export default function PayslipGenerationHrms() {
 
   // Function to load period config and attendance LOP for a specific month and year
   const periodAsk = useRef(0);
-  const loadPeriod = async (month: number, year: number) => {
-    const asked = ++periodAsk.current;
-    setPeriodLoading(true);
-    try {
-      const res = await getCurrentPayPeriod({ month, year });
-      if (asked !== periodAsk.current) return;
-      if (res.success) {
+  const periodCache = useRef(new Map<string, any>());
+  const apply = (res: any) => {
         setPayslipMonth(res.month);
         setPayslipYear(res.year);
         setPayslipTotalDays(res.totalDays);
         setPayslipLopMap(res.lopByEmpNo ?? {});
         setOtHoursMap((res as any).otHoursByEmpNo ?? {});
         setAdvanceMap((res as any).advanceByEmpNo ?? {});
+        setEmiMap((res as any).emiByEmpNo ?? {});
+        setStatutoryOffMap((res as any).statutoryOffByEmpNo ?? {});
         setOtEligibleMap(res.otEligibleByEmpNo ?? {});
         setDayBreakdownMap(res.dayBreakdownByEmpNo ?? {});
         setLeaveMap(res.leaveByEmpNo ?? {});
@@ -226,6 +228,22 @@ export default function PayslipGenerationHrms() {
           }
         });
         setWorkedDaysMap(worked);
+  };
+  const loadPeriod = async (month: number, year: number) => {
+    const asked = ++periodAsk.current;
+    setPeriodLoading(true);
+    // The month changes on screen at once; a month already seen shows its figures while they are fetched again.
+    setPayslipMonth(month);
+    setPayslipYear(year);
+    const key = `${year}-${month}`;
+    const seen = periodCache.current.get(key);
+    if (seen) { apply(seen); setPeriodLoading(false); }
+    try {
+      const res = await getCurrentPayPeriod({ month, year });
+      if (asked !== periodAsk.current) return;
+      if (res.success) {
+        periodCache.current.set(key, res);
+        apply(res);
       }
     } catch (err) {
       console.error("We couldn't load pay period just now. Please try again in a moment.", err);
@@ -362,6 +380,8 @@ export default function PayslipGenerationHrms() {
   const payslipOptionsFor = (empId: string, otHours: number, advanceDeduction: number): PayslipExtraOptions => ({
     otHours,
     advanceDeduction,
+    emiDeduction: emiMap[empId] || 0,
+    statutoryOff: statutoryOffMap[empId],
     overtimeEligible: !!otEligibleMap[empId],
     pfPolicy: ctcPolicy.pf,
     ctcPolicy,
@@ -422,6 +442,7 @@ export default function PayslipGenerationHrms() {
         payMonth: activeMonth,
         payYear: activeYear,
         advance: advanceDeduction,
+        emi: result.emi,
         advanceDeduction,
         otHours,
         overtime: result.overtime,
@@ -757,7 +778,10 @@ export default function PayslipGenerationHrms() {
           loadingText="Loading payroll period data..."
           emptyText="No employees with CTC set. Configure annual salary in Employee Master first."
           storageKey="payroll-master"
+          onRowClick={(r) => setLedgerFor({ empNo: r.id, name: r.name || r.id })}
+          toolbar={<LedgerDownload />}
         />
+        <LedgerDrawer person={ledgerFor} onClose={() => setLedgerFor(null)} />
 
         {/* Overtime: only for the people finance has switched on, shown apart from the payroll table */}
         <div className="mt-6 flex items-center justify-between gap-3">

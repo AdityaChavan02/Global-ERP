@@ -61,6 +61,8 @@ export interface PayslipResult {
   hourlyRate: number;
   overtime: number;
   advance: number;
+  /** Bank EMI the company pays on the person's behalf, taken from salary. */
+  emi: number;
 
   // Final
   netPayable: number;
@@ -128,6 +130,10 @@ export interface PayslipExtraOptions {
   tdsOverride?: number;
   otHours?: number;
   advanceDeduction?: number;
+  /** The month's bank EMI taken from salary. */
+  emiDeduction?: number;
+  /** Which statutory deductions this person does not pay yet (trainees and contract staff, per Policy Configuration). */
+  statutoryOff?: { pf: boolean; pt: boolean; esi: boolean };
   employeeClass?: string;
   isContractor?: boolean;
   /** Overtime is paid only when true (set for the two operators flagged in Employee Master). */
@@ -211,11 +217,11 @@ export function calculatePayslip(
   const pfPolicy = opts?.pfPolicy ?? opts?.ctcPolicy?.pf ?? DEFAULT_PF_POLICY;
   // PF applies to everyone on the company payroll (12% of basic when basic is under the ceiling).
   // Only contract workers, who are paid through their contractor, are left out when the structure has no PF.
-  const pfOff = (!!s && !s.pfEnabled && employee.employmentType === "CONTRACTOR_LABOR") || opts?.payPolicy?.pfEnabled === false;
+  const pfOff = (!!s && !s.pfEnabled && employee.employmentType === "CONTRACTOR_LABOR") || opts?.payPolicy?.pfEnabled === false || opts?.statutoryOff?.pf === true;
   // PF is on the full monthly basic: capped above the ceiling, 12% below it.
   const fullEpf = pfOff ? 0 : computePf(m.basicSalary || 0, pfPolicy);
-  const fullPt = m.pt || 0;
-  const fullEsi = m.esi || 0;
+  const fullPt = opts?.statutoryOff?.pt ? 0 : m.pt || 0;
+  const fullEsi = opts?.statutoryOff?.esi ? 0 : m.esi || 0;
   const fullTds = m.tds || 0;
   const fullEmployerEpf = fullEpf;
   const fullEmployerEsi = m.esiEmployer || 0;
@@ -242,13 +248,14 @@ export function calculatePayslip(
 
   // Advance deduction (default ₹2,000 if advance given, or custom edited amount)
   const advance = Math.max(0, opts?.advanceDeduction ?? 0);
+  const emi = Math.max(0, opts?.emiDeduction ?? 0);
 
   // Deductions (pro-rated, except PT which is fixed ₹200 if worked at all)
   // PF is on the full basic, before loss of pay (loss of pay is a deduction made after the statutory calculation).
   const adjEpf = fullEpf;
   // Professional tax: a fixed amount for the month (February can differ) when the person was paid for any day.
   const pp = opts?.payPolicy;
-  const adjPt = pp?.ptEnabled === false || paidDays <= 0 || adjGross <= 0 ? 0 : (payMonth === 2 ? (pp?.ptFebruary ?? 300) : (pp?.ptMonthly ?? 200));
+  const adjPt = pp?.ptEnabled === false || opts?.statutoryOff?.pt || paidDays <= 0 || adjGross <= 0 ? 0 : (payMonth === 2 ? (pp?.ptFebruary ?? 300) : (pp?.ptMonthly ?? 200));
   const adjTds = Math.round(fullTds * prorationFactor);
 
   // Final earnings including OT
@@ -261,12 +268,12 @@ export function calculatePayslip(
   const money2 = (n: number) => Math.round(n * 100) / 100;
   // Covered when the monthly gross is within the ceiling (Policy Configuration); contract staff are covered through their contractor.
   const contractStaff = employee.employmentType === "CONTRACTOR_LABOR" || employee.employmentType === "CONTRACT";
-  const esiCovered = pp?.esiEnabled === false || contractStaff
+  const esiCovered = pp?.esiEnabled === false || opts?.statutoryOff?.esi || contractStaff
     ? false
     : pp?.esiCeiling != null ? fullGross <= pp.esiCeiling : fullEsi > 0;
   const adjEsi = esiCovered ? money2(finalGross * esiRates.employee) : 0;
   const adjEmployerEsi = esiCovered ? money2(finalGross * esiRates.employer) : 0;
-  const adjTotalDeductions = money2(adjEpf + adjPt + adjEsi + adjTds + advance);
+  const adjTotalDeductions = money2(adjEpf + adjPt + adjEsi + adjTds + advance + emi);
 
   // Employer contributions
   const adjEmployerEpf = adjEpf;
@@ -305,6 +312,7 @@ export function calculatePayslip(
     hourlyRate: Math.round(hourlyRate * 100) / 100,
     overtime: otPay,
     advance,
+    emi,
     grossEarnings: finalGross,
     epf: adjEpf,
     pt: adjPt,
@@ -327,8 +335,8 @@ export function calculatePayslip(
       pt: Math.round(fullPt),
       esi: Math.round(fullEsi),
       tds: Math.round(fullTds),
-      totalDeductions: Math.round(fullTotalDeductions + advance),
-      netPayable: Math.round(fullNet + otPay - advance),
+      totalDeductions: Math.round(fullTotalDeductions + advance + emi),
+      netPayable: Math.round(fullNet + otPay - advance - emi),
       employerEpf: Math.round(fullEmployerEpf),
       employerEsi: Math.round(fullEmployerEsi),
     },

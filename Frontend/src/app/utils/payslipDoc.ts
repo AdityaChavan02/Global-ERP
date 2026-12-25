@@ -62,7 +62,8 @@ export function buildPayslipHtml(p: Payslip | any): string {
   const fullEsi = p.esi || (p.esi > 0 ? Math.round(fullGross * 0.0075) : 0);
   const fullTds = p.tds || 0;
   const advance = p.advance ?? p.advanceDeduction ?? 0;
-  const fullDeductions = fullEpf + fullPt + fullEsi + fullTds + advance;
+  const emi = p.emi ?? 0;
+  const fullDeductions = fullEpf + fullPt + fullEsi + fullTds + advance + emi;
 
   const actualBasic = p.basicSalary ?? p.earnings?.find((e: any) => e.name.toLowerCase().includes("basic"))?.amount ?? Math.round(fullBasic * ratio);
   const actualHra = p.hra ?? p.earnings?.find((e: any) => e.name.toLowerCase().includes("hra"))?.amount ?? Math.round(fullHra * ratio);
@@ -76,7 +77,7 @@ export function buildPayslipHtml(p: Payslip | any): string {
   const actualPt = p.pt ?? p.deductions?.find((d: any) => d.name.toLowerCase().includes("pt") || d.name.toLowerCase().includes("professional"))?.amount ?? (actualGrossEarnings > 0 ? 200 : 0);
   const actualEsi = p.esi ?? p.deductions?.find((d: any) => d.name.toLowerCase().includes("esi"))?.amount ?? 0;
   const actualTds = p.tds ?? p.deductions?.find((d: any) => d.name.toLowerCase().includes("tds") || d.name.toLowerCase().includes("income tax"))?.amount ?? 0;
-  const actualDeductions = p.totalDeductions ?? (actualEpf + actualPt + actualEsi + actualTds + advance);
+  const actualDeductions = p.totalDeductions ?? (actualEpf + actualPt + actualEsi + actualTds + advance + emi);
   const netAmount = p.netPayable ?? (actualGrossEarnings - actualDeductions);
 
   const netWords = numberToWords(netAmount);
@@ -485,8 +486,8 @@ export function buildPayslipHtml(p: Payslip | any): string {
         <tr>
           <td>Overtime / Other Earnings</td>
           <td class="text-right">${formatMoney(actualOvertime)}</td>
-          <td>Other Deductions</td>
-          <td class="text-right">0.00</td>
+          <td>${emi > 0 ? "Bank EMI (paid by company)" : "Other Deductions"}</td>
+          <td class="text-right">${emi > 0 ? formatMoney(emi) : "0.00"}</td>
         </tr>
         <tr class="total-row">
           <td>TOTAL GROSS EARNINGS</td>

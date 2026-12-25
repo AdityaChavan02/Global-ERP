@@ -9,6 +9,7 @@ import {
     listMine as listMyRegularisations,
     listForManager as listManagerRegularisations,
     decideRegularisation,
+    editRequestedTimes,
     listForHr as listHrRegularisations,
     raiseForTeamMember,
     RegularisationError,
@@ -193,6 +194,19 @@ export const listManagerRegularisationsController = async (req: HrmsRequest, res
     return res.status(200).json({ success: true, data });
 };
 
+export const editRegularisationController = async (req: HrmsRequest, res: Response) => {
+    try {
+        const by = req.employee?.EMPNO ?? req.user?.employee_id;
+        if (!by) return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        const data = await editRequestedTimes(req.params.id as string, by, req.body?.punchIn || undefined, req.body?.punchOut || undefined);
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        if (error instanceof RegularisationError) return res.status(400).json({ success: false, message: error.message });
+        console.error("Edit regularisation error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
 export const decideRegularisationController = async (req: HrmsRequest, res: Response) => {
     try {
         const deciderEmpno = req.employee?.EMPNO ?? (isHrDepartmentUser(req) ? req.user?.employee_id : undefined);
@@ -225,8 +239,15 @@ export const raiseTeamRegularisationController = async (req: HrmsRequest, res: R
         const hod = req.employee?.EMPNO;
         const target = req.params.empNo as string;
         if (!hod) return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        // A manager correcting their own day goes the same way as anyone's own correction (managers' go to the seniors).
+        if (target === hod) {
+            const own = req.body as { date?: string; requestedPunchIn?: string; requestedPunchOut?: string; clearPunchIn?: boolean; clearPunchOut?: boolean; note?: string };
+            if (!own.date) return res.status(400).json({ success: false, message: "date is required." });
+            const row = await createRegularisation(hod, { date: own.date, requestedPunchIn: own.requestedPunchIn ?? null, requestedPunchOut: own.requestedPunchOut ?? null, clearPunchIn: !!own.clearPunchIn, clearPunchOut: !!own.clearPunchOut, note: own.note ?? "" });
+            return res.status(201).json({ success: true, data: row });
+        }
         const team = await resolveVisibleEmpnos(req);
-        if (target === hod || (team !== null && !team.includes(target))) {
+        if (team !== null && !team.includes(target)) {
             return res.status(403).json({ success: false, message: "You can only ask for corrections for people on your team." });
         }
         const { date, requestedPunchIn, requestedPunchOut, clearPunchIn, clearPunchOut, note } = req.body as {

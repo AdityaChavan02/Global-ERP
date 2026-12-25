@@ -5,6 +5,14 @@ import { HrmsNotification } from "../services/hrmsApi";
 export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" | "relatedEntityId"> & { type?: string }): string | null {
   const id = n.relatedEntityId ?? "";
   switch (n.relatedEntityType) {
+    case "SalaryPreview":
+      return "/hrms/salary-payslips";
+    case "SalaryQuery":
+      return "/hrms/payroll";
+    case "HrForm":
+      return id ? `/hrms/forms?form=${id}` : "/hrms/forms";
+    case "MgmtTask":
+      return "/hrms/my-mgmt-tasks";
     case "task":
       return id ? `/tasks?task=${id}` : "/tasks";
     case "channel_message":

@@ -8,6 +8,8 @@ import { registerStatutoryDataCheckJob } from "./jobs/statutoryDataCheck.job";
 import { registerCompOffExpiryJob } from "./jobs/compOffExpiry.job";
 import { registerProbationLeaveExpiryJob } from "./jobs/probationLeaveExpiry.job";
 import { registerPhoneTemplateCleanupJob } from "./jobs/phoneTemplates.job";
+import { registerMgmtTaskReminders } from "./jobs/mgmtTasks.job";
+import { registerDataRetentionJob } from "./jobs/dataRetention.job";
 import { registerLeaveYearEndJob } from "./jobs/leaveYearEnd.job";
 
 import { registerLeaveAccrualJob } from "./jobs/leaveAccrual.job";
@@ -72,6 +74,8 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     registerCompOffExpiryJob();
     registerProbationLeaveExpiryJob();
     registerPhoneTemplateCleanupJob();
+    registerMgmtTaskReminders();
+    registerDataRetentionJob();
     // The company name printed everywhere; re-read so every running copy follows Company Settings.
     const refreshName = () => loadCompanyName().catch(() => undefined);
     void refreshName();

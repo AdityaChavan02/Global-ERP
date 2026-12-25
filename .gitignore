@@ -52,3 +52,23 @@ deploy/punch-agent/agent.env
 deploy/punch-agent/agent.log*
 deploy/punch-agent/agent.state.json
 .firebase/
+
+# Android signing key and Firebase app config
+mobile/android/upload-key.jks
+mobile/android/keystore.properties
+mobile/android/app/google-services.json
+
+# Built apps
+*.apk
+*.aab
+docker-compose.override.yml
+
+# Working papers with staff names, pay or local account details: keep on this PC only
+.wrangler/
+*.bak
+docs/*.xlsx
+docs/*.zip
+docs/audit-*.json
+docs/FOR-MADAM-*
+docs/*CROSSCHECK*
+docs/*payroll-check*

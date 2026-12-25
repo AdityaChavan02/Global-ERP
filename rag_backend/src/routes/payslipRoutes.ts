@@ -1,3 +1,4 @@
+import { getMyAdvanceEmi, chooseMyRepayment, getMyFeatures, markFeatureSeen, listEmiPlans, saveEmi } from "../controllers/advanceEmiController";
 import { stampCache } from "../middleware/stampCache";
 import { rateLimit } from "../middleware/security";
 import { listOvertime, setOvertime } from "../controllers/overtimeController";
@@ -56,6 +57,13 @@ router.put("/payroll/overtime/:empNo", ...globalMiddlewares, requireArea("payrol
 router.get("/payroll/advances", ...globalMiddlewares, requireArea("payroll"), getAdvanceDeductions);
 router.put("/payroll/advances", ...globalMiddlewares, requireArea("payroll"), saveAdvanceDeductions);
 router.get("/my-advance", ...globalMiddlewares, getMyAdvanceAccount);
+router.get("/my-advance-emi", ...globalMiddlewares, getMyAdvanceEmi);
+router.post("/my-advance-emi/choose", ...globalMiddlewares, chooseMyRepayment);
+router.get("/my-features", ...globalMiddlewares, getMyFeatures);
+router.post("/my-features/seen", ...globalMiddlewares, markFeatureSeen);
+router.get("/payroll/emi-plans", ...globalMiddlewares, requireArea("payroll"), listEmiPlans);
+router.post("/payroll/emi-plans", ...globalMiddlewares, requireArea("payroll"), saveEmi);
+router.put("/payroll/emi-plans/:id", ...globalMiddlewares, requireArea("payroll"), saveEmi);
 router.get("/payroll/advances/account/:empNo", ...globalMiddlewares, requireArea("payroll"), getAdvanceAccount);
 router.post("/payroll/advances/account/:empNo", ...globalMiddlewares, requireArea("payroll"), addAdvanceRepayment);
 

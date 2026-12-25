@@ -64,16 +64,16 @@ async function addPayrollSheets(wb: ExcelJS.Workbook, year: number, month: numbe
 
     // PAYROLL: what each payslip says.
     const pr = wb.addWorksheet("PAYROLL");
-    title(pr, `PAYROLL ${label}`, 15);
-    head(pr, 3, ["Emp no", "Name", "Monthly gross", "Days in month", "Paid days", "Unpaid days", "Earned gross", "PF", "Professional tax", "ESI", "TDS", "Advance", "Overtime", "Total deductions", "Net payable"]);
-    let row = 4; const tot = new Array(15).fill(0);
+    title(pr, `PAYROLL ${label}`, 16);
+    head(pr, 3, ["Emp no", "Name", "Monthly gross", "Days in month", "Paid days", "Unpaid days", "Earned gross", "PF", "Professional tax", "ESI", "TDS", "Advance", "EMI", "Overtime", "Total deductions", "Net payable"]);
+    let row = 4; const tot = new Array(16).fill(0);
     for (const s of slips) {
-        const v = [s.empNo, s.employeeName, Math.round(s.annualCtc / 12), s.totalDays, s.paidDays, s.lopDays, s.grossEarnings, s.epf, s.pt, s.esi, s.tds, s.advance ?? 0, s.overtime ?? 0, s.totalDeductions, s.netPayable];
+        const v = [s.empNo, s.employeeName, Math.round(s.annualCtc / 12), s.totalDays, s.paidDays, s.lopDays, s.grossEarnings, s.epf, s.pt, s.esi, s.tds, s.advance ?? 0, (s as any).emi ?? 0, s.overtime ?? 0, s.totalDeductions, s.netPayable];
         put(pr, row++, v);
-        [6, 7, 8, 9, 10, 11, 12, 13, 14].forEach((i) => { tot[i] += Number(v[i]) || 0; });
+        [6, 7, 8, 9, 10, 11, 12, 13, 14, 15].forEach((i) => { tot[i] += Number(v[i]) || 0; });
     }
     put(pr, row, ["", "Total", "", "", "", "", ...tot.slice(6)], 0);
-    [10, 28, 14, 10, 10, 10, 14, 10, 12, 8, 8, 10, 10, 14, 14].forEach((w, i) => { pr.getColumn(i + 1).width = w; });
+    [10, 28, 14, 10, 10, 10, 14, 10, 12, 8, 8, 10, 8, 10, 14, 14].forEach((w, i) => { pr.getColumn(i + 1).width = w; });
     pr.views = [{ state: "frozen", xSplit: 2, ySplit: 3 }];
 }
 

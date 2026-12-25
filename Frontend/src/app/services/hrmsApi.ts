@@ -9,7 +9,7 @@ export interface HrmsEmployee {
   department?: string | null;
   dateOfJoining?: string | null;
   status?: "ACTIVE" | "ON_LEAVE" | "EXITED";
-  employmentType?: "PERMANENT" | "PROBATION" | "INTERN" | "APPRENTICE" | "CONTRACT";
+  employmentType?: "PERMANENT" | "PROBATION" | "INTERN" | "APPRENTICE" | "CONTRACT" | "FIXED_TERM" | "TRAINEE";
   workMode?: "OFFICE" | "ONSITE" | "REMOTE";
   employeeClass?: "OFFICE_STAFF" | "OPERATOR" | "HOUSEKEEPING" | string | null;
   customShiftStart?: string | null;
@@ -758,6 +758,18 @@ export interface Grievance {
 
 export interface AdvanceAccount { given: number; repaid: number; left: number; history: { date: string; kind: "GIVEN" | "REPAID"; amount: number; note: string }[] }
 
+export interface EmiPlan { id: string; employeeId: string; lender: string; loanRef: string | null; monthlyAmount: number; startMonth: string; installments: number | null; active: boolean; note: string | null; dueThisMonth?: number }
+export interface MyAdvanceEmi {
+  month: string; closed: boolean; dayRate: number; showAdvance: boolean; showEmi: boolean;
+  advance: AdvanceAccount & { salaryThisMonth: number };
+  balances: { leaveDays: number; arrearDays: number };
+  emi: { plans: EmiPlan[]; paid: number; thisMonth: number };
+  choices: { kind: "SALARY" | "LEAVE" | "ARREAR"; amount: number; dayRate: number; at: string }[];
+}
+export interface DsiPost { category: string | null; imageCount: number; id: string; employeeId: string; name: string; title: string; problem: string; improvement: string; beforeImages: string[]; afterImages: string[]; createdAt: string; editedAt: string | null; canEdit: boolean; editableUntil: string }
+export interface DsiInput { category: string; title: string; problem: string; improvement: string; beforeImages: string[]; afterImages: string[] }
+export interface FeatureNotice { id: string; title: string; body: string; steps: string[] }
+
 export interface AdvanceDeductionRow {
   left?: number;
   given?: number;
@@ -770,6 +782,7 @@ export interface AdvanceDeductionRow {
   employeeClass: string;
   amount: number;
   note: string;
+  showOnPayslip?: boolean;
   deductFromPayslip?: boolean;
 }
 
@@ -889,12 +902,27 @@ export const hrmsApi = {
   },
   /** Salary advances recovered in one month (HR only). */
   getAdvanceAccount: (empNo: string) => request<ApiResponse<AdvanceAccount>>(`/payroll/advances/account/${encodeURIComponent(empNo)}`),
+  getMyAdvanceEmi: () => request<ApiResponse<MyAdvanceEmi | null>>(`/my-advance-emi`),
+  chooseAdvanceRepayment: (kind: "SALARY" | "LEAVE" | "ARREAR", value: number) =>
+    request<ApiResponse<MyAdvanceEmi>>(`/my-advance-emi/choose`, { method: "POST", body: JSON.stringify({ kind, value }) }),
+  listDsi: (o: { mine?: boolean; before?: string; slim?: boolean; limit?: number; id?: string } = {}) => {
+    const q = new URLSearchParams(); if (o.mine) q.set("mine", "1"); if (o.before) q.set("before", o.before); if (o.slim) q.set("slim", "1"); if (o.limit) q.set("limit", String(o.limit)); if (o.id) q.set("id", o.id);
+    return request<ApiResponse<DsiPost[]> & { canSeeSummary?: boolean }>(`/dsi?${q.toString()}`);
+  },
+  postDsi: (b: DsiInput) => request<ApiResponse<DsiPost>>(`/dsi`, { method: "POST", body: JSON.stringify(b) }),
+  editDsi: (id: string, b: DsiInput) => request<ApiResponse<DsiPost>>(`/dsi/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(b) }),
+  dsiSummary: () => request<ApiResponse<{ empNo: string; name: string; total: number; last90: number; lastAt: string }[]>>(`/dsi/summary`),
+  getMyFeatures: () => request<ApiResponse<{ advanceTab: boolean; whatsNew: FeatureNotice[] }>>(`/my-features`),
+  markFeatureSeen: (id: string) => request<ApiResponse<unknown>>(`/my-features/seen`, { method: "POST", body: JSON.stringify({ id }) }),
+  listEmiPlans: () => request<ApiResponse<EmiPlan[]>>(`/payroll/emi-plans`),
+  saveEmiPlan: (body: Partial<EmiPlan> & { employeeId: string }) =>
+    request<ApiResponse<EmiPlan>>(body.id ? `/payroll/emi-plans/${encodeURIComponent(body.id)}` : `/payroll/emi-plans`, { method: body.id ? "PUT" : "POST", body: JSON.stringify(body) }),
   getMyAdvanceAccount: () => request<ApiResponse<AdvanceAccount>>(`/my-advance`),
   addAdvanceRepayment: (empNo: string, body: { amount: number; paidOn: string; note?: string }) =>
     request<ApiResponse<AdvanceAccount>>(`/payroll/advances/account/${encodeURIComponent(empNo)}`, { method: "POST", body: JSON.stringify(body) }),
   getAdvanceDeductions: (month: string) =>
     request<ApiResponse<AdvanceDeductionRow[]>>(`/payroll/advances?month=${encodeURIComponent(month)}`),
-  saveAdvanceDeductions: (month: string, items: Array<{ empNo: string; amount: number; note?: string; deductFromPayslip?: boolean; deductAmount?: number }>) =>
+  saveAdvanceDeductions: (month: string, items: Array<{ empNo: string; amount: number; note?: string; showOnPayslip?: boolean; deductFromPayslip?: boolean; deductAmount?: number }>) =>
     request<ApiResponse<{ saved: number }>>(`/payroll/advances`, { method: "PUT", body: JSON.stringify({ month, items }) }),
   /** One Excel file for the month's payroll: register, leave and arrears, punch record, OT and advance, payroll. */
   downloadPayrollWorkbook: (month: string) =>
@@ -915,6 +943,8 @@ export const hrmsApi = {
     request<ApiResponse<AttendanceRegularisation[]>>(`/attendance/regularisations/mine`),
   listPendingRegularisations: () =>
     request<ApiResponse<AttendanceRegularisation[]>>(`/attendance/regularisations/pending`),
+  editRegularisation: (id: string, punchIn: string, punchOut: string) =>
+    request<ApiResponse<AttendanceRegularisation>>(`/attendance/regularisations/${encodeURIComponent(id)}/times`, { method: "PATCH", body: JSON.stringify({ punchIn, punchOut }) }),
   decideRegularisation: (id: string, decision: "APPROVED" | "REJECTED", remark?: string) =>
     request<ApiResponse<AttendanceRegularisation>>(`/attendance/regularisations/${encodeURIComponent(id)}/decide`, {
       method: "PATCH",
@@ -1020,12 +1050,17 @@ export const hrmsApi = {
     request<ApiResponse>(`/policy-config/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ value }) }),
 
   // One Save for the whole Policy Configuration screen. Returns per-setting errors when something is not valid.
-  savePolicyChanges: async (changes: { key: string; value: unknown; label?: string }[]) => {
+  savePolicyChanges: async (changes: { key: string; value: unknown; label?: string }[], applies?: { effectiveFrom: string; includeConfirmed?: boolean }) => {
     const r = await fetch(`${API_BASE}/policy-config`, {
-      method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ changes }),
+      method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ changes, ...applies }),
     });
     const j = await r.json().catch(() => ({}));
-    return { ok: r.ok, saved: j.saved as number | undefined, message: j.message as string | undefined, errors: (j.errors ?? {}) as Record<string, string> };
+    return {
+      ok: r.ok, saved: j.saved as number | undefined, message: j.message as string | undefined, errors: (j.errors ?? {}) as Record<string, string>,
+      /** "EFFECTIVE_FROM_REQUIRED": pay or attendance settings changed, so the screen must ask from which date they apply. */
+      code: j.code as string | undefined,
+      effects: j.effects as { months: { month: number; year: number }[]; skipped: { month: number; year: number }[] } | undefined,
+    };
   },
   getMailStatus: () => request<{ success: boolean; configured: boolean; provider: string; hrSender: string | null; message: string }>(`/policy-config/mail-status`),
   // Senior management only.

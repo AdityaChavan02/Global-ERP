@@ -29,7 +29,7 @@ docker exec $PG sh -c "pg_dump -U postgres -d global_erp --schema-only --schema=
 docker exec -i $PG psql -U postgres -d $DB -q < scripts/postgres/init/01-extensions.sql >/dev/null 2>&1 || true
 
 # Newer database changes the live structure may not have yet. Each is safe to repeat.
-for m in 20261206000000_mfa 20261210000000_rls_everywhere 20261211000000_session_safety 20261212000000_statement_timeout 20261213000000_access_expiry 20261214000000_pin_and_punch_proof 20261215000000_mobile_pin_signin 20261216000000_unpaid_leave 20261216000100_advance_repayments 20261217000000_assets 20261218000000_claim_senior_approver 20261219000000_phone_presence 20261220000000_phone_attempts 20261221000000_asset_parts 20261222000000_training_plan_review_targets 20261223000000_document_verification 20261224000000_extra_reporting_managers 20261225000000_asset_incharge 20261226000000_invoice_read_examples 20270101000000_device_commands 20270102000000_device_commands_more 20270103000000_payslip_reviews 20270104000000_regularisation_undo; do
+for m in 20261206000000_mfa 20261210000000_rls_everywhere 20261211000000_session_safety 20261212000000_statement_timeout 20261213000000_access_expiry 20261214000000_pin_and_punch_proof 20261215000000_mobile_pin_signin 20261216000000_unpaid_leave 20261216000100_advance_repayments 20261217000000_assets 20261218000000_claim_senior_approver 20261219000000_phone_presence 20261220000000_phone_attempts 20261221000000_asset_parts 20261222000000_training_plan_review_targets 20261223000000_document_verification 20261224000000_extra_reporting_managers 20261225000000_asset_incharge 20261226000000_invoice_read_examples 20270101000000_device_commands 20270102000000_device_commands_more 20270103000000_payslip_reviews 20270104000000_regularisation_undo 20261214000000_regularisation_clear_times 20270105000000_advance_instalments 20270106000000_role_filled_at 20270107000000_tally_agents 20270108000000_tally_records 20270109000000_tally_outbox 20270110000000_erp_w0_foundation 20270111000000_erp_w1_ledgers 20270112000000_emi_features_choices 20270113000000_dsi 20270114000000_dsi_edit_photos 20270115000000_mgmt_tasks_gratuity 20270116000000_mgmt_tasks_meta 20270117000000_dsi_category 20270118000000_task_status_subtasks 20270119000000_salary_ledger 20270120000000_advance_show_on_payslip 20270121000000_student_register 20270122000000_skill_rating_history 20270123000000_hr_forms 20270124000000_requisition_head_remarks 20270125000000_employment_types; do
   docker exec -i $PG psql -U postgres -d $DB -q -v ON_ERROR_STOP=1 < rag_backend/prisma/migrations/$m/migration.sql 2>&1 | grep -v NOTICE || true
 done
 
@@ -45,4 +45,4 @@ done
 
 echo "3/3 running the attack tests"
 docker cp rag_backend/tests/security/attack.js $NAME:/app/attack.js
-docker exec $NAME node /app/attack.js
+docker exec $NAME node /app/attack.js || { echo "--- server errors"; docker logs $NAME 2>&1 | grep -iE -A6 "error" | tail -60; exit 1; }

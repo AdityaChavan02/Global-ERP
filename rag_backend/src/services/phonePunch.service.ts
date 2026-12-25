@@ -124,10 +124,9 @@ const used = new Map<string, number>();
 setInterval(() => { const now = Date.now(); for (const [k, t] of used) if (t < now) used.delete(k); }, 60_000).unref();
 const sign = (s: string) => crypto.createHmac("sha256", key()).update(s).digest("hex").slice(0, 32);
 export function newChallenge(empno: string) {
-    // Two different movements in a random order, so a prepared video is unlikely to match.
-    const all = ["blink", "turn_left", "turn_right"];
-    const first = all.splice(crypto.randomInt(all.length), 1)[0];
-    const actions = [first, all[crypto.randomInt(all.length)]];
+    // The two head turns in a random order, so a prepared video is unlikely to match.
+    // Blinking was dropped (unreliable on many phones); the two head turns remain.
+    const actions = crypto.randomInt(2) ? ["turn_left", "turn_right"] : ["turn_right", "turn_left"];
     const action = actions.join("+");
     const exp = Date.now() + MAX_AGE_MS;
     const nonce = crypto.randomBytes(12).toString("hex");
@@ -154,7 +153,7 @@ export async function settings() {
         PolicyConfigService.get<number>("attendance.phone_punch.face_threshold"),
         PolicyConfigService.get<number>("attendance.phone_punch.max_accuracy_m"),
     ]);
-    return { enabled: !!enabled && !!checklist, switchedOn: !!enabled, checklistDone: !!checklist, threshold: Number(threshold) || 0.5, maxAccuracy: Number(maxAcc) || 100 };
+    return { enabled: !!enabled && !!checklist, switchedOn: !!enabled, checklistDone: !!checklist, threshold: Number(threshold) || 0.45, maxAccuracy: Number(maxAcc) || 100 };
 }
 
 export type Profile = { outOnly?: boolean; employee_id: string; enabled: boolean; method: string; site_ids: string[]; consent_version: string | null; consent_at: Date | null; refused_at: Date | null; template_enc: string | null; enrolled_at: Date | null };
@@ -234,6 +233,17 @@ async function flag(empno: string, id: string, reason: string) {
 export interface PunchInput { descriptor?: unknown; lat: unknown; lng: unknown; accuracy: unknown; challenge: unknown; selfie?: unknown; note?: unknown; direction?: unknown; ip?: string }
 export interface PunchOutcome { ok: boolean; status: number; result: "RECORDED" | "FLAGGED" | "REJECTED"; message: string; site?: string; at?: Date; id?: string }
 
+const OTHER_PERSON_MARGIN = 0.1;
+
+export async function refusalBeforeCamera(empno: string, direction: unknown, lat: number, lng: number): Promise<string | null> {
+    const p = await getProfile(empno);
+    if (p?.outOnly && direction === "IN") return "Phone punch is for punching out only. Punch in on the office device.";
+    if (direction !== "OUT" || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if ((await PolicyConfigService.get<boolean>("attendance.phone_punch.premises_device_only.enabled")) === false) return null;
+    const inside = (await sitesFor([])).find((st) => metersBetween(lat, lng, st.latitude, st.longitude) <= st.radius_m);
+    return inside ? `You are at ${inside.name}. Please punch out on the office device.` : null;
+}
+
 export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcome> {
     const s = await settings();
     if (!s.enabled) return { ok: false, status: 403, result: "REJECTED", message: "Phone punch is not switched on for the company." };
@@ -261,6 +271,10 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
         if (!best || d < best.d) best = { id: st.id, name: st.name, d, r: st.radius_m };
     }
     const inside = best && best.d <= best.r ? best : null;
+    // At the company premises the punch-out is made on the office device, so the two can never disagree.
+    if (direction === "OUT" && inside && (await PolicyConfigService.get<boolean>("attendance.phone_punch.premises_device_only.enabled")) !== false) {
+        return reject(`You are at ${inside.name}. Please punch out on the office device.`);
+    }
     const note = typeof inp.note === "string" ? inp.note.trim().slice(0, 200) : "";
     if (!inside && note.length < 3) return reject("You are away from the office. Write where you are and why.");
 
@@ -273,6 +287,13 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     warnings.push(...replaySigns(face ?? Number.NaN, inp.selfie, await earlierProofs(empno)));
     if (acc > s.maxAccuracy) warnings.push(`The location was imprecise (within ${Math.round(acc)} m)`);
 
+    // A face far from the saved one is another person: refused, not passed to HR where it could be approved by habit.
+    // The picture is still kept, so HR can see who tried. A near miss goes to HR as before.
+    if (face !== undefined && face > s.threshold + OTHER_PERSON_MARGIN) {
+        const refused: Proof = { direction, lat, lng, accuracy: acc, note, warnings, place: inside?.name ?? null, address: null, nearby: [] };
+        await log(empno, "REJECTED", { at, siteId: inside?.id ?? null, distance: best?.d ?? null, accuracy: acc, face, method, ip: inp.ip, proof: refused, selfie: inp.selfie, reason: "The face did not match" } as Parameters<typeof log>[2]);
+        return { ok: false, status: 400, result: "REJECTED", message: "This face does not match the one set up for this account. The punch was not taken." };
+    }
     const proof: Proof = { direction, lat, lng, accuracy: acc, note, warnings, place: inside?.name ?? null, address: null, nearby: [] };
     const common = { at, siteId: inside?.id ?? null, distance: best?.d ?? null, accuracy: acc, face, method, ip: inp.ip, proof, selfie: inp.selfie };
     if (!warnings.length) {
@@ -283,6 +304,23 @@ export async function punch(empno: string, inp: PunchInput): Promise<PunchOutcom
     const id = await log(empno, "FLAGGED", { ...common, reason: warnings.join("; ") });
     await flag(empno, id, warnings.join("; "));
     return { ok: false, status: 202, result: "FLAGGED", id, message: "This could not be confirmed, so it was sent to HR to decide. Nothing is lost." };
+}
+
+/** Everyone who may punch from the phone but has not set up their face is reminded, once a day, until they do. */
+export async function remindFaceSetup(): Promise<number> {
+    if (!(await settings()).enabled) return 0;
+    const rows = await prisma.$queryRaw<{ employee_id: string }[]>`select p.employee_id from hr_phone_profiles p join "Employee" e on e."EMPNO" = p.employee_id where p.enabled = true and p.template_enc is null and e.status = 'ACTIVE' and e."deletedAt" is null`;
+    const day = new Date().toISOString().slice(0, 10);
+    let n = 0;
+    for (const r of rows) {
+        const sent = await NotificationService.send({
+            recipientEmployeeId: r.employee_id, type: "phone_punch_face_setup",
+            title: "Set up your face for phone punch", body: "It takes about 20 seconds: turn your head left, then right. Open Phone Punch under My HR and tap Start.",
+            relatedEntityType: "PhonePunch", dedupeKey: `face-setup:${r.employee_id}:${day}`, requiresAction: true,
+        }).catch(() => null);
+        if (sent) n++;
+    }
+    return n;
 }
 
 /** The pictures are kept only for the retention period. */

@@ -43,6 +43,7 @@ import { RowActions } from "../ui/row-actions";
 import { CandidateTrack, Step } from "./OnboardingTrack";
 import { EmployeeDocumentPreviewDrawer, PreviewDoc } from "./EmployeeDocumentPreviewDrawer";
 import { EmployeeDocumentDownloadDrawer } from "./EmployeeDocumentDownloadDrawer";
+import { Hint } from "../ui/hint";
 
 // Relocated from AdminDashboard.tsx's "Onboarding Pending" tab - HR-only
 // feature, no longer reachable from the Admin Dashboard. The one behavioral
@@ -1194,10 +1195,7 @@ function RouteToCeoDialog({ row, onClose, onDone }: { row: PipelineRow; onClose:
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-md" centered>
         <DialogHeader><DialogTitle>Route {row.name}'s agreement to the CEO</DialogTitle></DialogHeader>
-        <p className="text-caption text-muted-foreground">
-          You have reviewed the onboarding forms. Set the employee number and role now; the master record and
-          login are created once the CEO and the candidate have both signed.
-        </p>
+        <div className="flex justify-end"><Hint>You have reviewed the onboarding forms. Set the employee number and role now; the master record and login are created once the CEO and the candidate have both signed.</Hint></div>
         <div className="space-y-3 mt-3">
           <div className="space-y-1">
             <Label className="text-caption">Employee number</Label>

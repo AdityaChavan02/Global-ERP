@@ -1,6 +1,6 @@
-import { Clock, Fingerprint, UserRound, Users, BarChart3, CheckCircle2, Inbox, MessageSquare, type LucideIcon } from "lucide-react";
-import { CurrentUser, canChat } from "../../../utils/auth";
-import { DIRECTOR_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, NavItem, isDirectorUser, myHrSections, visibleItems } from "../../../config/navigationConfig";
+import { Clock, Fingerprint, UserRound, Users, BarChart3, CheckCircle2, Inbox, MessageSquare, ListChecks, type LucideIcon } from "lucide-react";
+import { CurrentUser, canChat, hasArea } from "../../../utils/auth";
+import { DIRECTOR_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, TRAINING_ITEMS, NavItem, isDirectorUser, myHrSections, visibleItems } from "../../../config/navigationConfig";
 
 export interface HubSection { label?: string; icon?: NavItem["icon"]; items: NavItem[] }
 /** One icon in the phone's bottom bar. With `sections` it opens a screen of cards; otherwise it opens that page. */
@@ -23,13 +23,20 @@ export function tabsFor(user: CurrentUser | null): Tab[] {
   // The chat icon opens the conversation itself.
   const chat: Tab[] = canChat(user) ? [{ id: "chat", label: "Chat", Icon: MessageSquare, to: "/chat" }] : [];
 
+  // Tasks: the board for management and managers, and for everyone else the list of what is tagged to them.
+  const tasks: Tab[] = hasArea(user, "mgmt_tasks") ? [{ id: "tasks", label: "Tasks", Icon: ListChecks, to: "/hrms/my-mgmt-tasks" }] : [];
+
+  const training = visibleItems(TRAINING_ITEMS, user);
+  const trainingSection: HubSection[] = training.length ? [{ label: "Training", icon: training[0].icon, items: training }] : [];
+
   if (isDirectorUser(user)) {
     const dir = visibleItems(DIRECTOR_ITEMS, user);
     const people = dir.find((d) => d.id === "dir-people");
     return [
       { id: "insights", label: "Insights", Icon: BarChart3, to: "/hrms/insights" },
-      hub("people", "People", Users, [{ items: people ? [{ ...people, label: "Overview" }, ...(people.children ?? [])] : [] }]),
+      hub("people", "People", Users, [{ items: people ? [{ ...people, label: "Overview" }, ...(people.children ?? [])] : [] }, ...trainingSection]),
       { id: "decisions", label: "Decisions", Icon: CheckCircle2, to: "/decisions" },
+      ...tasks,
       ...chat,
       { id: "inbox", label: "Inbox", Icon: Inbox, to: "/inbox" },
       ...punch,
@@ -39,9 +46,11 @@ export function tabsFor(user: CurrentUser | null): Tab[] {
   }
 
   const groups = HR_MANAGEMENT_GROUPS.map((g) => ({ label: g.label || "Everyday", icon: g.icon, items: visibleItems(g.items, user) })).filter((g) => g.items.length > 0);
+  groups.push(...(trainingSection as typeof groups));
   return [
     ...(groups.length ? [hub("hr", "HR", Users, groups)] : []),
     hub("time", "My time", Clock, [{ items: pick(TIME) }]),
+    ...tasks,
     ...punch,
     ...chat,
     hub("me", "My HR", UserRound, personal, true),

@@ -155,7 +155,7 @@ export function DateInput({
               type="button"
               aria-label="Clear date"
               onClick={() => { setText(""); emit(""); }}
-              className="shrink-0 rounded-field p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="shrink-0 rounded-field p-0.5 text-muted-foreground hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -165,7 +165,7 @@ export function DateInput({
               type="button"
               disabled={locked}
               aria-label="Open calendar"
-              className="shrink-0 rounded-field p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none"
+              className="shrink-0 rounded-field p-1 text-muted-foreground hover:text-foreground disabled:pointer-events-none"
             >
               <CalendarIcon className="h-4 w-4" />
             </button>

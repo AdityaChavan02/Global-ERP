@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../ui/dialo
 import { notify } from "../../ui/notify";
 import { Field, Pick, say, SHEET } from "./AssetDialogs";
 import { assetsApi, todayKey, type Machine } from "./assetsApi";
+import { Hint } from "../../ui/hint";
 
 const OUTCOMES = [
   { key: "DONE", label: "Running", hint: "Fixed or serviced", icon: CheckCircle2, tone: "border-good text-good bg-good-soft" },
@@ -129,7 +130,7 @@ export function LogWork({ asset, onClose, onDone }: { asset: { id: string; name:
             <Button disabled={busy || !ready} onClick={() => void save()}>{busy ? "Saving..." : "Save"}</Button>
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
           </div>
-          <p className="text-caption text-muted-foreground">It shows on the asset straight away. Time stopped is counted from now until someone logs it as running.</p>
+          <div className="flex justify-end"><Hint>It shows on the asset straight away. Time stopped is counted from now until someone logs it as running.</Hint></div>
         </div>
       </DialogContent>
     </Dialog>

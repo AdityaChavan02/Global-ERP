@@ -77,7 +77,7 @@ export function SentActions({ kind, id, what, fields, onDone }: { kind: SentKind
             <DialogTitle>{mode === "delete" ? `Delete this ${what}?` : `Edit ${what}`}</DialogTitle>
           </DialogHeader>
           {mode === "delete" ? (
-            <p className="text-body text-muted-foreground">It is taken back from whoever it was waiting for. A record that you withdrew it is kept.</p>
+            <p className="text-caption text-muted-foreground">It is taken back from whoever it was waiting for. A record that you withdrew it is kept.</p>
           ) : (
             <div className="space-y-3">
               {fields.map((f) => (

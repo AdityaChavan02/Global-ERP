@@ -2,7 +2,7 @@ import { companyName } from "../config/companyName";
 import ExcelJS from "exceljs";
 import prisma from "../prisma/client";
 import { buildMonthlyRegister, MonthlyRegister, RegisterRow } from "./attendanceRegister.service";
-import { addSheet, addLedgerSheets, AWAY_FILL, excelStyle, shownCode } from "./attendanceRegisterExcel";
+import { uniqueSheetName, addSheet, addLedgerSheets, AWAY_FILL, excelStyle, shownCode } from "./attendanceRegisterExcel";
 import { onePerDay } from "../utils/dayRows";
 import { contractorPaidHoliday, isDiwaliHoliday } from "../utils/contractorHolidays";
 import { CODE_STYLE, DayCode } from "../utils/attendanceRegisterCore";
@@ -36,9 +36,6 @@ export function hoursToHM(hours: number): string {
     return `${Math.floor(total / 60)}.${String(total % 60).padStart(2, "0")}`;
 }
 
-function safeName(name: string): string {
-    return name.replace(/[\\/?*[\]:]/g, " ").replace(/\s+/g, " ").slice(0, 31).trim() || "Sheet";
-}
 
 const COMPANY_TITLE: Record<WorkbookCompany, string> = {
     sukhakarta: `${companyName.toUpperCase()}`,
@@ -285,7 +282,7 @@ export async function renderAttendanceWorkbook(params: { year: number; month: nu
                 return { empCode: r.empCode, name: r.name, cells, summary: [worked, hoursToHM(hours), hoursToHM(ot), a?.earned ?? 0, a?.adjusted ?? 0, a?.closing ?? 0, days.filter(missingSide).length] };
             });
             const holidays = new Set(reg.days.filter((d) => d.holidayName).map((d) => d.key));
-            writePunchGrid(wb.addWorksheet(safeName(`${title} PUNCHES`)), reg, `${title} - PUNCH RECORD ${monthLabel}`, ["In", "Out", "Total"], holidays, ["Days worked", "Hours", "OT hours", "Arrears earned", "Arrears used", "Arrears left", "Days with a punch not added yet."], rows, [
+            writePunchGrid(wb.addWorksheet(uniqueSheetName(wb, `${title} PUNCHES`)), reg, `${title} - PUNCH RECORD ${monthLabel}`, ["In", "Out", "Total"], holidays, ["Days worked", "Hours", "OT hours", "Arrears earned", "Arrears used", "Arrears left", "Days with a punch not added yet."], rows, [
                 ...PUNCH_NOTES,
                 "Arrears: a Thursday worked earns one day (from November 2026: over 6 hours a full day, over 4 hours half a day; from 19 December 2026: 6 hours or more a full day, 3 hours or more half a day, once the arrear request is approved). Arrears are used first against lost days.",
             ]);
@@ -296,7 +293,7 @@ export async function renderAttendanceWorkbook(params: { year: number; month: nu
                 select: { EMPNO: true, name: true, overtimeThresholdHours: true },
                 orderBy: { name: "asc" },
             });
-            const ot = wb.addWorksheet(safeName(`${title} OT`));
+            const ot = wb.addWorksheet(uniqueSheetName(wb, `${title} OT`));
             ot.mergeCells(1, 1, 1, 6);
             ot.getCell(1, 1).value = `${title} - OVERTIME ${monthLabel}`;
             ot.getCell(1, 1).font = { bold: true, size: 14 };
@@ -344,7 +341,7 @@ export async function renderAttendanceWorkbook(params: { year: number; month: nu
             const diwali = reg.days.filter((d) => isDiwaliHoliday(d.holidayName)).map((d) => d.key);
             const holidays = new Set(reg.days.filter((d) => contractorPaidHoliday(d.key, d.isWeeklyOff, d.holidayName, diwali)).map((d) => d.key));
             writePunchGrid(
-                wb.addWorksheet(safeName(`${title} PUNCHES`)),
+                wb.addWorksheet(uniqueSheetName(wb, `${title} PUNCHES`)),
                 reg,
                 `${title} - PUNCH RECORD ${monthLabel}`,
                 ["In", "Out", "Total", "OT"],

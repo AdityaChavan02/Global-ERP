@@ -4,7 +4,7 @@ import { Search, User as UserIcon } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "../ui/command";
 import { getCurrentUser } from "../../utils/auth";
-import { OVERVIEW_ITEMS, DEPARTMENT_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, visibleItems, isDirectorUser } from "../../config/navigationConfig";
+import { TRAINING_ITEMS, OVERVIEW_ITEMS, DEPARTMENT_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, visibleItems, isDirectorUser } from "../../config/navigationConfig";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
 
 export default function GlobalSearch() {
@@ -17,6 +17,7 @@ export default function GlobalSearch() {
     { section: "Overview", items: visibleItems(OVERVIEW_ITEMS, user) },
     { section: "My Department", items: visibleItems(DEPARTMENT_ITEMS, user) },
     { section: "HR Management", items: visibleItems(HR_MANAGEMENT_GROUPS.flatMap(g => g.items), user) },
+    { section: "Training", items: visibleItems(TRAINING_ITEMS, user) },
     { section: "My HR", items: isDirectorUser(user) ? [] : visibleItems(MY_HR_ITEMS, user) },
   ].filter((g) => g.items.length > 0);
 

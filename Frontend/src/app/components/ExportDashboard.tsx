@@ -43,6 +43,7 @@ import { ContainerTypeSelect } from "./ContainerTypeSelect";
 import { useFormNavigation } from "../hooks/useFormNavigation";
 import React, { useRef } from 'react';
 import { DateInput } from "./ui/date-input";
+import { Hint } from "./ui/hint";
 
 const logisticsModes = [
     "Air",
@@ -2402,7 +2403,7 @@ function InquiryDashboardSection() {
                 title="Inquiry Forms Management"
                 action={<button onClick={() => setIsCreateModalOpen(true)} className={primaryButtonClass}>+ New Inquiry</button>}
             >
-                <p className="text-body text-muted-foreground">Manage Ocean Freight, Air Freight and Packing, Labelling &amp; Warehouse RFQ inquiry workflows.</p>
+                <div className="flex justify-end"><Hint>Manage Ocean Freight, Air Freight and Packing, Labelling &amp; Warehouse RFQ inquiry workflows.</Hint></div>
             </Panel>
 
             <section className="overflow-hidden rounded-card border border-border bg-card">

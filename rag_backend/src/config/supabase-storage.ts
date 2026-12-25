@@ -18,6 +18,7 @@ import { sealFile, openFile } from './fileVault';
 import * as fs from 'fs';
 import { randomBytes } from 'crypto';
 import * as path from 'path';
+import { shrinkUpload } from './imageShrink';
 
 export const LOCAL_STORAGE_ROOT =
   process.env.LOCAL_STORAGE_ROOT || path.join(process.cwd(), 'uploads', 'storage');
@@ -80,6 +81,7 @@ export async function uploadToStorage(
   const storagePath = `${folder}/${timestamp}_${randomBytes(16).toString('hex')}_${safeOriginalName.slice(-80)}`;
   const absPath = resolveInside(bucketDir(documentsBucket), storagePath);
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fileBuffer = await shrinkUpload(fileBuffer, mimeType);
   fs.writeFileSync(absPath, sealFile(fileBuffer), { flag: 'wx' }); // compressed and encrypted at rest, never overwriting
 
   const downloadURL = `${documentsPublicUrl}/${storagePath}`;

@@ -2,6 +2,8 @@ import type { HrmsRequest } from "../middleware/rbac";
 import { payslipOpen, PAYSLIP_HELD_MESSAGE, seesEarly } from "../utils/payslipRelease";
 import { payrollLevelFor } from "../utils/areaAccess";
 import { refreshOvertime } from "../services/biometricAttendance.service";
+import { emiByEmpNo as emiByEmpNoFor } from "../services/emi.service";
+import { statutoryOff as statutoryOffFor, list as exemptList, type ExemptionRules } from "../utils/payroll/statutoryExemption";
 import { protect } from "../prisma/fieldCrypto";
 import { payrollLedger } from "../services/payrollLedger.service";
 import { PolicyConfigService, overtimeMinimumMinutes } from "../services/policyConfig.service";
@@ -91,6 +93,7 @@ export const generatePayslip = async (req: Request, res: Response) => {
         clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
         clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
         advance: data.advance !== undefined ? Number(data.advance) : 0,
+        emi: data.emi !== undefined ? Number(data.emi) : 0,
         otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
         hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
         epf: data.epf,
@@ -134,6 +137,7 @@ export const generatePayslip = async (req: Request, res: Response) => {
         clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
         clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
         advance: data.advance !== undefined ? Number(data.advance) : 0,
+        emi: data.emi !== undefined ? Number(data.emi) : 0,
         otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
         hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
         epf: data.epf,
@@ -210,6 +214,7 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
             clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
             clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
             advance: data.advance !== undefined ? Number(data.advance) : 0,
+            emi: data.emi !== undefined ? Number(data.emi) : 0,
             otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
             hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
             epf: data.epf,
@@ -253,6 +258,7 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
             clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
             clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
             advance: data.advance !== undefined ? Number(data.advance) : 0,
+            emi: data.emi !== undefined ? Number(data.emi) : 0,
             otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
             hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
             epf: data.epf,
@@ -373,7 +379,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
         ]
       },
       select: {
-        EMPNO: true, exitDate: true, dateOfJoining: true, employeeClass: true, contractorId: true,
+        EMPNO: true, exitDate: true, dateOfJoining: true, employeeClass: true, contractorId: true, employmentType: true, designation: true,
         overtimeEligible: true, overtimeThresholdHours: true, shiftPattern: true, hourlyRate: true,
       },
     });
@@ -381,8 +387,12 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
 
     // Day-by-day picture of the month (present / absent / half / weekly off / holiday / leave),
     // the same one the attendance export uses, so payslip days always agree with it.
-    const register = await buildMonthlyRegister({ year, month, empnos, today: now });
-    const ledger = await payrollLedger(empnos, year, month, now);
+    // The slow parts run side by side: the month's register, the leave and arrears ledger, and overtime.
+    const [register, ledger] = await Promise.all([
+      buildMonthlyRegister({ year, month, empnos, today: now }),
+      payrollLedger(empnos, year, month, now),
+      refreshOvertime(empnos, monthStart, monthEnd),
+    ]);
     const registerByEmp = new Map(register.rows.map((r) => [r.empNo, r]));
     const clBalances = await prisma.leaveBalance.findMany({
       where: { employeeId: { in: empnos }, leaveType: "CL" },
@@ -395,7 +405,6 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     const otEligibleByEmpNo: Record<string, boolean> = {};
     const hourlyRateByEmpNo: Record<string, number> = {};
 
-    await refreshOvertime(empnos, monthStart, monthEnd);
     const records = await prisma.attendanceRecord.findMany({
       where: { employeeId: { in: empnos }, date: { gte: monthStart, lte: monthEnd } },
       select: {
@@ -515,6 +524,14 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       select: { employeeId: true, deductAmount: true },
     });
     for (const row of advanceRows) advanceByEmpNo[row.employeeId] = row.deductAmount;
+    // Bank EMIs the company pays and takes back from salary (only when Advance and EMI is switched on).
+    const emiByEmpNo = await emiByEmpNoFor(empnos, monthKey);
+    const exemptRules = await exemptionRules();
+    const statutoryOffByEmpNo: Record<string, { pf: boolean; pt: boolean; esi: boolean }> = {};
+    for (const e of activeEmployees) {
+      const off = statutoryOffFor(e as any, month, year, exemptRules);
+      if (off.pf || off.pt || off.esi) statutoryOffByEmpNo[e.EMPNO] = off;
+    }
 
     // Salary structure per employee, monthly: the company's own pay components.
     const structures = await prisma.salaryStructure.findMany({
@@ -571,6 +588,8 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       otHoursByEmpNo,
       otEligibleByEmpNo,
       advanceByEmpNo,
+      emiByEmpNo,
+      statutoryOffByEmpNo,
       structureByEmpNo,
       suggestedWorkedDays,
       dayBreakdownByEmpNo,
@@ -607,4 +626,18 @@ export async function recalcAfterOvertimeChange(empNo: string, month: number, ye
   periodCache.clear();
   const confirmed = await prisma.payrollConfirmation.findFirst({ where: { payMonth: month, payYear: year } });
   if (!confirmed) await recalcOnServer(empNo, month, year);
+}
+
+async function exemptionRules(): Promise<ExemptionRules> {
+  const g = <T,>(k: string) => PolicyConfigService.get<T>(k);
+  const [traineeOn, tPf, tPt, contractOn, cPf, cPt, people, pfPeople] = await Promise.all([
+    g<boolean>("statutory.trainee.exempt.enabled"), g<number>("statutory.trainee.pf_after_months"), g<number>("statutory.trainee.pt_esi_after_months"),
+    g<boolean>("statutory.contract.exempt.enabled"), g<number>("statutory.contract.pf_after_months"), g<number>("statutory.contract.pt_esi_after_months"),
+    g<string>("statutory.exempt.people"), g<string>("statutory.pf.always_people"),
+  ]);
+  return {
+    traineeOn: traineeOn !== false, traineePfMonths: Number(tPf ?? 12), traineePtEsiMonths: Number(tPt ?? 12),
+    contractOn: contractOn === true, contractPfMonths: Number(cPf ?? 12), contractPtEsiMonths: Number(cPt ?? 12),
+    exemptPeople: exemptList(people), pfPeople: exemptList(pfPeople),
+  };
 }

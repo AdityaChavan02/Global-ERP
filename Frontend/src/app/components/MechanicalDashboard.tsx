@@ -33,6 +33,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
 import { ResponsiveContainer, BarChart, Bar, PieChart, Pie, AreaChart, Area, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
+import { Hint } from "./ui/hint";
 
 interface PMGProject {
   srNo: number;
@@ -459,9 +460,7 @@ export default function MechanicalDashboard() {
                         </div>
                         <span className="text-body font-black text-primary">{selectedProjectDetails.progress}%</span>
                       </div>
-                      <p className="text-caption text-muted-foreground">
-                        Calculated dynamically from approved/issued department deliverables.
-                      </p>
+                      <div className="flex justify-end"><Hint>Calculated dynamically from approved/issued department deliverables.</Hint></div>
                     </div>
 
                     {/* Deliverables Monitor */}

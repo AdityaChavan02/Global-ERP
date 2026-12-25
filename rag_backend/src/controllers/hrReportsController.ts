@@ -26,7 +26,7 @@ const deny = (res: Response, msg = "Only HR and senior management can open these
 export const vacancyReport = async (req: HrmsRequest, res: Response) => {
     const who = await hrWho(req, "hr_reports");
     if (!who.canRead && !who.isDirector) return deny(res);
-    const reqs = await prisma.manpowerRequisition.findMany({ orderBy: { raisedAt: "asc" } });
+    const reqs = await prisma.manpowerRequisition.findMany({ where: { status: { not: "DRAFT" } }, orderBy: { raisedAt: "asc" } });
     const roleIds = reqs.map((r) => r.roleId).filter(Boolean) as string[];
     const hired = roleIds.length ? await prisma.recruitmentCandidate.groupBy({ by: ["roleId"], where: { roleId: { in: roleIds }, stage: "Hired" }, _count: true }) : [];
     const hiredByRole = new Map(hired.map((h) => [h.roleId as string, h._count]));
@@ -62,7 +62,7 @@ export const hrSummary = async (req: HrmsRequest, res: Response) => {
     const today = todayKey();
     const [emps, reqs, roles, cands, proposals, trainings, assignments, inductions, items, compliance, cycles] = await Promise.all([
         prisma.employee.findMany({ where: { status: "ACTIVE" }, select: { department: true, employmentType: true } }),
-        prisma.manpowerRequisition.groupBy({ by: ["status"], _count: true }),
+        prisma.manpowerRequisition.groupBy({ by: ["status"], _count: true, where: { status: { not: "DRAFT" } } }),
         prisma.recruitmentRole.findMany({ where: { status: { in: ["Open", "JD Pending", "On Hold"] } }, select: { headcount: true } }),
         prisma.recruitmentCandidate.groupBy({ by: ["stage"], _count: true }),
         prisma.salaryProposal.groupBy({ by: ["status"], _count: true }),

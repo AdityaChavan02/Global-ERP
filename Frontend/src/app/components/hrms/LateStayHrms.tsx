@@ -28,14 +28,14 @@ function RequestForm({ onSent }: { onSent: () => void }) {
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const [date, setDate] = useState(yesterday);
   const [reason, setReason] = useState("");
-  const [stay, setStay] = useState<{ minutes: number; seen: boolean } | null>(null);
+  const [stay, setStay] = useState<{ minutes: number; seen: boolean; min: number; pct: number } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setStay(null);
-    request<{ success: boolean; stayedMinutes: number; lastPunchOut: string | null }>(`/late-stay/preview?workDate=${date}`)
-      .then((r) => { if (alive && r.success) setStay({ minutes: r.stayedMinutes, seen: !!r.lastPunchOut }); })
+    request<{ success: boolean; stayedMinutes: number; lastPunchOut: string | null; minMinutes?: number; gracePercent?: number }>(`/late-stay/preview?workDate=${date}`)
+      .then((r) => { if (alive && r.success) setStay({ minutes: r.stayedMinutes, seen: !!r.lastPunchOut, min: r.minMinutes ?? 60, pct: r.gracePercent ?? 50 }); })
       .catch(() => {});
     return () => { alive = false; };
   }, [date]);
@@ -56,7 +56,7 @@ function RequestForm({ onSent }: { onSent: () => void }) {
         <Label>The day you stayed late</Label>
         <Input type="date" style={{ width: "auto", maxWidth: "100%" }} max={new Date().toISOString().slice(0, 10)} value={date} onChange={(e) => setDate(e.target.value)} />
         <p className="text-caption text-muted-foreground">
-          {stay === null ? "Checking your punches." : !stay.seen ? "No punch-out is recorded for that day yet." : stay.minutes < 30 ? "The records show you left within 30 minutes of your shift end." : `The records show you stayed ${hrs(stay.minutes)} beyond your shift.`}
+          {stay === null ? "Checking your punches." : !stay.seen ? "No punch-out is recorded for that day yet." : `You stayed ${hrs(stay.minutes)} beyond your shift.`}
         </p>
       </div>
       <div className="space-y-1">

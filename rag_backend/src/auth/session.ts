@@ -11,6 +11,7 @@ export interface LiveAccount {
     department_id: string | null;
     closed: boolean;
     mustChangePassword: boolean;
+    contractWorker: boolean; // a contractor's employee: no pay or money screens
     sessionsValidFrom: number; // seconds since 1970; tokens issued before this are refused
 }
 
@@ -31,6 +32,15 @@ export async function employmentClosed(empno: string | null | undefined): Promis
     return isClosed(e);
 }
 
+/** Pay, claims and finance addresses, which a contractor's employee may not use. */
+export const MONEY_PATH = /^\/api\/(payslips?|sample-payslip|salary|gratuity|my-advance|payroll|reimbursements|net-pay|arrear|finance|attendance\/(me\/)?arrears|employee\/[^/]+\/salary)/i;
+
+export async function isContractWorker(empno: string | null | undefined): Promise<boolean> {
+    if (!empno) return false;
+    const e = await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { contractorId: true } });
+    return !!e?.contractorId;
+}
+
 export async function liveAccount(userId: number): Promise<LiveAccount | null> {
     const hit = cache.get(userId);
     if (hit && Date.now() - hit.at < TTL) return hit.account;
@@ -44,6 +54,7 @@ export async function liveAccount(userId: number): Promise<LiveAccount | null> {
               department_id: u.department_id,
               closed: await employmentClosed(u.employee_id),
               mustChangePassword: u.mustChangePassword,
+              contractWorker: await isContractWorker(u.employee_id),
               sessionsValidFrom: u.sessionsValidFrom ? Math.floor(u.sessionsValidFrom.getTime() / 1000) : 0,
           }
         : null;

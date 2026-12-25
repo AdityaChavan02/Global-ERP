@@ -11,6 +11,7 @@ import { Input } from "../ui/input";
 import { notify } from "../ui/notify";
 import { request, API_BASE, refreshOnce } from "../../services/apiClient";
 import { getCurrentUser, hasArea } from "../../utils/auth";
+import { Hint } from "../ui/hint";
 
 type Tab = "summary" | "vacancies" | "training" | "salary" | "letters";
 const inr = (n: number | null | undefined) => (n ? `INR ${n.toLocaleString("en-IN")}` : "-");
@@ -143,7 +144,7 @@ function SalaryHistory() {
         <Input className="w-64" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a person or department" />
         <DownloadMenu label="Salary history" options={[{ format: "CSV", run: () => downloadCsv("/hr-reports/salary-history", "salary-history") }]} />
       </div>
-      <p className="text-caption text-muted-foreground">Only finance and the director can open this list. Every row is a decision finance has fixed.</p>
+      <div className="flex justify-end"><Hint>Only finance and the director can open this list. Every row is a decision finance has fixed.</Hint></div>
       <div className={box}><Table className="w-full text-caption"><TableHeader><TableRow className="text-left text-muted-foreground bg-muted/40"><TableHead className={th}>Person</TableHead><TableHead className={th}>What</TableHead><TableHead className={th}>Before</TableHead><TableHead className={th}>After</TableHead><TableHead className={th}>Change</TableHead><TableHead className={th}>Designation</TableHead><TableHead className={th}>Effective</TableHead><TableHead className={th}>Letter</TableHead></TableRow></TableHeader>
         <TableBody>{f.length === 0 ? <TableRow><TableCell colSpan={8} className="px-3 py-8 text-center text-muted-foreground">No salary decisions fixed yet.</TableCell></TableRow> : f.map((r) => (
           <TableRow key={r.id} className="border-t border-border"><TableCell className={th}>{r.name}<div className="text-muted-foreground">{r.department}</div></TableCell><TableCell className={th}>{r.kind === "PROMOTION" ? "Promotion" : r.kind === "REVISION" ? "Revision" : "New hire"}</TableCell><TableCell className={th}>{inr(r.previousCtc)}</TableCell><TableCell className={`${th} font-medium`}>{inr(r.newCtc)}</TableCell><TableCell className={th}>{r.changePct != null ? `${r.changePct > 0 ? "+" : ""}${r.changePct}%` : "-"}</TableCell><TableCell className={th}>{r.designationFrom && r.designationTo && r.designationFrom !== r.designationTo ? `${r.designationFrom} to ${r.designationTo}` : r.designationTo || r.designationFrom || "-"}</TableCell><TableCell className={th}>{r.effectiveDate || "-"}</TableCell><TableCell className={`${th} font-mono`}>{r.letterNo || "-"}</TableCell></TableRow>
@@ -179,7 +180,7 @@ export function HrReportsBody({ withSummary = true }: { withSummary?: boolean })
   const [tab, setTab] = useState<Tab>(tabs[0]?.[0] ?? "vacancies");
   const [k, setK] = useState(0);
   useLiveRefresh(() => setK((x) => x + 1));
-  if (tabs.length === 0) return <p className="text-caption text-muted-foreground">These reports are for people who have been given the HR Reports module.</p>;
+  if (tabs.length === 0) return <div className="flex justify-end"><Hint>These reports are for people who have been given the HR Reports module.</Hint></div>;
   const active = tabs.some(([key]) => key === tab) ? tab : tabs[0][0];
   return (
     <div className="space-y-5">

@@ -30,6 +30,8 @@ export const publicKey = () => vapid().publicKey;
 const ALLOWED_HOSTS = [/^fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)push\.apple\.com$/, /(^|\.)notify\.windows\.com$/];
 export function isPushEndpoint(value: unknown): value is string {
     if (typeof value !== "string" || value.length > 1000) return false;
+    // The Android app: a Firebase device token, only ever sent to Google's own sending address below.
+    if (value.startsWith("fcm:")) return /^fcm:[A-Za-z0-9_:-]{20,900}$/.test(value);
     try {
         const u = new URL(value);
         return u.protocol === "https:" && !u.username && !u.port && ALLOWED_HOSTS.some((h) => h.test(u.hostname));
@@ -56,12 +58,40 @@ function authHeader(endpoint: string): string {
     return `vapid t=${body}.${signature}, k=${pub}`;
 }
 
+// Cloud Run hands the service its own short-lived Google token, so there is no key file.
+async function metadata(path: string): Promise<Response> {
+    const res = await fetch(`http://metadata.google.internal/computeMetadata/v1/${path}`, { headers: { "Metadata-Flavor": "Google" }, signal: AbortSignal.timeout(3_000) });
+    if (!res.ok) throw new Error(`metadata answered ${res.status}`);
+    return res;
+}
+
+/** The Android app. As with browsers, no content goes to Google: only "something arrived". */
+async function sendToApp(token: string): Promise<number> {
+    const [auth, project] = await Promise.all([
+        metadata("instance/service-accounts/default/token").then((r) => r.json() as Promise<{ access_token: string }>),
+        metadata("project/project-id").then((r) => r.text()),
+    ]);
+    const res = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${auth.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: { token, notification: { title: "ClusterHR", body: "You have a new notification." }, android: { priority: "HIGH" } } }),
+        signal: AbortSignal.timeout(10_000),
+    });
+    return res.status;
+}
+
 /** Wakes every device the person has allowed. Failures never affect the notification itself. */
 export async function pushTo(empno: string): Promise<void> {
     try {
         const rows = await prisma.$queryRaw<{ endpoint: string }[]>`select endpoint from hr_push_subscriptions where employee_id = ${empno}`;
         for (const { endpoint } of rows) {
             if (!isPushEndpoint(endpoint)) continue;
+            if (endpoint.startsWith("fcm:")) {
+                const status = await sendToApp(endpoint.slice(4));
+                if (status === 404) await prisma.$executeRaw`delete from hr_push_subscriptions where endpoint = ${endpoint}`;
+                else if (status >= 300) console.warn(`[push] Firebase answered ${status}`);
+                continue;
+            }
             const res = await fetch(endpoint, { method: "POST", headers: { Authorization: authHeader(endpoint), TTL: "86400", Urgency: "high", "Content-Length": "0" }, redirect: "error", signal: AbortSignal.timeout(10_000) });
             if (res.status === 404 || res.status === 410) await prisma.$executeRaw`delete from hr_push_subscriptions where endpoint = ${endpoint}`;
             else if (!res.ok) console.warn(`[push] the push service answered ${res.status}`);

@@ -51,6 +51,7 @@ export const deleteSkill = async (req: HrmsRequest, res: Response) => {
     if (!hrOnly(req, res)) return;
     const id = String(req.params.id);
     await prisma.employeeSkill.deleteMany({ where: { skillId: id } });
+    await prisma.employeeSkillRating.deleteMany({ where: { skillId: id } });
     await prisma.hrSkill.delete({ where: { id } }).catch(() => undefined);
     return res.json({ success: true });
 };
@@ -208,6 +209,7 @@ export const rateSkill = async (req: HrmsRequest, res: Response) => {
         update: { requiredLevel: lv(b.requiredLevel), currentLevel: lv(b.currentLevel), ratedBy: me(req) },
         create: { employeeId, skillId, requiredLevel: lv(b.requiredLevel), currentLevel: lv(b.currentLevel), ratedBy: me(req) },
     });
+    await prisma.employeeSkillRating.create({ data: { employeeId, skillId, requiredLevel: row.requiredLevel, currentLevel: row.currentLevel, ratedBy: me(req) } });
     return res.json({ success: true, rating: row });
 };
 

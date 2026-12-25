@@ -75,6 +75,31 @@ export interface CreateRegularisationInput {
 const wantsChange = (i: CreateRegularisationInput) => !!(i.requestedPunchIn || i.requestedPunchOut || i.clearPunchIn || i.clearPunchOut);
 const flags = (i: CreateRegularisationInput) => ({ clearPunchIn: !!i.clearPunchIn && !i.requestedPunchIn, clearPunchOut: !!i.clearPunchOut && !i.requestedPunchOut });
 
+/**
+ * Someone who punches with the phone (face and place checked) cannot correct a day themselves, and neither can anyone raise it for them:
+ * a missed punch is made with the phone, and a punch already accepted is final. Only HR rectifies it, and management is told.
+ */
+export async function phoneOnly(empno: string, day: Date): Promise<boolean> {
+    const { allowedFor } = await import("./phonePunch.service");
+    if (await allowedFor(empno)) return true;
+    const end = new Date(day.getTime() + 24 * 3600_000);
+    return (await prisma.biometricPunch.count({ where: { deviceSerial: "PHONE", deviceUserId: empno, punchAt: { gte: day, lt: end } } })) > 0;
+}
+const LOCKED = "You punch with the phone, so a correction cannot be raised here. Punch with the phone. If a punch that was already accepted is wrong, ask HR.";
+
+/** HR changed the day of someone who punches with the phone: management is told, with who and why. */
+async function tellManagement(by: string | null, targetEmpno: string, name: string, day: Date, note: string) {
+    const { usersHolding } = await import("../utils/areaAccess");
+    for (const u of await usersHolding("insights", "edit")) {
+        if (u.employee_id === targetEmpno) continue;
+        await NotificationService.send({
+            recipientEmployeeId: u.employee_id, type: "attendance_hr_rectified", title: `HR rectified a phone punch day: ${name}`,
+            body: `${ymd(day)}: ${note}${by ? ` (by ${by})` : ""}`, relatedEntityType: "Attendance", relatedEntityId: targetEmpno, severity: "warning",
+            dedupeKey: `hr-rectify:${targetEmpno}:${ymd(day)}:${Date.now()}`,
+        }).catch(() => null);
+    }
+}
+
 export async function createRegularisation(empno: string, input: CreateRegularisationInput) {
     const note = (input.note ?? "").trim();
     if (!note) throw new RegularisationError("Please add a note explaining the correction.");
@@ -83,6 +108,7 @@ export async function createRegularisation(empno: string, input: CreateRegularis
     }
     const day = toDay(input.date);
     if (day.getTime() > Date.now()) throw new RegularisationError("You can't yet regularise a future day.");
+    if (await phoneOnly(empno, day)) throw new RegularisationError(LOCKED);
 
     const emp = await prisma.employee.findUnique({
         where: { EMPNO: empno },
@@ -149,6 +175,33 @@ export function listForManager(empno: string, teamEmpnos: string[] = []) {
         orderBy: { createdAt: "asc" },
         include: { employee: { select: { name: true, EMPNO: true, department: true } } },
     });
+}
+
+/** HR puts right the time a person asked for, before deciding. The person is told what it was changed to. */
+export async function editRequestedTimes(id: string, hrEmpno: string, inTime?: string, outTime?: string) {
+    const row = await prisma.attendanceRegularisation.findUnique({ where: { id } });
+    if (!row) throw new RegularisationError("We couldn't find request. It may have been moved or removed.");
+    if (row.status !== "PENDING" && row.status !== "FORWARDED") throw new RegularisationError("This request has already been decided.");
+    if (row.employeeId === hrEmpno) throw new RegularisationError("Someone else has to change your own request.");
+    const clock = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const at = (hm: string | undefined, was: Date | null) => {
+        if (!hm) return was;
+        if (!clock.test(hm)) throw new RegularisationError("Give the time as hours and minutes.");
+        return new Date(`${ymd(was ?? row.date)}T${hm}:00+05:30`);
+    };
+    const requestedPunchIn = at(inTime, row.requestedPunchIn), requestedPunchOut = at(outTime, row.requestedPunchOut);
+    const updated = await prisma.attendanceRegularisation.update({
+        where: { id, status: row.status },
+        data: { requestedPunchIn, requestedPunchOut, ...(inTime ? { clearPunchIn: false } : {}), ...(outTime ? { clearPunchOut: false } : {}) },
+    });
+    const show = (d: Date | null) => (d ? d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }) : "no change");
+    await NotificationService.send({
+        recipientEmployeeId: row.employeeId, type: "attendance_regularisation_edited", title: "HR changed the time you asked for",
+        body: `For ${ymd(row.date)}: in ${show(requestedPunchIn)}, out ${show(requestedPunchOut)}.`,
+        relatedEntityType: "AttendanceRegularisation", relatedEntityId: row.id, dedupeKey: `regularisation-edit:${row.id}:${Date.now()}`,
+    }).catch(() => { /* the change stands regardless */ });
+    await auditCorrection("Attendance correction time changed by HR", hrEmpno, updated, null, { wasIn: row.requestedPunchIn, wasOut: row.requestedPunchOut });
+    return updated;
 }
 
 export async function decideRegularisation(
@@ -283,6 +336,7 @@ export async function createHrRegularisation(
         return reg;
     });
 
+    if (await phoneOnly(targetEmpno, day)) await tellManagement(hrEmpno, targetEmpno, emp.name, day, note);
     await NotificationService.send({
         recipientEmployeeId: targetEmpno,
         type: "attendance_regularisation_decided",
@@ -349,6 +403,7 @@ export async function raiseForTeamMember(hodEmpno: string, targetEmpno: string, 
     if (day.getTime() > Date.now()) throw new RegularisationError("You can't yet regularise a future day.");
     const emp = await prisma.employee.findUnique({ where: { EMPNO: targetEmpno }, select: { name: true } });
     if (!emp) throw new RegularisationError("Employee not found.");
+    if (await phoneOnly(targetEmpno, day)) throw new RegularisationError("This person punches with the phone, so the day cannot be corrected from here. They punch with the phone; if an accepted punch is wrong, HR rectifies it.");
     const open = await prisma.attendanceRegularisation.findFirst({
         where: { employeeId: targetEmpno, date: day, status: { in: ["PENDING", "FORWARDED"] } },
     });

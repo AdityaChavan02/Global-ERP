@@ -1,18 +1,25 @@
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { istMinutesOf } from "../utils/attendancePenaltyRules";
+import { PolicyConfigService } from "./policyConfig.service";
 
 /**
  * Late-stay grace. Someone who stays well past their shift to finish work can ask HR to forgive a late
  * arrival the next day. HR approves it out of goodwill. If approved, the next day:
  *   - arriving up to the normal on-time limit plus the grace is not late, and
  *   - the hours needed for a full day are reduced by the same grace.
- * The grace equals the time stayed beyond the shift end (HR may approve less). Someone who stayed 5 hours
- * and comes 2 hours late is fine; the normal rules carry on from the extended limit.
+ * Only a stay of an hour or more past the shift end qualifies, and the grace is half the time stayed (both set in
+ * Policy Configuration; HR may approve less). Someone who stayed 4 hours may arrive 2 hours late; the normal rules
+ * carry on from the extended limit.
  */
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
-export const MIN_STAY_MINUTES = 30;
+export const MIN_STAY_MINUTES = 60; // the shipped default; the live value is the policy "attendance.late_stay.min_minutes"
+
+export async function waiverRules(): Promise<{ minMinutes: number; gracePercent: number }> {
+    const [m, g] = await Promise.all([PolicyConfigService.get<number>("attendance.late_stay.min_minutes"), PolicyConfigService.get<number>("attendance.late_stay.grace_percent")]);
+    return { minMinutes: Number.isFinite(Number(m)) ? Number(m) : MIN_STAY_MINUTES, gracePercent: Number.isFinite(Number(g)) ? Math.min(100, Math.max(0, Number(g))) : 50 };
+}
 
 const ymd = (d: Date) => {
     const ist = new Date(d.getTime() + IST_OFFSET_MS);
@@ -71,7 +78,8 @@ export async function requestGrace(employeeId: string, workDate: string, reason:
     if (workDate > today) throw new Error("That day has not happened yet.");
     const { minutes, lastOut } = await stayedMinutes(employeeId, workDate);
     if (!lastOut) throw new Error("There is no punch-out recorded for that day yet. Try again after the day's attendance is updated.");
-    if (minutes < MIN_STAY_MINUTES) throw new Error("The records show you left within 30 minutes of your shift end, so no grace is needed.");
+    const rules = await waiverRules();
+    if (minutes < rules.minMinutes) throw new Error(`A waiver is possible only after staying ${rules.minMinutes} minutes past your shift end. The records show less.`);
     const exists = await prisma.lateStayGrace.findUnique({ where: { employeeId_workDate: { employeeId, workDate } } });
     if (exists && exists.status !== "REJECTED") throw new Error(exists.status === "APPROVED" ? "This day is already approved." : "You have already sent a request for this day.");
     const data = { employeeId, workDate, appliesOn: nextDay(workDate), stayedMinutes: minutes, graceMinutes: 0, reason: text.slice(0, 1000), status: "PENDING", decidedBy: null, decidedAt: null, decisionNote: null, organizationId: DEFAULT_ORG_ID };
@@ -85,7 +93,9 @@ export async function decideGrace(id: string, decision: "APPROVED" | "REJECTED",
     if (!row) throw new Error("Request not found.");
     if (row.status !== "PENDING") throw new Error("This request was already decided.");
     if (row.employeeId === by) throw new Error("Someone else has to decide your own request.");
-    const grace = decision === "APPROVED" ? Math.min(row.stayedMinutes, Math.max(0, Math.round(opts.graceMinutes ?? row.stayedMinutes))) : 0;
+    // The grace is a share (half, by default) of the time stayed; HR may approve less, never more.
+    const allowed = Math.floor((row.stayedMinutes * (await waiverRules()).gracePercent) / 100);
+    const grace = decision === "APPROVED" ? Math.min(allowed, Math.max(0, Math.round(opts.graceMinutes ?? allowed))) : 0;
     const updated = await prisma.lateStayGrace.update({
         where: { id, status: "PENDING" },
         data: { status: decision, graceMinutes: grace, decidedBy: by, decidedAt: new Date(), decisionNote: opts.note?.trim().slice(0, 500) || null },

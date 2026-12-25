@@ -61,6 +61,8 @@ import { Label } from "../ui/label";
 import { Checkbox } from "../ui/checkbox";
 import { notify } from "../ui/notify";
 import { getCurrentUser, isHr, managesArea, worksFor } from "../../utils/auth";
+import { Hint } from "../ui/hint";
+import { askConfirm } from "../ui/confirm-dialog";
 import {
   exportAttendanceToCsv,
   exportAttendanceToExcel,
@@ -357,7 +359,7 @@ function ComplianceDrawer({
         notify.success("Attendance corrected successfully.");
       } else {
         await hrmsApi.raiseTeamRegularisation(empNo, payload);
-        notify.success("Sent to HR for review. Attendance changes only after HR approves.");
+        notify.success(empNo === getCurrentUser()?.employee_id ? "Sent for approval. Attendance changes only after it is approved." : "Sent to HR for review. Attendance changes only after HR approves.");
       }
       setShowReconcileForm(false);
       loadData();
@@ -725,7 +727,7 @@ function ComplianceDrawer({
                       </span>
                       <Input className="h-8 w-44 text-caption" placeholder="Reason for undoing" value={undoReason[c.id] ?? ""} onChange={(e) => setUndoReason((p) => ({ ...p, [c.id]: e.target.value }))} />
                       <Button write size="xs" variant="outline" disabled={(undoReason[c.id] ?? "").trim().length < 3} onClick={async () => {
-                        if (!window.confirm("Undo this correction? The day goes back to what the scans say. The correction stays on record.")) return;
+                        if (!(await askConfirm("Undo this correction? The day goes back to what the scans say. The correction stays on record."))) return;
                         const r = await hrmsApi.undoCorrection(c.id, undoReason[c.id]).catch(() => null);
                         if (r?.success) { notify.success("Correction undone."); await loadUndoable(); } else notify.error(r?.message || "We couldn't undo it just now. Please try again.");
                       }}>Undo</Button>
@@ -900,7 +902,7 @@ export default function AttendanceComplianceHrms() {
                   </span>
                 </TableCell>
                 <TableCell className="text-muted-foreground text-caption font-mono">
-                  <Stamp time={fmtTime(row.punchOutToday)} by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
+                  <Stamp time={fmtTime(row.punchOutToday)} by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">2nd shift: {fmtTime(row.punchIn2Today)} → {fmtTime(row.punchOut2Today ?? null)} (next day)</span>}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-caption font-mono">
                   {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}
@@ -1257,7 +1259,7 @@ export default function AttendanceComplianceHrms() {
                               </span>
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
-                              <Stamp time={fmtTime(row.punchOutToday)} by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">Night: {fmtTime(row.punchIn2Today)} to {fmtTime(row.punchOut2Today ?? null)}</span>}
+                              <Stamp time={fmtTime(row.punchOutToday)} by={row.outViaToday} />{row.punchIn2Today && <span className="block text-caption">2nd shift: {fmtTime(row.punchIn2Today)} → {fmtTime(row.punchOut2Today ?? null)} (next day)</span>}
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
                               {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}
@@ -1400,9 +1402,7 @@ export default function AttendanceComplianceHrms() {
                 </div>
               </div>
 
-              <p className="text-caption text-muted-foreground">
-                One Excel file. Company staff get the monthly register, the punch record and the overtime sheet. Each contractor firm gets its own punch record, and all contractors share one overtime sheet.
-              </p>
+              <div className="flex justify-end"><Hint>One Excel file. Company staff get the monthly register, the punch record and the overtime sheet. Each contractor firm gets its own punch record, and all contractors share one overtime sheet.</Hint></div>
             </div>
 
             <DialogFooter className="flex items-center justify-between @md:justify-between pt-2">

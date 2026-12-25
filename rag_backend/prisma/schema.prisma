@@ -209,6 +209,8 @@ enum EmploymentType {
   INTERN
   APPRENTICE
   CONTRACT
+  FIXED_TERM
+  TRAINEE
   // Supplied by a labor Contractor (see Employee.contractorId) - the company
   // pays the contractor a lump sum, not this person directly, so payroll
   // treats them differently even though attendance is tracked the same way.
@@ -259,22 +261,22 @@ model Organization {
 
   // --- Per-tenant configuration (set at company onboarding, editable by ADMIN) ---
   // Prefix/pattern for auto-generated employee codes, e.g. "AS" -> AS2124.
-  employeeCodePrefix     String   @default("EMP") @map("employee_code_prefix")
+  employeeCodePrefix      String   @default("EMP") @map("employee_code_prefix")
   // ISO weekday numbers (1=Monday..7=Sunday) this org treats as the weekly off.
   // Default is Sunday-only; Sukhakarta (tenant #1) uses [4] (Thursday) with a
   // Mon-Sun 6-day week - set per org, never hardcoded in business logic.
-  weekOffDays            Int[]    @default([7]) @map("week_off_days")
+  weekOffDays             Int[]    @default([7]) @map("week_off_days")
   // Default office/general-shift window for employees with no ShiftProfile
   // assignment (e.g. admin/HR/finance staff who don't rotate shifts).
-  defaultShiftStartTime  String   @default("09:30") @map("default_shift_start_time")
-  defaultShiftEndTime    String   @default("18:00") @map("default_shift_end_time")
-  defaultGraceMinutes    Int      @default(15) @map("default_grace_minutes")
-  defaultMinDailyHours   Float    @default(9) @map("default_min_daily_hours")
+  defaultShiftStartTime   String   @default("09:30") @map("default_shift_start_time")
+  defaultShiftEndTime     String   @default("18:00") @map("default_shift_end_time")
+  defaultGraceMinutes     Int      @default(15) @map("default_grace_minutes")
+  defaultMinDailyHours    Float    @default(9) @map("default_min_daily_hours")
   // Hour (0-23) at which one attendance "day" rolls into the next, used to
   // fold a shift that crosses midnight onto the day it started. 5 = 05:00.
-  attendanceDayCutoffHour Int     @default(5) @map("attendance_day_cutoff_hour")
-  createdAt        DateTime    @default(now()) @map("created_at")
-  updatedAt        DateTime    @updatedAt @map("updated_at")
+  attendanceDayCutoffHour Int      @default(5) @map("attendance_day_cutoff_hour")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
 
   departmentRows                     Department[]
   userRows                           User[]
@@ -598,69 +600,69 @@ model Message {
 // "ORG-NNN" counter, or two tenants' HR systems can collide on this PK.
 // Same reasoning applies to PmgProject.projectId further down (17 relations).
 model Employee {
-  EMPNO                  String         @id
-  candidateId            String?        @unique
-  name                   String
-  nationality            String?
+  EMPNO                    String         @id
+  candidateId              String?        @unique
+  name                     String
+  nationality              String?
   // Legacy free-text manager name from the onboarding form. Kept as-is for
   // backward compatibility with existing UI; HRMS approval/reporting logic
   // must use reportingManagerId below, not this field.
-  reportingManager       String?
-  reportingManagerId     String?
+  reportingManager         String?
+  reportingManagerId       String?
   /// Everyone this person reports to (senior management can be several). reportingManagerId is the first of them.
-  reportingManagerIds    String[]       @default([])
-  manager                Employee?      @relation("EmployeeManager", fields: [reportingManagerId], references: [EMPNO], onDelete: SetNull)
-  directReports          Employee[]     @relation("EmployeeManager")
-  department             String?
+  reportingManagerIds      String[]       @default([])
+  manager                  Employee?      @relation("EmployeeManager", fields: [reportingManagerId], references: [EMPNO], onDelete: SetNull)
+  directReports            Employee[]     @relation("EmployeeManager")
+  department               String?
   // Every department the person works in (the first is the main one, also kept in `department`). Empty = just `department`.
-  departments            String[]       @default([])
-  dateOfBirth            String?
-  dateOfJoining          DateTime?
-  gender                 Gender?
-  employmentType         EmploymentType @default(PERMANENT)
-  contractorId           String?        @map("contractor_id")
-  contractor             Contractor?    @relation(fields: [contractorId], references: [id], onDelete: SetNull)
-  workMode               WorkMode       @default(OFFICE)
-  status                 EmployeeStatus @default(ACTIVE)
-  probationEndDate       DateTime?
-  exitDate               DateTime?
-  grade                  String?
-  maritalStatus          String?
-  designation            String?
-  panNo                  String?
-  bloodGroup             String?
-  aadhaar                String?
-  bankName               String?
-  bankAccountNumber      String?
-  bankIfscCode           String?
-  uanNumber              String?
-  weddingAnniversary     String?
-  presentAddress         String?
+  departments              String[]       @default([])
+  dateOfBirth              String?
+  dateOfJoining            DateTime?
+  gender                   Gender?
+  employmentType           EmploymentType @default(PERMANENT)
+  contractorId             String?        @map("contractor_id")
+  contractor               Contractor?    @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+  workMode                 WorkMode       @default(OFFICE)
+  status                   EmployeeStatus @default(ACTIVE)
+  probationEndDate         DateTime?
+  exitDate                 DateTime?
+  grade                    String?
+  maritalStatus            String?
+  designation              String?
+  panNo                    String?
+  bloodGroup               String?
+  aadhaar                  String?
+  bankName                 String?
+  bankAccountNumber        String?
+  bankIfscCode             String?
+  uanNumber                String?
+  weddingAnniversary       String?
+  presentAddress           String?
   // The address is entered in parts and joined into presentAddress / permanentAddress, which everything else reads.
-  presentAddressLine     String?
-  presentCity            String?
-  presentState           String?
-  presentPincode         String?
-  permanentAddressLine   String?
-  permanentCity          String?
-  permanentState         String?
-  permanentPincode       String?
-  permanentSameAsPresent Boolean        @default(false)
-  presentTelephone       String?
-  presentMobile          String?
+  presentAddressLine       String?
+  presentCity              String?
+  presentState             String?
+  presentPincode           String?
+  permanentAddressLine     String?
+  permanentCity            String?
+  permanentState           String?
+  permanentPincode         String?
+  permanentSameAsPresent   Boolean        @default(false)
+  presentTelephone         String?
+  presentMobile            String?
   /// Optional company mobile. When useCompanyMobile is on and this is set, the login signs in with it; otherwise with presentMobile.
-  companyMobile          String?
-  useCompanyMobile       Boolean        @default(false)
-  presentEmail           String?
-  permanentAddress       String?
-  permanentTelephone     String?
-  permanentMobile        String?
-  permanentEmail         String?
-  emergencyContactPerson String?
+  companyMobile            String?
+  useCompanyMobile         Boolean        @default(false)
+  presentEmail             String?
+  permanentAddress         String?
+  permanentTelephone       String?
+  permanentMobile          String?
+  permanentEmail           String?
+  emergencyContactPerson   String?
   // How the emergency contact is related (Father, Mother, Brother, Wife, Friend ...).
   emergencyContactRelation String?
-  emergencyMobile        String?
-  emergencyAddress       String?
+  emergencyMobile          String?
+  emergencyAddress         String?
 
   // JSON arrays/objects for dynamic/nested form tables
   family     Json?
@@ -698,14 +700,14 @@ model Employee {
   ctcBreakdown        Json?
 
   // Employee class / Shift assignment category: OFFICE_STAFF | OPERATOR | HOUSEKEEPING
-  employeeClass       String? @default("OFFICE_STAFF") @map("employee_class")
+  employeeClass    String? @default("OFFICE_STAFF") @map("employee_class")
   // Only for employeeClass CUSTOM: HR sets the shift times (HH:mm). All the usual rules (grace, late cut-off, short day) apply from these.
-  customShiftStart    String? @map("custom_shift_start")
-  customShiftEnd      String? @map("custom_shift_end")
+  customShiftStart String? @map("custom_shift_start")
+  customShiftEnd   String? @map("custom_shift_end")
   // SINGLE (default) or DOUBLE: full-day workers who do a day shift then a night shift and punch twice a day.
-  shiftPattern        String  @default("SINGLE") @map("shift_pattern")
+  shiftPattern     String  @default("SINGLE") @map("shift_pattern")
   // Contract workers: the rate paid per hour of overtime (hours beyond the regular day). Blank = derived from the monthly rate.
-  hourlyRate          Float?  @map("hourly_rate")
+  hourlyRate       Float?  @map("hourly_rate")
 
   // Overtime is paid only to employees flagged here (today: two operators).
   // overtimeThresholdHours is the daily hours after which OT starts for that
@@ -747,7 +749,6 @@ model Employee {
   biometricEnrollments      BiometricEnrollment[]
   biometricPunches          BiometricPunch[]
   shiftAssignments          ShiftAssignment[]
-
 
   organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1460,7 +1461,7 @@ model Agreement {
   employeeId             String?   @map("employee_id")
   status                 String    @default("HrApproved")
   // HrApproved | CeoSigned | CandidateSigned | Completed | Cancelled
-  companyData              Json?     @map("company_data")
+  companyData            Json?     @map("company_data")
   hrApprovedBy           String?   @map("hr_approved_by")
   hrApprovedAt           DateTime? @map("hr_approved_at")
   ceoSignedBy            String?   @map("ceo_signed_by")
@@ -1915,22 +1916,22 @@ model AttendanceRecord {
 // between e.g. a day and a night shift get one ShiftProfile per shift type,
 // and a ShiftAssignment row saying which one applies to them on which date.
 model ShiftProfile {
-  id                String    @id @default(uuid())
-  name              String                          // e.g. "Day Shift", "Night Shift"
-  type              ShiftType @default(GENERAL)
-  startTime         String    @map("start_time")     // "HH:mm", local wall-clock
-  endTime           String    @map("end_time")       // "HH:mm"; may be < startTime (crosses midnight)
+  id              String    @id @default(uuid())
+  name            String // e.g. "Day Shift", "Night Shift"
+  type            ShiftType @default(GENERAL)
+  startTime       String    @map("start_time") // "HH:mm", local wall-clock
+  endTime         String    @map("end_time") // "HH:mm"; may be < startTime (crosses midnight)
   // True when endTime is on the calendar day after startTime (e.g. 20:00-08:00).
   // Attendance folding uses this instead of a single global cutoff hour, so a
   // day-shift punch-out can never be mistaken for the next night shift's
   // punch-in even when the two shifts' windows sit close together.
-  crossesMidnight   Boolean   @default(false) @map("crosses_midnight")
-  graceMinutes      Int       @default(15) @map("grace_minutes")
-  minDailyHours     Float     @default(9) @map("min_daily_hours")
-  isActive          Boolean   @default(true) @map("is_active")
-  createdBy         String?   @map("created_by")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
+  crossesMidnight Boolean   @default(false) @map("crosses_midnight")
+  graceMinutes    Int       @default(15) @map("grace_minutes")
+  minDailyHours   Float     @default(9) @map("min_daily_hours")
+  isActive        Boolean   @default(true) @map("is_active")
+  createdBy       String?   @map("created_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
   shiftAssignments  ShiftAssignment[]
   attendanceRecords AttendanceRecord[]
@@ -3106,6 +3107,7 @@ model Payslip {
   grossEarnings    Float
   overtime         Float?   @default(0)
   advance          Float?   @default(0)
+  emi              Float?   @default(0)
   otHours          Float?   @default(0)
   hourlyRate       Float?   @default(0)
   // Days breakdown and casual-leave account, shown separately on the payslip.
@@ -3265,15 +3267,15 @@ model RecruitmentRole {
   probationMonths Int?    @map("probation_months")
 
   // What the candidate is told before the application form: work mode, place, hours, pay range, duties.
-  workMode         String? @map("work_mode") // ONSITE | HYBRID | OFFSITE
-  workLocation     String? @map("work_location")
-  workingHours     String? @map("working_hours")
-  ctcMin           Int?    @map("ctc_min")
-  ctcMax           Int?    @map("ctc_max")
-  roleSummary      String? @map("role_summary")
+  workMode         String?   @map("work_mode") // ONSITE | HYBRID | OFFSITE
+  workLocation     String?   @map("work_location")
+  workingHours     String?   @map("working_hours")
+  ctcMin           Int?      @map("ctc_min")
+  ctcMax           Int?      @map("ctc_max")
+  roleSummary      String?   @map("role_summary")
   responsibilities String?
   requirements     String?
-  requisitionId    String? @map("requisition_id")
+  requisitionId    String?   @map("requisition_id")
   // When the last vacancy was filled; time to fill = filledAt minus createdAt.
   filledAt         DateTime? @map("filled_at")
 
@@ -3325,10 +3327,10 @@ model RecruitmentCandidate {
   probationMonths Int?    @map("probation_months")
 
   // Role details and tentative pay sent to the candidate; the application form follows only after they accept.
-  briefToken       String?   @unique @map("brief_token")
-  briefSentAt      DateTime? @map("brief_sent_at")
-  briefAcceptedAt  DateTime? @map("brief_accepted_at")
-  briefDeclinedAt  DateTime? @map("brief_declined_at")
+  briefToken      String?   @unique @map("brief_token")
+  briefSentAt     DateTime? @map("brief_sent_at")
+  briefAcceptedAt DateTime? @map("brief_accepted_at")
+  briefDeclinedAt DateTime? @map("brief_declined_at")
 
   // Final approval after interviews.
   finalApprovalEmpno  String? // CEO or Hiring Manager
@@ -3694,18 +3696,20 @@ model RagVectorGeneral {
 
 /// Advance (salary advance) recovered from one employee's pay in one month.
 model SalaryAdvanceDeduction {
-  id             String   @id @default(uuid())
-  employeeId     String   @map("employee_id")
-  month          String   // YYYY-MM (India calendar month)
-  amount         Float    @default(0)
+  id                String   @id @default(uuid())
+  employeeId        String   @map("employee_id")
+  month             String // YYYY-MM (India calendar month)
+  amount            Float    @default(0)
   // false: the advance is only recorded here (accounts handle it); true: it is also deducted from the payslip.
-  deductFromPayslip Boolean @default(false) @map("deduct_from_payslip")
+  deductFromPayslip Boolean  @default(false) @map("deduct_from_payslip")
   // The instalment taken from this month's payslip when deductFromPayslip is true (may be less than what was given).
-  deductAmount   Float    @default(0) @map("deduct_amount")
-  note           String?
-  updatedBy      String?  @map("updated_by")
-  updatedAt      DateTime @updatedAt @map("updated_at")
-  organizationId String   @default("default-org") @map("organization_id")
+  deductAmount      Float    @default(0) @map("deduct_amount")
+  // Print the advance record (given, taken back, still to pay) on this month's payslip.
+  showOnPayslip     Boolean  @default(false) @map("show_on_payslip")
+  note              String?
+  updatedBy         String?  @map("updated_by")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  organizationId    String   @default("default-org") @map("organization_id")
 
   @@unique([employeeId, month])
   @@index([organizationId])
@@ -3929,6 +3933,7 @@ model ManpowerRequisition {
   decidedBy        String?   @map("decided_by")
   decidedAt        DateTime? @map("decided_at")
   decisionNote     String?   @map("decision_note")
+  headRemarks      String?   @map("head_remarks")
   roleId           String?   @map("role_id")
   organizationId   String    @default("default-org") @map("organization_id")
 
@@ -4004,26 +4009,26 @@ model HrSkill {
 
 /// A training: internal or external (with vendor, link and cost).
 model Training {
-  id            String   @id @default(uuid())
-  title         String
-  kind          String   @default("INTERNAL") // INTERNAL | EXTERNAL
-  description   String?
-  trainer       String?
-  vendor        String?
-  link          String?
-  venue         String?
-  cost          Int?
-  costNote      String?  @map("cost_note")
-  startDate     String?  @map("start_date")
-  endDate       String?  @map("end_date")
-  durationHours Float?   @map("duration_hours")
-  status        String   @default("PLANNED") // PLANNED | ONGOING | COMPLETED | CANCELLED
-  skillIds      String[] @default([]) @map("skill_ids")
-  planYear      String?  @map("plan_year")
-  createdBy     String?  @map("created_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  organizationId String  @default("default-org") @map("organization_id")
-  assignments   TrainingAssignment[]
+  id             String               @id @default(uuid())
+  title          String
+  kind           String               @default("INTERNAL") // INTERNAL | EXTERNAL
+  description    String?
+  trainer        String?
+  vendor         String?
+  link           String?
+  venue          String?
+  cost           Int?
+  costNote       String?              @map("cost_note")
+  startDate      String?              @map("start_date")
+  endDate        String?              @map("end_date")
+  durationHours  Float?               @map("duration_hours")
+  status         String               @default("PLANNED") // PLANNED | ONGOING | COMPLETED | CANCELLED
+  skillIds       String[]             @default([]) @map("skill_ids")
+  planYear       String?              @map("plan_year")
+  createdBy      String?              @map("created_by")
+  createdAt      DateTime             @default(now()) @map("created_at")
+  organizationId String               @default("default-org") @map("organization_id")
+  assignments    TrainingAssignment[]
 
   @@index([status])
   @@map("hr_trainings")
@@ -4031,26 +4036,26 @@ model Training {
 
 /// One person on one training: attendance, result, certificate and their feedback.
 model TrainingAssignment {
-  id                 String    @id @default(uuid())
-  trainingId         String    @map("training_id")
-  training           Training  @relation(fields: [trainingId], references: [id], onDelete: Cascade)
-  employeeId         String    @map("employee_id")
-  status             String    @default("ASSIGNED") // ASSIGNED | ATTENDED | COMPLETED | NO_SHOW
-  assignedBy         String?   @map("assigned_by")
-  assignedAt         DateTime  @default(now()) @map("assigned_at")
-  completedAt        DateTime? @map("completed_at")
-  score              Float?
-  certificateNo      String?   @map("certificate_no")
-  feedbackRating     Int?      @map("feedback_rating")
-  feedbackComment    String?   @map("feedback_comment")
-  effectivenessNote  String?   @map("effectiveness_note")
-  priority           String    @default("MEDIUM") // HIGH | MEDIUM | LOW
-  dueDate            String?   @map("due_date") // YYYY-MM-DD
-  topics             String?
-  appliedRating      Int?      @map("applied_rating") // 1-5: is it being used on the job
-  effectivenessBy    String?   @map("effectiveness_by")
-  effectivenessAt    DateTime? @map("effectiveness_at")
-  organizationId     String    @default("default-org") @map("organization_id")
+  id                String    @id @default(uuid())
+  trainingId        String    @map("training_id")
+  training          Training  @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  employeeId        String    @map("employee_id")
+  status            String    @default("ASSIGNED") // ASSIGNED | ATTENDED | COMPLETED | NO_SHOW
+  assignedBy        String?   @map("assigned_by")
+  assignedAt        DateTime  @default(now()) @map("assigned_at")
+  completedAt       DateTime? @map("completed_at")
+  score             Float?
+  certificateNo     String?   @map("certificate_no")
+  feedbackRating    Int?      @map("feedback_rating")
+  feedbackComment   String?   @map("feedback_comment")
+  effectivenessNote String?   @map("effectiveness_note")
+  priority          String    @default("MEDIUM") // HIGH | MEDIUM | LOW
+  dueDate           String?   @map("due_date") // YYYY-MM-DD
+  topics            String?
+  appliedRating     Int?      @map("applied_rating") // 1-5: is it being used on the job
+  effectivenessBy   String?   @map("effectiveness_by")
+  effectivenessAt   DateTime? @map("effectiveness_at")
+  organizationId    String    @default("default-org") @map("organization_id")
 
   @@unique([trainingId, employeeId])
   @@index([employeeId])
@@ -4130,20 +4135,20 @@ model IdCard {
 
 /// Uniform, safety shoes and other protective items issued to a person.
 model IssuedItem {
-  id           String   @id @default(uuid())
-  employeeId   String   @map("employee_id")
-  itemType     String   @map("item_type") // UNIFORM | SAFETY_SHOES | PPE
-  itemName     String   @map("item_name")
-  size         String?
-  quantity     Int      @default(1)
-  issuedOn     String   @map("issued_on")
-  replaceDueOn String?  @map("replace_due_on")
-  replacedOn   String?  @map("replaced_on")
-  status       String   @default("ISSUED") // ISSUED | REPLACED | RETURNED | LOST
-  remarks      String?
-  issuedBy     String?  @map("issued_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  organizationId String @default("default-org") @map("organization_id")
+  id             String   @id @default(uuid())
+  employeeId     String   @map("employee_id")
+  itemType       String   @map("item_type") // UNIFORM | SAFETY_SHOES | PPE
+  itemName       String   @map("item_name")
+  size           String?
+  quantity       Int      @default(1)
+  issuedOn       String   @map("issued_on")
+  replaceDueOn   String?  @map("replace_due_on")
+  replacedOn     String?  @map("replaced_on")
+  status         String   @default("ISSUED") // ISSUED | REPLACED | RETURNED | LOST
+  remarks        String?
+  issuedBy       String?  @map("issued_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  organizationId String   @default("default-org") @map("organization_id")
 
   @@index([employeeId])
   @@map("hr_issued_items")
@@ -4233,47 +4238,47 @@ model AccessTemplate {
 
 /// The company's assets: shared ones (a machine, a printer) and those held by a person. One row for the asset's life.
 model Asset {
-  id                String    @id @default(uuid())
-  code              String    @unique
-  barcode           String?   @unique
+  id                String           @id @default(uuid())
+  code              String           @unique
+  barcode           String?          @unique
   name              String
-  category          String    @default("OTHER")
+  category          String           @default("OTHER")
   department        String?
-  assignedTo        String?   @map("assigned_to")
+  assignedTo        String?          @map("assigned_to")
   /// The person looking after it day to day (a machine has no holder). Falls back to whoever holds it.
-  inchargeEmpno     String?   @map("incharge_empno")
-  status            String    @default("HEALTHY") // HEALTHY | NOT_HEALTHY | MAINTENANCE_REQUIRED | UNDER_MAINTENANCE
-  purchaseDate      String?   @map("purchase_date")
-  issueDate         String?   @map("issue_date")
-  returnDate        String?   @map("return_date")
-  details           Json      @default("{}")
-  sourceType        String    @default("VENDOR") @map("source_type") // VENDOR | ONLINE | OTHER
-  vendorName        String?   @map("vendor_name")
-  vendorContact     String?   @map("vendor_contact")
-  orderRef          String?   @map("order_ref")
-  purchaseCost      Float?    @map("purchase_cost")
-  warrantyUntil     String?   @map("warranty_until")
-  serviceContact    String?   @map("service_contact")
-  servicePhone      String?   @map("service_phone")
-  maintenanceDays   Int?      @map("maintenance_days")
-  lastMaintenanceOn String?   @map("last_maintenance_on")
-  nextMaintenanceOn String?   @map("next_maintenance_on")
-  maintenanceCost   Float?    @map("maintenance_cost")
-  lifeYears         Float?    @map("life_years")
-  replacementCost   Float?    @map("replacement_cost")
-  legacyId          String?   @unique @map("legacy_id")
-  createdBy         String?   @map("created_by")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
-  deletedAt         DateTime? @map("deleted_at")
+  inchargeEmpno     String?          @map("incharge_empno")
+  status            String           @default("HEALTHY") // HEALTHY | NOT_HEALTHY | MAINTENANCE_REQUIRED | UNDER_MAINTENANCE
+  purchaseDate      String?          @map("purchase_date")
+  issueDate         String?          @map("issue_date")
+  returnDate        String?          @map("return_date")
+  details           Json             @default("{}")
+  sourceType        String           @default("VENDOR") @map("source_type") // VENDOR | ONLINE | OTHER
+  vendorName        String?          @map("vendor_name")
+  vendorContact     String?          @map("vendor_contact")
+  orderRef          String?          @map("order_ref")
+  purchaseCost      Float?           @map("purchase_cost")
+  warrantyUntil     String?          @map("warranty_until")
+  serviceContact    String?          @map("service_contact")
+  servicePhone      String?          @map("service_phone")
+  maintenanceDays   Int?             @map("maintenance_days")
+  lastMaintenanceOn String?          @map("last_maintenance_on")
+  nextMaintenanceOn String?          @map("next_maintenance_on")
+  maintenanceCost   Float?           @map("maintenance_cost")
+  lifeYears         Float?           @map("life_years")
+  replacementCost   Float?           @map("replacement_cost")
+  legacyId          String?          @unique @map("legacy_id")
+  createdBy         String?          @map("created_by")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  deletedAt         DateTime?        @map("deleted_at")
   /// A part is an ordinary asset with a parent: machine > spindle > bearing, PC > memory.
-  parentId          String?   @map("parent_id")
-  parent            Asset?    @relation("AssetParts", fields: [parentId], references: [id], onDelete: SetNull)
-  parts             Asset[]   @relation("AssetParts")
-  placement         String    @default("IN_USE") // IN_USE | IN_STORE | IN_REPAIR | SCRAPPED
+  parentId          String?          @map("parent_id")
+  parent            Asset?           @relation("AssetParts", fields: [parentId], references: [id], onDelete: SetNull)
+  parts             Asset[]          @relation("AssetParts")
+  placement         String           @default("IN_USE") // IN_USE | IN_STORE | IN_REPAIR | SCRAPPED
   criticality       String? // A: work stops, B: work slows, C: can wait
-  spareOnHand       Boolean?  @map("spare_on_hand")
-  leadTimeDays      Int?      @map("lead_time_days")
+  spareOnHand       Boolean?         @map("spare_on_hand")
+  leadTimeDays      Int?             @map("lead_time_days")
   standby           String?
   events            AssetEvent[]
   files             AssetFile[]
@@ -4364,16 +4369,16 @@ model AssetBreakdown {
 
 /// Things that are used up (housekeeping and the like): tracked by quantity, not one by one.
 model Consumable {
-  id           String   @id @default(uuid())
+  id           String           @id @default(uuid())
   name         String
-  unit         String   @default("pieces")
+  unit         String           @default("pieces")
   department   String?
-  reorderLevel Float    @default(0) @map("reorder_level")
-  stock        Float    @default(0)
-  unitCost     Float?   @map("unit_cost")
+  reorderLevel Float            @default(0) @map("reorder_level")
+  stock        Float            @default(0)
+  unitCost     Float?           @map("unit_cost")
   supplier     String?
-  createdAt    DateTime @default(now()) @map("created_at")
-  deletedAt    DateTime? @map("deleted_at")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  deletedAt    DateTime?        @map("deleted_at")
   moves        ConsumableMove[]
 
   @@map("hr_consumables")
@@ -4397,4 +4402,156 @@ model ConsumableMove {
 
   @@index([consumableId])
   @@map("hr_consumable_moves")
+}
+
+// ── Training: outside students. Kept apart from Employee on purpose - a student can never reach staff data. ──
+model Student {
+  id                String              @id @default(uuid())
+  organizationId    String              @default("default-org") @map("organization_id")
+  studentNo         String              @unique @map("student_no")
+  name              String
+  dateOfBirth       String              @map("date_of_birth")
+  gender            String?
+  bloodGroup        String?             @map("blood_group")
+  nationality       String?
+  maritalStatus     String?             @map("marital_status")
+  mobile            String?
+  email             String?
+  presentAddress    String?             @map("present_address")
+  permanentAddress  String?             @map("permanent_address")
+  fatherName        String?             @map("father_name")
+  motherName        String?             @map("mother_name")
+  guardianName      String?             @map("guardian_name")
+  guardianRelation  String?             @map("guardian_relation")
+  guardianMobile    String?             @map("guardian_mobile")
+  emergencyName     String?             @map("emergency_name")
+  emergencyMobile   String?             @map("emergency_mobile")
+  education         String?
+  aadhaar           String?
+  panNo             String?             @map("pan_no")
+  bankName          String?             @map("bank_name")
+  bankAccountNumber String?             @map("bank_account_number")
+  bankIfscCode      String?             @map("bank_ifsc_code")
+  status            String              @default("ACTIVE") // ACTIVE | COMPLETED | DROPPED
+  admissionDate     String?             @map("admission_date")
+  // Guardian's consent, needed before a student under 18 may sign in.
+  consentBy         String?             @map("consent_by")
+  consentMethod     String?             @map("consent_method")
+  consentAt         DateTime?           @map("consent_at")
+  consentRecordedBy String?             @map("consent_recorded_by")
+  loginEnabled      Boolean             @default(false) @map("login_enabled")
+  pinHash           String?             @map("pin_hash")
+  pinFailed         Int                 @default(0) @map("pin_failed")
+  pinMustChange     Boolean             @default(true) @map("pin_must_change")
+  lockedUntil       DateTime?           @map("locked_until")
+  sessionsValidFrom DateTime?           @map("sessions_valid_from")
+  createdBy         String?             @map("created_by")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  enrolments        Enrolment[]
+  attendance        StudentAttendance[]
+
+  @@index([mobile])
+  @@map("tr_students")
+}
+
+model Course {
+  id             String        @id @default(uuid())
+  organizationId String        @default("default-org") @map("organization_id")
+  name           String
+  description    String?
+  durationHours  Float?        @map("duration_hours")
+  active         Boolean       @default(true)
+  batches        CourseBatch[]
+
+  @@map("tr_courses")
+}
+
+model CourseBatch {
+  id             String              @id @default(uuid())
+  organizationId String              @default("default-org") @map("organization_id")
+  courseId       String              @map("course_id")
+  course         Course              @relation(fields: [courseId], references: [id])
+  name           String
+  startDate      String?             @map("start_date")
+  endDate        String?             @map("end_date")
+  trainer        String?
+  venue          String?
+  timing         String?
+  status         String              @default("PLANNED") // PLANNED | ONGOING | COMPLETED | CANCELLED
+  enrolments     Enrolment[]
+  attendance     StudentAttendance[]
+
+  @@map("tr_batches")
+}
+
+model Enrolment {
+  id            String      @id @default(uuid())
+  batchId       String      @map("batch_id")
+  batch         CourseBatch @relation(fields: [batchId], references: [id])
+  studentId     String      @map("student_id")
+  student       Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status        String      @default("ENROLLED") // ENROLLED | COMPLETED | DROPPED
+  marks         Float?
+  maxMarks      Float?      @map("max_marks")
+  result        String?
+  certificateNo String?     @unique @map("certificate_no")
+  certificateOn DateTime?   @map("certificate_on")
+  placedAt      String?     @map("placed_at")
+  placementRole String?     @map("placement_role")
+  placedOn      String?     @map("placed_on")
+
+  @@unique([batchId, studentId])
+  @@index([studentId])
+  @@map("tr_enrolments")
+}
+
+model StudentAttendance {
+  batchId   String      @map("batch_id")
+  batch     CourseBatch @relation(fields: [batchId], references: [id])
+  studentId String      @map("student_id")
+  student   Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date      String
+  status    String // PRESENT | ABSENT | LEAVE
+  markedBy  String?     @map("marked_by")
+
+  @@id([batchId, studentId, date])
+  @@index([studentId])
+  @@map("tr_attendance")
+}
+
+/// Every time a skill is rated, so an earlier rating is never lost.
+model EmployeeSkillRating {
+  id             String   @id @default(uuid())
+  employeeId     String   @map("employee_id")
+  skillId        String   @map("skill_id")
+  requiredLevel  Int      @map("required_level")
+  currentLevel   Int      @map("current_level")
+  ratedBy        String?  @map("rated_by")
+  ratedAt        DateTime @default(now()) @map("rated_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@index([employeeId, skillId])
+  @@map("hr_skill_ratings")
+}
+
+/// One filled HR or training form (training need, attendance sheet, appraisal, handover...). The form itself is
+/// described in services/hrFormDefs.ts, so a new form needs no new table.
+model HrForm {
+  id             String   @id @default(uuid())
+  kind           String
+  subjectId      String?  @map("subject_id")
+  title          String
+  status         String   @default("IN_PROGRESS") // IN_PROGRESS | DONE | REJECTED | CANCELLED
+  stage          Int      @default(0)
+  data           Json     @default("{}")
+  history        Json     @default("[]")
+  createdBy      String   @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@index([organizationId, kind])
+  @@index([subjectId])
+  @@map("hr_forms")
 }

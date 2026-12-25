@@ -17,6 +17,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
 import { resolveInside, safeFolder } from './supabase-storage';
+import { shrinkUpload } from './imageShrink';
 
 export const assetsBucket = process.env.SUPABASE_ASSETS_BUCKET || 'assets';
 
@@ -63,6 +64,7 @@ export async function uploadAssetImage(
   const storagePath = `${safeFolder(folder)}/${timestamp}_${crypto.randomBytes(16).toString('hex')}_${safeName.slice(-80)}`;
   const absPath = resolveInside(bucketDir(assetsBucket), storagePath);
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fileBuffer = await shrinkUpload(fileBuffer, mimeType);
   fs.writeFileSync(absPath, sealFile(fileBuffer), { flag: 'wx' });
 
   return { storagePath, bucket: assetsBucket, filename: originalName, size: fileBuffer.length };

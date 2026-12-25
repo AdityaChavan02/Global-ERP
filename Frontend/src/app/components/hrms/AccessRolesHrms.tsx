@@ -15,6 +15,7 @@ import { notify } from "../ui/notify";
 import PasswordCodeButton from "./PasswordCodeButton";
 import { getCurrentUser, canEditArea } from "../../utils/auth";
 import { resetPin, signInNumbers, type SignInNumber } from "../../services/pinApi";
+import { askConfirm } from "../ui/confirm-dialog";
 import {
   hrmsApi, AccessModule, AccessGrant, AccessOwnMap, AccessRegistry, AccessTemplates, AccessUserRow, AccessUserDetail, AccessAuditRow,
 } from "../../services/hrmsApi";
@@ -216,7 +217,7 @@ function PeopleTab({ registry, canEdit }: { registry: AccessRegistry; canEdit: b
 
   const login = detail ? numbers[detail.user.id] : undefined;
   async function resetLoginPin() {
-    if (!detail || !window.confirm(`Reset the PIN of ${detail.user.name}?`)) return;
+    if (!detail || !(await askConfirm(`Reset the PIN of ${detail.user.name}?`))) return;
     try {
       const out = await resetPin(detail.user.id);
       if (out.startingPin) setGiven(out.startingPin); else notify.success("PIN reset. They use the starting PIN again.");

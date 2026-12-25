@@ -6,6 +6,7 @@ import { HrmsRequest } from "../middleware/rbac";
 import { hrWho } from "./hrAccess";
 import { MODULES, MODULE_KEYS, DEFAULT_ROLE_TEMPLATES, PACK_KEYS, Grant, Grants, Level, cleanGrantMap } from "./modules";
 import { PolicyConfigService } from "../services/policyConfig.service";
+import { preview } from "./preview";
 
 /**
  * "Who sees what", in one place. Every feature is a module (utils/modules.ts). A person's access to a module is a level
@@ -47,6 +48,7 @@ const userCache = new Map<number, { at: number; grants: Record<string, Grant | "
 const subCache = new Map<string, { at: number; set: Set<string> }>();
 export function clearAccessCache() { tplCache = null; userCache.clear(); subCache.clear(); holders.clear(); }
 
+const NEWER_MODULES = ["mgmt_tasks"];
 async function templates(): Promise<Map<string, Grants>> {
   if (tplCache && Date.now() - tplCache.at < TTL) return tplCache.map;
   const rows = await prisma.accessTemplate.findMany({ where: { organizationId: DEFAULT_ORG_ID } });
@@ -56,7 +58,9 @@ async function templates(): Promise<Map<string, Grants>> {
     const clean = cleanGrantMap(r.grants);
     const g: Grants = {};
     for (const [k, v] of Object.entries(clean)) if (v !== "none") g[k] = v;
-    map.set(`${r.kind}|${r.key}`, g); // a saved template replaces the default for that role entirely
+    // A saved template replaces the default for that role, except that a module added after it was saved (never mentioned in it) keeps the default.
+    if (r.kind === "ROLE") for (const k of NEWER_MODULES) if (!(k in clean) && DEFAULT_ROLE_TEMPLATES[r.key]?.[k]) g[k] = DEFAULT_ROLE_TEMPLATES[r.key][k];
+    map.set(`${r.kind}|${r.key}`, g);
   }
   tplCache = { at: Date.now(), map };
   return map;
@@ -116,6 +120,12 @@ export async function resolvePerson(p: Person): Promise<Resolved> {
     mergeInto(base, dt); note(dt, `department ${emp?.department}`);
   }
 
+  // Whoever works in the training department runs Training; their own settings below can still take it away.
+  if (p.employee_id) {
+    const e = await prisma.employee.findUnique({ where: { EMPNO: p.employee_id }, select: { department: true, departments: true } });
+    if (e && [e.department, ...e.departments].some((d) => /training/i.test(d ?? ""))) { base.training = { level: "edit", scope: "ALL" }; sources.training = "training department"; }
+  }
+
   const mine = own.grants;
   for (const [k, v] of Object.entries(mine)) {
     if (v === "none") { delete base[k]; sources[k] = "taken away for this person"; }
@@ -131,13 +141,18 @@ export async function resolvePerson(p: Person): Promise<Resolved> {
     const configurer = (await PolicyConfigService.get<string>("access.configurer_empno")) || "EMP006";
     if (empno === configurer) { base.access_roles = { level: "edit", scope: "ALL" }; sources.access_roles = "access administrator"; }
   }
-  // Only that person changes access and company setup; anyone else who holds these pages may look.
+  // The super admin and normal admins (Admin pack) change access and company setup; anyone else who holds these pages may look.
   const rulesOwner = (await PolicyConfigService.get<string>("access.configurer_empno")) || "EMP006";
-  if (empno !== rulesOwner) {
+  if (empno !== rulesOwner && !packs.includes("ADMIN") && p.role !== "ADMIN") {
     for (const k of ["access_roles", "company_settings"]) {
       if (base[k]?.level === "edit") { base[k] = { ...base[k], level: "view" }; sources[k] = "view only: one person changes the setup"; }
     }
   } else if (base.company_settings) base.company_settings = { level: "edit", scope: "ALL" };
+
+  // Who may open the screens that are not yet released to employees (utils/preview.ts).
+  const dept = empno ? await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { department: true, departments: true } }) : null;
+  if (!preview.hrOnly || empno === rulesOwner || ["HR", "ADMIN"].includes(String(p.role)) || packs.includes("HR") || packs.includes("ADMIN")
+    || [dept?.department, ...(dept?.departments ?? [])].some((d) => /\bhr\b/i.test(d ?? ""))) base.hr_preview = { level: "edit", scope: "ALL" };
   return { grants: base, sources };
 }
 

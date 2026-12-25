@@ -1,6 +1,7 @@
 import { NextFunction, Response } from "express";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
+import { loadUserAccess } from "../utils/areaAccess";
 
 /**
  * Who may change the company's setup and rules: Policy Configuration, Access & Roles and Company Settings. One person
@@ -18,11 +19,31 @@ async function nameOf(empno: string): Promise<string> {
     return (await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { name: true } }))?.name?.trim() || empno;
 }
 
-export async function rulesOwnerOnly(req: any, res: Response, next: NextFunction) {
+/** A normal admin: holds the Admin pack (or the ADMIN role). Everything an admin holds is theirs to change; only the super admin differs. */
+export async function isAdmin(userId: number | undefined, role?: string): Promise<boolean> {
+    if (role === "ADMIN") return true;
+    return !!userId && (await loadUserAccess(userId)).packs.includes("ADMIN");
+}
+
+/** Super admin (the one named as access administrator) or a normal admin. */
+export async function mayConfigure(req: any): Promise<boolean> {
+    return (await isRulesOwner(req.user?.employee_id ?? req.user?.empno)) || (await isAdmin(req.user?.id, req.user?.role));
+}
+
+/** Only the super admin: who the super admin is, and creating senior-management logins. */
+export async function superAdminOnly(req: any, res: Response, next: NextFunction) {
     if (req.method === "GET" || req.method === "HEAD") return next();
     try {
         if (await isRulesOwner(req.user?.employee_id)) return next();
-        return res.status(403).json({ success: false, message: `Only ${await nameOf(await rulesOwnerEmpno())} can change the setup and rules.` });
+        return res.status(403).json({ success: false, message: `Only ${await nameOf(await rulesOwnerEmpno())} (the super admin) can do this.` });
+    } catch (e) { next(e); }
+}
+
+export async function rulesOwnerOnly(req: any, res: Response, next: NextFunction) {
+    if (req.method === "GET" || req.method === "HEAD") return next();
+    try {
+        if (await mayConfigure(req)) return next();
+        return res.status(403).json({ success: false, message: `Only an admin or ${await nameOf(await rulesOwnerEmpno())} (the super admin) can change the setup and rules.` });
     } catch (e) { next(e); }
 }
 

@@ -210,7 +210,7 @@ export async function buildPdfData(empNo: string, month: number, year: number, o
         clEarned: p.clEarned, clTaken: p.clTaken, clBalance: p.clBalance,
         basicSalary: p.basicSalary, hra: p.hra, conveyance: p.conveyance, medicalAllowance: p.medicalAllowance, flexiAllowance: p.flexiAllowance,
         overtime: f(p.overtime), otHours: f(p.otHours), grossEarnings: p.grossEarnings,
-        epf: p.epf, esi: p.esi, pt: p.pt, tds: p.tds, advance: f(p.advance), totalDeductions: p.totalDeductions, netPayable: p.netPayable,
+        epf: p.epf, esi: p.esi, pt: p.pt, tds: p.tds, advance: f(p.advance), emi: f((p as any).emi), totalDeductions: p.totalDeductions, netPayable: p.netPayable,
         ...fullEarningsForPdf(p),
     };
 }

@@ -18,7 +18,8 @@ export default function UserMenu({ trigger }: { trigger?: ReactNode } = {}) {
   const navigate = useNavigate();
   const user = getCurrentUser();
   const [photoOpen, setPhotoOpen] = useState(false);
-  const myHrPath = isDirectorUser(user) ? undefined : myHrSections(user)[0]?.items[0]?.path;
+  const mine = isDirectorUser(user) ? [] : myHrSections(user).flatMap((g) => g.items);
+  const myHrPath = (mine.find((i) => i.id === "my-dashboard") ?? mine[0])?.path;
 
   return (
     <>

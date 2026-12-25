@@ -10,6 +10,7 @@ import { Label } from "./ui/label";
 import { Badge } from "./ui/badge";
 import { notify } from "./ui/notify";
 import { accountAccessApi, AccessEvent } from "../services/accountAccessApi";
+import { Hint } from "./ui/hint";
 
 const TYPE_LABEL: Record<string, string> = {
   LOGIN_DETAILS_SENT: "Login details sent",
@@ -93,9 +94,7 @@ export default function SystemAdminDashboard() {
         <Card className="border-border max-w-xl">
           <CardContent className="pt-6 space-y-3">
             <div className="text-overline text-muted-foreground">Force a password reset</div>
-            <p className="text-caption text-muted-foreground">
-              Generates a fresh temporary password and emails it to that person's registered address. They'll be asked to set their own on next sign-in.
-            </p>
+            <div className="flex justify-end"><Hint>Generates a fresh temporary password and emails it to that person's registered address. They'll be asked to set their own on next sign-in.</Hint></div>
             <div className="flex items-end gap-2">
               <div className="flex-1 space-y-1">
                 <Label className="text-caption">Employee number</Label>

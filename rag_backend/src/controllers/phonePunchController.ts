@@ -15,6 +15,9 @@ const str = (v: unknown, max = 120) => (typeof v === "string" ? v.trim().slice(0
 
 // ── the person ──────────────────────────────────────────────────────────────
 
+// Off: the notice is only acknowledged. On: the person may refuse or withdraw, and then punches on the office device.
+const consentChoice = async () => (await PolicyConfigService.get<boolean>("attendance.phone_punch.consent_choice")) === true;
+
 export const getMine = async (req: HrmsRequest, res: Response) => {
     const empno = me(req);
     const [s, p] = await Promise.all([pp.settings(), pp.getProfile(empno)]);
@@ -22,6 +25,7 @@ export const getMine = async (req: HrmsRequest, res: Response) => {
     return res.json({
         success: true,
         companyEnabled: s.enabled,
+        consentChoice: await consentChoice(),
         enabled: !!p?.enabled,
         method: "FACE",
         consented: p?.consent_version === pp.CONSENT_VERSION,
@@ -39,6 +43,11 @@ export const postConsent = async (req: HrmsRequest, res: Response) => {
     const empno = me(req);
     const p = await pp.getProfile(empno);
     if (!p || !p.enabled) return res.status(403).json({ success: false, message: "Phone punch is not enabled for you. Ask HR." });
+    if (req.body?.accept === false && (await consentChoice())) {
+        await prisma.$executeRaw`update hr_phone_profiles set template_enc = null, enrolled_at = null, consent_at = null, consent_version = null, refused_at = now(), updated_at = now() where employee_id = ${empno}`;
+        await AuditService.logAction({ userId: req.user?.id, action: "Phone punch: agreement refused or withdrawn", moduleName: "Attendance", targetEmpno: empno, entityType: "PhonePunch", ipAddress: ip(req) });
+        return res.json({ success: true });
+    }
     if (req.body?.accept !== true) return res.status(400).json({ success: false, message: "Please read the notice first." });
     // An acknowledgement that the notice was read, not a consent: face and location are required.
     // A new notice also means a new face set-up: the stronger method replaces anything captured before it.
@@ -67,6 +76,12 @@ export const postEnrol = async (req: HrmsRequest, res: Response) => {
 export const getChallenge = async (req: HrmsRequest, res: Response) => {
     const c = pp.newChallenge(me(req));
     return res.json({ success: true, actions: c.actions, token: c.token, expiresAt: c.exp });
+};
+
+/** Asked before the camera opens: would this punch be refused whatever the face says? */
+export const postPrecheck = async (req: HrmsRequest, res: Response) => {
+    const message = await pp.refusalBeforeCamera(me(req), req.body?.direction, Number(req.body?.lat), Number(req.body?.lng));
+    return res.json({ success: true, message });
 };
 
 export const postPunch = async (req: HrmsRequest, res: Response) => {

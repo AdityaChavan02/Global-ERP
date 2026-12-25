@@ -12,6 +12,7 @@ import { request } from "../../services/apiClient";
 import { hrmsApi } from "../../services/hrmsApi";
 import { getPlace } from "../../utils/faceCapture";
 
+import { askConfirm } from "../ui/confirm-dialog";
 interface Site { id: string; name: string; latitude: number; longitude: number; radius_m: number; is_active: boolean }
 interface Person { employee_id: string; name: string; department: string | null; enabled: boolean; site_ids: string[]; consent_at: string | null; enrolled_at: string | null }
 interface Row { id: string; employee_id: string; name: string; at: string; reason: string | null; result: string; distance_m?: number | null; face_distance?: number | null }
@@ -64,7 +65,7 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
         <Card>
           <CardHeader><CardTitle>Company switch</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-body text-muted-foreground">Phone punch is off until the company administrator confirms the legal checklist below. Even then, nobody can use it until HR enables them one by one and they have read the notice. Face and location are both required.</p>
+            <p className="text-caption text-muted-foreground">Phone punch is off until the company administrator confirms the legal checklist below. Even then, nobody can use it until HR enables them one by one and they have read the notice. Face and location are both required.</p>
             <label className="flex items-start gap-2 text-body text-foreground">
               <input type="checkbox" className="mt-1" checked={d.settings.checklistDone} onChange={(e) => call(() => json("PUT", "/phone-punch/admin/settings", { checklistDone: e.target.checked }), "Saved.")} />
               <span>We have a lawful reason for this, staff were told in writing, and any union or employee representative agreement needed is in place.</span>
@@ -91,7 +92,7 @@ export default function PhonePunchAdminHrms({ part = "review" }: { part?: "setti
                     <TableCell className="font-medium">{s.name}</TableCell>
                     <TableCell className="tabular text-muted-foreground">{s.latitude.toFixed(5)}, {s.longitude.toFixed(5)}</TableCell>
                     <TableCell>{s.radius_m} m</TableCell>
-                    <TableCell><WriteButton aria-label="Remove site" className="text-muted-foreground hover:text-crit" onClick={() => window.confirm(`Remove ${s.name}?`) && call(() => json("DELETE", `/phone-punch/admin/sites/${s.id}`), "Removed.")}><Trash2 className="w-4 h-4" /></WriteButton></TableCell>
+                    <TableCell><WriteButton aria-label="Remove site" className="text-muted-foreground hover:text-crit" onClick={async () => (await askConfirm(`Remove ${s.name}?`)) && call(() => json("DELETE", `/phone-punch/admin/sites/${s.id}`), "Removed.")}><Trash2 className="w-4 h-4" /></WriteButton></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

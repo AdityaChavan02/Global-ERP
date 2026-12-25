@@ -17,6 +17,7 @@ import AttentionView from "./Attention";
 import { SHEET } from "./AssetDialogs";
 import { assetsApi, PLACEMENT, STATUS_LABEL, STATUS_VARIANT, day, rupees, isDue, todayKey, type Asset, type Attention, type Consumable, type CostLine, type Meta } from "./assetsApi";
 
+import { askConfirm } from "../../ui/confirm-dialog";
 const say = (e: unknown) => notify.error(e instanceof Error ? e.message : "Something went wrong.");
 const Card = ({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) => (
   <div className={`rounded-xl border border-border bg-card p-5 ${className}`}><div className="mb-2 text-section font-semibold text-foreground">{title}</div>{children}</div>
@@ -344,7 +345,7 @@ export function ConsumablesView({ meta, assets }: { meta: Meta; assets: Asset[] 
                     <Button size="sm" onClick={() => { setV({}); setForm({ item: c, type: "OUT" }); }}>Issue</Button>
                     {meta.me.manage && <Button size="sm" variant="outline" onClick={() => { setV({}); setForm({ item: c, type: "IN" }); }}>Received</Button>}
                     <Button size="sm" variant="outline" onClick={() => { setV({}); setForm({ item: c, type: "COUNT" }); }}>Count</Button>
-                    {meta.me.manage && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => { if (window.confirm(`Remove ${c.name}?`)) void assetsApi.removeConsumable(c.id).then(load).catch(say); }}>Remove</Button>}
+                    {meta.me.manage && <Button size="sm" variant="ghost" className="text-destructive" onClick={async () => { if ((await askConfirm(`Remove ${c.name}?`))) void assetsApi.removeConsumable(c.id).then(load).catch(say); }}>Remove</Button>}
                   </span></TableCell>
                 </TableRow>
               ))}

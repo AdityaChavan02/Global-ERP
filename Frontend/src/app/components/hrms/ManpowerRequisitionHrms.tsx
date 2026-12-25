@@ -17,7 +17,7 @@ import { Combobox } from "../ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { notify } from "../ui/notify";
 import { SentActions } from "../ui/sent-actions";
-import { getCurrentUser } from "../../utils/auth";
+import { getCurrentUser, hasArea } from "../../utils/auth";
 import { request } from "../../services/apiClient";
 import { hodHiringApi } from "../../services/recruitmentApi";
 import { DEPARTMENT_NAMES } from "../../config/departments";
@@ -25,6 +25,7 @@ import { uploadFile } from "../../utils/supabaseStorage";
 import HiringTypeFields, { hiringLabel, hiringPayload } from "./HiringTypeFields";
 
 interface Req {
+  headRemarks?: string | null;
   id: string; reqNo: string; department: string; designation: string; vacancies: number; reason: string; reasonDetail: string | null;
   hiringType: string | null; qualification: string | null; experience: string | null; roleSummary: string | null; responsibilities: string | null;
   requirements: string | null; workMode: string | null; requiredBy: string | null; salaryMin: number | null; salaryMax: number | null;
@@ -37,6 +38,7 @@ const REASONS = [
 ];
 const MODES = [{ value: "ONSITE", label: "On site" }, { value: "HYBRID", label: "Hybrid" }, { value: "OFFSITE", label: "Off site" }];
 const STATUS: Record<string, { label: string; tone: "warning" | "success" | "critical" | "secondary" }> = {
+  DRAFT: { label: "Draft", tone: "secondary" },
   PENDING_HR: { label: "Waiting for senior management", tone: "warning" }, APPROVED: { label: "Approved", tone: "success" },
   RECRUITMENT_IN_PROGRESS: { label: "Recruitment in progress", tone: "success" }, REJECTED: { label: "Rejected", tone: "critical" }, CLOSED: { label: "Closed", tone: "secondary" },
 };
@@ -56,7 +58,10 @@ const ROLE_TEMPLATES: { name: string; about: string; duties: string; wanted: str
 ];
 const area = "w-full rounded-field border border-border bg-background px-3 py-2 text-caption resize-none";
 
-function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: () => void; onDone: () => void; isHr: boolean }) {
+function RaiseDialog({ open, onClose, onDone, isHr, draft }: { open: boolean; onClose: () => void; onDone: () => void; isHr: boolean; draft: Req | null }) {
+  // Drafts and head remarks are for admin and HR until released to everyone.
+  const released = hasArea(getCurrentUser(), "hr_preview");
+  const [remarks, setRemarks] = useState("");
   const [titles, setTitles] = useState<string[]>([]);
   const [f, setF] = useState({ department: "", designation: "", vacancies: "1", reason: "", reasonDetail: "", qualification: "", experience: "", requiredBy: "", salaryMin: "", salaryMax: "", workMode: "", roleSummary: "", responsibilities: "", requirements: "" });
   const [hiring, setHiring] = useState({ hiringType: "", months: "" });
@@ -87,14 +92,24 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
   };
   useEffect(() => { hodHiringApi.overview().then((r) => r.success && setTitles(r.titles)).catch(() => {}); }, []);
   const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }));
-  const send = async () => {
+  // Opening the box starts from the draft being continued, or empty.
+  useEffect(() => {
+    if (!open) return;
+    const d = (draft ?? {}) as Record<string, any>;
+    setF((p) => Object.fromEntries(Object.keys(p).map((k) => [k, d[k] != null ? String(d[k]) : k === "vacancies" ? "1" : ""])) as typeof p);
+    setRemarks(d.headRemarks ?? "");
+    setHiring({ hiringType: d.hiringType ?? "", months: "" });
+    setJd(d.jdFileUrl ? { url: d.jdFileUrl, name: d.jdFileName || "file" } : null);
+    setTpl(""); setMore(!!draft);
+  }, [open, draft]);
+  const send = async (asDraft = false) => {
     if (!f.designation.trim()) { notify.error("Choose the designation."); return; }
     if (!f.reason) { notify.error("Choose the reason."); return; }
     if (isHr && !f.department) { notify.error("Choose the department."); return; }
     setBusy(true);
     try {
-      const r = await request<{ success: boolean; message?: string }>(`/requisitions`, { method: "POST", body: JSON.stringify({ ...f, vacancies: Number(f.vacancies) || 1, ...hiringPayload(hiring.hiringType, hiring.months), salaryMin: f.salaryMin || undefined, salaryMax: f.salaryMin || undefined, reasonDetail: undefined, jdFileUrl: jd?.url, jdFileName: jd?.name }) });
-      if (r.success) { notify.success("Requisition sent."); onDone(); onClose(); } else notify.error(r.message || "Could not save.");
+      const r = await request<{ success: boolean; message?: string }>(`/requisitions`, { method: "POST", body: JSON.stringify({ headRemarks: remarks, draft: asDraft, draftId: draft?.id, ...f, vacancies: Number(f.vacancies) || 1, ...hiringPayload(hiring.hiringType, hiring.months), salaryMin: f.salaryMin || undefined, salaryMax: f.salaryMin || undefined, reasonDetail: undefined, jdFileUrl: jd?.url, jdFileName: jd?.name }) });
+      if (r.success) { notify.success(asDraft ? "Draft saved." : "Requisition sent."); onDone(); onClose(); } else notify.error(r.message || "Could not save.");
     } catch (e: any) { notify.error(e?.message || "Could not save."); }
     finally { setBusy(false); }
   };
@@ -110,6 +125,7 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
           </div>
           <div className="space-y-1"><Label>Reason for the requirement</Label><Combobox value={f.reason} onChange={(v) => set("reason", v)} options={REASONS} placeholder="Select" searchPlaceholder="Search..." /></div>
           <div className="space-y-1"><Label>Needed by</Label><Input type="date" value={f.requiredBy} onChange={(e) => set("requiredBy", e.target.value)} /></div>
+          {released && <div className="space-y-1"><Label>Department head remarks</Label><textarea aria-label="Department head remarks" className={area} rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>}
           <button type="button" className="text-caption font-semibold text-primary" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Hide extra details" : "Add more details (optional)"}</button>
           {more && <div className="space-y-3">
           <HiringTypeFields hiringType={hiring.hiringType} months={hiring.months} onChange={setHiring} />
@@ -146,7 +162,8 @@ function RaiseDialog({ open, onClose, onDone, isHr }: { open: boolean; onClose: 
         </div>
         <div className="grid grid-cols-2 gap-2 pt-1">
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button onClick={send} disabled={busy}>{busy ? "Sending." : "Send"}</Button>
+          <Button onClick={() => send()} disabled={busy}>{busy ? "Sending." : "Send"}</Button>
+          {released && <Button variant="outline" className="col-span-2" onClick={() => send(true)} disabled={busy}>Save as draft</Button>}
         </div>
       </DialogContent>
     </Dialog>
@@ -185,6 +202,7 @@ export default function ManpowerRequisitionHrms() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [raise, setRaise] = useState(false);
+  const [draft, setDraft] = useState<Req | null>(null);
   const [rejecting, setRejecting] = useState<Req | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -216,6 +234,12 @@ export default function ManpowerRequisitionHrms() {
   const canRaise = who === "HEAD" || who === "HR";
   const phone = useIsMobile();
   const [openId, setOpenId] = useState<string | null>(null);
+  const draftActions = (r: Req) => r.status === "DRAFT" && (
+    <div className="flex gap-1.5">
+      <Button size="xs" onClick={() => { setDraft(r); setRaise(true); }}>Continue</Button>
+      <Button size="xs" variant="ghost" onClick={async () => { try { await request(`/requisitions/${r.id}`, { method: "DELETE" }); load(); } catch { notify.error("Could not delete."); } }}>Delete draft</Button>
+    </div>
+  );
   const remind = async (r: Req) => {
     setBusy(r.id);
     try {
@@ -265,10 +289,12 @@ export default function ManpowerRequisitionHrms() {
                         <div><div className="text-muted-foreground">Salary</div>{r.salaryMin ? `${inr(r.salaryMin)}${r.salaryMax && r.salaryMax !== r.salaryMin ? ` to ${inr(r.salaryMax)}` : ""}` : "-"}</div>
                         <div><div className="text-muted-foreground">Raised by</div>{r.raisedByName}</div>
                         {r.decisionNote && <div><div className="text-muted-foreground">HR note</div>{r.decisionNote}</div>}
+                        {r.headRemarks && <div><div className="text-muted-foreground">Department head remarks</div>{r.headRemarks}</div>}
                         {r.qualification && <div><div className="text-muted-foreground">Qualification</div>{r.qualification}</div>}
                         {r.experience && <div><div className="text-muted-foreground">Experience</div>{r.experience}</div>}
                       </div>
                       {r.jdFileUrl && <a href={r.jdFileUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-field border border-border bg-muted/40 px-3 py-2 text-primary"><Paperclip className="h-4 w-4 shrink-0" /><span className="truncate underline">Job description: {r.jdFileName || "open the file"}</span></a>}
+                      {draftActions(r)}
                       {r.status === "PENDING_HR" && mine(r) && sentActions(r)}
                       {r.status === "PENDING_HR" && who === "SENIOR" && (
                         <div className="flex gap-2">
@@ -290,7 +316,7 @@ export default function ManpowerRequisitionHrms() {
             })}
           </ul>
         )}
-        <RaiseDialog open={raise} onClose={() => setRaise(false)} onDone={load} isHr={who === "HR"} />
+        <RaiseDialog open={raise} draft={draft} onClose={() => { setRaise(false); setDraft(null); }} onDone={load} isHr={who === "HR"} />
         <RejectDialog req={rejecting} onClose={() => setRejecting(null)} onDone={load} />
       </PageContainer>
     );
@@ -355,7 +381,7 @@ export default function ManpowerRequisitionHrms() {
                       <TableCell className="px-3 py-2 whitespace-nowrap">{r.vacancies} vacanc{r.vacancies === 1 ? "y" : "ies"}{r.requiredBy ? <div className="text-muted-foreground">by {fmt(r.requiredBy)}</div> : null}</TableCell>
                       <TableCell className="px-3 py-2 whitespace-nowrap">{r.salaryMin ? `${inr(r.salaryMin)}${r.salaryMax && r.salaryMax !== r.salaryMin ? ` to ${inr(r.salaryMax)}` : ""}` : "-"}</TableCell>
                       <TableCell className="px-3 py-2">{r.raisedByName}<div className="text-muted-foreground">{fmt(r.raisedAt)}</div></TableCell>
-                      <TableCell className="px-3 py-2"><Badge variant={STATUS[r.status]?.tone ?? "secondary"}>{STATUS[r.status]?.label ?? r.status}</Badge>{r.decisionNote && <div className="text-muted-foreground mt-1">{r.decidedByName}: {r.decisionNote}</div>}</TableCell>
+                      <TableCell className="px-3 py-2"><Badge variant={STATUS[r.status]?.tone ?? "secondary"}>{STATUS[r.status]?.label ?? r.status}</Badge>{r.decisionNote && <div className="text-muted-foreground mt-1">{r.decidedByName}: {r.decisionNote}</div>}{r.headRemarks && <div className="text-muted-foreground mt-1">Head: {r.headRemarks}</div>}{r.status === "DRAFT" && <div className="mt-1">{draftActions(r)}</div>}</TableCell>
                       {who !== "HR" && who !== "SENIOR" && rows.some((x) => x.status === "PENDING_HR" && mine(x)) && (
                         <TableCell className="px-3 py-2">{r.status === "PENDING_HR" && mine(r) && sentActions(r)}</TableCell>
                       )}
@@ -375,7 +401,7 @@ export default function ManpowerRequisitionHrms() {
           </>
         )}
       </div>
-      <RaiseDialog open={raise} onClose={() => setRaise(false)} onDone={load} isHr={who === "HR"} />
+      <RaiseDialog open={raise} draft={draft} onClose={() => { setRaise(false); setDraft(null); }} onDone={load} isHr={who === "HR"} />
       <RejectDialog req={rejecting} onClose={() => setRejecting(null)} onDone={load} />
     </PageContainer>
   );

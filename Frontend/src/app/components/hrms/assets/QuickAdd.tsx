@@ -7,6 +7,7 @@ import { notify } from "../../ui/notify";
 import { usePeople } from "../../../utils/reportingManager";
 import { SHEET, Field, Pick, say } from "./AssetDialogs";
 import { assetsApi, todayKey, type Meta, type ReadInvoice } from "./assetsApi";
+import { Hint } from "../../ui/hint";
 
 type Step = "pick" | "reading" | "check";
 
@@ -93,7 +94,7 @@ export function QuickAdd({ meta, onClose, onSaved, onByHand }: { meta: Meta; onC
           <div className="flex flex-col items-center gap-3 py-12 text-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="text-body font-semibold text-foreground">Reading the invoice...</p>
-            <p className="text-caption text-muted-foreground">This takes a few seconds, a little longer the first time. The invoice is read on your device and on our own server, nowhere else.</p>
+            <div className="flex justify-end"><Hint>This takes a few seconds, a little longer the first time. The invoice is read on your device and on our own server, nowhere else.</Hint></div>
           </div>
         )}
 

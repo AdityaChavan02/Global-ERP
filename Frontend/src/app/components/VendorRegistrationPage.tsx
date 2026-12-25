@@ -173,9 +173,7 @@ export default function VendorRegistrationPage() {
           <div className="max-w-md w-full bg-card rounded-card border border-border shadow-sm p-8 text-center">
             <p className="text-display mb-4">🔍</p>
             <h2 className="text-section font-bold text-foreground mb-2">Link Not Found</h2>
-            <p className="text-body text-muted-foreground">
-              This registration link is invalid or has been removed. Please contact the Procurement Department.
-            </p>
+            <p className="text-caption text-muted-foreground">This registration link is invalid or has been removed. Please contact the Procurement Department.</p>
           </div>
         </div>
       </div>

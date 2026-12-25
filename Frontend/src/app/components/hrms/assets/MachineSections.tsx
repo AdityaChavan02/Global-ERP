@@ -8,6 +8,7 @@ import { notify } from "../../ui/notify";
 import { Field, Pick, say } from "./AssetDialogs";
 import { assetsApi, CRITICALITY, PLACEMENT, STATUS_LABEL, STATUS_VARIANT, day, rupees, todayKey, type Asset, type AssetEvent, type Emergency, type LoosePart, type Machine, type Meta, type Part } from "./assetsApi";
 
+import { askConfirm } from "../../ui/confirm-dialog";
 const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => <div className={`min-w-0 rounded-card border border-border bg-card p-3 ${className}`}>{children}</div>;
 const Nothing = ({ children }: { children: ReactNode }) => <div className="rounded-card border border-dashed border-border p-6 text-center text-body text-muted-foreground">{children}</div>;
 const Figure = ({ label, value }: { label: string; value: ReactNode }) => <div className="min-w-0 rounded-card border border-border bg-card p-3"><div className="text-caption text-muted-foreground">{label}</div><div className="break-words text-section font-semibold tabular text-foreground">{value}</div></div>;
@@ -273,7 +274,7 @@ export function Papers({ asset, m, canRemove, onChanged }: { asset: Asset; m: Ma
                   <div className="truncate text-caption text-muted-foreground">{[KIND[f.kind], f.assetName, f.docDate ? day(f.docDate) : "", f.note].filter(Boolean).join(" · ")}</div>
                 </button>
                 {f.amount != null && <span className="shrink-0 text-body tabular text-foreground">{rupees(f.amount)}</span>}
-                {canRemove && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => { if (window.confirm(`Remove ${f.filename} from this page?`)) void assetsApi.removeFile(f.id).then(onChanged).catch(say); }}>Remove</Button>}
+                {canRemove && <Button size="sm" variant="ghost" className="text-destructive" onClick={async () => { if ((await askConfirm(`Remove ${f.filename} from this page?`))) void assetsApi.removeFile(f.id).then(onChanged).catch(say); }}>Remove</Button>}
               </li>
             ))}
           </ul>

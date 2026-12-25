@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { notify } from "../ui/notify";
 import { getCurrentUser, hasArea } from "../../utils/auth";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
+import { Hint } from "../ui/hint";
 import {
   companySettingsApi,
   Organization,
@@ -63,9 +64,7 @@ export default function CompanySettingsHrms() {
         <Card className="border-border">
           <CardContent className="pt-6 py-12 text-center">
             <div className="text-section font-bold text-foreground mb-1">You don't have access to Company Settings</div>
-            <p className="text-body text-muted-foreground">
-              This page is limited to Admins and Directors. Contact your administrator if you believe this is a mistake.
-            </p>
+            <div className="flex justify-end"><Hint>This page is limited to Admins and Directors. Contact your administrator if you believe this is a mistake.</Hint></div>
           </CardContent>
         </Card>
       </PageContainer>

@@ -1,3 +1,4 @@
+import { notify } from "../ui/notify";
 import { FormEvent, useEffect, useState } from "react";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { SentActions } from "../ui/sent-actions";
@@ -14,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
-import { Search, BellRing, Check, X, Eye } from "lucide-react";
+import { Pencil, Search, BellRing, Check, X, Eye } from "lucide-react";
 import {
   hrmsApi,
   LeaveType,
@@ -71,6 +72,7 @@ function leaveTypeOptionsForGender(gender: string | null | undefined): LeaveType
 const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB");
 
 import { useIsMobile } from "../ui/use-mobile";
+import { Hint } from "../ui/hint";
 
 export default function LeaveHrms() {
 
@@ -97,6 +99,8 @@ export default function LeaveHrms() {
   const [balances, setBalances] = useState<LeaveBalance[]>([]);
   const [applications, setApplications] = useState<LeaveApplication[]>([]);
   const [regularisations, setRegularisations] = useState<AttendanceRegularisation[]>([]);
+  const [editReg, setEditReg] = useState<{ id: string; in: string; out: string } | null>(null);
+  const hm = (v?: string | null) => (v ? new Date(v).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }) : "");
   const [regulariseOpen, setRegulariseOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingMyLeave, setLoadingMyLeave] = useState(true);
@@ -286,6 +290,11 @@ export default function LeaveHrms() {
 
   const availableCredits = credits.filter((c) => c.status === "CREDITED");
   const pmsBalance = undefined as (typeof balances)[number] | undefined; // earned leave is the only kind
+  const saveRegTimes = async () => {
+    if (!editReg) return;
+    try { await hrmsApi.editRegularisation(editReg.id, editReg.in, editReg.out); setEditReg(null); notify.success("Time changed. The person has been told."); await loadQueue(); }
+    catch (e) { notify.error(e instanceof Error ? e.message : "Could not save."); }
+  };
   const otherBalances = balances.filter((b) => b.leaveType === "CL");
 
   async function handleApply(e: FormEvent) {
@@ -892,11 +901,23 @@ export default function LeaveHrms() {
     { id: "act", header: "", enableSorting: false, enableHiding: false, cell: ({ row }) => (
       <div className="m-actions flex items-center justify-end gap-2">
         <Button size="icon" variant="outline" title={managesArea(user, "attendance") ? "Approve" : "Send to HR"} aria-label={managesArea(user, "attendance") ? "Approve" : "Send to HR"} className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => decideReg(row.original.id, "APPROVED")}><Check className="h-4 w-4" /></Button>
+        {managesArea(user, "attendance") && <Button size="icon" variant="outline" title="Edit the time" aria-label="Edit the time" onClick={() => setEditReg({ id: row.original.id, in: hm(row.original.requestedPunchIn), out: hm(row.original.requestedPunchOut) })}><Pencil className="h-4 w-4" /></Button>}
         <Button size="icon" variant="outline" title="Reject" aria-label="Reject" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => decideReg(row.original.id, "REJECTED")}><X className="h-4 w-4" /></Button>
       </div>) },
   ];
   const hrApprovals = (
     <div className="space-y-4">
+      <Dialog open={!!editReg} onOpenChange={(o) => !o && setEditReg(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Change the requested time</DialogTitle></DialogHeader>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-caption text-muted-foreground">Punch in<Input type="time" value={editReg?.in ?? ""} onChange={(e) => setEditReg((v) => v && { ...v, in: e.target.value })} /></label>
+            <label className="text-caption text-muted-foreground">Punch out<Input type="time" value={editReg?.out ?? ""} onChange={(e) => setEditReg((v) => v && { ...v, out: e.target.value })} /></label>
+          </div>
+          <p className="text-caption text-muted-foreground">The person is told the new time. Approve the request afterwards to apply it.</p>
+          <Button onClick={saveRegTimes}>Save</Button>
+        </DialogContent>
+      </Dialog>
       {queueError && <div className="rounded-field border border-destructive/20 bg-destructive/10 px-4 py-3 text-body text-destructive">{queueError}</div>}
       {queue.length > 0 && (
         <div className="space-y-2">
@@ -1152,7 +1173,7 @@ export default function LeaveHrms() {
                 )}
               </div>
               {reviewItem.canDecide === false ? (
-                <p className="text-body text-muted-foreground">Waiting for the director. You can view this request but not decide it.</p>
+                <div className="flex justify-end"><Hint>Waiting for the director. You can view this request but not decide it.</Hint></div>
               ) : (
                 <DialogFooter>
                   <Button variant="outline" disabled={reviewDeciding} onClick={() => (showRejectRemark ? submitReview("REJECTED") : setShowRejectRemark(true))}>

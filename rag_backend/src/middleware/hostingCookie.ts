@@ -6,7 +6,7 @@ import { Request, Response, NextFunction } from "express";
  * and the cookie keeps HttpOnly, Secure, SameSite and no lifetime of its own.
  */
 const NAME = "__session";
-const OURS = ["access_token", "refresh_token"] as const;
+const OURS = ["access_token", "refresh_token", "student_token"] as const;
 type Ours = (typeof OURS)[number];
 const OPTIONS = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/" };
 

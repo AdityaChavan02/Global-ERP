@@ -27,6 +27,7 @@ import { AddressFields, type AddressParts, type PlaceOptions } from "./AddressFi
 import { sanitize, problemOf, INPUT_MODE, type Kind } from "../../utils/fieldKinds";
 import { getCurrentUser, canEditArea } from "../../utils/auth";
 
+import { askConfirm } from "../ui/confirm-dialog";
 const rupee = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 /**
@@ -622,7 +623,7 @@ function SignInSection({ empNo, data, onChanged }: { empNo: string | null; data:
   const [busy, setBusy] = useState(false);
   const act = async (give: boolean) => {
     if (!empNo) return;
-    if (!give && !window.confirm("Take away this person's login? Their record and history stay.")) return;
+    if (!give && !(await askConfirm("Take away this person's login? Their record and history stay."))) return;
     setBusy(true);
     try {
       const r = await request<{ message?: string; signInNumber?: string; warning?: string | null }>(`/employee/${empNo}/login`, { method: give ? "POST" : "DELETE" });

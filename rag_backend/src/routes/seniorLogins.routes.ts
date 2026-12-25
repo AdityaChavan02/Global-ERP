@@ -4,7 +4,7 @@ import prisma from "../prisma/client";
 import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
 import { requireAuth } from "../middleware/rbac";
 import { requireArea, clearAccessCache } from "../utils/areaAccess";
-import { rulesOwnerOnly, isRulesOwner, alertRuleChange } from "../services/rulesOwner";
+import { superAdminOnly as rulesOwnerOnly, isRulesOwner, alertRuleChange } from "../services/rulesOwner";
 import { issueResetCode } from "../services/accountAccess.service";
 import { hashPassword } from "../auth/passwords";
 import { revokeSessions } from "../auth/session";

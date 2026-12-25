@@ -8,7 +8,9 @@ import { ResizableDrawer } from "../ui/resizable-drawer";
 import { notify } from "../ui/notify";
 import { hrmsApi, PayslipMailItem, PayslipMailPlan } from "../../services/hrmsApi";
 import { API_BASE, refreshOnce } from "../../services/apiClient";
+import { Hint } from "../ui/hint";
 
+import { askConfirm } from "../ui/confirm-dialog";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const money = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -48,7 +50,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
   useLiveRefresh(() => void load());
 
   async function confirm(undo = false) {
-    if (undo && !window.confirm("Withdraw the confirmation? Every payslip will need to be checked again after you confirm again.")) return;
+    if (undo && !(await askConfirm("Withdraw the confirmation? Every payslip will need to be checked again after you confirm again."))) return;
     setBusy(true);
     try {
       if (undo) await hrmsApi.unconfirmPayroll(month, year); else await hrmsApi.confirmPayroll(month, year);
@@ -62,7 +64,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
   }
 
   async function send() {
-    if (!window.confirm(`Send ${pending} payslip${pending === 1 ? "" : "s"} by email now?`)) return;
+    if (!(await askConfirm(`Send ${pending} payslip${pending === 1 ? "" : "s"} by email now?`))) return;
     setBusy(true);
     setReport(null);
     try {
@@ -134,7 +136,7 @@ export default function PayslipMailPanel({ month, year }: { month: number; year:
             <Button write disabled={busy || loading} onClick={() => confirm(false)}>
               {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Generating payslips...</> : "Confirm payroll and generate payslips"}
             </Button>
-            <p className="text-caption text-muted-foreground">Only the person set to confirm payroll in Policy Configuration can do this.</p>
+            <div className="flex justify-end"><Hint>Only the person set to confirm payroll in Policy Configuration can do this.</Hint></div>
           </div>
         )}
 

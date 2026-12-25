@@ -2,17 +2,15 @@
  * A small moving face that shows what the person is about to do. The camera view is mirrored like a mirror, so
  * "left" here moves to the left of the screen.
  */
-export type FaceAction = "straight" | "turn_left" | "turn_right" | "blink";
+export type FaceAction = "straight" | "turn_left" | "turn_right";
 
 const CSS = `
 @keyframes fd-left { 0%, 15% { transform: translateX(0) } 50%, 75% { transform: translateX(-17px) } 100% { transform: translateX(0) } }
 @keyframes fd-right { 0%, 15% { transform: translateX(0) } 50%, 75% { transform: translateX(17px) } 100% { transform: translateX(0) } }
-@keyframes fd-blink { 0%, 30% { transform: scaleY(1) } 40%, 70% { transform: scaleY(.08) } 80%, 100% { transform: scaleY(1) } }
 @keyframes fd-arrow { 0%, 15% { opacity: .2 } 50%, 75% { opacity: 1 } 100% { opacity: .2 } }
 @keyframes fd-pulse { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.06) } }
 .fd-turn_left .fd-features { animation: fd-left 1.8s ease-in-out infinite }
 .fd-turn_right .fd-features { animation: fd-right 1.8s ease-in-out infinite }
-.fd-blink .fd-eye { animation: fd-blink 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
 .fd-straight .fd-head { animation: fd-pulse 1.8s ease-in-out infinite; transform-origin: 60px 60px }
 .fd-arrow { animation: fd-arrow 1.8s ease-in-out infinite }
 `;

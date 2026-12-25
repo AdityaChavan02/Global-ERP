@@ -10,6 +10,7 @@ import { Badge } from "./ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
+import { askConfirm } from "./ui/confirm-dialog";
 const CRORE = 10_000_000;
 
 const MONTHS = [
@@ -277,7 +278,7 @@ export default function PMGFinancialTracker() {
   };
 
   const deleteEntry = async (entry: TrackerEntry) => {
-    if (!window.confirm(`Remove ${entry.projectName} from the financial tracker?`)) return;
+    if (!(await askConfirm(`Remove ${entry.projectName} from the financial tracker?`))) return;
     try {
       const response = await fetch(`/api/pmg/billing-collection/${entry.id}`, { method: "DELETE", credentials: "same-origin" });
       const data = await response.json();

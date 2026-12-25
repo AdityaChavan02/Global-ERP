@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ClusterHR</string>
+    <string name="title_activity_main">ClusterHR</string>
+    <string name="package_name">com.enggclusterpune.hr</string>
+    <string name="custom_url_scheme">com.enggclusterpune.hr</string>
+</resources>

@@ -7,6 +7,7 @@ import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { notify } from "../ui/notify";
+import { Hint } from "../ui/hint";
 
 interface Row {
   id: string; name: string; work_date: string; time_in: string; time_out: string; days: number; reason: string;
@@ -115,7 +116,7 @@ export default function MyArrearRequests() {
         </button>
       ))}
       <form onSubmit={send} className="max-w-xl space-y-3 rounded-card border border-border bg-card p-4">
-        <p className="text-caption text-muted-foreground">For work on a weekly off (Thursday). 3 hours or more is half an arrear day, 6 hours or more is a full day. It counts once your department head and Finance &amp; HR approve it.</p>
+        <div className="flex justify-end"><Hint>For work on a weekly off (Thursday). 3 hours or more is half an arrear day, 6 hours or more is a full day. It counts once your department head and Finance &amp; HR approve it.</Hint></div>
         <div><Label htmlFor="ar-date">Day you worked</Label><Input id="ar-date" type="date" max={new Date().toLocaleDateString("en-CA")} value={date} onChange={(e) => setDate(e.target.value)} required /></div>
         <div className="grid grid-cols-2 gap-3">
           <div><Label htmlFor="ar-in">Came in</Label><Input id="ar-in" type="time" value={timeIn} onChange={(e) => setIn(e.target.value)} required /></div>

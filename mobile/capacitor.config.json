@@ -1,0 +1,25 @@
+{
+  "appId": "com.enggclusterpune.hr",
+  "appName": "ClusterHR",
+  "webDir": "www",
+  "server": {
+    "url": "https://hr.enggclusterpune.com",
+    "errorPath": "offline.html",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
+}

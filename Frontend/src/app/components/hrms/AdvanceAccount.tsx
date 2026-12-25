@@ -11,6 +11,12 @@ const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const day = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 const month = (d: string) => new Date(d).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
 
+/** Each line with what was still pending right after it, so the account reads as a story over time. */
+export function withBalance(history: AdvanceAccount["history"]) {
+  let bal = 0;
+  return [...history].sort((x, y) => x.date.localeCompare(y.date)).map((l) => { bal = Math.round((bal + (l.kind === "GIVEN" ? l.amount : -l.amount)) * 100) / 100; return { ...l, bal }; }).reverse();
+}
+
 function Summary({ a }: { a: AdvanceAccount }) {
   return (
     <>
@@ -24,14 +30,14 @@ function Summary({ a }: { a: AdvanceAccount }) {
       </div>
       <ul className="max-h-64 divide-y divide-border overflow-y-auto">
         {a.history.length === 0 && <li className="py-4 text-center text-muted-foreground">No advance on record.</li>}
-        {a.history.map((l, i) => (
+        {withBalance(a.history).map((l, i) => (
           <li key={i} className="flex items-center justify-between gap-2 py-2">
             <div className="min-w-0">
               <div className="text-body text-foreground">{l.kind === "GIVEN" ? "Given" : "Paid back"}</div>
               {/* Advances are kept by month, so only repayments entered by hand have an exact day. */}
               <div className="truncate text-caption text-muted-foreground">{l.kind === "GIVEN" || l.note === "Taken from the payslip" ? month(l.date) : day(l.date)}{l.note ? ` · ${l.note}` : ""}</div>
             </div>
-            <span className={`shrink-0 font-semibold tabular ${l.kind === "GIVEN" ? "text-foreground" : "text-good"}`}>{l.kind === "GIVEN" ? "+" : "−"}{money(l.amount)}</span>
+            <span className="shrink-0 text-right"><span className={`block font-semibold tabular ${l.kind === "GIVEN" ? "text-foreground" : "text-good"}`}>{l.kind === "GIVEN" ? "+" : "−"}{money(l.amount)}</span><span className="block text-caption text-muted-foreground tabular">Pending {money(l.bal)}</span></span>
           </li>
         ))}
       </ul>

@@ -1,7 +1,11 @@
 import React from "react";
 import { startLanguage } from "./app/i18n/engine";
 import { createRoot } from "react-dom/client";
+import { watchForNewVersion } from "./app/utils/newVersion";
+import { ConfirmHost } from "./app/components/ui/confirm-dialog";
 import App from "./app/App.tsx";
+import { installNativeDownloads } from "./app/utils/nativeShell";
+import { watchNativePush } from "./app/utils/push";
 import { ThemeProvider } from "./theme/theme-provider.tsx";
 import { applySavedTheme } from "./theme/themes.ts";
 import { installChunkReload } from "./app/lib/chunkReload.ts";
@@ -10,6 +14,8 @@ import { loadCompanyName } from "./app/lib/docTemplates/companyInfo";
 import { confirmSession, endSessionIfWebsiteWasClosed } from "./app/utils/sessionPresence";
 
 applySavedTheme();
+installNativeDownloads();
+watchNativePush();
 void loadCompanyName("");
 installChunkReload();
 
@@ -85,12 +91,15 @@ void endSessionIfWebsiteWasClosed().then(confirmSession).finally(() => {
     <RootErrorBoundary>
       <ThemeProvider defaultTheme="light" storageKey="global-erp-ui-theme">
         <App />
+        <ConfirmHost />
       </ThemeProvider>
     </RootErrorBoundary>,
   );
 });
 
 // Installable app and notifications: the service worker never caches /api.
+watchForNewVersion();
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => undefined); });
 }

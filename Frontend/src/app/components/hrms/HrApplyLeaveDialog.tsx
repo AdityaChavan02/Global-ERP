@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { notify } from "../ui/notify";
 import { hrmsApi, LeaveType, LEAVE_TYPE_LABELS } from "../../services/hrmsApi";
+import { Hint } from "../ui/hint";
 
 const TYPES: LeaveType[] = ["CL", "UNPAID"];
 
@@ -61,7 +62,7 @@ export default function HrApplyLeaveDialog({ open, onOpenChange, onDone }: { ope
       <DialogContent className="max-w-md">
         <DialogHeader><DialogTitle>Apply leave for someone</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <p className="text-caption text-muted-foreground">HR only. The leave is approved straight away and applied: the balance goes down, and attendance and payroll count the days as leave. Past dates are allowed.</p>
+          <div className="flex justify-end"><Hint>HR only. The leave is approved straight away and applied: the balance goes down, and attendance and payroll count the days as leave. Past dates are allowed.</Hint></div>
           <div className="space-y-1">
             <Label>Person</Label>
             <Combobox value={empNo} onChange={setEmpNo} options={options} placeholder="Choose a person" searchPlaceholder="Search people..." />

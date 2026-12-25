@@ -522,9 +522,7 @@ function RegisterDialog({ agreement, onClose, onDone }: { agreement: Agreement; 
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-md" centered elevated>
         <DialogHeader><DialogTitle>Register {agreement.candidateName}</DialogTitle></DialogHeader>
-        <p className="text-caption text-muted-foreground">
-          Both signatures are in. This creates the Master Employee record and the login (released on the joining date).
-        </p>
+        <p className="text-caption text-muted-foreground">Both signatures are in. This creates the Master Employee record and the login (released on the joining date).</p>
         <div className="space-y-3 mt-3">
           <div className="space-y-1">
             <Label className="text-caption">Employee number</Label>

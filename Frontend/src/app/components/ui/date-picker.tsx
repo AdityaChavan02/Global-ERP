@@ -232,7 +232,7 @@ export function DatePicker({
             disabled={disabled}
             aria-label={ariaLabel ?? placeholder}
             className={cn(
-              "-mx-1.5 -my-1 flex w-[calc(100%+0.75rem)] min-w-0 items-center gap-1 rounded-sm px-1.5 py-1 text-left text-caption transition-colors hover:bg-primary/[0.05]",
+              "-mx-1.5 -my-1 flex w-[calc(100%+0.75rem)] min-w-0 items-center gap-1 rounded-sm px-1.5 py-1 text-left text-caption",
               !selected && "text-muted-foreground",
               className,
             )}

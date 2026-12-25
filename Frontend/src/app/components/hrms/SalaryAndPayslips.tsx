@@ -1,4 +1,5 @@
 import { MyAdvanceCard } from "./AdvanceAccount";
+import { MyMonthCard, MySalaryPreview } from "./SalaryLedger";
 import { useEffect, useState } from "react";
 import { DownloadMenu } from "../ui/download-menu";
 import { Eye, DownloadCloud } from "lucide-react";
@@ -109,6 +110,12 @@ export default function SalaryAndPayslips() {
         </Card>
       ) : (
         <div className="grid gap-4 @3xl:grid-cols-[minmax(0,34rem)_1fr]">
+          <div className="@3xl:col-span-2 max-md:order-first">
+            <div className="text-2xl font-bold leading-tight text-foreground">{user?.name ?? "My salary"}</div>
+            <div className="text-section font-bold text-muted-foreground">{empno}</div>
+          </div>
+          <div className="max-md:order-first @3xl:col-span-2 empty:hidden"><MySalaryPreview /></div>
+          <div className="max-md:order-first @3xl:col-span-2 empty:hidden"><MyMonthCard /></div>
           <div className="max-md:order-3 @3xl:col-span-2 empty:hidden"><MyAdvanceCard /></div>
 
           {/* ── Salary structure ── */}
@@ -192,7 +199,7 @@ export default function SalaryAndPayslips() {
                   {!payslipsLoading && payslips.map((p) => (
                     <li key={p.id} className="flex items-center gap-2">
                       <button type="button" disabled={busyId === p.id} onClick={() => openPayslip(p)} className="flex min-h-16 min-w-0 flex-1 items-center justify-between gap-3 text-left active:opacity-70">
-                        <span className="text-body font-medium text-foreground">{formatPayMonth(p.payMonth, p.payYear)}</span>
+                        <span className="min-w-0"><span className="block text-body font-medium text-foreground">{formatPayMonth(p.payMonth, p.payYear)}</span><span className="block truncate text-caption text-muted-foreground">{user?.name} · {empno}</span></span>
                         <span className="text-section font-semibold text-foreground">{inr(p.netPayable)}</span>
                       </button>
                       <RowActions moreActions={[
@@ -207,6 +214,7 @@ export default function SalaryAndPayslips() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Name</TableHead>
                       <TableHead>Month</TableHead>
                       <TableHead>Paid Days</TableHead>
                       <TableHead>Gross</TableHead>
@@ -218,10 +226,10 @@ export default function SalaryAndPayslips() {
                   </TableHeader>
                   <TableBody>
                     {payslipsLoading && (
-                      <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
                     )}
                     {!payslipsLoading && payslips.length === 0 && (
-                      <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No payslips generated yet. Check with HR.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">No payslips generated yet. Check with HR.</TableCell></TableRow>
                     )}
                     {!payslipsLoading && payslips.map((p) => (
                       <TableRow
@@ -230,6 +238,7 @@ export default function SalaryAndPayslips() {
                         className="cursor-pointer hover:bg-muted"
                         title="Open payslip"
                       >
+                        <TableCell className="text-foreground">{user?.name}</TableCell>
                         <TableCell className="font-medium text-foreground">{formatPayMonth(p.payMonth, p.payYear)}</TableCell>
                         <TableCell className="text-muted-foreground">{p.paidDays} / {p.totalDays}</TableCell>
                         <TableCell className="text-foreground">{inr(p.grossEarnings)}</TableCell>

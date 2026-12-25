@@ -43,6 +43,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { DateInput } from "./ui/date-input";
 
+import { askConfirm } from "./ui/confirm-dialog";
 // ─────────────────────────────────────────
 // Types
 // ─────────────────────────────────────────
@@ -3121,9 +3122,9 @@ export default function ProcurementDashboard() {
                                     <Download className="w-3.5 h-3.5 text-good" /> Download PDF
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
-                                    onClick={(e) => {
+                                    onClick={async (e) => {
                                       e.stopPropagation();
-                                      if (window.confirm(`Are you sure you want to resend the VRF to ${vendor.vendorName} for detail updates?`)) {
+                                      if ((await askConfirm(`Are you sure you want to resend the VRF to ${vendor.vendorName} for detail updates?`))) {
                                         handleResendUpdate(vendor);
                                       }
                                     }}

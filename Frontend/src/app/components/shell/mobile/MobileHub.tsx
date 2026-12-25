@@ -4,7 +4,7 @@ import { getCurrentUser, getUserInitials, logout } from "../../../utils/auth";
 import { landingPath } from "../../../config/landing";
 import ThemeToggle from "../../../../theme/ThemeToggle";
 import { tabsFor } from "./hubs";
-import NotificationSwitch from "./NotificationSwitch";
+import NotificationSwitch, { AppLockSwitch } from "./NotificationSwitch";
 import { useIsMobile } from "../../ui/use-mobile";
 
 /** The screen behind a bottom-bar icon: everything inside it as small cards. */
@@ -50,6 +50,7 @@ export default function MobileHub() {
       )}
       {tab.id === "time" && <NotificationSwitch />}
       {tab.account && !opened && <NotificationSwitch />}
+      {tab.account && !opened && <AppLockSwitch />}
       {grouped && !opened && (
         <div className="grid grid-cols-2 gap-3">
           {filled.map((section, i) => {

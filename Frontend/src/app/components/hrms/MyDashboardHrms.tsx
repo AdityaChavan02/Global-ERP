@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Bars, Trend } from "../charts/kit";
 import PageContainer from "../shell/PageContainer";
+import { MyMonthCard } from "./SalaryLedger";
 import MyScoreCard from "./MyScoreCard";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "../ui/chart";
@@ -78,6 +79,7 @@ export default function MyDashboardHrms() {
 
   return (
     <PageContainer title="My HR Dashboard">
+      <div className="mb-4 empty:hidden"><MyMonthCard /></div>
       <MyScoreCard />
       <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-2 md:gap-6 mb-4 md:mb-8">
         <Stat label="Attendance this month" value={loading ? "..." : `${present} day${present === 1 ? "" : "s"}`}

@@ -1,4 +1,5 @@
 import { Pencil } from "lucide-react";
+import { MyAdvanceEmiTab } from "./MyAdvanceEmiTab";
 import { MedicalPolicyView, MedicalPolicyEditor } from "./MedicalPolicy";
 import { MyDetailsEditor } from "./MyDetailsEditor";
 import { EmployeeDocumentsView } from "../hrms/EmployeeDocumentsView";
@@ -98,8 +99,15 @@ export function EmployeeProfileDrawer({
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [advanceTab, setAdvanceTab] = useState(false);
+  const [tab, setTab] = useState<"profile" | "advance">(new URLSearchParams(window.location.search).get("tab") === "advance" ? "advance" : "profile");
   const { people } = usePeople(!!empNo);
   const [training, setTraining] = useState<{ data: any[]; completed: number; hours: number } | null>(null);
+
+  useEffect(() => {
+    if (!empNo || getCurrentUser()?.employee_id !== empNo) { setAdvanceTab(false); return; }
+    hrmsApi.getMyFeatures().then((r) => setAdvanceTab(!!r.data?.advanceTab)).catch(() => setAdvanceTab(false));
+  }, [empNo]);
 
   useEffect(() => {
     if (!empNo) return;
@@ -125,6 +133,7 @@ export function EmployeeProfileDrawer({
 
   if (!empNo) return null;
 
+  const isMe = !!empNo && getCurrentUser()?.employee_id === empNo;
   const completedTasks = tasks.filter((t) => t.status === "COMPLETE").length;
   const inProgressTasks = tasks.filter((t) => t.status === "IN_PROGRESS").length;
   const defaultWidth = typeof window !== "undefined" ? Math.round(window.innerWidth * 0.5) : 720;
@@ -156,8 +165,22 @@ export function EmployeeProfileDrawer({
           <div className="@container flex-1 overflow-y-auto overscroll-contain bg-muted/40 p-5">
             <MyDetailsEditor employee={employee as any} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); setReload((n) => n + 1); }} />
           </div>
+        ) : employee && tab === "advance" && advanceTab && isMe ? (
+          <div className="@container flex-1 space-y-4 overflow-y-auto overscroll-contain bg-muted/40 p-5">
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => setTab("profile")}>Profile</Button>
+              <Button size="sm">Advance</Button>
+            </div>
+            <MyAdvanceEmiTab />
+          </div>
         ) : employee ? (
           <div className="@container flex-1 space-y-4 overflow-y-auto overscroll-contain bg-muted/40 p-5">
+            {advanceTab && isMe && (
+              <div className="flex gap-2">
+                <Button size="sm">Profile</Button>
+                <Button size="sm" variant="outline" onClick={() => setTab("advance")}>Advance</Button>
+              </div>
+            )}
             <div className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="h-16 bg-primary/10" />
               <div className="-mt-8 flex items-start gap-4 px-5 pb-4">

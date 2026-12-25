@@ -97,6 +97,8 @@ export async function arrearsLedger(
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.result;
 
     const arrearsOn = (await PolicyConfigService.get<boolean>("payroll.arrears.enabled")) !== false;
+    // People who do not keep weekly-off work as arrear days (their hours are paid as overtime instead).
+    const noArrears = new Set(String((await PolicyConfigService.get<string>("payroll.arrears.excluded_people")) ?? "").split(/[,\s]+/).map((s) => s.trim().toUpperCase()).filter(Boolean));
     const periods: { y: number; m: number }[] = [];
     for (let y = ARREARS_START.year, m = ARREARS_START.month; y < year || (y === year && m <= month); m++) {
         if (m === 13) { m = 1; y++; }
@@ -123,8 +125,8 @@ export async function arrearsLedger(
             const list = perEmp.get(row.empNo) ?? [];
             list.push({
                 year: p.y, month: p.m,
-                earned: arrearsOn ? row.totals.arrearsEarned : 0,
-                manualCredit: arrearsOn ? manual : 0,
+                earned: arrearsOn && !noArrears.has(row.empNo.toUpperCase()) ? row.totals.arrearsEarned : 0,
+                manualCredit: arrearsOn && !noArrears.has(row.empNo.toUpperCase()) ? manual : 0,
                 absences: row.totals.ab + row.totals.offLoss - row.totals.unpaid,
                 unpaidDays: row.totals.unpaid,
                 leaveDays: row.totals.lv,

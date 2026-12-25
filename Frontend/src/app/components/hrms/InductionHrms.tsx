@@ -16,6 +16,7 @@ import { request } from "../../services/apiClient";
 import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 
+import { askConfirm } from "../ui/confirm-dialog";
 interface Row { id: string; employeeId: string; name: string; department: string | null; designation: string | null; startDate: string; status: string; total: number; done: number; overdue: number }
 interface Task { id: string; title: string; owner: string; dueDate: string | null; doneAt: string | null; remarks: string | null }
 interface Tpl { id: string; title: string; owner: string; dueDays: number }
@@ -78,7 +79,7 @@ function TemplateEditor() {
   const load = () => request<{ success: boolean; data: Tpl[] }>(`/induction/template`).then((r) => r.success && setItems(r.data)).catch(() => {});
   useEffect(() => { load(); }, []);
   const add = async () => { try { const r = await request<{ success: boolean }>(`/induction/template`, { method: "POST", body: JSON.stringify({ title: t, owner: o, dueDays: Number(d) || 1 }) }); if (r.success) { setT(""); load(); } } catch { notify.error("Could not add."); } };
-  const del = async (x: Tpl) => { if (!window.confirm(`Remove "${x.title}" from the checklist? Inductions already started keep it.`)) return; try { await request(`/induction/template/${x.id}`, { method: "DELETE" }); load(); } catch { notify.error("Could not remove."); } };
+  const del = async (x: Tpl) => { if (!(await askConfirm(`Remove "${x.title}" from the checklist? Inductions already started keep it.`))) return; try { await request(`/induction/template/${x.id}`, { method: "DELETE" }); load(); } catch { notify.error("Could not remove."); } };
   return (
     <div className="space-y-3 max-w-2xl">
       <div className="flex flex-wrap gap-2"><Input className="flex-1 min-w-[14rem]" value={t} onChange={(e) => setT(e.target.value)} placeholder="New checklist item" /><div className="w-44"><Combobox value={o} onChange={setO} options={OWNERS} placeholder="Owner" searchPlaceholder="Search..." /></div><Input className="w-24" inputMode="numeric" value={d} onChange={(e) => setD(e.target.value.replace(/\D/g, ""))} title="Days after joining" /><Button write size="sm" onClick={add} disabled={!t.trim()}><Plus className="w-3.5 h-3.5" /> Add</Button></div>

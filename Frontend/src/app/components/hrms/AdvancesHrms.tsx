@@ -13,6 +13,7 @@ import { Bars } from "../charts/kit";
 import { Search } from "lucide-react";
 import { hrmsApi, AdvanceDeductionRow } from "../../services/hrmsApi";
 import { AdvanceAccountDialog } from "./AdvanceAccount";
+import { EmiPlansPanel } from "./EmiPlansPanel";
 
 function currentMonth(): string {
   const d = new Date();
@@ -22,7 +23,7 @@ function currentMonth(): string {
 const money = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const NOTES = ["Medical emergency", "Family need", "Festival advance", "Education fee", "Home repair", "Travel", "Salary advance"];
 
-type Draft = { amount: string; note: string; deduct: boolean; dAmount: string };
+type Draft = { amount: string; note: string; deduct: boolean; dAmount: string; show: boolean };
 /** One table row: the saved record, what the person has typed so far, and the account worked out from both. */
 type Line = AdvanceDeductionRow & { v: Draft; changed: boolean; totalGiven: number; repaidSoFar: number; pending: number; owed: number };
 
@@ -57,11 +58,11 @@ export default function AdvancesHrms() {
   useEffect(() => { load(month); }, [month, load]);
 
   const lines = useMemo<Line[]>(() => rows.map((r) => {
-    const v = drafts[r.empNo] ?? { amount: String(r.amount), note: r.note, deduct: !!r.deductFromPayslip, dAmount: String(r.deductAmount ?? 0) };
+    const v = drafts[r.empNo] ?? { amount: String(r.amount), note: r.note, deduct: !!r.deductFromPayslip, dAmount: String(r.deductAmount ?? 0), show: !!r.showOnPayslip };
     const savedBack = r.deductFromPayslip ? r.deductAmount ?? 0 : 0;
     const totalGiven = (r.given ?? 0) - r.amount + (Number(v.amount) || 0);
     const repaidSoFar = (r.repaid ?? 0) - savedBack + (v.deduct ? Number(v.dAmount) || 0 : 0);
-    const changed = !!drafts[r.empNo] && (Number(v.amount) !== r.amount || v.note !== r.note || v.deduct !== !!r.deductFromPayslip || (v.deduct && Number(v.dAmount) !== (r.deductAmount ?? 0)));
+    const changed = !!drafts[r.empNo] && (Number(v.amount) !== r.amount || v.note !== r.note || v.deduct !== !!r.deductFromPayslip || v.show !== !!r.showOnPayslip || (v.deduct && Number(v.dAmount) !== (r.deductAmount ?? 0)));
     // What is owed before this month's instalment: the most that can be taken.
     const owed = Math.round((totalGiven - ((r.repaid ?? 0) - savedBack)) * 100) / 100;
     return { ...r, v, changed, totalGiven, repaidSoFar, pending: Math.round((totalGiven - repaidSoFar) * 100) / 100, owed };
@@ -124,7 +125,7 @@ export default function AdvancesHrms() {
       return (
         <div className="flex items-center gap-2">
           <Checkbox className="size-5 border-2 border-foreground/60" checked={l.v.deduct} disabled={!room && !l.v.deduct} aria-label={`Deduct from the payslip of ${l.name}`}
-            onCheckedChange={(c) => live.current.set(l, c === true ? { deduct: true, dAmount: String(Math.max(0, l.owed)) } : { deduct: false, dAmount: "0" })} />
+            onCheckedChange={(c) => live.current.set(l, c === true ? { deduct: true, show: true, dAmount: String(Math.max(0, l.owed)) } : { deduct: false, dAmount: "0" })} />
           {l.v.deduct && (
             <input type="number" min={0} max={Math.max(0, l.owed)} step={100} value={l.v.dAmount} onChange={(e) => live.current.set(l, { dAmount: e.target.value })} aria-label="Amount to take from the payslip"
               className="w-24 rounded-field border border-border bg-background px-2 py-1 text-right font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
@@ -132,6 +133,10 @@ export default function AdvancesHrms() {
         </div>
       );
     } },
+    { id: "show", header: "Show in payslip", enableSorting: false, accessorFn: (l) => (l.v.show ? 1 : 0), cell: ({ row }) => (
+      <Checkbox className="size-5 border-2 border-foreground/60" checked={row.original.v.show} aria-label={`Show the advance on the payslip of ${row.original.name}`}
+        onCheckedChange={(c) => live.current.set(row.original, { show: c === true })} />
+    ) },
   ], []);
   // The note list changes as people add to it; the columns above must not, so they read it from here.
   const noteOptionsRef = useRef(noteOptions);
@@ -145,7 +150,7 @@ export default function AdvancesHrms() {
     }
     setSaving(true);
     try {
-      await hrmsApi.saveAdvanceDeductions(month, changed.map((l) => ({ empNo: l.empNo, amount: Number(l.v.amount) || 0, note: l.v.note, deductFromPayslip: l.v.deduct, deductAmount: l.v.deduct ? Number(l.v.dAmount) || 0 : 0 })));
+      await hrmsApi.saveAdvanceDeductions(month, changed.map((l) => ({ empNo: l.empNo, amount: Number(l.v.amount) || 0, note: l.v.note, showOnPayslip: l.v.show, deductFromPayslip: l.v.deduct, deductAmount: l.v.deduct ? Number(l.v.dAmount) || 0 : 0 })));
       notify.success(`Saved advances for ${changed.length} employee(s).`);
       await load(month);
     } catch (e) {
@@ -181,6 +186,8 @@ export default function AdvancesHrms() {
             </div>
           </div>
         </InsightsSection>
+
+        <EmiPlansPanel />
 
         <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
           <div className="md:min-w-[260px] md:flex-1 md:max-w-md">

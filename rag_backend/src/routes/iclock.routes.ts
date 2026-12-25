@@ -42,6 +42,7 @@ router.use("/iclock", rateLimit({ windowMs: 60_000, max: 600 }));
 router.use("/iclock", express.text({ type: () => true, limit: "5mb" }));
 
 const ADMS_KEY = process.env.ESSL_ADMS_KEY || "";
+const ADMS_KEYS = [ADMS_KEY, process.env.ESSL_ADMS_KEY_ALT || ""].filter(Boolean);
 const AUTOREGISTER = /^(1|true|yes)$/i.test(process.env.ESSL_ADMS_AUTOREGISTER || "");
 
 function ok(res: Response, body = "OK") {
@@ -65,9 +66,21 @@ function keyOk(req: Request, strict = false): boolean {
     // from the office network (deploy/Caddyfile does); without that statement, production requires the key.
     if (!ADMS_KEY) return process.env.NODE_ENV !== "production" || process.env.ESSL_LAN_ONLY === "true";
     const k = Buffer.from((req.query.pushcommkey ?? req.query.key ?? req.get("X-ADMS-Key") ?? "").toString());
-    const want = Buffer.from(ADMS_KEY);
-    return k.length === want.length && timingSafeEqual(k, want);
+    return ADMS_KEYS.some((w) => { const want = Buffer.from(w); return k.length === want.length && timingSafeEqual(k, want); });
 }
+
+/** What is wrong with a terminal, in words, shown to HR on the device screen. Written at most every 5 minutes per device. */
+const issueAt = new Map<string, number>();
+async function noteIssue(serial: string, text: string) {
+    if (!serial || Date.now() - (issueAt.get(serial) ?? 0) < 5 * 60_000) return;
+    issueAt.set(serial, Date.now());
+    await prisma.biometricDevice.updateMany({ where: { serialNumber: serial }, data: { lastPollError: text, lastPolledAt: new Date() } }).catch(() => undefined);
+}
+async function clearIssue(serial: string) {
+    issueAt.delete(serial);
+    await prisma.biometricDevice.updateMany({ where: { serialNumber: serial, lastPollError: { not: null } }, data: { lastPollError: null } }).catch(() => undefined);
+}
+const KEY_PROBLEM = "The terminal is calling the server, but the key it sends is not accepted, so its punches are ignored. Set the same key on the terminal and the server.";
 
 /**
  * Resolve the device row for this request.
@@ -119,7 +132,7 @@ async function recordClockSkew(deviceId: string, punches: { punchAt: Date }[]) {
  */
 router.get(p("/iclock/cdata"), async (req: Request, res: Response) => {
     const serial = getSerial(req);
-    if (!keyOk(req)) return ok(res); // never 401 - just don't configure it
+    if (!keyOk(req)) { await noteIssue(serial, KEY_PROBLEM); return ok(res); } // never 401 - just don't configure it
     await resolveDevice(serial);
     const cfg = [
         `GET OPTION FROM: ${serial}`,
@@ -147,7 +160,16 @@ router.get(p("/iclock/cdata"), async (req: Request, res: Response) => {
 router.post(p("/iclock/cdata"), async (req: Request, res: Response) => {
     const serial = getSerial(req);
     const table = (req.query.table ?? "").toString().toUpperCase();
-    if (!keyOk(req)) return ok(res);
+    if (!keyOk(req)) { await noteIssue(serial, KEY_PROBLEM); return ok(res); }
+
+    // The office program says how it is getting on with the terminal, so a silent terminal can be told apart:
+    // the office PC is off, the PC cannot reach the terminal, or the terminal is simply quiet.
+    if (table === "AGENTSTATUS") {
+        if (!keyOk(req, true)) return res.status(403).json({ success: false });
+        const msg = typeof req.body === "string" ? req.body.trim().slice(0, 300) : "";
+        await prisma.biometricDevice.updateMany({ where: { serialNumber: serial }, data: msg === "reachable" ? { lastPollError: null, lastPolledAt: new Date() } : { lastPollError: msg || "The office PC cannot reach the terminal.", lastPolledAt: new Date() } }).catch(() => undefined);
+        return ok(res);
+    }
 
     if (table !== "ATTLOG") {
         const body = typeof req.body === "string" ? req.body : "";
@@ -184,6 +206,7 @@ router.post(p("/iclock/cdata"), async (req: Request, res: Response) => {
     try {
         const result = await ingestPunches({ deviceSerial: serial, events: parsed, skipped, fold: resolved.fold });
         await recordClockSkew(resolved.device.id, parsed);
+        if (result.stored > 0) await clearIssue(serial);
         console.log(`[iclock] ${serial} ATTLOG${resolved.fold ? "" : " (inactive, stored not folded)"}: ${JSON.stringify(result)}`);
         return ok(res, `OK: ${result.stored + result.duplicates}`);
     } catch (err) {

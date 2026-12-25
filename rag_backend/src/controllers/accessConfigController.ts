@@ -6,11 +6,12 @@ import { HrmsRequest } from "../middleware/rbac";
 import { AuditService } from "../services/audit.service";
 import { MODULES, MODULE_GROUPS, MODULE_KEYS, TEMPLATE_ROLES, DEFAULT_ROLE_TEMPLATES, PACKS, PACK_KEYS, cleanGrantMap, Grants } from "../utils/modules";
 import { resolvePerson, clearAccessCache, effectiveModules, effectiveAreas } from "../utils/areaAccess";
-import { alertRuleChange, isRulesOwner } from "../services/rulesOwner";
+import { alertRuleChange, isRulesOwner, mayConfigure } from "../services/rulesOwner";
+import { featureOn } from "../services/features.service";
 import { getAccessTier } from "../middleware/accessScope";
 
 /**
- * Access & Roles. Whoever holds the Access & Roles module (Dipali) decides, per module, who sees and who edits, by role,
+ * Access & Roles. Whoever holds the Access & Roles module decides, per module, who sees and who edits, by role,
  * by department and by person. Everything changed here is written to the audit log.
  */
 
@@ -33,7 +34,9 @@ export const getMyModules = async (req: HrmsRequest, res: Response) =>
     res.json({
         success: true, loginId: await signInIdOf(req), tier: getAccessTier(req), areas: await effectiveAreas(req), modules: await effectiveModules(req),
         phonePunch: await phonePunchAllowed(String(req.user?.employee_id ?? req.user?.empno ?? "")),
-        rulesOwner: await isRulesOwner(req.user?.employee_id ?? req.user?.empno),
+        rulesOwner: await mayConfigure(req),
+        superAdmin: await isRulesOwner(req.user?.employee_id ?? req.user?.empno),
+        features: { dsi: await featureOn("dsi") },
     });
 
 /** GET /api/access/registry - the modules, the roles a template can be set for, and the departments. */

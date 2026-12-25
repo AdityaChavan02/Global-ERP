@@ -1,7 +1,7 @@
 import { runWithActor } from "../utils/requestActor";
 import { Request, Response } from "express";
 import * as bcrypt from "bcrypt";
-import { employmentClosed, hashToken, revokeSessions } from "../auth/session";
+import { employmentClosed, hashToken, revokeSessions, isContractWorker } from "../auth/session";
 import { DUMMY_HASH, hashPassword, passwordProblem } from "../auth/passwords";
 import crypto from "crypto";
 import prisma from "../prisma/client";
@@ -92,6 +92,7 @@ export async function finishLogin(req: Request, res: Response, user: SessionUser
             name: user.username || user.email.split("@")[0],
             photo: employee?.photoDataUrl ?? null,
             must_change_password: user.mustChangePassword,
+            contract_worker: await isContractWorker(user.employee_id),
         },
         ...extra,
     });

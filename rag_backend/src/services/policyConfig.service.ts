@@ -65,9 +65,23 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // cut-off every late is a half day and does not use up a free late.
     "attendance.late.free_days_apply_after_cutoff": true,
     // Phone punch: off until the administrator confirms the legal checklist (compliance register R3).
+    // Gratuity: who joins the list, and the amount formula (last drawn gross x rounded years x days per year / (30 - weekly offs)).
+    "gratuity.company_min_years": 5,
+    "gratuity.contractor_min_years": 1,
+    "gratuity.days_per_year": 15,
+    "gratuity.retirement_age": 58,
+    "gratuity.weekly_offs_per_month": 4,
+    // Employee numbers shown as on gratuity so the claim forms can be tried out. Their records are not changed.
+    "gratuity.test_empnos": "",
+    // Late-stay waiver: only after this many minutes past the shift end, and the next-day grace is this share of the time stayed.
+    "attendance.late_stay.min_minutes": 60,
+    "attendance.late_stay.grace_percent": 50,
+    // Phone punch: at the company premises (a saved work site) the punch-out is on the office device only. Away from it, phone punch with the face is the only way, and the day cannot be corrected afterwards.
+    "attendance.phone_punch.premises_device_only.enabled": true,
     "attendance.phone_punch.enabled": false,
+    "attendance.phone_punch.consent_choice": false,
     "attendance.phone_punch.legal_checklist_done": false,
-    "attendance.phone_punch.face_threshold": 0.5,
+    "attendance.phone_punch.face_threshold": 0.45,
     "attendance.phone_punch.max_accuracy_m": 100,
     // Short leave: on a short day, leaving at or after this time (and not arriving after the late cut-off) counts as a full day,
     // `attendance.short_day.monthly_allowance` times a month.
@@ -162,6 +176,23 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // "EMP015:4" = on that weekday (1 Monday .. 7 Sunday) every hour that person works is overtime, not a normal day.
     "payroll.overtime.full_days": "",
     "payroll.arrears.enabled": true,
+    // Advance and EMI: the Advance tab in profiles, bank EMIs taken from salary, and the "what's new" notice. Off until the admin switches it on.
+    "feature.advance_emi.enabled": false,
+    // DSI (Daily Small Improvements): everyone posts before and after pictures of small improvements; everyone is told. On by default.
+    "feature.dsi.enabled": true,
+    // Trainees (interns, apprentices) pay no PF, PT or ESI at first: PF starts after this many months from joining, PT and ESI after theirs.
+    "statutory.trainee.exempt.enabled": true,
+    "statutory.trainee.pf_after_months": 12,
+    "statutory.trainee.pt_esi_after_months": 12,
+    // The same for contract employees on the company payroll. Off keeps them paying from the first month.
+    "statutory.contract.exempt.enabled": false,
+    "statutory.contract.pf_after_months": 12,
+    "statutory.contract.pt_esi_after_months": 12,
+    // Employee numbers (comma separated). Listed people pay no PF, PT or ESI; the second list keeps PF on for named people.
+    "statutory.exempt.people": "",
+    "statutory.pf.always_people": "",
+    // People whose weekly-off work is not kept as arrear days (their hours are paid as overtime instead).
+    "payroll.arrears.excluded_people": "EMP015",
     "payroll.leave_adjustment.enabled": true,
     // Attendance rules
     "attendance.sandwich_rule.enabled": true,
@@ -353,7 +384,8 @@ export class PolicyConfigService {
         changes: { key: string; value: unknown; label?: string }[],
         actor: { userId?: number; actorLabel?: string; empno?: string | null },
         organizationId: string = DEFAULT_ORG_ID,
-    ): Promise<{ saved: number; errors: Record<string, string> }> {
+        applies?: { effective: import("./policyChangeEffects.service").Effective; includeConfirmed: boolean },
+    ): Promise<{ saved: number; errors: Record<string, string>; effects?: { months: { month: number; year: number }[]; skipped: { month: number; year: number }[] } }> {
         const errors: Record<string, string> = {};
         for (const c of changes) {
             const err = validatePolicyValue(c.key, c.value);
@@ -386,10 +418,16 @@ export class PolicyConfigService {
         // The office shift is kept the same in Company Settings and in both groups of Policy Configuration.
         const { propagateShiftSettings } = await import("./shiftSettings.service");
         if (await propagateShiftSettings(Object.fromEntries(real.map((c) => [c.key, c.value])), organizationId)) CACHE.clear();
-        void notifySeniorOfPolicyChange(batchId, real.length, actor.actorLabel ?? "HR", real.map((c) => (c as { label?: string }).label || c.key).slice(0, 6).join(", ") + (real.length > 6 ? " and more" : ""));
-        // Recalculate only what these settings touch, in the background and only for open months.
-        void import("./policyChangeEffects.service").then((m) => m.applyPolicyChangeEffects(real.map((c) => c.key))).catch((e) => console.error("[policy] follow-up recalculation failed:", e));
-        return { saved: real.length, errors };
+        // Recalculate only what these settings touch, from the month the person chose to this one, in the background.
+        const fx = await import("./policyChangeEffects.service");
+        const keys = real.map((c) => c.key);
+        const lastMonth = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1); // no date given (not from the screen): last month on
+        const effective = applies?.effective ?? { from: lastMonth, month: lastMonth.getMonth() + 1, year: lastMonth.getFullYear() };
+        const plan = fx.classifyPolicyChange(keys).pay ? await fx.planPolicyEffects(effective, !!applies?.includeConfirmed) : undefined;
+        const from = plan && applies ? ` Applies from ${effective.from.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}.` : "";
+        void notifySeniorOfPolicyChange(batchId, real.length, actor.actorLabel ?? "HR", real.map((c) => (c as { label?: string }).label || c.key).slice(0, 6).join(", ") + (real.length > 6 ? " and more" : "") + from);
+        if (plan) void fx.applyPolicyChangeEffects(keys, plan, effective).catch((e) => console.error("[policy] follow-up recalculation failed:", e));
+        return { saved: real.length, errors, effects: plan };
     }
 
     static async listAll(organizationId: string = DEFAULT_ORG_ID) {

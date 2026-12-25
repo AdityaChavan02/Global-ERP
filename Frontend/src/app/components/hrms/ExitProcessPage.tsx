@@ -23,7 +23,9 @@ import { ExitCases } from "./ExitOverviewPage";
 import { useExitSteps } from "./exit/useExitSteps";
 import InterviewQuestions from "./exit/InterviewQuestions";
 import { AREA, asList, asObj, Card, Choices, day, Fold, progress, STEPS, Tick, type Obj } from "./exit/ExitUi";
+import { Hint } from "../ui/hint";
 
+import { askConfirm } from "../ui/confirm-dialog";
 const DOC_BUILDER: Record<ExitSlice, (c: Record<string, unknown>) => string> = {
   checklist: buildExitChecklistDoc,
   handover: buildHandoverDoc,
@@ -213,7 +215,7 @@ function ExitStep({ slice, empNo }: { slice: ExitSlice; empNo: string }) {
 
   const change = (v: unknown) => { setSliceData(v); setDirty(true); };
   const changeHead = (patch: Partial<Head>) => { setHeader((h) => ({ ...h, ...patch })); setDirty(true); };
-  const leave = (to: string) => { if (!dirty || window.confirm("Leave without saving your changes?")) navigate(to); };
+  const leave = async (to: string) => { if (!dirty || (await askConfirm("Leave without saving your changes?"))) navigate(to); };
 
   const save = async () => {
     setBusy(true);
@@ -595,7 +597,7 @@ function InterviewForm({ value, onChange, onSend }: { value: unknown; onChange: 
       <Card>
         {data.submittedBy === "employee"
           ? <p className="text-body text-good">Answered by the employee on {day(String(data.submittedAt ?? ""))}.</p>
-          : <p className="text-caption text-muted-foreground">The employee can answer on their own phone, or you can record it here.</p>}
+          : <div className="flex justify-end"><Hint>The employee can answer on their own phone, or you can record it here.</Hint></div>}
         {onSend
           ? <Button write variant="outline" className="w-full" onClick={onSend}>Send to employee</Button>
           : <p className="text-caption text-muted-foreground">Save once to send them the link.</p>}

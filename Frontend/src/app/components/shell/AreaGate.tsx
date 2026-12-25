@@ -39,9 +39,7 @@ export default function AreaGate({ children }: { children: ReactNode }) {
   return (
     <div className="px-6 py-16 max-w-xl mx-auto text-center space-y-3">
       <h1 className="text-page-title text-primary">You do not have access to this page</h1>
-      <p className="text-body text-muted-foreground">
-        This part of HR has not been given to you. If you need it, ask the person who manages access.
-      </p>
+      <p className="text-caption text-muted-foreground">This part of HR has not been given to you. If you need it, ask the person who manages access.</p>
       <Link to="/hrms/my-dashboard" className="inline-block text-label text-primary hover:underline">Go to My HR</Link>
     </div>
   );

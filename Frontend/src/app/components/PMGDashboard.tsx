@@ -47,7 +47,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import PMGFinancialTracker from "./PMGFinancialTracker";
 import KanbanBoard, { KanbanColumn } from "./tasks/KanbanBoard";
 import { STATUS_META } from "./tasks/taskMeta";
+import { Hint } from "./ui/hint";
 
+import { askConfirm } from "./ui/confirm-dialog";
 // ─── Data Types ───────────────────────────────────────────────────────────────
 
 interface DeptScope {
@@ -783,7 +785,7 @@ export default function PMGDashboard() {
   };
 
   const handleDeleteScrumTask = async (taskId: string) => {
-    if (!confirm("Are you sure you want to delete this task?")) return;
+    if (!(await askConfirm("Are you sure you want to delete this task?"))) return;
 
     try {
       await fetch(`/api/pmg/scrum-tasks/${taskId}`, { credentials: "same-origin", method: "DELETE" });
@@ -895,7 +897,7 @@ export default function PMGDashboard() {
 
   const handleDeletePremortem = async (id?: string) => {
     if (!id) return;
-    if (!confirm("Are you sure you want to delete this risk item?")) return;
+    if (!(await askConfirm("Are you sure you want to delete this risk item?"))) return;
 
     try {
       await fetch(`/api/pmg/premortems/${id}`, { credentials: "same-origin", method: "DELETE" });
@@ -991,7 +993,7 @@ export default function PMGDashboard() {
 
   const handleDeleteWww = async (id?: string) => {
     if (!id) return;
-    if (!confirm("Are you sure you want to delete this action item?")) return;
+    if (!(await askConfirm("Are you sure you want to delete this action item?"))) return;
 
     try {
       await fetch(`/api/pmg/www-items/${id}`, { credentials: "same-origin", method: "DELETE" });
@@ -1946,7 +1948,7 @@ const generatePresentation = async () => {
 
             <div className="space-y-1.5">
               <Label>Design departments in scope</Label>
-              <p className="text-caption text-muted-foreground">Only checked departments will see this project. You can change this later.</p>
+              <div className="flex justify-end"><Hint>Only checked departments will see this project. You can change this later.</Hint></div>
               <ScopeChecklist value={newProjectScope} onChange={setNewProjectScope} />
             </div>
 
@@ -1978,9 +1980,7 @@ const generatePresentation = async () => {
               <p className="text-caption text-muted-foreground">
                 <span className="font-mono text-primary">{scopeEditor.projectId}</span> · {scopeEditor.projectName}
               </p>
-              <p className="text-caption text-muted-foreground">
-                Unchecking a department removes its access to this project and greys its column below.
-              </p>
+              <div className="flex justify-end"><Hint>Unchecking a department removes its access to this project and greys its column below.</Hint></div>
               <ScopeChecklist
                 value={scopeEditor.state}
                 onChange={(s) => setScopeEditor((cur) => (cur ? { ...cur, state: s } : cur))}

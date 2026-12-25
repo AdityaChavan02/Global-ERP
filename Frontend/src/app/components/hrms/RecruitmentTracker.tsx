@@ -35,6 +35,7 @@ import AppointmentLetterDialog from "./AppointmentLetterDialog";
 import { NewSalaryDialog } from "./SalaryDecisionsHrms";
 import OfferWithdrawDialog from "./OfferWithdrawDialog";
 import RoleBriefFields, { BriefForm, emptyBrief, briefPayload, briefFromRole } from "./RoleBriefFields";
+import { Hint } from "../ui/hint";
 import {
   recruitmentApi,
   RecruitmentCandidate,
@@ -70,7 +71,7 @@ const STAGE_VARIANT: Record<string, "default" | "secondary" | "success" | "warni
   Offer: "default", Onboarding: "default", Hired: "success",
   Rejected: "critical", Withdrawn: "outline",
 };
-const SOURCES = ["Referral", "Job Portal", "Consultant", "Walk-in", "LinkedIn", "Other"];
+const SOURCES = ["Referral", "ApnaHire", "Website", "Job Portal", "Consultant", "Walk-in", "LinkedIn", "Other"];
 const MODES = ["In-person", "Video", "Phone"];
 /** Capitalise the first letter of every word, as the server does when it saves a role. */
 const titleCase = (s: string) => s.trim().replace(/\s+/g, " ").replace(/(^|[\s/\-(])([a-z])/g, (_m, pre: string, ch: string) => pre + ch.toUpperCase());
@@ -1022,7 +1023,7 @@ function RequestFinalApproval({ candidate, onPatch }: { candidate: RecruitmentCa
           <DialogTitle>Request Final Approval</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
-          <p className="text-body text-muted-foreground">Select the CEO or Hiring Manager to approve this candidate before the offer letter can be sent.</p>
+          <div className="flex justify-end"><Hint>Select the CEO or Hiring Manager to approve this candidate before the offer letter can be sent.</Hint></div>
           <div className="space-y-1">
             <Label>Approver</Label>
             <Combobox

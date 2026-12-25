@@ -31,6 +31,7 @@ import employeeRoutes from "./routes/employeeRoutes";
 import accountAccessRoutes from "./routes/accountAccess.routes";
 import accessRoutes from "./routes/accessRoutes";
 import payslipRoutes from "./routes/payslipRoutes";
+import salaryLedgerRoutes from "./routes/salaryLedgerRoutes";
 import employeeQueryRoutes from "./routes/employeeQueryRoutes";
 import exportVendorRoutes from "./routes/exportVendorRoutes";
 import formSubmissionRoutes from "./routes/formSubmissionRoutes";
@@ -54,6 +55,8 @@ import notificationRoutes from "./routes/notificationRoutes";
 import reminderRoutes from "./routes/reminder.routes";
 import policyConfigRoutes from "./routes/policyConfigRoutes";
 import holidayRoutes from "./routes/holidayRoutes";
+import dsiRoutes from "./routes/dsiRoutes";
+import mgmtRoutes from "./routes/mgmtRoutes";
 import leaveRoutes from "./routes/leaveRoutes";
 import reimbursementRoutes from "./routes/reimbursementRoutes";
 import attendanceRoutes from "./routes/attendanceRoutes";
@@ -73,6 +76,8 @@ import hrReportsRoutes from "./routes/hrReports.routes";
 import hrDashboardRoutes from "./routes/hrDashboard.routes";
 import payrollCalcRoutes from "./routes/payrollCalc.routes";
 import trainingRoutes from "./routes/training.routes";
+import hrFormsRoutes from "./routes/hrForms.routes";
+import hrOverviewRoutes from "./routes/hrOverview.routes";
 import { inductionRouter, idCardRouter, ppeRouter, appraisalRouter } from "./routes/hrExtras.routes";
 import channelsRoutes from "./routes/channels.routes";
 import teamChatRoutes from "./routes/teamChat.routes";
@@ -86,6 +91,8 @@ import iclockRoutes from "./routes/iclock.routes";
 import phonePunchRoutes from "./routes/phonePunch.routes";
 import mfaRoutes from "./routes/mfa.routes";
 import pinRoutes from "./routes/pin.routes";
+import studentPortalRoutes from "./routes/studentPortal.routes";
+import studentsRoutes from "./routes/students.routes";
 import directoryRoutes from "./routes/directory.routes";
 import assetRegisterRoutes from "./routes/assetRegister.routes";
 import assetPartsRoutes from "./routes/assetParts.routes";
@@ -99,7 +106,7 @@ app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
 app.use(securityHeaders);
 app.use(hideInternalErrors);
 // Pages anyone can reach without signing in accept only small requests.
-app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/refresh", "/api/mfa", "/api/pin", "/api/public"], express.json({ limit: "1mb" }));
+app.use(["/api/login", "/api/forgot-password", "/api/verify-reset-code", "/api/reset-password", "/api/refresh", "/api/mfa", "/api/pin", "/api/student", "/api/public"], express.json({ limit: "1mb" }));
 app.use(
   cors({
     // Only the apps own origins may call the API from a browser (set CORS_ORIGINS for a public address).
@@ -146,6 +153,10 @@ app.use(hostingCookie); // Firebase Hosting forwards only the "__session" cookie
 app.use("/internal", internalRoutes); // scheduled jobs, with a key; not forwarded by the website
 app.use("/api", safeLinks); // no "javascript:" links stored for someone else to click
 app.use("/api", sanitizeInput);
+app.use("/api/student", studentPortalRoutes); // students: their own sign-in and their own record
+app.use("/api/training-centre", studentsRoutes);
+app.use("/api/hr-forms", hrFormsRoutes);
+app.use("/api/hr-overview", hrOverviewRoutes);
 // Things a double tap must not raise twice.
 for (const path of ["/api/leave/apply", "/api/comp-off/request-work", "/api/reimbursements", "/api/grievances", "/api/late-stay", "/api/arrear-requests", "/api/requisitions", "/api/salary-proposals", "/api/attendance/regularisations"]) {
   app.post(path, onceOnly);
@@ -238,6 +249,7 @@ app.use("/api", accessRoutes);
 app.use("/api", teamChatRoutes);
 app.use("/api", seniorLoginRoutes);
 app.use("/api", payslipRoutes);
+app.use("/api", salaryLedgerRoutes);
 if (NON_HR_MODULES) app.use("/api", employeeQueryRoutes); // AI database questions: not part of the HR product
 app.use("/api", formSubmissionRoutes);
 app.use("/api", mailRoutes);
@@ -272,6 +284,8 @@ app.use("/api", notificationRoutes);
 app.use("/api", reminderRoutes);
 app.use("/api", policyConfigRoutes);
 app.use("/api", holidayRoutes);
+app.use("/api", dsiRoutes);
+app.use("/api", mgmtRoutes);
 app.use("/api", leaveRoutes);
 app.use("/api", reimbursementRoutes);
 app.use("/api", attendanceRoutes);

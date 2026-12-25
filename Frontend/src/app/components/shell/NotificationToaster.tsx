@@ -5,14 +5,14 @@ import { hrmsApi, HrmsNotification } from "../../services/hrmsApi";
 import { remindersApi, Reminder } from "../../services/remindersApi";
 import { notificationHref } from "../../utils/notificationLink";
 
-// Windows-style bottom-right toasts for new notifications (a @mention, a task
+// Pop-ups for new notifications: a centred card over the page on a computer, dropping from the top on a phone (a @mention, a task
 // of yours referenced in a channel, ...). Polls the unread feed; each new one
 // pops for ~8s. Clicking it marks it read and jumps to the related entity.
 // Also raises a native desktop notification for reminders coming due, if the
 // viewer granted permission.
 
 const POLL_MS = 20_000;
-const SHOW_MS = 12_000;
+const SHOW_MS = 30_000;
 const SEEN_KEY = "global-erp.notif.seen";
 const REMINDED_KEY = "global-erp.reminder.notified";
 
@@ -80,7 +80,9 @@ export default function NotificationToaster() {
   if (toasts.length === 0) return null;
 
   return (
-    <div role="alert" aria-live="assertive" className="fixed z-[300] flex flex-col gap-3 inset-x-3 top-[calc(env(safe-area-inset-top)+3.75rem)] md:inset-x-auto md:top-auto md:bottom-5 md:right-5 md:w-[440px]">
+    <div role="alert" aria-live="assertive" onClick={(e) => { if (e.target === e.currentTarget) setToasts([]); }}
+      className="fixed z-[300] inset-x-3 top-[calc(env(safe-area-inset-top)+3.75rem)] md:inset-0 md:top-0 md:flex md:items-center md:justify-center md:bg-black/40 md:p-4">
+      <div className="flex flex-col gap-3 md:w-[480px] md:max-w-full">
       {toasts.map((n) => {
         const isReminder = "kind" in n;
         const href = isReminder ? null : notificationHref(n as HrmsNotification);
@@ -93,7 +95,7 @@ export default function NotificationToaster() {
             tabIndex={0}
             onClick={() => !isReminder && open(n as HrmsNotification)}
             onKeyDown={(e) => e.key === "Enter" && !isReminder && open(n as HrmsNotification)}
-            className={`bg-card border border-border border-l-[6px] ${tone.bar} rounded-card shadow-overlay p-4 flex items-start gap-3.5 cursor-pointer animate-in slide-in-from-right duration-200`}
+            className={`bg-card border border-border border-l-[6px] ${tone.bar} rounded-card shadow-overlay p-4 flex items-start gap-3.5 cursor-pointer animate-in slide-in-from-top-4 md:slide-in-from-top-0 md:zoom-in-95 duration-200`}
             style={{ boxShadow: "0 12px 40px -12px rgba(15,21,33,0.35)" }}
           >
             <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tone.icon}`}>
@@ -110,6 +112,7 @@ export default function NotificationToaster() {
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

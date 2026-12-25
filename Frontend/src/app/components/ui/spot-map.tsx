@@ -9,7 +9,7 @@ export default function SpotMap({ lat, lng, mapKey, className = "h-48" }: { lat:
   if (!mapKey) {
     return (
       <div className={`flex items-center justify-center ${box}`}>
-        <a className="text-caption text-primary underline" href={`https://www.google.com/maps/search/?api=1&query=${at}`} target="_blank" rel="noopener noreferrer">Open this spot in Google Maps</a>
+        <a className="text-caption text-primary underline" href={`https://www.google.com/maps?q=${at}&z=18`} target="_blank" rel="noopener noreferrer">Open this spot in Google Maps</a>
       </div>
     );
   }

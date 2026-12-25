@@ -12,6 +12,7 @@ import { Field, Pick, say, SHEET } from "./AssetDialogs";
 import { Breakdowns, EmergencyCard, History, Money, Papers, Parts, ReportBreakdown } from "./MachineSections";
 import { assetsApi, CRITICALITY, PLACEMENT, STATUS_LABEL, STATUS_VARIANT, day, rupees, todayKey, type Asset, type AssetEvent, type Emergency, type Machine, type Meta } from "./assetsApi";
 
+import { askConfirm } from "../../ui/confirm-dialog";
 type Mode = "" | "give" | "status" | "maint" | "label" | "break";
 
 /** Everything about one asset: what is inside it, what broke, what it cost, its papers and its history. */
@@ -106,7 +107,7 @@ export function AssetDetail({ id, meta, onClose, onChanged, onEdit, onOpen }: { 
                 {meta.me.manage && <Button size="sm" variant="outline" onClick={() => onEdit(a)}>Edit</Button>}
                 {a.servicePhone && <Button size="sm" variant="outline" asChild><a href={`tel:${a.servicePhone}`}><Phone className="h-3.5 w-3.5" /> Call service</a></Button>}
                 <Button size="sm" variant="outline" onClick={() => open("label")}>QR label</Button>
-                {meta.me.manage && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => { if (window.confirm(`Delete ${a.name}? It leaves the lists; its history is kept.`)) void assetsApi.remove(a.id).then(() => { notify.success("Deleted."); onChanged(); onClose(); }).catch(say); }}>Delete</Button>}
+                {meta.me.manage && <Button size="sm" variant="ghost" className="text-destructive" onClick={async () => { if ((await askConfirm(`Delete ${a.name}? It leaves the lists; its history is kept.`))) void assetsApi.remove(a.id).then(() => { notify.success("Deleted."); onChanged(); onClose(); }).catch(say); }}>Delete</Button>}
               </div>
             )}
 

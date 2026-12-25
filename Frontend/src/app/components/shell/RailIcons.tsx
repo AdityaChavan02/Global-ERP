@@ -67,6 +67,12 @@ export const AssetsIcon: RailIcon = (p) => (
   </Svg>
 );
 
+export const TrainingIcon: RailIcon = (p) => (
+  <Svg {...p}>
+    <path d="M12 3.5 1.5 8.5 12 13.5l8.5-4.05V15a1 1 0 0 0 2 0V8.5L12 3.5ZM6 13v3.2c0 1.8 2.7 3.3 6 3.3s6-1.5 6-3.3V13l-6 2.9L6 13Z" />
+  </Svg>
+);
+
 export const BookIcon: RailIcon = (p) => (
   <Svg {...p}>
     <path d="M5.5 3h11A2.5 2.5 0 0 1 19 5.5V19a1 1 0 0 1-1 1H6.6A2.1 2.1 0 0 0 5 21.1V3Zm1.9 2.2v2h8.4v-2Z M3.6 18.9V5.5A2.5 2.5 0 0 1 5 3.3v17.8a2.1 2.1 0 0 1-1.4-2.2Z" />

@@ -10,9 +10,10 @@ import { Badge } from "./ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "./ui/table";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "./ui/chart";
 import { hiringApi, CeoOverview } from "../services/hiringApi";
+import { Hint } from "./ui/hint";
 
 const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
-  PERMANENT: "Permanent", PROBATION: "Probation", INTERN: "Intern", APPRENTICE: "Apprentice", CONTRACT: "Contract",
+  PERMANENT: "Permanent", PROBATION: "Probation", INTERN: "Intern", APPRENTICE: "Apprentice", CONTRACT: "Contract", FIXED_TERM: "Fixed-term", TRAINEE: "Trainee",
 };
 
 function fmtDate(iso: string | null): string {
@@ -78,7 +79,7 @@ export default function CeoDashboard() {
   return (
     <PageContainer title="CEO Overview">
       <div className="flex items-center justify-between mb-4">
-        <p className="text-caption text-muted-foreground">Company-wide people, projects and the agreements waiting on your signature.</p>
+        <div className="flex justify-end"><Hint>Company-wide people, projects and the agreements waiting on your signature.</Hint></div>
         <Button variant="ghost" size="sm" onClick={refresh} disabled={refreshing}>
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh
         </Button>

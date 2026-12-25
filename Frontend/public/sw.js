@@ -1,6 +1,6 @@
 /* Service worker: makes the site installable and keeps the app files quick. It never stores anything from /api or /storage
    (salary, identity and attendance data are never kept on the phone by this worker). */
-const CACHE = "clusterhr-static-v2";
+const CACHE = "clusterhr-static-v3";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

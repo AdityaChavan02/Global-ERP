@@ -65,7 +65,7 @@ function ColumnsMenu({ columns }: { columns: { id: string; getIsVisible: () => b
 const BodyRow = memo(function BodyRow({ row, columns, onClick }: { row: Row<any>; columns: unknown; onClick?: (r: any) => void }) {
   void columns;
   return (
-    <tr onClick={onClick ? () => onClick(row.original) : undefined} className={`group ${onClick ? "cursor-pointer" : ""} hover:bg-muted/60`}>
+    <tr onClick={onClick ? (e) => { if (!(e.target as HTMLElement).closest("input,select,textarea,button,a,label,[role=combobox],[role=menuitem],[role=checkbox]")) onClick(row.original); } : undefined} className={`group ${onClick ? "cursor-pointer" : ""} hover:bg-muted/60`}>
       {row.getVisibleCells().map((cell) => (
         <td key={cell.id} className="border-b border-border px-4 py-3 text-foreground group-last:[&]:border-b-0">
           {renderCell(cell.column.columnDef.cell, cell.getContext())}

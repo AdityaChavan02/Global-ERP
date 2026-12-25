@@ -319,9 +319,7 @@ export default function InterviewApplicationForm() {
           {cvError && <p className="text-caption text-crit">{cvError}</p>}
         </section>
 
-        <p className="text-caption text-muted-foreground">
-          By submitting, you confirm the information provided is true and correct to the best of your knowledge.
-        </p>
+        <p className="text-caption text-muted-foreground">By submitting, you confirm the information provided is true and correct to the best of your knowledge.</p>
         <Button type="submit" className="w-full" disabled={busy || cvBusy}>{busy ? "Submitting." : "Submit application"}</Button>
       </form>
     </PublicFormShell>

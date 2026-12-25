@@ -25,6 +25,7 @@ export const MODULES: ModuleDef[] = [
     { key: "hr_reports", label: "HR Reports", group: "HR", description: "Vacancy, training effectiveness, letter register." },
     { key: "employees", label: "Employee Master", group: "HR", description: "Employee records. View and change for everyone gives the full Employee Master, with private details. Salary figures are never part of this module." },
     { key: "attendance", label: "Attendance", group: "HR", description: "Attendance of people, regularisation, compliance." },
+    { key: "mgmt_tasks", label: "Tasks", group: "HR", description: "Decisions and reviews for management: tasks, who they are pending with, notes and reminders. Managers, senior management and admins only for now; give it to others person by person." },
     { key: "late_stay", label: "Late-Stay Approvals", group: "HR", description: "Decide late-stay grace requests." },
     { key: "performance", label: "Performance Reviews", group: "HR", description: "Rate and decide annual reviews." },
     { key: "training", label: "Training", group: "Hiring", description: "Plan trainings, assign people, certificates, gaps." },
@@ -77,7 +78,8 @@ const all = (level: Level, scope: Scope = "ALL", except: string[] = []): Grants 
 
 /** What each role gets when nothing has been configured. Mirrors how the product behaved before access became configurable. */
 export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
-    JUNIOR: {},
+    // Everyone can open Tasks to see what has been tagged to them; they cannot add or assign tasks.
+    JUNIOR: { mgmt_tasks: { level: "view", scope: "BELOW" } },
     TEAM_LEADER: {
         employees: { level: "view", scope: "ALL" },
         attendance: { level: "view", scope: "BELOW" },
@@ -86,16 +88,17 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
         induction: { level: "edit", scope: "BELOW" },
         records: { level: "edit", scope: "BELOW" },
         performance: { level: "edit", scope: "BELOW" },
+        mgmt_tasks: { level: "edit", scope: "BELOW" },
         manpower: { level: "edit", scope: "BELOW" },
         // Assets is given person by person (Access & Roles), not to every head.
     },
     // Senior management reads everything; Management Insights is theirs to act in (remind people, deal with open issues).
-    SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles", "work_modules", "finance_modules", "erp_modules", "erp_master"]), insights: { level: "edit", scope: "ALL" } },
-    MANAGEMENT: { ...all("view", "ALL", ["work_modules", "finance_modules", "erp_modules", "erp_master"]), insights: { level: "edit", scope: "ALL" } },
+    SENIOR_MANAGER: { ...all("view", "ALL", ["access_roles", "work_modules", "finance_modules", "erp_modules", "erp_master"]), insights: { level: "edit", scope: "ALL" }, mgmt_tasks: { level: "edit", scope: "ALL" } },
+    MANAGEMENT: { ...all("view", "ALL", ["work_modules", "finance_modules", "erp_modules", "erp_master"]), insights: { level: "edit", scope: "ALL" }, mgmt_tasks: { level: "edit", scope: "ALL" } },
     // ── Packs: a person holds one or several on top of their role ──
     // HR: running the people side. No money (payroll, final settlement), no access control, no company settings, and
     // never Management Insights, which belongs to senior management.
-    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "company_settings", "audit_log", "assets", "work_modules", "finance_modules", "erp_modules", "erp_master"]) },
+    HR: { ...all("edit", "ALL", ["payroll", "exit_settlement", "access_roles", "insights", "company_settings", "audit_log", "assets", "work_modules", "finance_modules", "erp_modules", "erp_master"]), mgmt_tasks: { level: "edit", scope: "BELOW" } },
     // Finance and compliance: the money, and the signing-off of dues.
     FINANCE: {
         payroll: { level: "edit", scope: "ALL" },
@@ -111,6 +114,7 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, Grants> = {
         audit_log: { level: "view", scope: "ALL" },
         policies: { level: "edit", scope: "ALL" },
         contractors: { level: "edit", scope: "ALL" },
+        mgmt_tasks: { level: "edit", scope: "ALL" },
     },
 };
 

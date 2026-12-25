@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { runWithActor } from "../utils/requestActor";
 import { jwtSecret } from "../config/secrets";
-import { liveAccount } from "../auth/session";
+import { liveAccount, MONEY_PATH } from "../auth/session";
 
 export interface AuthRequest extends Request {
     user?: any;
@@ -35,6 +35,9 @@ export const authMiddleware = async (req: AuthRequest, res: Response, next: Next
                 const path = req.originalUrl.split("?")[0];
                 if (live.mustChangePassword && !/^\/api\/(set-new-password|logout|refresh)$/.test(path)) {
                     return res.status(403).json({ success: false, code: "PASSWORD_CHANGE_REQUIRED", message: "Set a new password to continue." });
+                }
+                if (live.contractWorker && MONEY_PATH.test(path)) {
+                    return res.status(403).json({ success: false, message: "Pay and claims are handled by your contractor." });
                 }
             }
         } catch (error) {

@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { DatePicker } from "./ui/date-picker";
 
+import { askConfirm } from "./ui/confirm-dialog";
 interface DepartmentScrumBoardProps {
   department: "Architecture" | "Structural" | "Mechanical" | "Electrical" | "PHE&FF";
   themeColor?: "purple" | "blue" | "indigo" | "amber" | "teal";
@@ -195,7 +196,7 @@ export default function DepartmentScrumBoard({
   };
 
   const handleDeleteTask = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this task?")) return;
+    if (!(await askConfirm("Are you sure you want to delete this task?"))) return;
     try {
       const res = await fetch(`/api/pmg/scrum-tasks/${id}`, { credentials: "same-origin", method: "DELETE" });
       const data = await res.json();

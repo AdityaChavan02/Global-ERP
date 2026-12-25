@@ -12,7 +12,7 @@ import { hodHiringApi, HodRole, HodCandidate } from "../../services/recruitmentA
 import HiringTypeFields, { hiringLabel, hiringPayload } from "./HiringTypeFields";
 import RoleBriefFields, { BriefForm, emptyBrief, briefPayload } from "./RoleBriefFields";
 
-const SOURCES = ["Referral", "Job Portal", "Consultant", "Walk-in", "Social media", "Other"];
+const SOURCES = ["Referral", "ApnaHire", "Website", "Job Portal", "Consultant", "Walk-in", "Social media", "Other"];
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "");
 const titleCase = (s: string) => s.replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 

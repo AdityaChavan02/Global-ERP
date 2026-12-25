@@ -62,10 +62,10 @@ describe("RBAC: canAccessEmployeeResource / getEmployeeAccessLevel", () => {
         expect(canAccessEmployeeResource(req, "EMP2")).toBe(false); // but not org-wide access
     });
 
-    it("does not grant HR-wide access to an HR role assigned to Admin", () => {
+    it("gives an HR role HR access whatever its department (owner's rule, 2026-12-24)", () => {
         const req = createMockReq({ user: { id: 1, role: Role.HR, department_id: "dept-admin" }, employee: null });
-        expect(canAccessEmployeeResource(req, "EMP999")).toBe(false);
-        expect(getEmployeeAccessLevel(req, "EMP999")).toBe("NONE");
+        expect(canAccessEmployeeResource(req, "EMP999")).toBe(true);
+        expect(getEmployeeAccessLevel(req, "EMP999")).toBe("FULL");
     });
 });
 
@@ -125,11 +125,12 @@ describe("Department-bound privileged access", () => {
         expect(nextCalled).toBe(true);
     });
 
-    it("rejects an HR role assigned to the Admin department", () => {
+    it("lets an HR role through whatever its department", () => {
         const req = createMockReq({ user: { id: 1, role: Role.HR, department_id: "dept-admin" } });
         const res = createMockRes();
-        requireHrDepartment(req, res, () => { });
-        expect(res.statusCode).toBe(403);
+        let nextCalled = false;
+        requireHrDepartment(req, res, () => { nextCalled = true; });
+        expect(nextCalled).toBe(true);
     });
 
     it("allows Admin to read the shared Employee Master but not HRMS management", () => {

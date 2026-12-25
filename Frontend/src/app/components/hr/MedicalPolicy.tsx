@@ -10,6 +10,7 @@ import { notify } from "../ui/notify";
 import { API_BASE, request, refreshOnce } from "../../services/apiClient";
 import { formatDisplayDate } from "../../utils/dateFormat";
 
+import { askConfirm } from "../ui/confirm-dialog";
 const RELATIONS = ["Father", "Mother", "Wife", "Husband", "Son", "Daughter", "Father-in-law", "Mother-in-law", "Brother", "Sister", "Other"];
 const DOC_TYPES = ["Aadhaar", "PAN", "Birth certificate", "Marriage certificate", "Other"];
 
@@ -194,7 +195,7 @@ function MemberCard({ empNo, initial, onChanged, onDiscard }: { empNo: string; i
   };
   const remove = async () => {
     if (!d.id) return onDiscard();
-    if (!window.confirm(`Remove ${fullName(d) || "this person"} and their documents from the policy?`)) return;
+    if (!(await askConfirm(`Remove ${fullName(d) || "this person"} and their documents from the policy?`))) return;
     setBusy(true);
     try { await request(`${base(empNo)}/members/${d.id}`, { method: "DELETE" }); onChanged(); onDiscard(); }
     catch (e) { notify.error(e instanceof Error ? e.message : "We couldn't remove that just now."); setBusy(false); }

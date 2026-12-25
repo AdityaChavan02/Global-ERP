@@ -276,7 +276,7 @@ async function main() {
     await editEmp("EMP901", { aadhaar: "123412341234" });
     const full = await call("GET", "/api/employee/EMP901", as(HR));
     check("AA1", "whoever edits the master sees the full Aadhaar", full.status === 200 && full.json?.aadhaar === "123412341234", full.json?.aadhaar);
-    await db.employee.create({ data: { EMPNO: "EMP906", name: "Tipanna Prasad", status: "ACTIVE", department: "Operations", departments: ["Operations"], employmentType: "CONTRACTOR_LABOR", presentMobile: "9000000906" } });
+    await db.employee.create({ data: { EMPNO: "EMP906", name: "Ravi Test", status: "ACTIVE", department: "Operations", departments: ["Operations"], employmentType: "CONTRACTOR_LABOR", presentMobile: "9000000906" } });
     const seeContractor = await call("GET", "/api/employee/EMP906", as(HR));
     check("LG0", "a contract worker starts with no login", seeContractor.json?.hasLogin === false, seeContractor.text.slice(0, 80));
     const noNum = await call("POST", "/api/employee/EMP905/login", as(HR));
@@ -306,7 +306,8 @@ async function main() {
     await db.payslip.create({ data: slip(slipBack.getMonth() + 1, slipBack.getFullYear()) });
     const mySlips = await call("GET", "/api/payslips/EMP901", as(A));
     const months = (mySlips.json?.data ?? []).map((p) => p.payYear * 100 + p.payMonth);
-    check("PS1", "this month's payslip is held back from the employee", mySlips.status === 200 && !months.includes(nowIst.getFullYear() * 100 + nowIst.getMonth() + 1) && months.includes(slipBack.getFullYear() * 100 + slipBack.getMonth() + 1), months.join());
+    check("PS1", "this month's payslip is held back from the employee", mySlips.status === 200 && !months.includes(nowIst.getFullYear() * 100 + nowIst.getMonth() + 1) // Payslips from before the "visible from" month (Policy Configuration, December 2026) stay hidden too.
+        && months.includes(slipBack.getFullYear() * 100 + slipBack.getMonth() + 1) === (slipBack.getFullYear() * 100 + slipBack.getMonth() + 1 >= 202612), months.join());
     check("PS2", "opening it directly is refused too", (await call("GET", `/api/payslip/EMP901/${nowIst.getMonth() + 1}/${nowIst.getFullYear()}`, as(A))).status === 403);
     await db.user.update({ where: { id: users.EMP904.id }, data: { areaAccess: { assets: { level: "edit", scope: "ALL" }, payroll: { level: "view", scope: "ALL" } } } });
     await new Promise((r) => setTimeout(r, 11000)); // access is cached for ten seconds

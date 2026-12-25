@@ -6,6 +6,7 @@ import {
   ErpIcon,
   PersonalIcon,
   AssetsIcon,
+  TrainingIcon,
   BookIcon,
   SettingsIcon,
   type RailIcon,
@@ -21,6 +22,7 @@ import {
   myHrSections,
   DIRECTOR_ITEMS,
   ASSET_ITEMS,
+  TRAINING_ITEMS,
   AUDIT_ITEM,
   isDirectorUser,
   visibleItems,
@@ -72,8 +74,13 @@ const ASSETS_PATH = "/hrms/asset-register";
 const withoutAssets = (items: NavItem[]) => items.filter((i) => i.path !== ASSETS_PATH);
 const assetsSpace = (user: CurrentUser | null): ShellSpace => ({ id: "assets", label: "Assets", Icon: AssetsIcon, color: SPACE_COLORS.hr, match: (p) => p.startsWith(ASSETS_PATH), sections: [{ items: visibleItems(ASSET_ITEMS, user) }] });
 
+// Training is its own space, apart from HR.
+const TRAINING_PATH = "/hrms/training";
+const isTraining = (p: string) => p.startsWith(TRAINING_PATH) || /^\/hrms\/forms\/(training_|student_fee)/.test(p);
+const trainingSpace = (user: CurrentUser | null): ShellSpace => ({ id: "training", label: "Training", Icon: TrainingIcon, color: SPACE_COLORS.hr, match: isTraining, sections: [{ items: visibleItems(TRAINING_ITEMS, user) }] });
+
 // The black rail reads HR first, Assets second, then everything else in its usual order (sort is stable).
-const RAIL_RANK: Record<string, number> = { hr: 0, director: 0, assets: 1 };
+const RAIL_RANK: Record<string, number> = { hr: 0, director: 0, assets: 1, training: 1.5 };
 export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   return buildSpaces(user).sort((a, b) => (RAIL_RANK[a.id] ?? 2) - (RAIL_RANK[b.id] ?? 2));
 }
@@ -107,10 +114,11 @@ function buildSpaces(user: CurrentUser | null): ShellSpace[] {
       label: "HR",
       Icon: HomeIcon,
       color: SPACE_COLORS.home,
-      match: (p) => p !== "/chat" && !p.startsWith(ASSETS_PATH),
+      match: (p) => p !== "/chat" && !p.startsWith(ASSETS_PATH) && !isTraining(p),
       sections: [{ items: withoutAssets(visibleItems(DIRECTOR_ITEMS, user)) }],
     });
     if (visibleItems(ASSET_ITEMS, user).length) spaces.push(assetsSpace(user));
+    if (visibleItems(TRAINING_ITEMS, user).length) spaces.push(trainingSpace(user));
     return spaces;
   }
 
@@ -155,6 +163,7 @@ function buildSpaces(user: CurrentUser | null): ShellSpace[] {
         (p.startsWith("/hrms/") || p.startsWith("/audit")) &&
         !p.startsWith("/hrms/my-") &&
         !p.startsWith(ASSETS_PATH) &&
+        !isTraining(p) &&
         !p.startsWith("/hrms/salary-payslips") &&
         !SETTINGS_PATHS.some((x) => p.startsWith(x)) &&
         !p.startsWith("/hrms/help"),
@@ -172,6 +181,7 @@ function buildSpaces(user: CurrentUser | null): ShellSpace[] {
   }
 
   if (visibleItems(ASSET_ITEMS, user).length) spaces.push(assetsSpace(user));
+  if (visibleItems(TRAINING_ITEMS, user).length) spaces.push(trainingSpace(user));
 
   spaces.push({
     id: "personal",

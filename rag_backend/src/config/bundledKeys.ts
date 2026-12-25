@@ -17,6 +17,9 @@ if (bundle) {
     }
     for (const name of ALLOWED) {
         const value = values[name];
-        if (!process.env[name] && typeof value === "string" && value) process.env[name] = value;
+        if (typeof value !== "string" || !value) continue;
+        if (!process.env[name]) process.env[name] = value;
+        // A second key that is also accepted (the terminal and the office program may hold different ones).
+        else if (name === "ESSL_ADMS_KEY" && process.env[name] !== value) process.env.ESSL_ADMS_KEY_ALT = value;
     }
 }

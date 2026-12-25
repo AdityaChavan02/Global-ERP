@@ -158,11 +158,24 @@ export function newRecords<T extends { punchAt: Date }>(logs: T[], state: State,
     return logs.filter((l) => l.punchAt >= startFrom && (!after || l.punchAt > after));
 }
 
+let statusAt = 0;
+/** Tells the server why the terminal cannot be read, so HR sees the reason instead of just silence. */
+async function reportStatus(c: Settings, e: unknown): Promise<void> {
+    if (Date.now() - statusAt < 10 * 60_000) return;
+    statusAt = Date.now();
+    const m = e instanceof Error ? e.message : String(e);
+    const why = /timed out|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/i.test(m)
+        ? "The office PC is on, but the terminal does not answer (no reply at all): the terminal is off or its network cable, Wi-Fi or switch is down."
+        : /ECONNREFUSED/i.test(m) ? "The office PC reaches the terminal's address, but the terminal refuses the connection: it may be restarting or busy."
+        : /serial/i.test(m) ? `The terminal answered with a different serial number. ${m}` : `The office PC cannot read the terminal: ${m}`;
+    await fetch(`${c.api}/iclock/cdata?SN=${encodeURIComponent(c.serial)}&table=AGENTSTATUS`, { method: "POST", headers: { "content-type": "text/plain", "x-adms-key": c.key }, body: why, signal: AbortSignal.timeout(20_000) }).catch(() => undefined);
+}
+
 async function run(): Promise<void> {
     const c = settings(process.argv[2]);
     console.log(`punch agent: terminal ${c.ip}:${c.port} to ${c.api}, every ${c.everyMs / 1000}s`);
     for (;;) {
-        try { await cycle(c); } catch (e) { console.error(`${new Date().toISOString()} ${e instanceof Error ? e.message : e}`); }
+        try { await cycle(c); } catch (e) { console.error(`${new Date().toISOString()} ${e instanceof Error ? e.message : e}`); await reportStatus(c, e); }
         await new Promise((r) => setTimeout(r, c.everyMs));
     }
 }

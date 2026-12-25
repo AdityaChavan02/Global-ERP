@@ -9,6 +9,7 @@ import { Label } from "../ui/label";
 import { notify } from "../ui/notify";
 import { usePmgData, PmgBoardRow } from "./usePmgData";
 import PmgProjectDrawer from "./PmgProjectDrawer";
+import { Hint } from "../ui/hint";
 
 type HealthFilter = "all" | "delayed" | "risk" | "ok";
 
@@ -239,7 +240,7 @@ function NewProjectDialog({
           </div>
           <div className="space-y-1.5">
             <Label>Scope of application</Label>
-            <p className="text-caption text-muted-foreground">Which design departments this project covers. You can change this later from the project drawer.</p>
+            <div className="flex justify-end"><Hint>Which design departments this project covers. You can change this later from the project drawer.</Hint></div>
             <div className="grid grid-cols-2 gap-1.5 pt-1">
               {SCOPE_DEPTS.map((d) => (
                 <label key={d} className="flex items-center gap-2 text-caption text-foreground">

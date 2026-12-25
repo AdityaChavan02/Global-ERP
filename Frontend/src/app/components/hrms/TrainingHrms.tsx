@@ -18,7 +18,9 @@ import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { DEPARTMENT_NAMES } from "../../config/departments";
 import { TrainingCalendar } from "./TrainingExtras";
 import TrainingPlanSheet from "./TrainingPlanSheet";
+import { Hint } from "../ui/hint";
 
+import { askConfirm } from "../ui/confirm-dialog";
 interface Skill { id: string; name: string; category: string | null }
 interface TrainingRow { id: string; title: string; kind: string; description: string | null; trainer: string | null; vendor: string | null; link: string | null; venue: string | null; cost: number | null; costNote: string | null; startDate: string | null; endDate: string | null; durationHours: number | null; status: string; skillIds: string[]; assigned: number; completed: number }
 interface Assignment { id: string; employeeId: string; name: string; department: string | null; status: string; score: number | null; certificateNo: string | null; feedbackRating: number | null; feedbackComment: string | null; effectivenessNote: string | null; priority: string; dueDate: string | null; topics: string | null; appliedRating: number | null; effectivenessAt: string | null }
@@ -219,7 +221,7 @@ function SkillsAndGaps({ skills, reloadSkills }: { skills: Skill[]; reloadSkills
   };
   const addSkill = async () => { if (!name.trim()) return; try { const r = await request<{ success: boolean }>(`/training/skills`, { method: "POST", body: JSON.stringify({ name, category: cat }) }); if (r.success) { setName(""); setCat(""); reloadSkills(); } } catch { notify.error("Could not add."); } };
   const renameSkill = async (s: Skill) => { const n = window.prompt("Skill name", s.name); if (!n || n === s.name) return; try { await request(`/training/skills/${s.id}`, { method: "PATCH", body: JSON.stringify({ name: n, category: s.category }) }); reloadSkills(); } catch { notify.error("Could not rename."); } };
-  const delSkill = async (s: Skill) => { if (!window.confirm(`Delete "${s.name}"? Ratings for this skill are removed too.`)) return; try { await request(`/training/skills/${s.id}`, { method: "DELETE" }); reloadSkills(); loadGaps(); } catch { notify.error("Could not delete."); } };
+  const delSkill = async (s: Skill) => { if (!(await askConfirm(`Delete "${s.name}"? Ratings for this skill are removed too.`))) return; try { await request(`/training/skills/${s.id}`, { method: "DELETE" }); reloadSkills(); loadGaps(); } catch { notify.error("Could not delete."); } };
   const assignSuggested = async (g: Gap, trainingId: string) => {
     try { const r = await request<{ success: boolean; message?: string }>(`/training/trainings/${trainingId}/assign`, { method: "POST", body: JSON.stringify({ scope: "PEOPLE", employeeIds: [g.employeeId] }) }); if (r.success) { notify.success("Assigned."); loadGaps(); } else notify.error(r.message || "We couldn't assign that just now. Please try again."); } catch { notify.error("We couldn't assign that just now. Please try again."); }
   };
@@ -241,7 +243,7 @@ function SkillsAndGaps({ skills, reloadSkills }: { skills: Skill[]; reloadSkills
           <Button write size="sm" onClick={saveRating} disabled={!rate.emp || !rate.skill}>Save rating</Button>
         </div>
         <h2 className="text-section text-foreground">Training gaps</h2>
-        {gaps.length === 0 ? <p className="text-caption text-muted-foreground">No gaps yet. Rate people against skills to see where training is needed.</p> : (
+        {gaps.length === 0 ? <div className="flex justify-end"><Hint>No gaps yet. Rate people against skills to see where training is needed.</Hint></div> : (
           <div className="rounded-card border border-border divide-y divide-border max-h-[24rem] overflow-y-auto">
             {gaps.map((g) => (
               <div key={g.employeeId + g.skillId} className="px-3 py-2 text-caption space-y-1">

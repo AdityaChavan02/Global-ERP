@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { markPayrollDirty } from "../services/payrollRefreshQueue";
+import { markPayrollDirty, flushPayrollRefresh } from "../services/payrollRefreshQueue";
 import prisma from "../prisma/client";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { advanceAccount, advanceAccounts, recordRepayment } from "../services/advanceAccount.service";
@@ -25,7 +25,7 @@ export const getAdvanceDeductions = async (req: Request, res: Response) => {
         });
         const rows = await prisma.salaryAdvanceDeduction.findMany({
             where: { month, organizationId: DEFAULT_ORG_ID },
-            select: { employeeId: true, amount: true, note: true, deductFromPayslip: true, deductAmount: true },
+            select: { employeeId: true, amount: true, note: true, deductFromPayslip: true, deductAmount: true, showOnPayslip: true },
         });
         const byEmp = new Map(rows.map((r) => [r.employeeId, r]));
         const accounts = await advanceAccounts(employees.map((e) => e.EMPNO));
@@ -41,6 +41,7 @@ export const getAdvanceDeductions = async (req: Request, res: Response) => {
             amount: byEmp.get(e.EMPNO)?.amount ?? 0,
             note: byEmp.get(e.EMPNO)?.note ?? "",
             deductFromPayslip: byEmp.get(e.EMPNO)?.deductFromPayslip ?? false,
+            showOnPayslip: byEmp.get(e.EMPNO)?.showOnPayslip ?? false,
             deductAmount: byEmp.get(e.EMPNO)?.deductAmount ?? 0,
         }));
         return res.status(200).json({ success: true, data });
@@ -55,7 +56,7 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
     try {
         const { month, items } = req.body as {
             month?: string;
-            items?: Array<{ empNo?: string; amount?: number; note?: string; deductFromPayslip?: boolean; deductAmount?: number }>;
+            items?: Array<{ empNo?: string; amount?: number; note?: string; deductFromPayslip?: boolean; deductAmount?: number; showOnPayslip?: boolean }>;
         };
         if (!month || !MONTH_RE.test(month)) {
             return res.status(400).json({ success: false, message: "month must be YYYY-MM." });
@@ -69,6 +70,7 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
             note: (i.note ?? "").toString().trim().slice(0, 200),
             deduct: i.deductFromPayslip === true,
             deductAmount: Number(i.deductAmount ?? 0),
+            show: i.showOnPayslip === true,
         }));
         if (clean.some((i) => !i.empNo || !Number.isFinite(i.amount) || i.amount < 0)) {
             return res.status(400).json({ success: false, message: "Each advance needs an employee and an amount of zero or more." });
@@ -93,12 +95,14 @@ export const saveAdvanceDeductions = async (req: Request & { user?: { id?: strin
             clean.map((i) =>
                 prisma.salaryAdvanceDeduction.upsert({
                     where: { employeeId_month: { employeeId: i.empNo, month } },
-                    create: { employeeId: i.empNo, month, amount: i.amount, note: i.note || null, deductFromPayslip: i.deduct, deductAmount: i.deduct ? i.deductAmount : 0, updatedBy, organizationId: DEFAULT_ORG_ID },
-                    update: { amount: i.amount, note: i.note || null, deductFromPayslip: i.deduct, deductAmount: i.deduct ? i.deductAmount : 0, updatedBy },
+                    create: { employeeId: i.empNo, month, amount: i.amount, note: i.note || null, showOnPayslip: i.show, deductFromPayslip: i.deduct, deductAmount: i.deduct ? i.deductAmount : 0, updatedBy, organizationId: DEFAULT_ORG_ID },
+                    update: { amount: i.amount, note: i.note || null, showOnPayslip: i.show, deductFromPayslip: i.deduct, deductAmount: i.deduct ? i.deductAmount : 0, updatedBy },
                 }),
             ),
         );
         markPayrollDirty(clean.map((i) => i.empNo), { month: Number(month.slice(5, 7)), year: Number(month.slice(0, 4)) });
+        // Worked out before answering: a timer is not reliable once the reply has gone, so the payslip could stay old.
+        await flushPayrollRefresh();
         return res.status(200).json({ success: true, saved: clean.length });
     } catch (error) {
         console.error("Advance deductions save error:", error);

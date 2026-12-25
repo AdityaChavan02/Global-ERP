@@ -246,3 +246,13 @@ Owner's decision: the passkey offer and the passkey check are removed for everyo
 
 ### Leave detection for outside phone punches (added 2026-12-02, NOT YET PUBLISHED)
 After an In punch made away from the office, the phone page keeps reading location (page must stay open; web browsers give no background location) until the person is about 50 m from the punch spot or punches Out. Only one event row (LEFT or LOST, distance, accuracy) is stored in `hr_phone_presence`; no position trail. This reverses the earlier line "location read only while punching". Before publishing: owner approval, the consent notice text and version must say this (face set-up is kept via SAME_METHOD_VERSIONS), and the lawyer should confirm.
+
+## Note, 2026-12-24: Android app (built, NOT YET PUBLISHED)
+- **New processor:** Google Firebase Cloud Messaging, for notifications in the app. It receives the phone's device token and
+  a fixed text ("You have a new notification"); no HR content.
+- **New data held:** that device token, per person, removed on sign-out.
+- **Fake-location check:** done on the phone; a punch is refused there and nothing about it is stored.
+- **Consent choice for face and location:** built (agree, refuse, withdraw with face data deleted) but **off**, so the
+  2026-11-27 amendment still applies until the owner switches it on.
+- `/privacy` and `/delete-data` pages drafted; lawyer review outstanding.
+- **Libraries added:** `@capacitor/push-notifications` (MIT) and its Android dependency Firebase Messaging (Apache-2.0).

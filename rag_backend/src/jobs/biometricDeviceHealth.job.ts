@@ -58,7 +58,10 @@ async function checkDeviceHealth() {
 
     for (const device of devices) {
         const staleMs = device.lastSeenAt ? now - device.lastSeenAt.getTime() : Infinity;
-        if (staleMs <= OFFLINE_THRESHOLD_MS) continue;
+        if (staleMs <= OFFLINE_THRESHOLD_MS) {
+            await checkPunchesFlowing(device, hrEmpnos, now, dayKey);
+            continue;
+        }
 
         const staleMinutes = device.lastSeenAt ? Math.round(staleMs / 60_000) : null;
         const label = device.name || device.serialNumber;
@@ -70,7 +73,7 @@ async function checkDeviceHealth() {
                     type: "biometric_device_offline",
                     title: `Attendance device "${label}" has gone silent`,
                     body: staleMinutes
-                        ? `No contact from this device for ${staleMinutes} minutes (last seen ${device.lastSeenAt!.toISOString()}). Punches during this window won't show up until it reconnects - check its network/power.`
+                        ? `No contact from the terminal or the office PC for ${staleMinutes} minutes. ${device.lastPollError ? `Last message: ${device.lastPollError} ` : ""}Most likely: the terminal has no power, its network cable or Wi-Fi is down, or the office PC that relays its punches is off. Punches stay on the terminal and are loaded when it is back.`
                         : `Not connected yet. Please check its network.`,
                     relatedEntityType: "BiometricDevice",
                     relatedEntityId: device.id,
@@ -82,6 +85,35 @@ async function checkDeviceHealth() {
                 console.error(`[BiometricDeviceHealth] failed to notify ${hrEmpno} about device ${device.id}:`, err);
             }
         }
+    }
+}
+
+/** Working hours (Mon to Sat, 09:30 to 19:00 India time). Used so a quiet night is not reported as a fault. */
+const inWorkingHours = (t = new Date()) => {
+    const ist = new Date(t.getTime() + 330 * 60_000);
+    const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes(), dow = ist.getUTCDay();
+    return dow !== 0 && mins >= 9 * 60 + 30 && mins <= 19 * 60;
+};
+
+/**
+ * The device answers, yet nothing has been saved for hours in the working day: the quiet failure (a key that is not
+ * accepted, a changed setting). Said plainly to HR with the reason the server has, once a day.
+ */
+async function checkPunchesFlowing(device: { id: string; name: string | null; serialNumber: string; lastPollError: string | null }, hrEmpnos: string[], now: number, dayKey: string) {
+    if (!inWorkingHours(new Date(now))) return;
+    const last = await prisma.biometricPunch.aggregate({ where: { deviceSerial: device.serialNumber }, _max: { punchAt: true } });
+    const gapMs = last._max.punchAt ? now - last._max.punchAt.getTime() : Infinity;
+    if (gapMs < 3 * 60 * 60_000 && !device.lastPollError) return;
+    const hours = Number.isFinite(gapMs) ? Math.round(gapMs / 3_600_000) : null;
+    const why = device.lastPollError ?? "The terminal is answering but no punch has been saved. Check that punches are being taken on the terminal itself.";
+    for (const hrEmpno of hrEmpnos) {
+        await NotificationService.send({
+            recipientEmployeeId: hrEmpno, type: "biometric_punches_missing",
+            title: `Attendance terminal "${device.name || device.serialNumber}" is connected but punches are not being saved`,
+            body: `${hours ? `No punch saved for ${hours} hours. ` : ""}${why}`,
+            relatedEntityType: "BiometricDevice", relatedEntityId: device.id, severity: "critical", requiresAction: true,
+            dedupeKey: `device-flow:${device.id}:${dayKey}`,
+        }).catch(() => undefined);
     }
 }
 

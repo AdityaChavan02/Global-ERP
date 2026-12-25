@@ -11,7 +11,7 @@ import { normaliseHiring } from "../utils/hiringType";
 import { normaliseBrief } from "../utils/roleBrief";
 import { titleCaseRole } from "../utils/titleCase";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
-import { usersHolding } from "../utils/areaAccess";
+import { usersHolding, grantsFor } from "../utils/areaAccess";
 import { loadCtcPolicy } from "../services/payrollPolicy.service";
 import { calculateCTCBreakdown } from "../utils/payroll/ctcCalculator";
 
@@ -49,11 +49,13 @@ const withNames = async (rows: any[]) => {
 export const listRequisitions = async (req: HrmsRequest, res: Response) => {
     const who = await whoAmI(req);
     if (who.kind === "NONE") return res.status(403).json({ success: false, message: "Only department heads, HR and senior management can use manpower requisitions." });
-    const where: Record<string, unknown> = who.kind === "HEAD" ? { department: { equals: who.department, mode: "insensitive" } } : {};
+    // A draft belongs to whoever is writing it: nobody else sees or counts it.
+    const notOthersDraft = { OR: [{ status: { not: "DRAFT" } }, { raisedBy: who.empno }] };
+    const where: Record<string, unknown> = { ...(who.kind === "HEAD" ? { department: { equals: who.department, mode: "insensitive" } } : {}), ...notOthersDraft };
     const status = String(req.query.status ?? "");
     if (status) where.status = status;
     const rows = await prisma.manpowerRequisition.findMany({ where, orderBy: { raisedAt: "desc" }, take: 500 });
-    const all = await prisma.manpowerRequisition.groupBy({ by: ["status"], _count: true, where: who.kind === "HEAD" ? { department: { equals: who.department!, mode: "insensitive" } } : {} });
+    const all = await prisma.manpowerRequisition.groupBy({ by: ["status"], _count: true, where: { ...(who.kind === "HEAD" ? { department: { equals: who.department!, mode: "insensitive" } } : {}), ...notOthersDraft } });
     const reminders = await prisma.$queryRaw<{ requisition_id: string; n: bigint; last: Date }[]>`select requisition_id, count(*) as n, max(sent_at) as last from hr_requisition_reminders group by requisition_id`;
     const reminded = new Map(reminders.map((x) => [x.requisition_id, { sent: Number(x.n), last: x.last }]));
     return res.json({ success: true, who: who.kind, department: who.department, data: (await withNames(rows)).map((r) => ({ ...r, reminders: reminded.get(r.id)?.sent ?? 0, lastReminder: reminded.get(r.id)?.last ?? null })),
@@ -77,6 +79,12 @@ export const createRequisition = async (req: HrmsRequest, res: Response) => {
         const designation = titleCaseRole(String(b.designation ?? ""));
         const vacancies = Math.max(1, Math.min(200, Math.floor(Number(b.vacancies) || 1)));
         const reason = String(b.reason ?? "").toUpperCase();
+        // Drafts and the department head's remarks: not yet released to everyone (utils/preview.ts).
+        const released = !!(await grantsFor(req)).hr_preview;
+        const draft = released && b.draft === true;
+        const draftId = released ? text(b.draftId, 100) : null;
+        const old = draftId ? await prisma.manpowerRequisition.findFirst({ where: { id: draftId, raisedBy: who.empno, status: "DRAFT" } }) : null;
+        if (draftId && !old) return res.status(404).json({ success: false, message: "That draft is no longer there." });
         if (!designation.trim()) return res.status(400).json({ success: false, message: "Choose the designation." });
         if (!REASONS.includes(reason)) return res.status(400).json({ success: false, message: "Choose the reason for the requirement." });
         // HR may raise on behalf of a department; a head is always tied to their own.
@@ -84,20 +92,21 @@ export const createRequisition = async (req: HrmsRequest, res: Response) => {
         if (!department) return res.status(400).json({ success: false, message: "Choose the department." });
         let salaryMin = int(b.salaryMin), salaryMax = int(b.salaryMax);
         if (salaryMin && salaryMax && salaryMin > salaryMax) [salaryMin, salaryMax] = [salaryMax, salaryMin];
-        const { letterNo } = await nextLetterNo(LETTER_SERIES.REQUISITION);
+        const reqNo = old?.reqNo ?? (await nextLetterNo(LETTER_SERIES.REQUISITION)).letterNo;
         const h = normaliseHiring(b);
         const brief = normaliseBrief(b);
-        const row = await prisma.manpowerRequisition.create({
-            data: {
-                reqNo: letterNo, department, designation, vacancies, reason, reasonDetail: text(b.reasonDetail), hiringType: h.hiringType,
+        const data = {
+                reqNo, department, designation, vacancies, reason, reasonDetail: text(b.reasonDetail), hiringType: h.hiringType,
                 qualification: text(b.qualification, 300), experience: text(b.experience, 200), roleSummary: brief.roleSummary,
                 responsibilities: brief.responsibilities, requirements: brief.requirements, workMode: brief.workMode,
                 requiredBy: /^\d{4}-\d{2}-\d{2}$/.test(String(b.requiredBy ?? "")) ? String(b.requiredBy) : null,
                 salaryMin, salaryMax: salaryMax ?? salaryMin, raisedBy: who.empno,
+                status: draft ? "DRAFT" : "PENDING_HR", raisedAt: new Date(), headRemarks: released ? text(b.headRemarks) : null,
                 jdFileUrl: /^https?:\/\//i.test(String(b.jdFileUrl ?? "")) ? String(b.jdFileUrl).slice(0, 1000) : null, jdFileName: text(b.jdFileName, 200), organizationId: DEFAULT_ORG_ID,
-            },
-        });
-        const note = { title: `Requisition ${row.reqNo}: ${vacancies} x ${designation}`, body: `${who.name} (${department}) needs ${vacancies} ${designation}.`, entityType: "ManpowerRequisition", entityId: row.id };
+        };
+        const row = old ? await prisma.manpowerRequisition.update({ where: { id: old.id }, data }) : await prisma.manpowerRequisition.create({ data });
+        if (draft) return res.status(201).json({ success: true, requisition: row });
+        const note = { title: `Requisition ${row.reqNo}: ${vacancies} x ${designation}`, body: `${who.name} (${department}) needs ${vacancies} ${designation}.${row.headRemarks ? ` Department head: ${row.headRemarks}` : ""}`, entityType: "ManpowerRequisition", entityId: row.id };
         await askSeniors({ ...note, type: "requisition_senior", key: `req:${row.id}` }, who.empno);
         await inform("manpower", { ...note, key: `req-hr:${row.id}` }, [who.empno]);
         return res.status(201).json({ success: true, requisition: row });
@@ -105,6 +114,12 @@ export const createRequisition = async (req: HrmsRequest, res: Response) => {
         console.error("[Requisition] create error:", e);
         return res.status(500).json({ success: false, message: "We couldn't save the requisition just now. Please try again." });
     }
+};
+
+/** DELETE /api/requisitions/:id - a person throws away their own draft. Anything already sent stays. */
+export const deleteDraft = async (req: HrmsRequest, res: Response) => {
+    const gone = await prisma.manpowerRequisition.deleteMany({ where: { id: String(req.params.id), raisedBy: me(req), status: "DRAFT" } });
+    return gone.count ? res.json({ success: true }) : res.status(404).json({ success: false, message: "That draft is no longer there." });
 };
 
 /** POST /api/requisitions/:id/remind - the head who raised it (or their department) nudges HR. */

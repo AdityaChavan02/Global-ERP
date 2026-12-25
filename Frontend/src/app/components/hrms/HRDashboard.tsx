@@ -19,7 +19,7 @@ import { HrReportsBody } from "./HrReportsHrms";
  */
 
 const TYPE_LABEL: Record<string, string> = {
-  PERMANENT: "Permanent", PROBATION: "Probation", INTERN: "Intern", APPRENTICE: "Apprentice", CONTRACT: "Contract", CONTRACTOR_LABOR: "Contract labour",
+  PERMANENT: "Permanent", PROBATION: "Probation", INTERN: "Intern", APPRENTICE: "Apprentice", CONTRACT: "Contract", FIXED_TERM: "Fixed-term", TRAINEE: "Trainee", CONTRACTOR_LABOR: "Contract labour",
 };
 const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 

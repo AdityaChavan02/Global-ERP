@@ -19,6 +19,8 @@ export type PayPeriod = {
     otHoursByEmpNo: Record<string, number>;
     otEligibleByEmpNo: Record<string, boolean>;
     advanceByEmpNo: Record<string, number>;
+    emiByEmpNo?: Record<string, number>;
+    statutoryOffByEmpNo?: Record<string, { pf: boolean; pt: boolean; esi: boolean }>;
     dayBreakdownByEmpNo: Record<string, {
         holiday: number; weeklyOff: number; leave: number; worked?: number;
         arrearsEarned?: number; arrearsAdjusted?: number; arrearsBalance?: number; leaveAdjusted?: number;
@@ -82,6 +84,8 @@ export async function refreshStoredPayslip(
         {
             otHours: period.otHoursByEmpNo[empNo] ?? 0,
             advanceDeduction: period.advanceByEmpNo[empNo] ?? 0,
+            emiDeduction: period.emiByEmpNo?.[empNo] ?? 0,
+            statutoryOff: period.statutoryOffByEmpNo?.[empNo],
             overtimeEligible: !!period.otEligibleByEmpNo[empNo],
             pfPolicy: pfPolicyFromConfig(pfRows),
             ctcPolicy: ctcPolicyFromConfig(pfRows),
@@ -124,6 +128,7 @@ export async function refreshStoredPayslip(
             arrearBalance: result.arrearBalance,
             leaveAdjusted: result.leaveAdjusted,
             advance: result.advance,
+            emi: result.emi,
             otHours: result.otHours,
             hourlyRate: result.hourlyRate,
             epf: result.epf,

@@ -44,6 +44,7 @@ export const ROLE_LABEL: Record<UserRole, string> = {
 };
 
 export interface CurrentUser {
+  contract_worker?: boolean;
   id?: number;
   employee_id?: string;
   department_id?: string | null;
@@ -148,7 +149,8 @@ export function logout(navigate: (path: string) => void, opts: { keepPush?: bool
 }
 
 export type AreaKey =
-  | "dashboard" | "insights" | "hr_reports" | "employees" | "attendance" | "late_stay" | "performance"
+  | "hr_preview"
+  | "dashboard" | "insights" | "hr_reports" | "employees" | "attendance" | "late_stay" | "mgmt_tasks" | "performance"
   | "training" | "induction" | "records" | "manpower" | "recruitment" | "onboarding" | "salary_decisions"
   | "payroll" | "leave" | "documents" | "grievance" | "policies"
   | "separation" | "exit_nodues" | "exit_settlement"
@@ -197,14 +199,16 @@ export async function refreshAccess(): Promise<boolean> {
     const raw = localStorage.getItem("user");
     if (!raw) return false;
     const u = JSON.parse(raw);
-    const before = JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner, u.loginId]);
+    const before = JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner, u.loginId, u.features]);
     u.loginId = j.loginId ?? null;
     u.rulesOwner = !!j.rulesOwner;
+    u.superAdmin = !!j.superAdmin;
+    u.features = j.features ?? {};
     u.areas = j.areas ?? {};
     u.modules = j.modules ?? {};
     u.tier = j.tier;
     u.phonePunch = !!j.phonePunch;
-    if (JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner, u.loginId]) === before) return false;
+    if (JSON.stringify([u.areas, u.modules, u.tier, u.phonePunch, u.rulesOwner, u.loginId, u.features]) === before) return false;
     localStorage.setItem("user", JSON.stringify(u));
     // Several parts of the screen ask; whichever answer arrives first must reach the menu, not only its asker.
     window.dispatchEvent(new Event(ACCESS_CHANGED));

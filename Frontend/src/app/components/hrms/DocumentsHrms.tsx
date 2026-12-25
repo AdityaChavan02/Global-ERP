@@ -30,6 +30,7 @@ import {
 import { getCurrentUser, isHr, worksFor } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
+import { askConfirm } from "../ui/confirm-dialog";
 const DOCUMENT_TYPE_OPTIONS: EmployeeDocumentType[] = [
   "ID_PROOF", "ADDRESS_PROOF", "EDUCATIONAL_CERTIFICATE", "EXPERIENCE_LETTER",
   "PAN_CARD", "AADHAAR_CARD", "PASSPORT", "BANK_DOCUMENT", "OFFER_LETTER",
@@ -174,7 +175,7 @@ function MyDocumentsSection() {
                   <RowActions moreActions={[
                     { kind: "view", label: "Preview", onClick: () => setViewAt(i) },
                     { kind: "download", label: "Download", onClick: () => window.open(d.downloadURL, "_blank", "noopener") },
-                    { kind: "delete", label: "Delete", onClick: () => { if (window.confirm(`Delete ${d.filename}?`)) handleDelete(d.id); } },
+                    { kind: "delete", label: "Delete", onClick: async () => { if ((await askConfirm(`Delete ${d.filename}?`))) handleDelete(d.id); } },
                   ]} />
                 </li>
               ))}
@@ -372,7 +373,7 @@ function DocumentCenterSection() {
   }
 
   async function remove(id: string, name: string) {
-    if (!window.confirm(person ? `Delete ${name}?` : `Delete ${name} for everyone it was given to?`)) return;
+    if (!(await askConfirm(person ? `Delete ${name}?` : `Delete ${name} for everyone it was given to?`))) return;
     try {
       if (person) await hrmsApi.deleteDocument(id);
       else await hrmsApi.deleteHrDocument(id);

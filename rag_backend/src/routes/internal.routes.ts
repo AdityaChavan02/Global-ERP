@@ -5,6 +5,7 @@ import { claimDailyBatch, runAllDailyJobsOnce } from "../services/scheduler";
 import { tick as remindersTick } from "../jobs/reminderWorker";
 import { tick as devicesTick } from "../jobs/biometricDeviceHealth.job";
 import { checkForTrouble } from "../jobs/security.jobs";
+import { announceReports } from "../services/salaryLedger.service";
 
 /**
  * A cloud server that scales to zero cannot rely on its own timers. Cloud Scheduler calls these instead, with the key
@@ -30,7 +31,7 @@ const router = Router();
 router.use(rateLimit({ windowMs: 60_000, max: 12 }), keyed);
 
 router.post("/run/frequent", async (_req, res) => {
-    res.json(await each([["reminders", remindersTick], ["devices", devicesTick], ["security", checkForTrouble]]));
+    res.json(await each([["reminders", remindersTick], ["devices", devicesTick], ["security", checkForTrouble], ["salary-report", announceReports]]));
 });
 router.post("/run/daily", async (_req, res) => {
     if (!(await claimDailyBatch())) return res.json({ daily: "already done" });
